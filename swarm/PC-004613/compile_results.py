@@ -388,8 +388,17 @@ def main():
     if "wf_L80_Re74" in waleffe_runs and "wf_L80_Re74_a0zero" in waleffe_runs:
         r1 = waleffe_runs["wf_L80_Re74"]
         r0 = waleffe_runs["wf_L80_Re74_a0zero"]
+        bm = rg["Re74_benchmark"]
         baro_comp = {
-            "Re": 74.0, "L": 80.0, "k_star_alpha001": math.sqrt(0.01 * 74.0),
+            "Re": 74.0, "L": 80.0,
+            "Dz_viscous": bm["Dz_viscous"],
+            "D_shear": bm["D_shear"],
+            "Dx_eff": bm["Dx_eff"],
+            "k_star_theta0_streamwise": bm["k_star_theta0_streamwise"],
+            "k_star_theta45_diagonal": bm["k_star_theta45_diagonal"],
+            "k_star_theta90_spanwise_kx0": bm["k_star_theta90_spanwise_kx0"],
+            "linear_energy_ratio_k11_exact": bm["linear_energy_ratio_k11_exact"],
+            "linear_energy_ratio_k11_lead": bm["linear_energy_ratio_k11_lead"],
             "Ft_a001": r1["Ft_mean"], "Ft_a000": r0["Ft_mean"],
             "Ep_a001": r1["Ep_mean"], "Ep_a000": r0["Ep_mean"],
             "Eu0_a001": r1["Eu0_mean"], "Eu0_a000": r0["Eu0_mean"],
@@ -398,7 +407,35 @@ def main():
             "Eu0_over_Sq_k1_a001": r1["spec_lowk"]["Eu0_over_Sq_k1"],
             "Eu0_over_Sq_k1_a000": r0["spec_lowk"]["Eu0_over_Sq_k1"],
             "transfer_ratio_k1": r0["spec_lowk"]["Eu0_over_Sq_k1"] / r1["spec_lowk"]["Eu0_over_Sq_k1"],
+            "linear_response_note": (
+                "With +d_x u0 and +d_x w0 restored, static linear response at k=(0.0785,0.0785) predicts "
+                "only 1.30x energy change on setting alpha_0=0 (since D_x*kx^2 ~ 0.071 >> alpha_0=0.01); "
+                "the observed 2.73x shell-averaged E_u0(k1) increase reflects nonlinear/mixed-mode effects "
+                "(higher Ft, nonlinearly forced kx=0 modes where shear dispersion vanishes, depleted mean shear)."
+            ),
         }
+        mode_p = os.path.join(DATA_DIR, "mode_L80_Re74_T2200_summary.json")
+        if os.path.exists(mode_p):
+            ms = json.load(open(mode_p))
+            p_block = ms.get("pooled_2seeds", ms)
+            m1, m0 = p_block["alpha0_001"], p_block["alpha0_000"]
+            baro_comp["mode_resolved_T2200"] = ms
+            baro_comp["mode_resolved_T2200_pooled_ratios"] = {
+                "seeds": p_block.get("seeds", [42]),
+                "shell1_Eu0_ratio": m0["shell1_Eu0"] / m1["shell1_Eu0"],
+                "shell1_transfer_ratio": m0["shell1_Eu0_over_Sq"] / m1["shell1_Eu0_over_Sq"],
+                "k11_Eu0_ratio": m0["modes"]["(1,1)"]["Eu0"] / m1["modes"]["(1,1)"]["Eu0"],
+                "k11_transfer_ratio": m0["modes"]["(1,1)"]["Eu0_over_Sq"] / m1["modes"]["(1,1)"]["Eu0_over_Sq"],
+                "k12_transfer_ratio": m0["modes"]["(1,2)"]["Eu0_over_Sq"] / m1["modes"]["(1,2)"]["Eu0_over_Sq"],
+                "k01_Eu0_ratio": m0["modes"]["(0,1)"]["Eu0"] / m1["modes"]["(0,1)"]["Eu0"],
+                "k01_transfer_ratio": m0["modes"]["(0,1)"]["Eu0_over_Sq"] / m1["modes"]["(0,1)"]["Eu0_over_Sq"],
+                "anisotropy_12_over_21_Eu0_a001": m1["modes"]["(1,2)"]["Eu0"] / m1["modes"]["(2,1)"]["Eu0"],
+                "anisotropy_12_over_21_Eu0_a000": m0["modes"]["(1,2)"]["Eu0"] / m0["modes"]["(2,1)"]["Eu0"],
+                "anisotropy_12_over_21_transfer_a001": m1["modes"]["(1,2)"]["Eu0_over_Sq"] / m1["modes"]["(2,1)"]["Eu0_over_Sq"],
+                "anisotropy_12_over_21_transfer_a000": m0["modes"]["(1,2)"]["Eu0_over_Sq"] / m0["modes"]["(2,1)"]["Eu0_over_Sq"],
+                "u1_mean_a001": m1["u1_mean"],
+                "u1_mean_a000": m0["u1_mean"],
+            }
 
     patch_analysis = analyze_patches()
     lag_analysis = analyze_lag_scaling()
@@ -421,7 +458,25 @@ def main():
     }
 
     # Strict mathematical, data-integrity, and physical assertions
+    assert rg["div0_residual"] == "0"
     assert rg["div1_residual"] == "0"
+    assert abs(rg["Re74_benchmark"]["D_shear"] - 11.5358) < 1e-3
+    assert abs(rg["Re74_benchmark"]["Dz_viscous"] - 1.0 / 74.0) < 1e-6
+    assert abs(rg["Re74_benchmark"]["k_star_theta45_diagonal"] - 0.04159) < 1e-4
+    assert abs(rg["Re74_benchmark"]["linear_energy_ratio_k11_exact"] - 1.3013) < 1e-3
+    assert rg["galerkin_matrix_dispersion_check"]["max_eigenvalue_err"] < 1e-14
+    if "mode_resolved_T2200_pooled_ratios" in baro_comp:
+        mr = baro_comp["mode_resolved_T2200_pooled_ratios"]
+        assert 1.0 <= mr["k11_transfer_ratio"] <= 1.5
+        assert mr["k01_Eu0_ratio"] > 4.0
+        assert mr["anisotropy_12_over_21_transfer_a001"] > 7.0
+        assert mr["anisotropy_12_over_21_transfer_a000"] > 12.0
+        ms_full = baro_comp["mode_resolved_T2200"]
+        for src in (ms_full, ms_full.get("seed45", {})):
+            for label in ("alpha0_001", "alpha0_000"):
+                if label in src and "coherence" in src[label]:
+                    for mk, cv in src[label]["coherence"].items():
+                        assert cv["corr_psi0_q_re"] * cv["sgn_kx_kz"] > 0.4, f"Sign mismatch on {label} {mk}"
     assert rg["rg_dims_d2"]["u_DP_and_Gamma1_DP"] == 1.0
     assert rg["rg_dims_d2"]["Gamma2_multiplicative_q2"] == 0.0
     assert rg["rg_dims_d2"]["g_adv_a0_gt_0"] == -1.0

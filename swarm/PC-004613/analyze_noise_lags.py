@@ -467,12 +467,133 @@ def analyze_area_fraction(dump_path, Nx, Nz, Lx, Lz, dt_samp=1.0, has_u0=True, q
     return out
 
 
+def _analyze_mode_spectra_single(bin_path: str, Nx: int, Nz: int, Lx: float, dt_samp: float):
+    dk = 2.0 * math.pi / Lx
+    raw = np.fromfile(bin_path, dtype=np.float32)
+    nf = len(raw) // (4 * Nx * Nz)
+    assert len(raw) == nf * 4 * Nx * Nz, f"Unexpected 4-field dump size in {bin_path}"
+    data = raw.reshape(nf, 4, Nx, Nz)
+    q = data[:, 0].astype(np.float64)
+    u0 = data[:, 1].astype(np.float64)
+    w0 = data[:, 2].astype(np.float64)
+    u1 = data[:, 3].astype(np.float64)
+    invN2 = 1.0 / (Nx * Nz)
+    u0h = np.fft.rfft2(u0, axes=(1, 2)) * invN2
+    w0h = np.fft.rfft2(w0, axes=(1, 2)) * invN2
+    qh = np.fft.rfft2(q, axes=(1, 2)) * invN2
+    u1h = np.fft.rfft2(u1, axes=(1, 2)) * invN2
+    Nc = Nz // 2 + 1
+    mult = np.full((Nx, Nc), 2.0)
+    mult[:, 0] = 1.0
+    if Nz % 2 == 0:
+        mult[:, Nz // 2] = 1.0
+    Eu0_t = 0.5 * mult[None, :, :] * (np.abs(u0h) ** 2 + np.abs(w0h) ** 2)
+    Sq_t = mult[None, :, :] * (np.abs(qh) ** 2)
+
+    def mode_ts(ix_abs: int, iz_abs: int):
+        ix_set = [0] if ix_abs == 0 else [ix_abs, Nx - ix_abs]
+        return sum(Eu0_t[:, ix, iz_abs] for ix in ix_set), sum(Sq_t[:, ix, iz_abs] for ix in ix_set)
+
+    nb = 10
+    bl = max(1, nf // nb)
+    modes = {}
+    for name, (ix, iz) in [
+        ("(0,1)", (0, 1)), ("(1,0)", (1, 0)), ("(1,1)", (1, 1)),
+        ("(0,2)", (0, 2)), ("(2,0)", (2, 0)), ("(1,2)", (1, 2)),
+        ("(2,1)", (2, 1)), ("(2,2)", (2, 2)),
+    ]:
+        e, s = mode_ts(ix, iz)
+        eb = [float(np.mean(e[b * bl : (b + 1) * bl])) for b in range(nb)]
+        sb = [float(np.mean(s[b * bl : (b + 1) * bl])) for b in range(nb)]
+        jk = [(sum(eb) - eb[b]) / max(sum(sb) - sb[b], 1e-30) for b in range(nb)]
+        jk_mean = float(np.mean(jk))
+        jk_se = float(math.sqrt((nb - 1) / nb * sum((v - jk_mean) ** 2 for v in jk)))
+        modes[name] = {
+            "Eu0": float(np.mean(e)),
+            "Eu0_se": float(np.std(eb, ddof=1) / math.sqrt(nb)),
+            "Sq": float(np.mean(s)),
+            "Sq_se": float(np.std(sb, ddof=1) / math.sqrt(nb)),
+            "Eu0_over_Sq": float(np.mean(e) / max(np.mean(s), 1e-30)),
+            "Eu0_over_Sq_jk_se": jk_se,
+        }
+
+    coherence = {}
+    for ix, iz in [(1, 1), (-1, 1), (1, 2), (-1, 2), (2, 1), (-2, 1)]:
+        i_idx = ix % Nx
+        kx, kz = ix * dk, iz * dk
+        k2 = kx * kx + kz * kz
+        om0h = 1j * kx * w0h[:, i_idx, iz] - 1j * kz * u0h[:, i_idx, iz]
+        psi0h = om0h / k2
+        c_psi = np.mean(psi0h * np.conj(qh[:, i_idx, iz])) / math.sqrt(
+            np.mean(np.abs(psi0h) ** 2) * np.mean(np.abs(qh[:, i_idx, iz]) ** 2)
+        )
+        c_u1 = np.mean(u1h[:, i_idx, iz] * np.conj(qh[:, i_idx, iz])) / math.sqrt(
+            np.mean(np.abs(u1h[:, i_idx, iz]) ** 2) * np.mean(np.abs(qh[:, i_idx, iz]) ** 2)
+        )
+        coherence[f"({ix:+d},{iz:+d})"] = {
+            "sgn_kx_kz": int(math.copysign(1, kx * kz)),
+            "corr_psi0_q_re": float(c_psi.real),
+            "corr_psi0_q_im": float(c_psi.imag),
+            "corr_u1_q_re": float(c_u1.real),
+            "corr_u1_q_im": float(c_u1.imag),
+        }
+
+    freqs = np.abs(2.0 * math.pi * np.fft.fftfreq(nf, d=dt_samp))
+    win = np.hanning(nf)
+    freq_stats = {}
+    for mname, ix, iz in [("(1,1)", 1, 1), ("(0,1)", 0, 1)]:
+        psd_u = (
+            np.abs(np.fft.fft(u0h[:, ix, iz] * win)) ** 2
+            + np.abs(np.fft.fft(w0h[:, ix, iz] * win)) ** 2
+        )
+        tot_u = float(np.sum(psd_u))
+        idx = np.argsort(freqs)
+        om_med = float(freqs[idx][np.searchsorted(np.cumsum(psd_u[idx]) / tot_u, 0.5)])
+        om_rms = float(math.sqrt(np.sum(freqs**2 * psd_u) / tot_u))
+        freq_stats[mname] = {
+            "om_med": om_med,
+            "om_rms": om_rms,
+            "frac_lt_003": float(np.sum(psd_u[freqs < 0.03]) / tot_u),
+        }
+
+    s1_e = modes["(0,1)"]["Eu0"] + modes["(1,0)"]["Eu0"] + modes["(1,1)"]["Eu0"]
+    s1_s = modes["(0,1)"]["Sq"] + modes["(1,0)"]["Sq"] + modes["(1,1)"]["Sq"]
+    return {
+        "n_frames": nf,
+        "Ft": float(np.mean(q > 0.01)),
+        "Ep": float(np.mean(q)),
+        "Eu0_total": float(0.5 * np.mean(u0**2 + w0**2)),
+        "u1_mean": float(np.mean(u1)),
+        "u1_active": float(np.mean(u1[q > 0.01])),
+        "shell1_Eu0": s1_e,
+        "shell1_Sq": s1_s,
+        "shell1_Eu0_over_Sq": s1_e / max(s1_s, 1e-30),
+        "modes": modes,
+        "coherence": coherence,
+        "freq_stats": freq_stats,
+    }
+
+
+def analyze_mode_spectra_pair(path_a0pos: str, path_a0zer: str, Nx: int, Nz: int, Lx: float, dt_samp: float, out_json: str = None):
+    out = {
+        "L": Lx, "N": Nx, "dt_samp": dt_samp,
+        "alpha0_001": _analyze_mode_spectra_single(path_a0pos, Nx, Nz, Lx, dt_samp),
+        "alpha0_000": _analyze_mode_spectra_single(path_a0zer, Nx, Nz, Lx, dt_samp),
+    }
+    if out_json:
+        with open(out_json, "w") as f:
+            json.dump(out, f, indent=2)
+    return out
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("dump_path", nargs="?", default=None)
     ap.add_argument("--synthetic_only", action="store_true")
     ap.add_argument("--two_field_u1", action="store_true")
     ap.add_argument("--area_fraction", action="store_true")
+    ap.add_argument("--mode_spectra", action="store_true")
+    ap.add_argument("--dump_b", type=str, default=None)
     ap.add_argument("--q_th", type=float, default=0.01)
     ap.add_argument("--Nx", type=int, default=128)
     ap.add_argument("--Nz", type=int, default=128)
@@ -495,6 +616,9 @@ if __name__ == "__main__":
             a0 = v["lags"][0]["alpha"]
             print(f"  {k:22s}: dtau=0.2 alpha={a0:.3f}, dtau=0.4 gamma_lag={g0:.2f}")
         print(f"Wrote {outp}")
+    elif args.mode_spectra:
+        assert args.dump_path and args.dump_b, "Provide dump_path (alpha0>0) and --dump_b (alpha0=0) for --mode_spectra"
+        analyze_mode_spectra_pair(args.dump_path, args.dump_b, args.Nx, args.Nz, args.Lx, args.dt_samp, out_json=args.out)
     elif args.two_field_u1:
         assert args.dump_path, "Provide 4-field dump_path for --two_field_u1"
         ells = tuple(float(x) for x in args.ells.split(","))
