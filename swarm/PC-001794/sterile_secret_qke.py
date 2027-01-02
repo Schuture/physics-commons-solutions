@@ -14,7 +14,7 @@ import sys
 import time
 import numpy as np
 from numba import njit
-from scipy.integrate import solve_ivp, quad
+from scipy.integrate import solve_ivp, quad, cumulative_trapezoid
 from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq
 from scipy.special import kn
@@ -50,8 +50,16 @@ NUFIT_S23_SQ = 0.546
 # 2025-2026 Observational Bounds (and dedicated collisional-Boltzmann MCMC bounds)
 BOUNDS_2025_2026 = {
     "ACT_DR6_BBN_dNeff_95": 0.1374,      # Truncated-Gaussian 95% CL from P-ACT-LB-D-He N_eff=2.89+/-0.11 (arXiv:2503.14454 Eq. 44)
+    "ACT_DR6_CMB_He_dNeff_95": 0.1794,   # Truncated-Gaussian (dNeff>=0) 95% CL from BBN-independent P-ACT-LB-He N_eff=2.86+/-0.14, Y_p=0.2444+/-0.0029 (arXiv:2503.14454 Eq. 47)
+    "ACT_DR6_CMB_PACTLB_dNeff_95": 0.1616, # Truncated-Gaussian 95% CL from P-ACT-LB N_eff=2.86+/-0.13 (arXiv:2503.14454 Eqs. 30-31; one-tail N_eff<3.08)
+    "ACT_DR6_CMB_DR2_dNeff_95": 0.1677,  # Truncated-Gaussian 95% CL from P-ACT-LB DR2 N_eff=2.92+/-0.12 (arXiv:2503.14454 Appendix)
+    "Cvetko25_WZDR_NIR_95": 0.246,       # Stepped dark radiation (WZDR) 95% CL from P-ACT-LBS (Cvetko+ Dec 2025, arXiv:2512.19633; <0.266 at l<3000)
+    "Cvetko25_Ntot_fs_idr_95": 0.165,    # Truncated-Gaussian 95% CL from generalized N_fs+N_idr=2.87+/-0.13 (P-ACT-LBS, arXiv:2512.19633)
     "ACT_DR6_Nidr_95": 0.134,            # P-ACT-LB 95% CL self-interacting dark radiation (arXiv:2503.14454)
-    "ACT_DR6_Geff_MI_MeV2_95": 7.9e-3,   # P-ACT-LB 95% CL heavy-mediator self-interacting active neutrinos (3 species, arXiv:2503.14454)
+    "ACT_DR6_Geff_MI_MeV2_95": 7.9e-3,   # P-ACT-LB 95% CL heavy-mediator MI_nu limit for 3 interacting species (0<=G_eff^2<=(1e-2)^2, arXiv:2503.14454 Eq. 37; SI_nu disfavored by dchi2=-7.3 to -10.6 for 3 species)
+    "ACT_DR6_Geff_1f_SI_log10_peak": -1.33,   # P-ACT-LB 68% CL SI_nu posterior peak for 1 interacting family: log10(G_eff MeV^2) = -1.33^{+0.21}_{-0.14} (dchi2_SInu=-5.5, arXiv:2503.14454 Sec. VI.1.3)
+    "ACT_DR6_Geff_1f_SI_95upper_MeV2": 0.123, # +2sigma upper edge (10^(-1.33+2*0.21)) of ACT DR6 1-family SI_nu posterior peak
+    "ACT_DR6_Geff_1f_SI_3sig_MeV2": 0.200,    # +3sigma upper edge (10^(-1.33+3*0.21)) of ACT DR6 1-family SI_nu posterior peak
     "ACT_DR6_geff4_light_95": 1.3e-27,   # P-ACT-LB 95% CL light-mediator self-interacting active neutrinos (arXiv:2503.14454)
     "Sharma26_ACT_Nvsphi_95": 0.13,      # Planck+SPT+ACT DR6 95% CL (arXiv:2605.18716 Appendix)
     "Sharma26_CMB_fc_95": 0.12,          # Planck+SPT CMB-only 95% CL interacting fraction f_c (arXiv:2605.18716 Appendix Fig. 7)
@@ -548,6 +556,204 @@ def Gamma_s_vector_eV(z, mx_eV, gx, rs_cal=0.761):
     g_res = (gx**2 * mx_eV**2 * T_nu / (24.0 * np.pi * p**2)) * np.log1p(np.exp(-arg)) if arg < 50.0 else 0.0
     return float(g_off + g_res)
 
+# Precomputed massive Fermi-Dirac moments & LCDM sound-horizon table for exact 4->3 reheating Boltzmann ODE
+_H0_MPC_BG = 67.4 / 299792.458
+_H_FID_BG = 0.674
+_OM_B_BG = 0.02237 / (_H_FID_BG**2)
+_OM_C_BG = 0.1200 / (_H_FID_BG**2)
+_OM_M_BG = _OM_B_BG + _OM_C_BG
+_OM_GAM_BG = 2.469e-5 / (_H_FID_BG**2)
+_N_EFF_SM_BG = 3.044
+_OM_1NU_BG = _OM_GAM_BG * (7.0 / 8.0) * ((4.0 / 11.0) ** (4.0 / 3.0))
+_RB_COEFF_BG = 0.75 * _OM_B_BG / _OM_GAM_BG
+_T_NU0_EV_BG = ((4.0 / 11.0) ** (1.0 / 3.0)) * T_GAM0_EV
+_EV_TO_MPC_INV_BG = 1.563738e29
+
+_U_FD_TAB = np.linspace(1e-6, 40.0, 1200)
+_XM_FD_TAB = np.concatenate([[0.0], np.geomspace(1e-3, 35.0, 300)])
+_I2_FD_TAB = np.empty_like(_XM_FD_TAB)
+_I3_FD_TAB = np.empty_like(_XM_FD_TAB)
+_IP_FD_TAB = np.empty_like(_XM_FD_TAB)
+_IS_FD_TAB = np.empty_like(_XM_FD_TAB)
+for _k_fd, _xm_fd in enumerate(_XM_FD_TAB):
+    _E_fd = np.sqrt(_U_FD_TAB**2 + _xm_fd**2)
+    _f_fd = 1.0 / (np.exp(np.clip(_E_fd, -500.0, 500.0)) + 1.0)
+    _I2_FD_TAB[_k_fd] = np.trapezoid(_U_FD_TAB**2 * _f_fd, _U_FD_TAB)
+    _I3_FD_TAB[_k_fd] = np.trapezoid(_U_FD_TAB**2 * _E_fd * _f_fd, _U_FD_TAB)
+    _IP_FD_TAB[_k_fd] = np.trapezoid((_U_FD_TAB**4 / (3.0 * _E_fd)) * _f_fd, _U_FD_TAB)
+    _IS_FD_TAB[_k_fd] = _I3_FD_TAB[_k_fd] + _IP_FD_TAB[_k_fd]
+_I2_0_FD = float(_I2_FD_TAB[0])
+_I3_0_FD = float(_I3_FD_TAB[0])
+_IP_0_FD = float(_IP_FD_TAB[0])
+_IS_0_FD = float(_IS_FD_TAB[0])
+
+_U_RS_GRID = np.linspace(np.log(1e-8), np.log(1.0 / 1101.0), 1600)
+_A_RS_GRID = np.exp(_U_RS_GRID)
+_CS_RS_GRID = 1.0 / np.sqrt(3.0 * (1.0 + _RB_COEFF_BG * _A_RS_GRID))
+
+def _rs_from_N_array(N_arr):
+    rho_r = (_OM_GAM_BG + _OM_1NU_BG * N_arr) / (_A_RS_GRID**4)
+    rho_m = _OM_M_BG / (_A_RS_GRID**3)
+    Hc = _A_RS_GRID * _H0_MPC_BG * np.sqrt(rho_r + rho_m)
+    return float((1.0 / Hc[0]) / np.sqrt(3.0) + cumulative_trapezoid(_CS_RS_GRID / Hc, _U_RS_GRID, initial=0.0)[-1])
+
+_DN_RS_TAB = np.concatenate([[0.0], np.geomspace(1e-3, 6.0, 200)])
+_RS_CONST_TAB = np.array([_rs_from_N_array(np.full_like(_A_RS_GRID, _N_EFF_SM_BG + dn)) for dn in _DN_RS_TAB])
+_RS_SM_REC = float(_RS_CONST_TAB[0])
+
+def _fd_moments_interp(xm):
+    if xm <= 0.0:
+        return _I2_0_FD, _I3_0_FD, _IP_0_FD, _IS_0_FD
+    if xm >= 35.0:
+        i2 = np.sqrt(0.5 * np.pi) * (xm**1.5) * np.exp(-xm)
+        i3 = (xm + 1.5) * i2
+        return float(i2), float(i3), float(i2), float(i3 + i2)
+    return (
+        float(np.interp(xm, _XM_FD_TAB, _I2_FD_TAB)),
+        float(np.interp(xm, _XM_FD_TAB, _I3_FD_TAB)),
+        float(np.interp(xm, _XM_FD_TAB, _IP_FD_TAB)),
+        float(np.interp(xm, _XM_FD_TAB, _IS_FD_TAB)),
+    )
+
+@njit
+def _fd_moments_jit(xm, xm_tab, i2_tab, i3_tab, ip_tab, is_tab):
+    if xm <= 0.0:
+        return i2_tab[0], i3_tab[0], ip_tab[0], is_tab[0]
+    if xm >= 35.0:
+        i2 = np.sqrt(0.5 * np.pi) * (xm**1.5) * np.exp(-xm)
+        i3 = (xm + 1.5) * i2
+        return i2, i3, i2, i3 + i2
+    # Binary search on sorted xm_tab
+    lo = 0
+    hi = len(xm_tab) - 1
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if xm_tab[mid] <= xm:
+            lo = mid
+        else:
+            hi = mid
+    frac = (xm - xm_tab[lo]) / (xm_tab[hi] - xm_tab[lo])
+    return (
+        i2_tab[lo] + frac * (i2_tab[hi] - i2_tab[lo]),
+        i3_tab[lo] + frac * (i3_tab[hi] - i3_tab[lo]),
+        ip_tab[lo] + frac * (ip_tab[hi] - ip_tab[lo]),
+        is_tab[lo] + frac * (is_tab[hi] - is_tab[lo]),
+    )
+
+@njit
+def _reheat_rhs_jit(u, N_tot, Y_4_in, m4_eV, mx_eV, gx, s2th_tot, c2th, Gamma_dec3_0,
+                    r22_scale, include_2to2, xm_tab, i2_tab, i3_tab, ip_tab, is_tab):
+    Y_4 = Y_4_in if Y_4_in > 0.0 else 0.0
+    a = np.exp(u)
+    Tnu = _T_NU0_EV_BG / a
+    i2_0 = i2_tab[0]
+    i3_0 = i3_tab[0]
+    # Fast 40-step bisection for t_a in [0.05, t_hi] (accuracy ~1e-12)
+    t_lo = 0.05
+    t_hi = (N_tot / 3.0) ** 0.25 + 0.05
+    if t_hi < 0.5:
+        t_hi = 0.5
+    for _ in range(42):
+        tm = 0.5 * (t_lo + t_hi)
+        i2m, i3m, _, _ = _fd_moments_jit(m4_eV / (tm * Tnu), xm_tab, i2_tab, i3_tab, ip_tab, is_tab)
+        e4m = tm * (i3m / (i2m if i2m > 1e-300 else 1e-300))
+        val = 3.0 * (tm**4) + Y_4 * e4m * (i2_0 / i3_0) - N_tot
+        if val > 0.0:
+            t_hi = tm
+        else:
+            t_lo = tm
+    t_a = 0.5 * (t_lo + t_hi)
+    T_a = t_a * Tnu
+    xm = m4_eV / T_a
+    i2, i3, ip, _ = _fd_moments_jit(xm, xm_tab, i2_tab, i3_tab, ip_tab, is_tab)
+    i2_s = i2 if i2 > 1e-300 else 1e-300
+    e4_hat = t_a * (i3 / i2_s) * (i2_0 / i3_0)
+    p4_hat = t_a * (ip / i2_s) * (i2_0 / i3_0)
+    Y_4_eq = (t_a**3) * (i2 / i2_0)
+    rho_r = (_OM_GAM_BG + _OM_1NU_BG * N_tot) / (a**4)
+    rho_m = _OM_M_BG / (a**3)
+    H_eV = (_H0_MPC_BG * np.sqrt(rho_r + rho_m)) / _EV_TO_MPC_INV_BG
+
+    dN_du = Y_4 * (e4_hat - 3.0 * p4_hat)
+    e_over_T = i3 / i2_s
+    m_over_E = xm / (e_over_T if e_over_T > 1e-12 else 1e-12)
+    if m_over_E > 1.0:
+        m_over_E = 1.0
+    rate_H = (Gamma_dec3_0 * m_over_E) / H_eV
+    if include_2to2 and r22_scale > 0.0:
+        E4_avg = T_a * e_over_T
+        p_a_avg = 3.15137 * T_a
+        s44 = 4.0 * E4_avg * E4_avg
+        mx4 = mx_eV**4
+        R44_base = r22_scale * (gx**4 * (E4_avg**2) * (Tnu**3) / (3.15137 * 6.30 * (mx4 + s44**2)))
+        den_res = 4.0 * E4_avg * T_a
+        arg_res = (mx_eV**2) / (den_res if den_res > 1e-40 else 1e-40)
+        if arg_res < 50.0:
+            R44_base += r22_scale * (gx**2 * mx_eV**2 * T_a / (24.0 * np.pi * E4_avg**2)) * np.log1p(np.exp(-arg_res))
+        s4a = (E4_avg + p_a_avg) ** 2
+        R4a_base = r22_scale * (gx**4 * (E4_avg * p_a_avg) * (Tnu**3) / (3.15137 * 6.30 * (mx4 + s4a**2)))
+        den_res4a = 4.0 * p_a_avg * T_a
+        arg_res_4a = (mx_eV**2) / (den_res4a if den_res4a > 1e-40 else 1e-40)
+        if arg_res_4a < 50.0:
+            R4a_base += r22_scale * (gx**2 * mx_eV**2 * T_a / (24.0 * np.pi * p_a_avg**2)) * np.log1p(np.exp(-arg_res_4a))
+        R_44_4a_H = (c2th**3 * s2th_tot) * R44_base / H_eV
+        R_44_aa_H = (c2th**2 * (s2th_tot**2)) * R44_base / H_eV
+        R_4a_aa_H = (c2th * (s2th_tot**3)) * R4a_base / H_eV
+        Y_a = 3.0 * (t_a**3)
+        rate_H += R_44_4a_H * Y_4 + 2.0 * R_44_aa_H * (Y_4 + Y_4_eq) + R_4a_aa_H * (Y_a / 3.0)
+
+    rate_H_cap = (rate_H * 1e4) / (rate_H + 1e4)
+    dY_du = -rate_H_cap * (Y_4 - Y_4_eq)
+    return dN_du, dY_du
+
+def compute_4to3_reheating_boltzmann(m4_eV, mx_eV, gx, s2th_tot, N_pre, r22_scale=1.0, include_2to2=True, Y4_init_override=None):
+    """Solve the exact coupled non-equilibrium (N_tot, Y_4) Boltzmann equations from z = 2e6 to z = 1100
+    for 3 massless active neutrinos + 1 massive nu_4 undergoing 2<->2 annihilation
+    (nu_4 nu_4 <-> nu_4 nu_par, nu_par nu_par; nu_4 nu_par <-> nu_par nu_par) and Majorana 3-body
+    decay/inverse-decay (nu_4 <-> 3 nu_par, with time dilation), enforcing exact covariant energy
+    conservation dN_tot/d(ln a) = Y_4*(e4_hat - 3*p4_hat). Also returns the exact entropy-conserving
+    4->3 equilibrium floor at z_rec = 1100 and the sound-horizon-matched equivalent constant dNeff(r_s)."""
+    c2th = max(0.0, 1.0 - s2th_tot)
+    Gamma_dec3_0 = (gx**4 * c2th * (s2th_tot**3) * (m4_eV**5)) / (384.0 * np.pi**3 * (mx_eV**4))
+
+    # Exact entropy-conserving equilibrium 4->3 floor at z_rec = 1100
+    S_targ_eq = 4.0 * ((N_pre / 4.0) ** 0.75) * _IS_0_FD
+    Tnu_rec = _T_NU0_EV_BG * 1101.0
+    t_eq_rec = brentq(lambda t: (3.0 * _IS_0_FD + _fd_moments_interp(m4_eV / (t * Tnu_rec))[3]) * (t**3) - S_targ_eq, 0.5, 1.5)
+    _, i3_eq_rec, _, _ = _fd_moments_interp(m4_eV / (t_eq_rec * Tnu_rec))
+    dNeff_4to3_eq_zrec = float((3.0 + i3_eq_rec / _I3_0_FD) * (t_eq_rec**4) - _N_EFF_SM_BG)
+
+    def rhs(u, state):
+        dN_du, dY_du = _reheat_rhs_jit(
+            u, state[0], state[1], m4_eV, mx_eV, gx, s2th_tot, c2th, Gamma_dec3_0,
+            r22_scale, include_2to2, _XM_FD_TAB, _I2_FD_TAB, _I3_FD_TAB, _IP_FD_TAB, _IS_FD_TAB
+        )
+        return [dN_du, dY_du]
+
+    u_init = np.log(1.0 / 2e6)
+    u_end = np.log(1.0 / 1101.0)
+    t_init = (N_pre / 4.0) ** 0.25
+    Y4_init = (t_init**3) if Y4_init_override is None else float(Y4_init_override)
+    sol = solve_ivp(rhs, (u_init, u_end), [N_pre, Y4_init], method="Radau", rtol=1e-7, atol=1e-10, max_step=0.05)
+    if not sol.success:
+        raise RuntimeError(f"4->3 reheating Boltzmann ODE failed: {sol.message}")
+
+    N_fine = np.where(_U_RS_GRID < u_init, N_pre, np.interp(_U_RS_GRID, sol.t, sol.y[0]))
+    rs_rec = _rs_from_N_array(N_fine)
+    # _RS_CONST_TAB is strictly decreasing in dN, so invert on reversed arrays
+    dNeff_eq_rs = float(np.interp(rs_rec, _RS_CONST_TAB[::-1], _DN_RS_TAB[::-1]))
+    N_eq = float(np.interp(np.log(1.0 / 3401.0), sol.t, sol.y[0]))
+    N_rec = float(sol.y[0, -1])
+    Y4_rec = float(sol.y[1, -1])
+    return {
+        "dNeff_4to3_eq_zrec": dNeff_4to3_eq_zrec,
+        "dNeff_reheat_zeq": float(N_eq - _N_EFF_SM_BG),
+        "dNeff_reheat_zrec": float(N_rec - _N_EFF_SM_BG),
+        "Y4_zrec": Y4_rec,
+        "delta_rs_reheat_pct": float(100.0 * (rs_rec / _RS_SM_REC - 1.0)),
+        "dNeff_reheat_eq_rs": dNeff_eq_rs,
+    }
+
 def classify_vector_point(mx_MeV, gx, m4_eV, s2th_tot, dnb, rs_n_cal, rs_e_cal, act_N_ratio=0.75):
     """Classify a massive-vector (M_X, g_X) point into four mutually exclusive physical regimes:
       - Regime_I_BBN: Delta N_eff^BBN > 0.1374 (ACT DR6 + BBN).
@@ -557,8 +763,15 @@ def classify_vector_point(mx_MeV, gx, m4_eV, s2th_tot, dnb, rs_n_cal, rs_e_cal, 
         (free-streaming sum m_nu NOT used; evaluated via Song+ 1805.08218 / Forastieri+ 1704.00626 collisional
          Boltzmann G_X bounds, active-sterile free-streaming loss Gamma_a4/H at l~1000, and f_c >= 0.25 > 0.12).
       - Regime_IIIb_decaying_activeFS: BBN-ok, collisional, AND 3-body decay nu_4 -> 3 nu_a completes before
-        recombination (Gamma_dec3_Maj >= H(z_rec)); evaluated via pure active-active coupling G_eff^(aa) > 7.9e-3 MeV^-2
-        (ACT DR6 2503.14454), Gamma_aa/H at z=15k (l~1000) & z_eq, and 4->3 (or late NR) decay Delta N_eff^CMB >= +0.31.
+        recombination (Gamma_dec3_Maj >= H(z_rec)); ACT DR6's 3-family MI_nu bound (G_eff < 7.9e-3 MeV^-2)
+        is NOT applied inside the 1-family SI_nu window (peak at log10 G_eff = -1.33^{+0.21}_{-0.14},
+        +3sigma edge 0.200 MeV^-2). Instead, points are excluded ONLY by limits that apply to them:
+        (a) ultra-strong active-active G_eff^(aa) > 0.200 MeV^-2 (>3sigma above 1-family SI_nu peak) with
+            Gamma_aa(z=15k)/H > 1 and Gamma_aa(z_eq)/H > 1; OR
+        (b) exact non-equilibrium Boltzmann 4->3 annihilation/decay reheating exceeding ACT DR6's
+            BBN-independent CMB limit Delta N_eff^CMB < 0.1794 (P-ACT-LB-He, arXiv:2503.14454 Eq. 47)
+            in BOTH recombination Delta N_eff(z_rec) AND sound-horizon-matched equivalent constant
+            Delta N_eff^eq(r_s) (conservatively omitting dynamical X-boson reheating).
     """
     mx_eV = mx_MeV * 1e6
     z_NR = m4_eV / (3.15137 * ((4.0 / 11.0) ** (1.0 / 3.0)) * T_GAM0_EV)
@@ -577,12 +790,10 @@ def classify_vector_point(mx_MeV, gx, m4_eV, s2th_tot, dnb, rs_n_cal, rs_e_cal, 
     Gamma_dec3_Maj_eV = (gx**4 * c2_tot * (s2th_tot**3) * (m4_eV**5)) / (384.0 * np.pi**3 * (mx_eV**4))
     Gamma_dec3_over_H_rec = Gamma_dec3_Maj_eV / H_of_z_eV(1100.0)
     z_dec = None
-    dNeff_dec3_CMB = 0.0
     if Gamma_dec3_over_H_rec >= 1.0:
         zs_d = np.geomspace(1100.0, 1e8, 400)
         Hs_d = np.array([H_of_z_eV(z) for z in zs_d])
         z_dec = float(zs_d[int(np.argmin(np.abs(Hs_d - Gamma_dec3_Maj_eV)))])
-        dNeff_dec3_CMB = float(max(0.3064, rs_e_cal * max(0.0, z_NR / z_dec - 1.0)))
     f_c_sterile = rs_e_cal / 3.044
 
     if dnb > BOUNDS_2025_2026["ACT_DR6_BBN_dNeff_95"]:
@@ -593,6 +804,29 @@ def classify_vector_point(mx_MeV, gx, m4_eV, s2th_tot, dnb, rs_n_cal, rs_e_cal, 
         regime = "Regime_IIIb_decaying_activeFS"
     else:
         regime = "Regime_IIIa_collisional_activeFS"
+
+    reheat_res = {
+        "dNeff_4to3_eq_zrec": 0.0, "dNeff_reheat_zeq": 0.0, "dNeff_reheat_zrec": 0.0,
+        "Y4_zrec": 0.0, "delta_rs_reheat_pct": 0.0, "dNeff_reheat_eq_rs": 0.0,
+    }
+    in_IIIb_1f_win = False
+    excl_IIIb_ultra_aa = False
+    excl_IIIb_reheat = False
+    excl_IIIb_comb = False
+    if regime == "Regime_IIIb_decaying_activeFS":
+        N_pre_pt = _N_EFF_SM_BG + max(0.0, float(dnb))
+        reheat_res = compute_4to3_reheating_boltzmann(m4_eV, mx_eV, gx, s2th_tot, N_pre_pt, r22_scale=1.0, include_2to2=True)
+        in_IIIb_1f_win = bool(Geff_aa_MeV2 <= BOUNDS_2025_2026["ACT_DR6_Geff_1f_SI_3sig_MeV2"])
+        excl_IIIb_ultra_aa = bool(
+            Geff_aa_MeV2 > BOUNDS_2025_2026["ACT_DR6_Geff_1f_SI_3sig_MeV2"]
+            and r_15k_aa > 1.0
+            and r_eq_aa > 1.0
+        )
+        excl_IIIb_reheat = bool(
+            reheat_res["dNeff_reheat_zrec"] > BOUNDS_2025_2026["ACT_DR6_CMB_He_dNeff_95"]
+            and reheat_res["dNeff_reheat_eq_rs"] > BOUNDS_2025_2026["ACT_DR6_CMB_He_dNeff_95"]
+        )
+        excl_IIIb_comb = bool(excl_IIIb_ultra_aa or excl_IIIb_reheat)
 
     ms_e = m4_eV * rs_n_cal
     ms_tot = act_N_ratio * BOUNDS_2025_2026["NO_active_sum_mnu_min"] + ms_e
@@ -615,7 +849,16 @@ def classify_vector_point(mx_MeV, gx, m4_eV, s2th_tot, dnb, rs_n_cal, rs_e_cal, 
         "Geff_aa_MeV2": float(Geff_aa_MeV2),
         "Gamma_dec3_Maj_over_H_zrec": float(Gamma_dec3_over_H_rec),
         "z_dec3": z_dec,
-        "dNeff_dec3_CMB_est": dNeff_dec3_CMB,
+        "dNeff_4to3_eq_zrec": reheat_res["dNeff_4to3_eq_zrec"],
+        "dNeff_reheat_zeq": reheat_res["dNeff_reheat_zeq"],
+        "dNeff_reheat_zrec": reheat_res["dNeff_reheat_zrec"],
+        "Y4_zrec": reheat_res["Y4_zrec"],
+        "delta_rs_reheat_pct": reheat_res["delta_rs_reheat_pct"],
+        "dNeff_reheat_eq_rs": reheat_res["dNeff_reheat_eq_rs"],
+        "in_IIIb_1f_SInu_window": in_IIIb_1f_win,
+        "excluded_IIIb_ultra_aa": excl_IIIb_ultra_aa,
+        "excluded_IIIb_reheat_CMB": excl_IIIb_reheat,
+        "excluded_IIIb_combined": excl_IIIb_comb,
         "f_c_sterile_rel": float(f_c_sterile),
         "regime": regime,
         "in_IIIa_transition_band_GX_lt_2e10": bool(regime == "Regime_IIIa_collisional_activeFS" and GX_over_GF < BOUNDS_2025_2026["Forastieri17_GX_over_GF_BAO_95"]),
@@ -1048,11 +1291,10 @@ def main():
                     and p["Gamma_a4_over_H_z15k"] > 1.0
                     and p["f_c_sterile_rel"] > BOUNDS_2025_2026["Sharma26_CMB_fc_95"])
         )
-        n_pass_IIIb_act_aa = sum(
-            1 for p in rIIIb
-            if not (p["Geff_aa_MeV2"] > BOUNDS_2025_2026["ACT_DR6_Geff_MI_MeV2_95"]
-                    and p["Gamma_aa_over_H_z15k"] > 1.0)
-        )
+        rIIIb_1f_win = [p for p in rIIIb if p["in_IIIb_1f_SInu_window"]]
+        n_pass_IIIb_ultra_aa_only = sum(1 for p in rIIIb if not p["excluded_IIIb_ultra_aa"])
+        n_pass_IIIb_reheat_on_1f_window = sum(1 for p in rIIIb_1f_win if not p["excluded_IIIb_reheat_CMB"])
+        n_pass_IIIb_applicable = sum(1 for p in rIIIb if not p["excluded_IIIb_combined"])
 
         vec_2d_summary[bkey] = {
             "m4_eV": float(m4), "sin2_2th_mue": bm["sin2_2th_mue"], "n_grid_pts": len(grid_pts),
@@ -1062,6 +1304,7 @@ def main():
                 "Regime_IIIa_collisional_activeFS": len(rIIIa),
                 "Regime_IIIa_transition_GX_lt_2e10": len(rIIIa_trans),
                 "Regime_IIIb_decaying_activeFS": len(rIIIb),
+                "Regime_IIIb_in_1f_SInu_window": len(rIIIb_1f_win),
             },
             "Regime_II_free_streaming_summary": {
                 "n_pass_tot_LCDM_0p064": n_pass_fs_lcdm,
@@ -1083,18 +1326,25 @@ def main():
                 "transition_band_pts": rIIIa_trans,
             },
             "Regime_IIIb_decaying_summary": {
-                "n_pass_ACT_Geff_aa_z15k": n_pass_IIIb_act_aa,
+                "n_in_1f_SInu_window_Geff_le_0p20": len(rIIIb_1f_win),
+                "n_pass_ultra_aa_only": n_pass_IIIb_ultra_aa_only,
+                "n_pass_reheat_on_1f_window": n_pass_IIIb_reheat_on_1f_window,
+                "n_pass_applicable_combined": n_pass_IIIb_applicable,
                 "min_GX_over_GF": float(min(p["GX_over_GF"] for p in rIIIb)) if rIIIb else None,
                 "min_Gamma_dec3_over_H_zrec": float(min(p["Gamma_dec3_Maj_over_H_zrec"] for p in rIIIb)) if rIIIb else None,
                 "min_Geff_aa_MeV2": float(min(p["Geff_aa_MeV2"] for p in rIIIb)) if rIIIb else None,
                 "min_Gamma_aa_over_H_z15k": float(min(p["Gamma_aa_over_H_z15k"] for p in rIIIb)) if rIIIb else None,
                 "min_Gamma_aa_over_H_zeq": float(min(p["Gamma_aa_over_H_zeq"] for p in rIIIb)) if rIIIb else None,
-                "max_dNeff_dec3_CMB_est": float(max(p["dNeff_dec3_CMB_est"] for p in rIIIb)) if rIIIb else None,
+                "min_dNeff_reheat_zrec": float(min(p["dNeff_reheat_zrec"] for p in rIIIb)) if rIIIb else None,
+                "max_dNeff_reheat_zrec": float(max(p["dNeff_reheat_zrec"] for p in rIIIb)) if rIIIb else None,
+                "min_dNeff_reheat_eq_rs": float(min(p["dNeff_reheat_eq_rs"] for p in rIIIb)) if rIIIb else None,
+                "max_dNeff_reheat_eq_rs": float(max(p["dNeff_reheat_eq_rs"] for p in rIIIb)) if rIIIb else None,
+                "pts_in_1f_SInu_window": rIIIb_1f_win,
             },
-            "total_pass_all_regimes": n_pass_fs_w0wa_tot + n_pass_IIIa_song_a4_fc + n_pass_IIIb_act_aa,
+            "total_pass_all_regimes": n_pass_fs_w0wa_tot + n_pass_IIIa_song_a4_fc + n_pass_IIIb_applicable,
             "grid_points": grid_pts,
         }
-        print(f"  2D Scan [{bkey:18s}] (m4={m4:.3f} eV, sin2_2th_mue={bm['sin2_2th_mue']:.4f}): I(BBN)={len(rI)}, II(FS)={len(rII)} [pass_tot w0wa={n_pass_fs_w0wa_tot}, min ms={vec_2d_summary[bkey]['Regime_II_free_streaming_summary']['min_ms_eff_3p1_eV']:.3f}, min tot={best_fs_pt['sum_mnu_tot_eV']:.3f} eV, 1+1={ms_1p1_fs:.3f}], IIIa(coll)={len(rIIIa)} [trans<2e10={len(rIIIa_trans)}, pass={n_pass_IIIa_song_a4_fc}, min GX={vec_2d_summary[bkey]['Regime_IIIa_collisional_summary']['min_GX_over_GF']:.2e}, min r15k_a4={vec_2d_summary[bkey]['Regime_IIIa_collisional_summary']['min_Gamma_a4_over_H_z15k']:.1f}], IIIb(dec3)={len(rIIIb)} [pass={n_pass_IIIb_act_aa}, min Geff_aa={vec_2d_summary[bkey]['Regime_IIIb_decaying_summary']['min_Geff_aa_MeV2']:.3f} MeV^-2, min r15k_aa={vec_2d_summary[bkey]['Regime_IIIb_decaying_summary']['min_Gamma_aa_over_H_z15k']:.1f}]")
+        print(f"  2D Scan [{bkey:18s}] (m4={m4:.3f} eV, sin2_2th_mue={bm['sin2_2th_mue']:.4f}): I(BBN)={len(rI)}, II(FS)={len(rII)} [pass_tot w0wa={n_pass_fs_w0wa_tot}, min ms={vec_2d_summary[bkey]['Regime_II_free_streaming_summary']['min_ms_eff_3p1_eV']:.3f}, min tot={best_fs_pt['sum_mnu_tot_eV']:.3f} eV, 1+1={ms_1p1_fs:.3f}], IIIa(coll)={len(rIIIa)} [trans<2e10={len(rIIIa_trans)}, pass={n_pass_IIIa_song_a4_fc}, min GX={vec_2d_summary[bkey]['Regime_IIIa_collisional_summary']['min_GX_over_GF']:.2e}, min r15k_a4={vec_2d_summary[bkey]['Regime_IIIa_collisional_summary']['min_Gamma_a4_over_H_z15k']:.1f}], IIIb(dec3)={len(rIIIb)} [1f_win={len(rIIIb_1f_win)}, pass_comb={n_pass_IIIb_applicable}, min Geff_aa={vec_2d_summary[bkey]['Regime_IIIb_decaying_summary']['min_Geff_aa_MeV2']:.4f} MeV^-2, dNeff_rec={vec_2d_summary[bkey]['Regime_IIIb_decaying_summary']['min_dNeff_reheat_zrec']:+.3f}..{vec_2d_summary[bkey]['Regime_IIIb_decaying_summary']['max_dNeff_reheat_zrec']:+.3f}, dNeff_rs={vec_2d_summary[bkey]['Regime_IIIb_decaying_summary']['min_dNeff_reheat_eq_rs']:+.3f}..{vec_2d_summary[bkey]['Regime_IIIb_decaying_summary']['max_dNeff_reheat_eq_rs']:+.3f}]")
 
     rate_norm_audit = {}
     lsnd_pts = vec_2d_summary["LSND_bf"]["grid_points"]
@@ -1401,7 +1651,7 @@ def main():
                     if not (cls_v["GX_over_GF"] > BOUNDS_2025_2026["Song18_GX_over_GF_TTBAO_95"] and cls_v["Gamma_a4_over_H_z15k"] > 1.0 and cls_v["f_c_sterile_rel"] > 0.12):
                         n_surv += 1
                 elif cls_v["regime"] == "Regime_IIIb_decaying_activeFS":
-                    if not (cls_v["Geff_aa_MeV2"] > BOUNDS_2025_2026["ACT_DR6_Geff_MI_MeV2_95"] and cls_v["Gamma_aa_over_H_z15k"] > 1.0):
+                    if not cls_v["excluded_IIIb_combined"]:
                         n_surv += 1
         vgrid_conv[gname] = {"min_ms_eff_Regime_II_FS_eV": float(min_ms_fs), "n_survivors_all_regimes": n_surv}
     print(f"  Massive-vector 2D grid conv (LSND_bf Regime II FS min m_s^eff): coarse_6x5={vgrid_conv['coarse_6x5']['min_ms_eff_Regime_II_FS_eV']:.5f}, op_11x9={vgrid_conv['operating_11x9']['min_ms_eff_Regime_II_FS_eV']:.5f}, beyond_17x13={vgrid_conv['beyond_17x13']['min_ms_eff_Regime_II_FS_eV']:.5f} (survivors={vgrid_conv['beyond_17x13']['n_survivors_all_regimes']})")

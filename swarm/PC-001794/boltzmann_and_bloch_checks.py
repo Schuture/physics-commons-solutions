@@ -2,7 +2,7 @@
 """
 Independent Perturbation, Full-Bloch Coherence, and Dynamical X-Bath Verification Suite (PC-001794).
 
-Three self-contained numerical checks addressing methodological caveats in sterile_secret_qke.py:
+Five self-contained numerical checks addressing methodological caveats in sterile_secret_qke.py:
   1. Direct Ma-Bertschinger (astro-ph/9506072) conformal-Newtonian-gauge linearized cosmological
      Boltzmann hierarchy (l = 0..30, exact analytical Jacobian A(u)) for Regime IIIa collisional
      massive-vector points:
@@ -27,6 +27,11 @@ Three self-contained numerical checks addressing methodological caveats in steri
      massive-fluid conformal-Newtonian perturbation check (exact Fermi-Dirac rho_4(a), w_4(a),
      c_{s,4}^2(a)) for LSND_bf (1.10 eV) and LSND_upper_10eV2 (3.16 eV), verifying that turning
      on finite m_4 preserves (and via background r_s shifts amplifies) the Regime IIIa exclusion.
+  5. Regime IIIb 1-family SI_nu window audit (7 LSND_upper_10eV2 points with G_eff^(aa) = 0.0133
+     to 0.0528 MeV^-2): rate-normalization sensitivity of exact Boltzmann 4->3 reheating against
+     ACT DR6's BBN-independent CMB bound (P-ACT-LB-He Eq. 47, Delta N_eff^CMB < 0.1794), dynamical
+     X-boson bath reheating for M_X <= 15.8 keV, and direct Ma-Bertschinger perturbation comparison
+     against ACT DR6's 1-family SI_nu peak (log10 G_eff = -1.33).
 """
 import json
 import os
@@ -1016,6 +1021,888 @@ def run_module4_massive_nu4_perturbation_audit(res1):
     return out
 
 
+# ==============================================================================
+# MODULE 5: Regime IIIb 1-Family SI_nu Window Audit (7 LSND_upper_10eV2 Points)
+# ==============================================================================
+def _solve_2of3_boltzmann_shutoff(k_mpc, m4_eV, mx_eV, gx, s2th, f_weight, rate_scale, xm_g, nf_g,
+                                  N_bg_pair=None, om_c_override=None):
+    """Exact-Jacobian Ma-Bertschinger mode with 1/3 active neutrino free-streaming and
+    2/3 active eigenstates (worst CP phase: both weighted by smaller f_2 = 0.170) subject to
+    Boltzmann-suppressed active-sterile scattering n_4(m4/T_nu)/n_4(0) * Gamma_a4(z) plus
+    persistent pure active-active scattering Gamma_aa(z).
+    If N_bg_pair=(u_bg, N_bg) is provided, evolves simultaneously on the stepped N_tot(u)
+    background (optionally with z_eq-preserving om_c_override)."""
+    om_b, om_gam, om_l = OM_B, OM_GAM, OM_L
+    om_c = OM_C if om_c_override is None else float(om_c_override)
+    om_1nu = OM_NU / N_EFF_SM
+    if N_bg_pair is None:
+        u_grid, tau_grid, rs_grid = U_LCDM, TAU_LCDM, RS_LCDM
+        N_pre_init = N_EFF_SM
+    else:
+        u_grid, N_bg = N_bg_pair
+        a_bg = np.exp(u_grid)
+        rho_tot_bg = (om_gam + om_1nu * N_bg) / (a_bg**4) + (om_b + om_c) / (a_bg**3) + om_l
+        Hc_bg = a_bg * H0_MPC * np.sqrt(rho_tot_bg)
+        tau0_bg = 1.0 / Hc_bg[0]
+        tau_grid = tau0_bg + cumulative_trapezoid(1.0 / Hc_bg, u_grid, initial=0.0)
+        cs_pb = 1.0 / np.sqrt(3.0 * (1.0 + RB_COEFF * a_bg))
+        rs_grid = tau0_bg / np.sqrt(3.0) + cumulative_trapezoid(cs_pb / Hc_bg, u_grid, initial=0.0)
+        N_pre_init = float(N_bg[0])
+    f_coll = 2.0 / 3.0
+    om_r_init = om_gam + om_1nu * N_pre_init
+    a_init = min(1.0e-6, 0.01 * H0_MPC * np.sqrt(om_r_init) / k_mpc)
+    u_init = np.log(a_init)
+    u_end = np.log(1.0 / 1101.0)
+    tau0 = float(np.interp(u_init, u_grid, tau_grid))
+    iA = 6
+    i4 = 6 + (L_MAX + 1)
+    N = 6 + 2 * (L_MAX + 1)
+
+    def jac(u, Y):
+        om_nu_u = OM_NU if N_bg_pair is None else om_1nu * float(np.interp(u, u_grid, N_bg))
+        A = _boltz_matrix(u, k_mpc, om_b, om_c, om_gam, om_nu_u, om_l, u_grid, tau_grid,
+                          f_coll, mx_eV, gx, 0.0, 0.0, 1, 0.761)
+        a = np.exp(u)
+        z = 1.0 / a - 1.0
+        Tnu = T_NU0_EV * (1.0 + z)
+        p = 3.15137 * Tnu
+        Ts = (0.761 ** 0.25) * Tnu
+        s_eff = 4.0 * p * (3.15137 * Ts)
+        g_off = (gx**4) * p * (0.761 * Tnu**4) / (6.30 * (mx_eV**4 + s_eff**2))
+        arg = (mx_eV**2) / (4.0 * p * Ts)
+        g_on = (gx**2) * (mx_eV**2) * Ts / (24.0 * np.pi * p * p) * np.log(1.0 + np.exp(-arg)) if arg < 60.0 else 0.0
+        rtot = (om_gam + om_nu_u) / a**4 + (om_b + om_c) / a**3 + om_l
+        H_phys = H0_MPC * np.sqrt(rtot)
+        Gs_H = rate_scale * (g_off + g_on) * EV_TO_MPC_INV / H_phys
+        nf = float(np.interp(m4_eV / Tnu, xm_g, nf_g))
+        g_raw = f_weight * (nf * s2th + (s2th**4)) * Gs_H
+        g_cap = g_raw / (1.0 + g_raw / 3000.0)
+        for l in range(2, L_MAX + 1):
+            A[i4 + l, i4 + l] -= g_cap
+        return A
+
+    f_fs_init = ((om_1nu * N_pre_init) / om_r_init) * (1.0 - f_coll)
+    psi0 = -10.0 / (15.0 + 4.0 * f_fs_init)
+    phi0 = (1.0 + 0.4 * f_fs_init) * psi0
+    kt0 = k_mpc * tau0
+    d_rad0 = -2.0 * psi0 - (2.0 / 3.0) * (kt0**2) * phi0
+    Y0 = np.zeros(N)
+    Y0[0] = d_rad0
+    Y0[1] = 0.5 * kt0 * psi0
+    Y0[2] = 0.75 * d_rad0
+    Y0[3] = 0.75 * d_rad0
+    Y0[4] = 0.5 * kt0 * psi0
+    Y0[5] = phi0
+    Y0[iA] = d_rad0
+    Y0[iA + 1] = (2.0 / 3.0) * kt0 * psi0
+    Y0[iA + 2] = (2.0 / 15.0) * (kt0**2) * psi0
+    Y0[i4] = d_rad0
+    Y0[i4 + 1] = (2.0 / 3.0) * kt0 * psi0
+    Y0[i4 + 2] = 0.0
+    u_eval = np.linspace(u_init, u_end, 800)
+    sol = solve_ivp(lambda u, Y: jac(u, Y) @ Y, (u_init, u_end), Y0,
+                    method="BDF", jac=jac, t_eval=u_eval, rtol=1e-7, atol=1e-10)
+    assert sol.success, f"2-of-3 shutoff ODE failed: {sol.message}"
+    res = {
+        "u": sol.t,
+        "tau": np.interp(sol.t, u_grid, tau_grid),
+        "rs": np.interp(sol.t, u_grid, rs_grid),
+        "d_gam": sol.y[0],
+        "phi": sol.y[5],
+    }
+    return extract_acoustic_phase_amp(res, k_mpc)
+
+
+def _solve_3var_chem_boltzmann_4to3(m4_eV, mx_eV, gx, s2th_tot, N_pre, tab2d):
+    """Exact 3-variable chemical-potential-tracking Boltzmann ODE (N_tot, Y_4, Y_a)
+    starting from number-conserving 3->4 equilibrium (eta_a = eta_4 = -0.3522, z_init = 2e6)."""
+    from scipy.optimize import brentq
+    xm_t, eta_t, i2_2d, i3_2d, ip_2d, i2_0, i3_0, i3_e0, ratio_e0 = tab2d
+    c2th = max(0.0, 1.0 - s2th_tot)
+    Gamma_dec3_0 = (gx**4 * c2th * (s2th_tot**3) * (m4_eV**5)) / (384.0 * np.pi**3 * (mx_eV**4))
+    u_init = np.log(1.0 / 2e6)
+    u_end = np.log(1.0 / 1101.0)
+    Y_tot_nc = 3.0 * ((N_pre / 3.0) ** 0.75)
+    Y4_0, Ya_0 = 0.25 * Y_tot_nc, 0.75 * Y_tot_nc
+    nxm, neta = len(xm_t), len(eta_t)
+    de = eta_t[1] - eta_t[0]
+
+    def interp2d_fd(xm, eta):
+        if xm >= 35.0:
+            i2 = np.sqrt(0.5 * np.pi) * (xm**1.5) * np.exp(np.clip(eta - xm, -500.0, 50.0))
+            return i2, (xm + 1.5) * i2, i2
+        ec = min(max(eta, eta_t[0]), eta_t[-1] - 1e-12)
+        je = int((ec - eta_t[0]) / de)
+        fe = (ec - eta_t[je]) / de
+        ix = min(max(int(np.searchsorted(xm_t, xm)) - 1, 0), nxm - 2)
+        fx = (xm - xm_t[ix]) / (xm_t[ix + 1] - xm_t[ix]) if xm > 0.0 else 0.0
+        w00 = (1.0 - fx) * (1.0 - fe)
+        w10 = fx * (1.0 - fe)
+        w01 = (1.0 - fx) * fe
+        w11 = fx * fe
+        i2 = w00 * i2_2d[ix, je] + w10 * i2_2d[ix + 1, je] + w01 * i2_2d[ix, je + 1] + w11 * i2_2d[ix + 1, je + 1]
+        i3 = w00 * i3_2d[ix, je] + w10 * i3_2d[ix + 1, je] + w01 * i3_2d[ix, je + 1] + w11 * i3_2d[ix + 1, je + 1]
+        ip = w00 * ip_2d[ix, je] + w10 * ip_2d[ix + 1, je] + w01 * ip_2d[ix, je + 1] + w11 * ip_2d[ix + 1, je + 1]
+        return float(i2), float(i3), float(ip)
+
+    def rhs(u, st):
+        N_tot, Y4, Ya = st[0], max(st[1], 0.0), max(st[2], 1e-6)
+        a = np.exp(u)
+        Tnu = qke._T_NU0_EV_BG / a
+        eta_a = 0.0
+        for _ in range(3):
+            def f_ta(t):
+                i2_4, i3_4, _ = interp2d_fd(m4_eV / (t * Tnu), eta_a)
+                e4h = t * (i3_4 / max(i2_4, 1e-300)) * (i2_0 / i3_0)
+                Na = N_tot - Y4 * e4h
+                if Na <= 1e-9:
+                    return -1.0
+                r_targ = (Ya / 3.0) / ((Na / 3.0) ** 0.75)
+                enew = float(np.interp(r_targ, ratio_e0, eta_t))
+                i3e = float(np.interp(enew, eta_t, i3_e0))
+                return 3.0 * (t**4) * (i3e / i3_0) + Y4 * e4h - N_tot
+            t_a = brentq(f_ta, 0.2, 1.8)
+            i2_4, i3_4, ip_4 = interp2d_fd(m4_eV / (t_a * Tnu), eta_a)
+            e4h = t_a * (i3_4 / max(i2_4, 1e-300)) * (i2_0 / i3_0)
+            Na = max(N_tot - Y4 * e4h, 1e-9)
+            eta_a = float(np.interp((Ya / 3.0) / ((Na / 3.0) ** 0.75), ratio_e0, eta_t))
+        T_a = t_a * Tnu
+        xm = m4_eV / T_a
+        i2_4, i3_4, ip_4 = interp2d_fd(xm, eta_a)
+        i2_s = max(i2_4, 1e-300)
+        e4h = t_a * (i3_4 / i2_s) * (i2_0 / i3_0)
+        p4h = t_a * (ip_4 / i2_s) * (i2_0 / i3_0)
+        Y4_eq_22 = (t_a**3) * (i2_4 / i2_0)
+        i2_3e, _, _ = interp2d_fd(xm, 3.0 * eta_a)
+        Y4_eq_13 = (t_a**3) * (i2_3e / i2_0)
+        rho_r = (qke._OM_GAM_BG + qke._OM_1NU_BG * N_tot) / (a**4)
+        rho_m = qke._OM_M_BG / (a**3)
+        H_eV = (qke._H0_MPC_BG * np.sqrt(rho_r + rho_m)) / qke._EV_TO_MPC_INV_BG
+        dN_du = Y4 * (e4h - 3.0 * p4h)
+        e_over_T = i3_4 / i2_s
+        m_over_E = min(1.0, xm / max(e_over_T, 1e-12))
+        R13_H = (Gamma_dec3_0 * m_over_E) / H_eV
+        E4_avg = T_a * e_over_T
+        p_a_avg = 3.15137 * T_a
+        s44 = 4.0 * E4_avg * E4_avg
+        mx4 = mx_eV**4
+        R44_base = gx**4 * (E4_avg**2) * (Tnu**3) / (3.15137 * 6.30 * (mx4 + s44**2))
+        arg_res = (mx_eV**2) / max(4.0 * E4_avg * T_a, 1e-40)
+        if arg_res < 50.0:
+            R44_base += (gx**2 * mx_eV**2 * T_a / (24.0 * np.pi * E4_avg**2)) * np.log1p(np.exp(-arg_res))
+        s4a = (E4_avg + p_a_avg)**2
+        R4a_base = gx**4 * (E4_avg * p_a_avg) * (Tnu**3) / (3.15137 * 6.30 * (mx4 + s4a**2))
+        arg_res4a = (mx_eV**2) / max(4.0 * p_a_avg * T_a, 1e-40)
+        if arg_res4a < 50.0:
+            R4a_base += (gx**2 * mx_eV**2 * T_a / (24.0 * np.pi * p_a_avg**2)) * np.log1p(np.exp(-arg_res4a))
+        R22_H = ((c2th**3 * s2th_tot) * R44_base * Y4 + 2.0 * (c2th**2 * (s2th_tot**2)) * R44_base * (Y4 + Y4_eq_22) + (c2th * (s2th_tot**3)) * R4a_base * (Ya / 3.0)) / H_eV
+        R22_cap = (R22_H * 1e4) / (R22_H + 1e4)
+        R13_cap = (R13_H * 1e4) / (R13_H + 1e4)
+        dY4_22 = -R22_cap * (Y4 - Y4_eq_22)
+        dY4_13 = -R13_cap * (Y4 - Y4_eq_13)
+        return [dN_du, dY4_22 + dY4_13, -dY4_22 - 3.0 * dY4_13]
+
+    sol = solve_ivp(rhs, (u_init, u_end), [N_pre, Y4_0, Ya_0], method="Radau", rtol=1e-6, atol=1e-9, max_step=0.1)
+    assert sol.success, f"3-var chem Boltzmann failed: {sol.message}"
+    N_fine = np.where(qke._U_RS_GRID < u_init, N_pre, np.interp(qke._U_RS_GRID, sol.t, sol.y[0]))
+    rs_rec = qke._rs_from_N_array(N_fine)
+    dN_rs = float(np.interp(rs_rec, qke._RS_CONST_TAB[::-1], qke._DN_RS_TAB[::-1]))
+    N_rec, Ya_rec = float(sol.y[0, -1]), float(sol.y[2, -1])
+    eta_end = float(np.interp((Ya_rec / 3.0) / ((max(N_rec, 1e-6) / 3.0) ** 0.75), ratio_e0, eta_t))
+    return {"dNeff_3var_zrec": float(N_rec - N_EFF_SM), "dNeff_3var_eq_rs": dN_rs, "eta_a_zrec": eta_end}
+
+
+def _peebles_rd_rs(N_arr, u_grid, om_c_h2, om_b_h2=0.02237, om_gam_h2=2.4728e-5, y_p=0.2454, h0=67.36):
+    """Exact Peebles recombination ODE + smooth optical-depth tau(z_*)=1 root for (r_s, r_d, r_d/r_s)."""
+    from scipy.optimize import brentq
+    om_1nu_h2 = om_gam_h2 * (7.0 / 8.0) * ((4.0 / 11.0) ** (4.0 / 3.0))
+    K_B, HBAR, C_SI = 1.380649e-23, 1.054571817e-34, 2.99792458e8
+    M_E_SI, M_P_SI, EV_J, SIG_T, MPC_M = 9.1093837015e-31, 1.67262192369e-27, 1.602176634e-19, 6.6524587321e-29, 3.08567758149e22
+    EPS0, L_2S1S, T_CMB0 = 13.605693 * EV_J, 8.227, 2.7255
+    rho_c0_h2 = 3.0 * (100.0e3 / MPC_M)**2 / (8.0 * np.pi * 6.67430e-11)
+    n_H0 = (1.0 - y_p) * om_b_h2 * rho_c0_h2 / M_P_SI
+    a_g = np.exp(u_grid)
+    om_r_g = om_gam_h2 + N_arr * om_1nu_h2
+    om_m_h2 = om_b_h2 + om_c_h2
+    om_l_h2 = max(0.0, (h0 / 100.0)**2 - om_m_h2 - om_r_g[-1])
+    H_Mpc = (100.0e3 / C_SI) * np.sqrt(om_r_g / (a_g**4) + om_m_h2 / (a_g**3) + om_l_h2)
+    H_s = H_Mpc * (C_SI / MPC_M)
+    idx_rec = int(np.searchsorted(u_grid, np.log(1.0 / 2500.0)))
+
+    def xe_rhs(u, y):
+        xe = float(np.clip(y[0], 1e-6, 1.0))
+        a = np.exp(u)
+        T = T_CMB0 / a
+        H = float(np.interp(u, u_grid, H_s))
+        n_H = n_H0 / (a**3)
+        T4 = T / 1e4
+        alpha2 = 1.0e-19 * 4.309 * (T4**(-0.6166)) / (1.0 + 0.6703 * (T4**0.5300))
+        fac_saha = (M_E_SI * K_B * T / (2.0 * np.pi * HBAR**2))**1.5
+        beta = alpha2 * fac_saha * np.exp(-EPS0 / (K_B * T))
+        beta2 = alpha2 * fac_saha * np.exp(-0.25 * EPS0 / (K_B * T))
+        n_1s = max((1.0 - xe) * n_H, 1e-30)
+        K_a = ((121.567e-9)**3) / (8.0 * np.pi * H)
+        Cr = (1.0 + K_a * L_2S1S * n_1s) / (1.0 + K_a * (L_2S1S + beta2) * n_1s)
+        return [Cr * (beta * (1.0 - xe) - alpha2 * n_H * xe * xe) / H]
+
+    sol_xe = solve_ivp(xe_rhs, (u_grid[idx_rec], u_grid[-1]), [1.0], method="Radau",
+                       t_eval=u_grid[idx_rec:], rtol=1e-9, atol=1e-11)
+    assert sol_xe.success
+    xe_g = np.ones_like(u_grid)
+    xe_g[idx_rec:] = np.clip(sol_xe.y[0], 1e-6, 1.0)
+    kdot = (n_H0 / (a_g**3)) * xe_g * SIG_T * MPC_M
+    tau_500 = -cumulative_trapezoid((kdot / H_Mpc)[::-1], u_grid[::-1], initial=0.0)[::-1]
+    u_star = brentq(lambda u: float(np.interp(u, u_grid, tau_500)) - 1.0, np.log(1.0 / 1600.0), np.log(1.0 / 800.0))
+    R_g = (3.0 * om_b_h2) / (4.0 * om_gam_h2) * a_g
+    cs_g = 1.0 / np.sqrt(3.0 * (1.0 + R_g))
+    rs_g = 1.0 / (np.sqrt(3.0) * a_g[0] * H_Mpc[0]) + cumulative_trapezoid(cs_g / (a_g * H_Mpc), u_grid, initial=0.0)
+    rs_star = float(np.interp(u_star, u_grid, rs_g))
+    kd_inv2 = cumulative_trapezoid(
+        (1.0 / 6.0) * (R_g**2 + (16.0 / 15.0) * (1.0 + R_g)) / ((1.0 + R_g)**2 * (a_g**2) * H_Mpc * np.maximum(kdot, 1e-30)),
+        u_grid, initial=0.0
+    )
+    rd_star = float(np.pi * np.sqrt(float(np.interp(u_star, u_grid, kd_inv2))))
+    return rs_star, rd_star, rd_star / rs_star
+
+
+def run_module5_regime_IIIb_1f_window_audit(res1):
+    from scipy.optimize import brentq
+    print("\n[Module 5] Running Regime IIIb 1-Family SI_nu Window Audit (7 LSND_upper_10eV2 Points)...")
+    with open(os.path.join(SCRIPT_DIR, "results_summary.json")) as f:
+        main_res = json.load(f)
+    bm = main_res["sbl_benchmarks"]["LSND_upper_10eV2"]
+    win_pts = main_res["model_I_massive_vector"]["scan_2d_by_benchmark"]["LSND_upper_10eV2"]["Regime_IIIb_decaying_summary"]["pts_in_1f_SInu_window"]
+    win_pts = sorted(win_pts, key=lambda p: p["Geff_aa_MeV2"])
+    bound_cmb_he = main_res["bounds_2025_2026"]["ACT_DR6_CMB_He_dNeff_95"]
+
+    # 5A. Rate-normalization & initial-condition robustness of exact Boltzmann 4->3 reheating
+    reheat_sens = {}
+    for label, inc22, rsc, y4_ov in [
+        ("QKE_1p0x_2to2_plus_1to3_chem", True, 1.0, None),
+        ("FS_1over87p6_2to2_plus_1to3_chem", True, 1.0 / 87.6, None),
+        ("Decay_1to3_only_chem", False, 0.0, None),
+        ("Decay_1to3_only_NC_Y4_0p761", False, 0.0, 0.761),
+    ]:
+        rows = []
+        for p in win_pts:
+            N_pre = N_EFF_SM + max(0.0, p["dNeff_BBN"])
+            rh = qke.compute_4to3_reheating_boltzmann(
+                bm["m4_eV"], p["M_X_MeV"] * 1e6, p["g_X"], bm["sin2_th_tot"],
+                N_pre, r22_scale=rsc, include_2to2=inc22, Y4_init_override=y4_ov
+            )
+            rh["M_X_MeV"] = p["M_X_MeV"]
+            rh["g_X"] = p["g_X"]
+            rh["Geff_aa_MeV2"] = p["Geff_aa_MeV2"]
+            rh["exceeds_ACT_CMB_He_0p1794_both"] = bool(
+                rh["dNeff_reheat_zrec"] > bound_cmb_he and rh["dNeff_reheat_eq_rs"] > bound_cmb_he
+            )
+            rows.append(rh)
+        reheat_sens[label] = rows
+        print(f"  [5A Reheat {label:32s}] dN(z_rec)=[{min(r['dNeff_reheat_zrec'] for r in rows):+.4f}, {max(r['dNeff_reheat_zrec'] for r in rows):+.4f}], "
+              f"dN_eq(r_s)=[{min(r['dNeff_reheat_eq_rs'] for r in rows):+.4f}, {max(r['dNeff_reheat_eq_rs'] for r in rows):+.4f}], "
+              f"all_exceed_0p1794={all(r['exceeds_ACT_CMB_He_0p1794_both'] for r in rows)}")
+
+    # 5B. Exact covariant massive spin-1 X-boson trace-anomaly reheating & 2<->3 vs conserved-Q (mu_X=2*mu_nu) audit on all 7 pts
+    q_be = np.linspace(1e-5, 50.0, 2000)
+    z_be = np.concatenate([[0.0], np.geomspace(1e-3, 40.0, 400)])
+    norm_be = np.pi**4 / 15.0
+    rhoX_tab = np.empty_like(z_be)
+    trX_tab = np.empty_like(z_be)
+    for iz, zv in enumerate(z_be):
+        Ev = np.sqrt(q_be**2 + zv**2)
+        exv = np.exp(np.clip(Ev, 1e-12, 500.0)) - 1.0
+        ir = np.trapezoid(q_be**2 * Ev / exv, q_be) / norm_be
+        i3p = np.trapezoid((q_be**4 / Ev) / exv, q_be) / norm_be
+        rhoX_tab[iz] = (12.0 / 7.0) * ir
+        trX_tab[iz] = (12.0 / 7.0) * (ir - i3p)
+
+    # Exact conserved-Q (N_nu + 2*N_X, mu_X = 2*mu_nu) relativistic 4nu+X -> 4nu -> 3nu floor
+    I2_0_fd = float(np.trapezoid(q_be**2 / (np.exp(q_be) + 1.0), q_be))
+    I3_0_fd = float(np.trapezoid(q_be**3 / (np.exp(q_be) + 1.0), q_be))
+    def _fd_m0(eta):
+        f = 1.0 / (np.exp(np.clip(q_be - eta, -50.0, 500.0)) + 1.0)
+        n = float(np.trapezoid(q_be**2 * f, q_be)) / I2_0_fd
+        r = float(np.trapezoid(q_be**3 * f, q_be)) / I3_0_fd
+        return n, r, (4.0 / 3.0) * r - eta * n * (I2_0_fd / I3_0_fd)
+    def _be_m0(eta_x):
+        f = 1.0 / (np.exp(np.clip(q_be - eta_x, 1e-12, 500.0)) - 1.0)
+        n = 1.5 * float(np.trapezoid(q_be**2 * f, q_be)) / I2_0_fd
+        r = 1.5 * float(np.trapezoid(q_be**3 * f, q_be)) / I3_0_fd
+        return n, r, (4.0 / 3.0) * r - eta_x * n * (I2_0_fd / I3_0_fd)
+    Q0_sm = 3.0 * ((N_EFF_SM / 3.0) ** 0.75)
+    eta1_nc = brentq(lambda e: (4.0 * _fd_m0(e)[0] + 2.0 * _be_m0(2.0 * e)[0]) / ((4.0 * _fd_m0(e)[1] + _be_m0(2.0 * e)[1])**0.75) - Q0_sm / (N_EFF_SM**0.75), -2.0, -0.01)
+    _, rn1_nc, sn1_nc = _fd_m0(eta1_nc)
+    _, rx1_nc, sx1_nc = _be_m0(2.0 * eta1_nc)
+    t1_nc = (N_EFF_SM / (4.0 * rn1_nc + rx1_nc)) ** 0.25
+    S1_nc = (4.0 * sn1_nc + sx1_nc) * (t1_nc**3)
+    eta2_nc = brentq(lambda e: _fd_m0(e)[2] / _fd_m0(e)[0] - S1_nc / Q0_sm, -2.0, 0.5)
+    nn2_nc, rn2_nc, _ = _fd_m0(eta2_nc)
+    dN_4nu_consQ_floor = float(4.0 * rn2_nc * ((Q0_sm / (4.0 * nn2_nc)) ** (4.0 / 3.0)) - N_EFF_SM)
+    dN_3nu_consQ_floor = float((N_EFF_SM + dN_4nu_consQ_floor) * ((4.0 / 3.0) ** (1.0 / 3.0)) - N_EFF_SM)
+
+    y_q, w_E_q, _, _ = qke.make_momentum_grid(Ny=16, y_max=16.0)
+    nm_q = len(y_q)
+    xbath_7pts = []
+    for p in win_pts:
+        mx_MeV = p["M_X_MeV"]
+        gx = p["g_X"]
+        Gamma_X_MeV = (gx**2) * mx_MeV / (24.0 * np.pi)
+        g_star_MX = 3.36 if mx_MeV < 0.05 else 10.75
+        H_at_MX_MeV = 1.66019 * np.sqrt(g_star_MX) * (mx_MeV**2) / qke.MPL_UNRED
+        GX_over_H = Gamma_X_MeV / H_at_MX_MeV
+        Gam23_over_H = ((gx**6) / (64.0 * np.pi**3)) * mx_MeV / H_at_MX_MeV
+        chem_eq_23 = bool(Gam23_over_H > 10.0)
+
+        x_end_q = min(2.0e6, max(200.0, 40.0 / mx_MeV))
+        _, _, sol_q = qke.solve_qke_3p1(
+            bm["dm2_eV2"], bm["sin2_2th_e4"], bm["sin2_2th_mu4"],
+            model="vector", g_int=gx, M_X_MeV=mx_MeV, active_flavors=3, Ny=16, x_end=x_end_q
+        )
+        rs_E_arr = np.dot(w_E_q, sol_q.y[3 * nm_q:4 * nm_q, :])
+        N_act_arr = np.dot(w_E_q, sol_q.y[0:nm_q, :] + sol_q.y[nm_q:2 * nm_q, :] + sol_q.y[2 * nm_q:3 * nm_q, :])
+        f_s_arr = rs_E_arr / np.maximum(N_act_arr + rs_E_arr, 1e-12)
+        rs_5MX = float(np.interp(np.log(0.2 / mx_MeV), sol_q.t, rs_E_arr)) if sol_q.t[0] <= np.log(0.2 / mx_MeV) <= sol_q.t[-1] else 0.0
+        rs_1MX = float(np.interp(np.log(1.0 / mx_MeV), sol_q.t, rs_E_arr)) if sol_q.t[0] <= np.log(1.0 / mx_MeV) <= sol_q.t[-1] else 0.0
+        X_rel = bool(GX_over_H > 10.0 and rs_5MX > 0.50)
+
+        # Exact covariant trace-anomaly integration strictly post-weak-decoupling (x >= 2.0, T_nu <= 0.50 MeV)
+        lnx_g = np.linspace(max(np.log(2.0), sol_q.t[0]), np.log(x_end_q), 1200)
+        fs_g = np.interp(lnx_g, sol_q.t, f_s_arr)
+        N_A = N_EFF_SM + max(0.0, p["dNeff_BBN"])
+        N_B = N_A
+        for j in range(len(lnx_g) - 1):
+            dlx = lnx_g[j + 1] - lnx_g[j]
+            z_nu = mx_MeV / np.exp(-0.5 * (lnx_g[j] + lnx_g[j + 1]))
+            if z_nu > 38.0:
+                continue
+            fs_m = 0.5 * (fs_g[j] + fs_g[j + 1])
+            if fs_m < 1e-4:
+                continue
+            td_A = brentq(lambda td: (1.0 + (float(np.interp(z_nu / td, z_be, rhoX_tab)) if z_nu / td < 40.0 else 0.0)) * (td**4) - fs_m * N_A, 1e-4, 2.0)
+            N_A += (float(np.interp(z_nu / td_A, z_be, trX_tab)) if z_nu / td_A < 40.0 else 0.0) * (td_A**4) * dlx
+            alpha = min(1.0, 4.0 * fs_m)
+            t1_e = brentq(lambda t1: (4.0 + (float(np.interp(z_nu / t1, z_be, rhoX_tab)) if z_nu / t1 < 40.0 else 0.0)) * (t1**4) - N_B, 1e-4, 2.0)
+            rx_e = float(np.interp(z_nu / t1_e, z_be, rhoX_tab)) if z_nu / t1_e < 40.0 else 0.0
+            td_B = brentq(lambda td: (1.0 + (float(np.interp(z_nu / td, z_be, rhoX_tab)) if z_nu / td < 40.0 else 0.0)) * (td**4) - alpha * (1.0 + rx_e) * (t1_e**4), 1e-4, 2.0)
+            N_B += (float(np.interp(z_nu / td_B, z_be, trX_tab)) if z_nu / td_B < 40.0 else 0.0) * (td_B**4) * dlx
+
+        dN_4_phys = float(N_B - N_EFF_SM) if chem_eq_23 else float(dN_4nu_consQ_floor + max(0.0, p["dNeff_BBN"]))
+        dN_4_low = float(min(N_A - N_EFF_SM, dN_4nu_consQ_floor + max(0.0, p["dNeff_BBN"])) if not chem_eq_23 else (N_A - N_EFF_SM))
+        if chem_eq_23 and X_rel:
+            dN_4_low = min(float(N_A - N_EFF_SM), float(dN_4nu_consQ_floor + max(0.0, p["dNeff_BBN"])))
+        dN_3_phys = float((N_EFF_SM + dN_4_phys) * ((4.0 / 3.0) ** (1.0 / 3.0)) - N_EFF_SM)
+        dN_3_low = float((N_EFF_SM + dN_4_low) * ((4.0 / 3.0) ** (1.0 / 3.0)) - N_EFF_SM)
+        xbath_7pts.append({
+            "M_X_MeV": mx_MeV, "g_X": gx, "Geff_aa_MeV2": p["Geff_aa_MeV2"],
+            "Gamma_X_over_H_at_MX": float(GX_over_H),
+            "Gamma_2to3_over_H_at_MX": float(Gam23_over_H),
+            "chemical_eq_2to3_at_MX": chem_eq_23,
+            "rs_E_at_T_5MX": rs_5MX, "rs_E_at_T_MX": rs_1MX,
+            "X_relativistic_during_3p1_equil": X_rel,
+            "dNeff_X_covariant_consA_4nu": float(N_A - N_EFF_SM),
+            "dNeff_X_covariant_fullB_4nu": float(N_B - N_EFF_SM),
+            "dNeff_X_phys_4nu_before_zNR": dN_4_phys,
+            "dNeff_X_lower_4nu_before_zNR": dN_4_low,
+            "dNeff_3p1pX_to_4nu_before_zNR": dN_4_phys,
+            "dNeff_3p1pX_to_3nu_at_zrec": dN_3_phys,
+            "dNeff_3p1pX_lower_to_3nu_at_zrec": dN_3_low,
+        })
+    print(f"  [5B Dynamical X-bath (x>=2.0, T<=0.5 MeV)] All 7/7 pts inject pre-z_NR X-boson dNeff: "
+          f"phys=[{min(r['dNeff_X_phys_4nu_before_zNR'] for r in xbath_7pts):+.4f}, {max(r['dNeff_X_phys_4nu_before_zNR'] for r in xbath_7pts):+.4f}] "
+          f"-> dN(z_rec)=[{min(r['dNeff_3p1pX_to_3nu_at_zrec'] for r in xbath_7pts):+.4f}, {max(r['dNeff_3p1pX_to_3nu_at_zrec'] for r in xbath_7pts):+.4f}] "
+          f"(cons-Q floor={dN_4nu_consQ_floor:+.4f} -> {dN_3nu_consQ_floor:+.4f})")
+
+    # 5C. Ma-Bertschinger perturbation comparison: ACT DR6 1-family SI_nu peak vs all 7 pts (fixed SM bg + stepped N(z)/z_eq-preserving om_c)
+    u_fd = np.linspace(1e-6, 40.0, 1000)
+    xm_g = np.concatenate([[0.0], np.geomspace(1e-2, 35.0, 200)])
+    f0_norm = np.trapezoid(u_fd**2 / (np.exp(u_fd) + 1.0), u_fd)
+    nf_g = np.array([
+        1.0 if xm <= 0.0 else float(np.trapezoid(u_fd**2 / (np.exp(np.clip(np.sqrt(u_fd**2 + xm**2), -500, 500)) + 1.0), u_fd) / f0_norm)
+        for xm in xm_g
+    ])
+
+    sm_ext = {}
+    act_dphi = {}
+    for k in [0.12, 0.18]:
+        r_sm = solve_boltzmann_mode(k, f_s_frac=0.0, mode_code=0)
+        sm_ext[k] = extract_acoustic_phase_amp(r_sm, k)
+        kk = f"k_{k:.2f}_l{int(round(k * 13880.0))}"
+        act_dphi[k] = res1["lcdm_templates_by_k"][kk]["ACT_Nidr_0p134"]["dphi_rad"]
+
+    mx_1f = np.sqrt(1.0 / (10.0**(-1.33) * 1e-12))
+    act_1f_ref = {}
+    for rname, rsc in [("QKE_1p0x", 1.0), ("Kreisch_scale_0p15x", 0.15), ("Forastieri_Song_1_over_87p6", 1.0 / 87.6)]:
+        per_k = {}
+        for k in [0.12, 0.18]:
+            r1f = solve_boltzmann_mode(k, f_s_frac=1.0 / 3.0, mx_eV=mx_1f, gx=1.0, s2th_tot=0.0,
+                                       rate_scale=rsc, mode_code=1, rs_n_cal=1.0)
+            e1f = extract_acoustic_phase_amp(r1f, k)
+            dphi = float(np.angle(np.exp(1j * (e1f["phase_rad"] - sm_ext[k]["phase_rad"]))))
+            per_k[f"l{int(round(k * 13880.0))}"] = {
+                "N_idr_eff": float(dphi / (act_dphi[k] / 0.134)),
+                "amp_boost_pct": float(100.0 * (e1f["amp"] / sm_ext[k]["amp"] - 1.0)),
+            }
+        act_1f_ref[rname] = per_k
+
+    f2_worst = main_res["model_I_massive_vector"]["active_mass_eigenstate_projections"]["LSND_upper_10eV2"]["min_second_largest_f"]
+    u_bg_step = np.linspace(np.log(1e-9), np.log(1e-2), 2000)
+    z_eq_sm_bg = OM_M / OM_R - 1.0
+    u_eq_sm_bg = np.log(1.0 / (1.0 + z_eq_sm_bg))
+    om_1nu_bg = OM_NU / N_EFF_SM
+
+    pts_pert = []
+    for p in win_pts:
+        by_norm = {}
+        by_norm_stepped = {}
+        N_pre_p = N_EFF_SM + max(0.0, p["dNeff_BBN"])
+        s2t = bm["sin2_th_tot"]
+        c2t = 1.0 - s2t
+        Gdec3 = (p["g_X"]**4 * c2t * (s2t**3) * (bm["m4_eV"]**5)) / (384.0 * np.pi**3 * ((p["M_X_MeV"] * 1e6)**4))
+        for rname, rsc in [("QKE_1p0x", 1.0), ("Forastieri_Song_1_over_87p6", 1.0 / 87.6)]:
+            per_k = {}
+            per_k_st = {}
+            sol_rh = solve_ivp(
+                lambda u, st: list(qke._reheat_rhs_jit(u, st[0], st[1], bm["m4_eV"], p["M_X_MeV"] * 1e6, p["g_X"],
+                                                        s2t, c2t, Gdec3, rsc, True, qke._XM_FD_TAB, qke._I2_FD_TAB,
+                                                        qke._I3_FD_TAB, qke._IP_FD_TAB, qke._IS_FD_TAB)),
+                (np.log(1.0 / 2e6), np.log(1.0 / 500.0)), [N_pre_p, ((N_pre_p / 4.0) ** 0.25) ** 3],
+                method="Radau", rtol=1e-7, atol=1e-10, max_step=0.05
+            )
+            assert sol_rh.success
+            N_bg_arr = np.where(u_bg_step < sol_rh.t[0], N_pre_p, np.interp(u_bg_step, sol_rh.t, sol_rh.y[0]))
+            N_eq_tot = float(np.interp(u_eq_sm_bg, u_bg_step, N_bg_arr))
+            N_eq_nr = max(0.0, float(np.interp(u_eq_sm_bg, u_bg_step, np.gradient(N_bg_arr, u_bg_step))))
+            om_c_zeq = (OM_GAM + (N_eq_tot - 2.0 * N_eq_nr) * om_1nu_bg) * (1.0 + z_eq_sm_bg) - OM_B
+            for k in [0.12, 0.18]:
+                em = _solve_2of3_boltzmann_shutoff(k, bm["m4_eV"], p["M_X_MeV"] * 1e6, p["g_X"],
+                                                   s2t, f2_worst, rsc, xm_g, nf_g)
+                dphi = float(np.angle(np.exp(1j * (em["phase_rad"] - sm_ext[k]["phase_rad"]))))
+                per_k[f"l{int(round(k * 13880.0))}"] = {
+                    "N_idr_eff": float(dphi / (act_dphi[k] / 0.134)),
+                    "amp_boost_pct": float(100.0 * (em["amp"] / sm_ext[k]["amp"] - 1.0)),
+                }
+                em_st = _solve_2of3_boltzmann_shutoff(k, bm["m4_eV"], p["M_X_MeV"] * 1e6, p["g_X"],
+                                                      s2t, f2_worst, rsc, xm_g, nf_g,
+                                                      N_bg_pair=(u_bg_step, N_bg_arr), om_c_override=om_c_zeq)
+                dphi_st = float(np.angle(np.exp(1j * (em_st["phase_rad"] - sm_ext[k]["phase_rad"]))))
+                per_k_st[f"l{int(round(k * 13880.0))}"] = {
+                    "N_idr_eff": float(dphi_st / (act_dphi[k] / 0.134)),
+                    "amp_boost_pct": float(100.0 * (em_st["amp"] / sm_ext[k]["amp"] - 1.0)),
+                }
+            by_norm[rname] = per_k
+            by_norm_stepped[rname] = per_k_st
+        pts_pert.append({
+            "M_X_MeV": p["M_X_MeV"], "g_X": p["g_X"], "Geff_aa_MeV2": p["Geff_aa_MeV2"],
+            "GX_over_GF": p["GX_over_GF"], "by_rate_norm": by_norm,
+            "by_rate_norm_stepped_zeq_fixed": by_norm_stepped,
+        })
+    print(f"  [5C Perturbation vs ACT 1f SI peak] ACT 1f peak N_idr(l~1666/2498)={act_1f_ref['QKE_1p0x']['l1666']['N_idr_eff']:.3f}/{act_1f_ref['QKE_1p0x']['l2498']['N_idr_eff']:.3f} (QKE) & {act_1f_ref['Forastieri_Song_1_over_87p6']['l1666']['N_idr_eff']:.3f}/{act_1f_ref['Forastieri_Song_1_over_87p6']['l2498']['N_idr_eff']:.3f} (FS) | "
+          f"Fixed-bg 7 pts: QKE=[{min(r['by_rate_norm']['QKE_1p0x']['l1666']['N_idr_eff'] for r in pts_pert):.3f}, {max(r['by_rate_norm']['QKE_1p0x']['l1666']['N_idr_eff'] for r in pts_pert):.3f}], "
+          f"FS=[{min(r['by_rate_norm']['Forastieri_Song_1_over_87p6']['l1666']['N_idr_eff'] for r in pts_pert):.3f}, {max(r['by_rate_norm']['Forastieri_Song_1_over_87p6']['l1666']['N_idr_eff'] for r in pts_pert):.3f}] | "
+          f"Stepped-bg z_eq-fixed: QKE=[{min(r['by_rate_norm_stepped_zeq_fixed']['QKE_1p0x']['l1666']['N_idr_eff'] for r in pts_pert):.3f}, {max(r['by_rate_norm_stepped_zeq_fixed']['QKE_1p0x']['l1666']['N_idr_eff'] for r in pts_pert):.3f}], "
+          f"FS=[{min(r['by_rate_norm_stepped_zeq_fixed']['Forastieri_Song_1_over_87p6']['l1666']['N_idr_eff'] for r in pts_pert):.3f}, {max(r['by_rate_norm_stepped_zeq_fixed']['Forastieri_Song_1_over_87p6']['l1666']['N_idr_eff'] for r in pts_pert):.3f}]")
+
+    # 5D. Exact 3-variable chemical-potential-tracking Boltzmann ODE (N_tot, Y_4, Y_a) from NC init (eta=-0.3522)
+    xm_2d = np.concatenate([[0.0], np.geomspace(1e-2, 35.0, 120)])
+    eta_2d = np.linspace(-3.0, 1.5, 91)
+    q_2d = np.linspace(1e-5, 40.0, 600)
+    E_2d = np.sqrt(q_2d[None, :]**2 + xm_2d[:, None]**2)
+    i2_2d = np.empty((len(xm_2d), len(eta_2d)))
+    i3_2d = np.empty((len(xm_2d), len(eta_2d)))
+    ip_2d = np.empty((len(xm_2d), len(eta_2d)))
+    for je, ev in enumerate(eta_2d):
+        f_m = 1.0 / (np.exp(np.clip(E_2d - ev, -50.0, 500.0)) + 1.0)
+        i2_2d[:, je] = np.trapezoid((q_2d[None, :]**2) * f_m, q_2d, axis=1)
+        i3_2d[:, je] = np.trapezoid((q_2d[None, :]**2) * E_2d * f_m, q_2d, axis=1)
+        ip_2d[:, je] = np.trapezoid(((q_2d[None, :]**4) / (3.0 * E_2d)) * f_m, q_2d, axis=1)
+    j0 = int(np.argmin(np.abs(eta_2d)))
+    i2_0_2d, i3_0_2d = float(i2_2d[0, j0]), float(i3_2d[0, j0])
+    ratio_e0 = (i2_2d[0, :] / i2_0_2d) / ((i3_2d[0, :] / i3_0_2d) ** 0.75)
+    tab2d = (xm_2d, eta_2d, i2_2d, i3_2d, ip_2d, i2_0_2d, i3_0_2d, i3_2d[0, :], ratio_e0)
+    chem3_7pts = []
+    for p in win_pts:
+        N_pre_p = N_EFF_SM + max(0.0, p["dNeff_BBN"])
+        c3 = _solve_3var_chem_boltzmann_4to3(bm["m4_eV"], p["M_X_MeV"] * 1e6, p["g_X"], bm["sin2_th_tot"], N_pre_p, tab2d)
+        c3["M_X_MeV"] = p["M_X_MeV"]
+        c3["g_X"] = p["g_X"]
+        c3["dNeff_2var_zrec"] = p["dNeff_reheat_zrec"]
+        c3["rel_diff_vs_2var_pct"] = float(100.0 * (c3["dNeff_3var_zrec"] / p["dNeff_reheat_zrec"] - 1.0))
+        c3["exceeds_ACT_CMB_He_0p1794_both"] = bool(c3["dNeff_3var_zrec"] > bound_cmb_he and c3["dNeff_3var_eq_rs"] > bound_cmb_he)
+        chem3_7pts.append(c3)
+    print(f"  [5D 3-var Chem-Potential ODE (NC init)] dN(z_rec)=[{min(r['dNeff_3var_zrec'] for r in chem3_7pts):+.4f}, {max(r['dNeff_3var_zrec'] for r in chem3_7pts):+.4f}], "
+          f"dN_eq(r_s)=[{min(r['dNeff_3var_eq_rs'] for r in chem3_7pts):+.4f}, {max(r['dNeff_3var_eq_rs'] for r in chem3_7pts):+.4f}], "
+          f"max |diff vs 2-var|={max(abs(r['rel_diff_vs_2var_pct']) for r in chem3_7pts):.2f}%, all_exceed_0p1794={all(r['exceeds_ACT_CMB_He_0p1794_both'] for r in chem3_7pts)}")
+
+    # 5E. Smooth Peebles (tau=1) Silk-damping Delta(r_d/r_s | z_eq) audit along the z_eq-preserving direction
+    u_p = np.linspace(np.log(1.0 / 2e6), np.log(1.0 / 500.0), 3000)
+    om_b_h2, om_c_fid, om_gam_h2 = 0.02237, 0.1200, 2.4728e-5
+    om_1nu_h2 = om_gam_h2 * (7.0 / 8.0) * ((4.0 / 11.0) ** (4.0 / 3.0))
+    z_eq_p = (om_b_h2 + om_c_fid) / (om_gam_h2 + N_EFF_SM * om_1nu_h2) - 1.0
+    u_eq_p = np.log(1.0 / (1.0 + z_eq_p))
+    _, _, rdrs0 = _peebles_rd_rs(np.full_like(u_p, N_EFF_SM), u_p, om_c_fid)
+    dN_cal = np.linspace(0.0, 1.5, 16)
+    drdrs_cal = np.array([
+        100.0 * (_peebles_rd_rs(np.full_like(u_p, N_EFF_SM + dN), u_p,
+                                (om_gam_h2 + (N_EFF_SM + dN) * om_1nu_h2) * (1.0 + z_eq_p) - om_b_h2)[2] / rdrs0 - 1.0)
+        for dN in dN_cal
+    ])
+    silk_audit = {}
+    for sname, rsc, boost_mode in [
+        ("NoX_QKE_1p0x", 1.0, "none"),
+        ("NoX_FS_1over87p6", 1.0 / 87.6, "none"),
+        ("WithX_physical_mu0_1to5_consQ_6to7", 1.0, "phys"),
+        ("WithX_strict_lower_bound", 1.0, "low"),
+    ]:
+        rows_s = []
+        for idx_p, p in enumerate(win_pts):
+            xb = xbath_7pts[idx_p]
+            if boost_mode == "none":
+                N_pre_s = N_EFF_SM + max(0.0, p["dNeff_BBN"])
+            elif boost_mode == "phys":
+                N_pre_s = N_EFF_SM + xb["dNeff_X_phys_4nu_before_zNR"]
+            else:
+                N_pre_s = N_EFF_SM + xb["dNeff_X_lower_4nu_before_zNR"]
+            s2t = bm["sin2_th_tot"]
+            c2t = 1.0 - s2t
+            Gdec3 = (p["g_X"]**4 * c2t * (s2t**3) * (bm["m4_eV"]**5)) / (384.0 * np.pi**3 * ((p["M_X_MeV"] * 1e6)**4))
+            sol_s = solve_ivp(
+                lambda u, st: list(qke._reheat_rhs_jit(u, st[0], st[1], bm["m4_eV"], p["M_X_MeV"] * 1e6, p["g_X"],
+                                                        s2t, c2t, Gdec3, rsc, True, qke._XM_FD_TAB, qke._I2_FD_TAB,
+                                                        qke._I3_FD_TAB, qke._IP_FD_TAB, qke._IS_FD_TAB)),
+                (np.log(1.0 / 2e6), np.log(1.0 / 500.0)), [N_pre_s, ((N_pre_s / 4.0) ** 0.25) ** 3],
+                method="Radau", rtol=1e-7, atol=1e-10, max_step=0.05
+            )
+            assert sol_s.success
+            Narr = np.interp(u_p, sol_s.t, sol_s.y[0])
+            N_eq_t = float(np.interp(u_eq_p, u_p, Narr))
+            N_eq_nr = max(0.0, float(np.interp(u_eq_p, u_p, np.gradient(Narr, u_p))))
+            om_c_m = (om_gam_h2 + (N_eq_t - 2.0 * N_eq_nr) * om_1nu_h2) * (1.0 + z_eq_p) - om_b_h2
+            _, _, rdrs = _peebles_rd_rs(Narr, u_p, om_c_m)
+            drdrs_pct = 100.0 * (rdrs / rdrs0 - 1.0)
+            dN_silk = float(np.interp(drdrs_pct, drdrs_cal, dN_cal))
+            dN_rec_s = float(np.interp(np.log(1.0 / 1101.0), u_p, Narr) - N_EFF_SM)
+            rows_s.append({
+                "M_X_MeV": p["M_X_MeV"], "g_X": p["g_X"],
+                "dNeff_zrec": dN_rec_s,
+                "delta_rd_over_rs_zeq_pct": float(drdrs_pct),
+                "dNeff_eq_silk_zeq": dN_silk,
+                "exceeds_ACT_CMB_He_0p1794": bool(dN_silk > bound_cmb_he),
+            })
+        silk_audit[sname] = rows_s
+        print(f"  [5E Silk Damping {sname:34s}] dN_silk(r_d/r_s|z_eq)=[{min(r['dNeff_eq_silk_zeq'] for r in rows_s):+.4f}, {max(r['dNeff_eq_silk_zeq'] for r in rows_s):+.4f}], "
+              f"all_exceed_0p1794={all(r['exceeds_ACT_CMB_He_0p1794'] for r in rows_s)}")
+
+    # 5F. Self-consistent coupled (3nu + nu_4 + massive spin-1 X) QKE back-reaction audit (Pts 1-4)
+    #     AND multi-scale (l = 555..3331) 4-parameter-marginalized (omega_c, theta_s, A_s, n_s) CMB spectrum audit on Pt 1
+    om3w_tab = np.array([max(0.0, trX_tab[iz] / max(rhoX_tab[iz], 1e-300)) for iz in range(len(z_be))])
+    dm2_bm = bm["dm2_eV2"] * 1e-12
+    s2e_bm, s2m_bm = bm["sin2_2th_e4"], bm["sin2_2th_mu4"]
+    c2e_bm, c2m_bm = np.sqrt(max(0.0, 1.0 - s2e_bm)), np.sqrt(max(0.0, 1.0 - s2m_bm))
+    _, _, _, f_fd_p1_q = qke.make_momentum_grid(Ny=16, y_max=16.0)
+    selfcons_3p1pX = []
+    for idx_sc in range(4):
+        p_sc = win_pts[idx_sc]
+        mx_sc, gx_sc = p_sc["M_X_MeV"], p_sc["g_X"]
+        x_end_sc = min(2.0e5, max(200.0, 60.0 / mx_sc))
+        GamX0_sc = (gx_sc**2) * mx_sc / (24.0 * np.pi)
+
+        def rhs_sc(lnx, Y):
+            Y_nu = Y[:4 * nm_q]
+            r_X = max(0.0, float(Y[4 * nm_q]))
+            dY_nu = qke._qke_rhs_jit(
+                lnx, Y_nu, y_q, w_E_q, f_fd_p1_q,
+                dm2_bm, s2e_bm, c2e_bm, s2m_bm, c2m_bm,
+                0, gx_sc, mx_sc, 3, 1.0,
+                qke._Z_TAB, qke._RHO_E_TAB, qke._LNX_MIN, qke._LNX_STEP, qke._LNX_N,
+                qke._CS_C, qke._LXI_MIN, qke._LXI_STEP, qke._LXI_NM1
+            )
+            T_nu = np.exp(-lnx)
+            z_g, rho_e_hat = qke._eval_bg_jit(lnx, qke._Z_TAB, qke._RHO_E_TAB, qke._LNX_MIN, qke._LNX_STEP, qke._LNX_N)
+            rs_v = np.maximum(Y_nu[3 * nm_q:4 * nm_q], 0.0)
+            rs_b = float(np.dot(w_E_q, rs_v))
+            ra_b = float(np.dot(w_E_q, np.maximum(Y_nu[0:nm_q], 0.0) + np.maximum(Y_nu[nm_q:2 * nm_q], 0.0) + np.maximum(Y_nu[2 * nm_q:3 * nm_q], 0.0)))
+            rho_noX = (np.pi**2 / 15.0) * (z_g**4) + rho_e_hat + qke.RHO_1NU_HAT * (ra_b + rs_b)
+            rho_wX = rho_noX + qke.RHO_1NU_HAT * r_X
+            H_noX = np.sqrt((8.0 * np.pi / 3.0) * rho_noX) * (T_nu**2) / qke.MPL_UNRED
+            H_wX = np.sqrt((8.0 * np.pi / 3.0) * rho_wX) * (T_nu**2) / qke.MPL_UNRED
+            dY_nu = dY_nu * (H_noX / H_wX)
+            T_s = ((rs_b + 1e-16) ** 0.25) * T_nu
+            z_X = mx_sc / T_s
+            if z_X < 40.0:
+                rX_eq = float(np.interp(z_X, z_be, rhoX_tab)) * rs_b
+                om3w = float(np.interp(z_X, z_be, om3w_tab))
+            else:
+                rX_eq, om3w = 0.0, 1.0
+            Gam_eff = GamX0_sc * (mx_sc / np.sqrt(mx_sc**2 + (3.0 * T_s)**2))
+            cap_X = 1e2 * H_wX
+            Gam_cap = (Gam_eff * cap_X) / (Gam_eff + cap_X)
+            Q_oH = (rs_b / (rs_b + 1e-10)) * (Gam_cap / H_wX) * (rX_eq - r_X)
+            if Q_oH > 0.0 and rs_b > 1e-14:
+                dY_nu[3 * nm_q:4 * nm_q] -= Q_oH * (rs_v / rs_b)
+            else:
+                dY_nu[3 * nm_q:4 * nm_q] -= Q_oH
+            return np.concatenate([dY_nu, [Q_oH + om3w * r_X]])
+
+        Y0_sc = np.concatenate([np.ones(nm_q), np.ones(nm_q), np.ones(nm_q), np.zeros(nm_q), [0.0]])
+        sol_sc = solve_ivp(rhs_sc, [np.log(0.01), np.log(x_end_sc)], Y0_sc, method="BDF", rtol=1e-6, atol=1e-9)
+        assert sol_sc.success, f"Self-consistent 3+1+X QKE failed: {sol_sc.message}"
+        sm_b_sc, sm_e_sc, _ = qke.solve_qke_3p1(1.2, 0.0, 0.0, model="vector", g_int=0.0, active_flavors=3, Ny=16, y_max=16.0, x_end=x_end_sc)
+        fac_sc = N_EFF_SM / sm_e_sc["N_act_E"]
+        Yv_b = np.array([np.interp(np.log(2.0), sol_sc.t, sol_sc.y[kk]) for kk in range(4 * nm_q + 1)])
+        Yv_e = sol_sc.y[:, -1]
+        N_bbn_sc = float(np.dot(w_E_q, Yv_b[0:nm_q] + Yv_b[nm_q:2 * nm_q] + Yv_b[2 * nm_q:3 * nm_q] + Yv_b[3 * nm_q:4 * nm_q]) + max(0.0, Yv_b[4 * nm_q]))
+        Yv_d70 = np.array([np.interp(np.log(20.0), sol_sc.t, sol_sc.y[kk]) for kk in range(4 * nm_q + 1)])
+        N_d70_sc = float(np.dot(w_E_q, Yv_d70[0:nm_q] + Yv_d70[nm_q:2 * nm_q] + Yv_d70[2 * nm_q:3 * nm_q] + Yv_d70[3 * nm_q:4 * nm_q]) + max(0.0, Yv_d70[4 * nm_q]))
+        N_end_sc = float(np.dot(w_E_q, Yv_e[0:nm_q] + Yv_e[nm_q:2 * nm_q] + Yv_e[2 * nm_q:3 * nm_q] + Yv_e[3 * nm_q:4 * nm_q]) + max(0.0, Yv_e[4 * nm_q]))
+        dN4_sc = float(N_end_sc * fac_sc - N_EFF_SM)
+        dN3_sc = float((N_end_sc * fac_sc) * ((4.0 / 3.0) ** (1.0 / 3.0)) - N_EFF_SM)
+        dN_d70_sc = float(N_d70_sc * fac_sc - N_EFF_SM)
+        selfcons_3p1pX.append({
+            "M_X_MeV": mx_sc, "g_X": gx_sc,
+            "dNeff_BBN_selfcons_wX": float(N_bbn_sc - sm_b_sc["N_tot_raw"]),
+            "dNeff_Tgam70keV_deuterium_epoch": dN_d70_sc,
+            "delta_DH_over_DH_pct_est": float(13.5 * dN_d70_sc),
+            "dNeff_4nu_selfcons_postX": dN4_sc,
+            "dNeff_3nu_selfcons_zrec": dN3_sc,
+            "dNeff_4nu_postproc_5B": xbath_7pts[idx_sc]["dNeff_X_phys_4nu_before_zNR"],
+            "postproc_5B_conservative": bool(dN4_sc >= xbath_7pts[idx_sc]["dNeff_X_phys_4nu_before_zNR"]),
+        })
+    print(f"  [5F-i Self-consistent 3+1+X QKE (Pts 1-4)] dN_4nu=[{min(r['dNeff_4nu_selfcons_postX'] for r in selfcons_3p1pX):+.4f}, {max(r['dNeff_4nu_selfcons_postX'] for r in selfcons_3p1pX):+.4f}] -> "
+          f"dN_3nu=[{min(r['dNeff_3nu_selfcons_zrec'] for r in selfcons_3p1pX):+.4f}, {max(r['dNeff_3nu_selfcons_zrec'] for r in selfcons_3p1pX):+.4f}] | "
+          f"D/H epoch (T_gam=70 keV) Pt1/Pt2 dN={selfcons_3p1pX[0]['dNeff_Tgam70keV_deuterium_epoch']:+.4f}/{selfcons_3p1pX[1]['dNeff_Tgam70keV_deuterium_epoch']:+.4f} (5B conservative={all(r['postproc_5B_conservative'] for r in selfcons_3p1pX)})")
+
+    # 5F-ii. Multi-scale CMB spectrum (l = 555..3331) with 4-parameter LCDM nuisance marginalization (omega_c, theta_s, A_s, n_s) on Pt 1
+    p1 = win_pts[0]
+    k_spec = np.array([0.04, 0.055, 0.07, 0.085, 0.10, 0.12, 0.14, 0.16, 0.18, 0.20, 0.22, 0.24])
+    ell_spec = k_spec * 13880.0
+    _, rd0_sp, _ = _peebles_rd_rs(np.full_like(u_p, N_EFF_SM), u_p, om_c_fid)
+    kD0_sp = np.pi / rd0_sp
+    s2t1, c2t1 = bm["sin2_th_tot"], 1.0 - bm["sin2_th_tot"]
+    Gdec3_1 = (p1["g_X"]**4 * c2t1 * (s2t1**3) * (bm["m4_eV"]**5)) / (384.0 * np.pi**3 * ((p1["M_X_MeV"] * 1e6)**4))
+
+    def _build_pt1_bg(rsc, dN_X_pre):
+        N_pre_m = N_EFF_SM + (max(0.0, p1["dNeff_BBN"]) if dN_X_pre == 0.0 else dN_X_pre)
+        sol_m = solve_ivp(
+            lambda u, st: list(qke._reheat_rhs_jit(u, st[0], st[1], bm["m4_eV"], p1["M_X_MeV"] * 1e6, p1["g_X"],
+                                                    s2t1, c2t1, Gdec3_1, rsc, True, qke._XM_FD_TAB, qke._I2_FD_TAB,
+                                                    qke._I3_FD_TAB, qke._IP_FD_TAB, qke._IS_FD_TAB)),
+            (np.log(1.0 / 2e6), np.log(1.0 / 500.0)), [N_pre_m, ((N_pre_m / 4.0) ** 0.25) ** 3],
+            method="Radau", rtol=1e-7, atol=1e-10, max_step=0.05
+        )
+        assert sol_m.success
+        N_bg_m = np.where(u_bg_step < sol_m.t[0], N_pre_m, np.interp(u_bg_step, sol_m.t, sol_m.y[0]))
+        N_p_m = np.interp(u_p, sol_m.t, sol_m.y[0])
+        N_eq_m = float(np.interp(u_eq_p, u_p, N_p_m))
+        N_nr_m = max(0.0, float(np.interp(u_eq_p, u_p, np.gradient(N_p_m, u_p))))
+        omc_h2_m = (om_gam_h2 + (N_eq_m - 2.0 * N_nr_m) * om_1nu_h2) * (1.0 + z_eq_p) - om_b_h2
+        _, _, rdrs_m = _peebles_rd_rs(N_p_m, u_p, omc_h2_m)
+        return (u_bg_step, N_bg_m), omc_h2_m / ((67.36 / 100.0) ** 2), rdrs_m / rdrs0
+
+    pt1_specs_cfg = {
+        "Pt1_NoX_QKE":   (*_build_pt1_bg(1.0, 0.0), 1.0),
+        "Pt1_NoX_FS":    (*_build_pt1_bg(1.0 / 87.6, 0.0), 1.0 / 87.6),
+        "Pt1_WithX_QKE": (*_build_pt1_bg(1.0, xbath_7pts[0]["dNeff_X_phys_4nu_before_zNR"]), 1.0),
+        "Pt1_WithX_FS":  (*_build_pt1_bg(1.0 / 87.6, xbath_7pts[0]["dNeff_X_phys_4nu_before_zNR"]), 1.0 / 87.6),
+    }
+    smA_s, nidr_s, a1q_A, a1q_p, a1f_A, a1f_p = [], [], [], [], [], []
+    mA_s = {k: [] for k in pt1_specs_cfg}
+    mp_s = {k: [] for k in pt1_specs_cfg}
+    for k_v in k_spec:
+        e_sm_v = extract_acoustic_phase_amp(solve_boltzmann_mode(k_v, f_s_frac=0.0, mode_code=0), k_v)
+        smA_s.append(e_sm_v["amp"])
+        e_ni_v = extract_acoustic_phase_amp(solve_boltzmann_mode(k_v, f_s_frac=0.134 / N_EFF_SM, mode_code=0), k_v)
+        nidr_s.append(float(np.angle(np.exp(1j * (e_ni_v["phase_rad"] - e_sm_v["phase_rad"])))))
+        e_1q_v = extract_acoustic_phase_amp(solve_boltzmann_mode(k_v, f_s_frac=1.0 / 3.0, mx_eV=mx_1f, gx=1.0, s2th_tot=0.0, rate_scale=1.0, mode_code=1, rs_n_cal=1.0), k_v)
+        a1q_A.append(e_1q_v["amp"])
+        a1q_p.append(float(np.angle(np.exp(1j * (e_1q_v["phase_rad"] - e_sm_v["phase_rad"])))))
+        e_1f_v = extract_acoustic_phase_amp(solve_boltzmann_mode(k_v, f_s_frac=1.0 / 3.0, mx_eV=mx_1f, gx=1.0, s2th_tot=0.0, rate_scale=1.0 / 87.6, mode_code=1, rs_n_cal=1.0), k_v)
+        a1f_A.append(e_1f_v["amp"])
+        a1f_p.append(float(np.angle(np.exp(1j * (e_1f_v["phase_rad"] - e_sm_v["phase_rad"])))))
+        for mname, (bgp, omcp, _, rscp) in pt1_specs_cfg.items():
+            em_v = _solve_2of3_boltzmann_shutoff(k_v, bm["m4_eV"], p1["M_X_MeV"] * 1e6, p1["g_X"], s2t1, f2_worst, rscp, xm_g, nf_g, N_bg_pair=bgp, om_c_override=omcp)
+            mA_s[mname].append(em_v["amp"])
+            mp_s[mname].append(float(np.angle(np.exp(1j * (em_v["phase_rad"] - e_sm_v["phase_rad"])))))
+    smA_s, nidr_s = np.array(smA_s), np.array(nidr_s)
+    a1q_A, a1q_p = np.array(a1q_A), np.array(a1q_p)
+    a1f_A, a1f_p = np.array(a1f_A), np.array(a1f_p)
+    X_des = np.column_stack([np.ones_like(k_spec), np.log(k_spec / 0.05)])
+    hi_mask = ell_spec >= 1100.0
+    multiscale_pt1 = {"ell_grid": [float(x) for x in ell_spec], "cases": {}}
+    for mname, (_, _, ratm, rscp) in pt1_specs_cfg.items():
+        Aa, pa = np.array(mA_s[mname]), np.array(mp_s[mname])
+        refA = a1q_A if rscp == 1.0 else a1f_A
+        refp = a1q_p if rscp == 1.0 else a1f_p
+        case_out = {}
+        for ref_key, lnP, dp in [
+            ("vs_LCDM", 2.0 * np.log(Aa / smA_s) - 2.0 * ((k_spec / kD0_sp)**2) * (ratm**2 - 1.0), pa),
+            ("vs_ACT_1f_SI_peak", 2.0 * np.log(Aa / refA) - 2.0 * ((k_spec / kD0_sp)**2) * (ratm**2 - 1.0), pa - refp),
+        ]:
+            coef, _, _, _ = np.linalg.lstsq(X_des, lnP, rcond=None)
+            res_p = lnP - X_des @ coef
+            ndiff = dp / (nidr_s / 0.134)
+            case_out[ref_key] = {
+                "required_delta_ns": float(-coef[1]),
+                "required_delta_ns_sigma_ACT": float(abs(coef[1]) / 0.0034),
+                "post_As_ns_RMS_dP_over_P_pct": float(100.0 * np.sqrt(np.mean(res_p**2))),
+                "post_As_ns_p2p_dP_over_P_pct": float(100.0 * (np.max(res_p) - np.min(res_p))),
+                "excess_phase_dN_idr_l_ge_1100_min": float(np.min(ndiff[hi_mask])),
+                "excess_phase_dN_idr_l_ge_1100_max": float(np.max(ndiff[hi_mask])),
+                "excess_phase_dN_idr_l_ge_1100_mean": float(np.mean(ndiff[hi_mask])),
+            }
+        multiscale_pt1["cases"][mname] = case_out
+    print(f"  [5F-ii Multi-scale l=555..3331 4-param marginalized (Pt 1)] vs ACT 1f SI peak: "
+          f"WithX_QKE excess phase dN_idr(l>=1100)={multiscale_pt1['cases']['Pt1_WithX_QKE']['vs_ACT_1f_SI_peak']['excess_phase_dN_idr_l_ge_1100_mean']:+.2f} "
+          f"(p2p dP/P={multiscale_pt1['cases']['Pt1_WithX_QKE']['vs_ACT_1f_SI_peak']['post_As_ns_p2p_dP_over_P_pct']:.2f}%); "
+          f"WithX_FS excess phase={multiscale_pt1['cases']['Pt1_WithX_FS']['vs_ACT_1f_SI_peak']['excess_phase_dN_idr_l_ge_1100_mean']:+.2f} "
+          f"(req dns={multiscale_pt1['cases']['Pt1_WithX_FS']['vs_ACT_1f_SI_peak']['required_delta_ns']:+.4f}, p2p={multiscale_pt1['cases']['Pt1_WithX_FS']['vs_ACT_1f_SI_peak']['post_As_ns_p2p_dP_over_P_pct']:.2f}%)")
+
+    # 5F-iii. Exact 3-active-eigenstate NuFIT PMNS Boltzmann hierarchy (nu_1, nu_2, nu_3 evolved separately) across extremal CP phases on Pt 1
+    s12_p, c12_p = np.sqrt(qke.NUFIT_S12_SQ), np.sqrt(1.0 - qke.NUFIT_S12_SQ)
+    s13_p, c13_p = np.sqrt(qke.NUFIT_S13_SQ), np.sqrt(1.0 - qke.NUFIT_S13_SQ)
+    s23_p, c23_p = np.sqrt(qke.NUFIT_S23_SQ), np.sqrt(1.0 - qke.NUFIT_S23_SQ)
+    triples_cp = []
+    for dcp in np.linspace(0.0, 2.0 * np.pi, 16, endpoint=False):
+        ed = np.exp(1j * dcp)
+        Ue_v = np.array([c12_p * c13_p, s12_p * c13_p, s13_p * np.conj(ed)])
+        Um_v = np.array([-s12_p * c23_p - c12_p * s23_p * s13_p * ed, c12_p * c23_p - s12_p * s23_p * s13_p * ed, s23_p * c13_p])
+        for rph in np.linspace(0.0, 2.0 * np.pi, 16, endpoint=False):
+            fv = sorted([float(x) for x in np.abs((Ue_v + np.exp(1j * rph) * Um_v) / np.sqrt(2.0))**2], reverse=True)
+            triples_cp.append(fv)
+    ext_pmns = {
+        "min_f3_most_2family": min(triples_cp, key=lambda x: x[2]),
+        "min_f2_most_1family": min(triples_cp, key=lambda x: x[1]),
+        "max_f3_most_3family": max(triples_cp, key=lambda x: x[2]),
+    }
+
+    def _solve_3eig_pt1(k_mpc, ft, rsc):
+        nL = L_MAX + 1
+        N3 = 6 + 3 * nL
+        i1, i2, i3 = 6, 6 + nL, 6 + 2 * nL
+        mx_eV1 = p1["M_X_MeV"] * 1e6
+
+        def jac3(u, Y):
+            a = np.exp(u)
+            inv_a = 1.0 / a
+            tau = float(np.interp(u, U_LCDM, TAU_LCDM))
+            rg, rn = OM_GAM * inv_a**4, OM_NU * inv_a**4
+            rb, rc = OM_B * inv_a**3, OM_C * inv_a**3
+            rtot = rg + rn + rb + rc + OM_L
+            H_phys = H0_MPC * np.sqrt(rtot)
+            Hc = a * H_phys
+            fg, fn1, fb, fc = rg / rtot, (rn / 3.0) / rtot, rb / rtot, rc / rtot
+            R_b = RB_COEFF * a
+            qv = k_mpc / Hc
+            inv_q = 1.0 / qv
+            c_psi = -3.0 * (inv_q**2) * fn1
+            Tnu = T_NU0_EV * inv_a
+            pm = 3.15137 * Tnu
+            Ts = (0.761**0.25) * Tnu
+            s_eff = 4.0 * pm * (3.15137 * Ts)
+            g_off = (p1["g_X"]**4) * pm * (0.761 * Tnu**4) / (6.30 * (mx_eV1**4 + s_eff**2))
+            arg = (mx_eV1**2) / (4.0 * pm * Ts)
+            g_on = (p1["g_X"]**2) * (mx_eV1**2) * Ts / (24.0 * np.pi * pm * pm) * np.log(1.0 + np.exp(-arg)) if arg < 60.0 else 0.0
+            Gs_H = rsc * (g_off + g_on) * EV_TO_MPC_INV / H_phys
+            nf = float(np.interp(bm["m4_eV"] / Tnu, xm_g, nf_g))
+            g_base = (nf * s2t1 + (s2t1**4)) * Gs_H
+            A = np.zeros((N3, N3))
+            A[5, 5] = -1.0
+            A[5, i1 + 2] = -c_psi
+            A[5, i2 + 2] = -c_psi
+            A[5, i3 + 2] = -c_psi
+            A[5, 1] = 1.5 * inv_q * ((4.0 / 3.0) * fg + fb)
+            A[5, 4] = 1.5 * inv_q * fc
+            A[5, i1 + 1] = 1.5 * inv_q * fn1
+            A[5, i2 + 1] = 1.5 * inv_q * fn1
+            A[5, i3 + 1] = 1.5 * inv_q * fn1
+            A[0, :] = 4.0 * A[5, :]
+            A[0, 1] -= (4.0 / 3.0) * qv
+            A[1, 1] = -R_b / (1.0 + R_b)
+            A[1, 0] = qv / (4.0 * (1.0 + R_b))
+            A[1, 5] = qv
+            A[1, i1 + 2] = qv * c_psi
+            A[1, i2 + 2] = qv * c_psi
+            A[1, i3 + 2] = qv * c_psi
+            A[2, :] = 3.0 * A[5, :]
+            A[2, 1] -= qv
+            A[3, :] = 3.0 * A[5, :]
+            A[3, 4] -= qv
+            A[4, 4] = -1.0
+            A[4, 5] = qv
+            A[4, i1 + 2] = qv * c_psi
+            A[4, i2 + 2] = qv * c_psi
+            A[4, i3 + 2] = qv * c_psi
+            for isp, fw in [(i1, ft[0]), (i2, ft[1]), (i3, ft[2])]:
+                gr = fw * g_base
+                gc = gr / (1.0 + gr / 3000.0)
+                A[isp, :] = 4.0 * A[5, :]
+                A[isp, isp + 1] -= qv
+                A[isp + 1, isp] = qv / 3.0
+                A[isp + 1, isp + 2] = -(2.0 / 3.0) * qv
+                A[isp + 1, 5] = (4.0 / 3.0) * qv
+                A[isp + 1, i1 + 2] += (4.0 / 3.0) * qv * c_psi
+                A[isp + 1, i2 + 2] += (4.0 / 3.0) * qv * c_psi
+                A[isp + 1, i3 + 2] += (4.0 / 3.0) * qv * c_psi
+                for l in range(2, L_MAX):
+                    A[isp + l, isp + l - 1] = qv * l / (2.0 * l + 1.0)
+                    A[isp + l, isp + l + 1] = -qv * (l + 1.0) / (2.0 * l + 1.0)
+                    A[isp + l, isp + l] = -gc
+                A[isp + L_MAX, isp + L_MAX - 1] = qv
+                A[isp + L_MAX, isp + L_MAX] = -(L_MAX + 1.0) / (Hc * tau) - gc
+            return A
+
+        a0 = min(1e-6, 0.01 * H0_MPC * np.sqrt(OM_R) / k_mpc)
+        u0, u1 = np.log(a0), np.log(1.0 / 1101.0)
+        t0 = float(np.interp(u0, U_LCDM, TAU_LCDM))
+        f_fs0 = (OM_NU / (OM_GAM + OM_NU)) * (sum(1 for fw in ft if fw < 1e-4) / 3.0)
+        psi0 = -10.0 / (15.0 + 4.0 * f_fs0)
+        phi0 = (1.0 + 0.4 * f_fs0) * psi0
+        kt0 = k_mpc * t0
+        d0 = -2.0 * psi0 - (2.0 / 3.0) * (kt0**2) * phi0
+        Y0 = np.zeros(N3)
+        Y0[0], Y0[1], Y0[2], Y0[3], Y0[4], Y0[5] = d0, 0.5 * kt0 * psi0, 0.75 * d0, 0.75 * d0, 0.5 * kt0 * psi0, phi0
+        for isp, fw in [(i1, ft[0]), (i2, ft[1]), (i3, ft[2])]:
+            Y0[isp], Y0[isp + 1] = d0, (2.0 / 3.0) * kt0 * psi0
+            Y0[isp + 2] = (2.0 / 15.0) * (kt0**2) * psi0 if fw < 1e-4 else 0.0
+        sol3 = solve_ivp(lambda u, Y: jac3(u, Y) @ Y, (u0, u1), Y0, method="BDF", jac=jac3,
+                         t_eval=np.linspace(u0, u1, 800), rtol=1e-7, atol=1e-10)
+        assert sol3.success
+        return extract_acoustic_phase_amp({"u": sol3.t, "tau": np.interp(sol3.t, U_LCDM, TAU_LCDM),
+                                           "rs": np.interp(sol3.t, U_LCDM, RS_LCDM), "d_gam": sol3.y[0], "phi": sol3.y[5]}, k_mpc)
+
+    pmns_3eig_pt1 = {}
+    for pname, ft in ext_pmns.items():
+        row_3e = {"weights_f1_f2_f3": ft}
+        for rname, rsc in [("QKE_1p0x", 1.0), ("Forastieri_Song_1_over_87p6", 1.0 / 87.6)]:
+            em3 = _solve_3eig_pt1(0.12, ft, rsc)
+            dphi3 = float(np.angle(np.exp(1j * (em3["phase_rad"] - sm_ext[0.12]["phase_rad"]))))
+            row_3e[rname] = {
+                "N_idr_eff_l1666": float(dphi3 / (act_dphi[0.12] / 0.134)),
+                "amp_boost_pct_l1666": float(100.0 * (em3["amp"] / sm_ext[0.12]["amp"] - 1.0)),
+            }
+        pmns_3eig_pt1[pname] = row_3e
+    print(f"  [5F-iii Exact 3-eigenstate PMNS hierarchy (Pt 1, l~1666)] min across all CP phases: "
+          f"QKE={min(v['QKE_1p0x']['N_idr_eff_l1666'] for v in pmns_3eig_pt1.values()):.3f} (vs 5C proxy 1.545), "
+          f"FS={min(v['Forastieri_Song_1_over_87p6']['N_idr_eff_l1666'] for v in pmns_3eig_pt1.values()):.3f} (vs 5C proxy 0.977)")
+
+    return {
+        "benchmark": "LSND_upper_10eV2",
+        "n_pts_in_1f_SInu_window": len(win_pts),
+        "ACT_DR6_CMB_He_dNeff_95": bound_cmb_he,
+        "f2_worst_CP_phase": f2_worst,
+        "conserved_Q_X_bath_floor_4nu": dN_4nu_consQ_floor,
+        "conserved_Q_X_bath_floor_3nu": dN_3nu_consQ_floor,
+        "boltzmann_4to3_rate_sensitivity": reheat_sens,
+        "dynamical_X_bath_7pts": xbath_7pts,
+        "ACT_1f_SInu_peak_perturbation_ref": act_1f_ref,
+        "perturbation_2of3_shutoff_7pts": pts_pert,
+        "chem3var_boltzmann_7pts": chem3_7pts,
+        "silk_damping_zeq_audit": silk_audit,
+        "self_consistent_3p1pX_qke_pts1to4": selfcons_3p1pX,
+        "multiscale_cmb_spectrum_4param_marginalized_pt1": multiscale_pt1,
+        "exact_3eigenstate_pmns_hierarchy_pt1": pmns_3eig_pt1,
+    }
+
+
 def main():
     t0 = time.time()
     print("=" * 80)
@@ -1025,12 +1912,14 @@ def main():
     res2 = run_module2_cosmological_full_bloch()
     res3 = run_module3_dynamical_X_bath()
     res4 = run_module4_massive_nu4_perturbation_audit(res1)
+    res5 = run_module5_regime_IIIb_1f_window_audit(res1)
 
     out = {
         "module1_linearized_boltzmann_regime_IIIa": res1,
         "module2_cosmological_full_bloch_zero_crossing": res2,
         "module3_dynamical_X_boson_bath_audit": res3,
         "module4_finite_mass_collisional_nu4_audit": res4,
+        "module5_regime_IIIb_1f_SInu_window_audit": res5,
         "runtime_seconds": round(time.time() - t0, 2),
     }
     out_path = os.path.join(SCRIPT_DIR, "boltzmann_and_bloch_results.json")
