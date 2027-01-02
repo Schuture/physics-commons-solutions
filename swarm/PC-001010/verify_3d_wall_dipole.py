@@ -8,8 +8,8 @@ Complements void_mag_transport.py with seven independent verification checks:
      div(B) = 0 identically) on the symmetry quadrant y>=0, z>=0 for the dominant
      WALL-PARALLEL DIPOLE orientation (m || e_y, on-axis B_yy) in the FULL 3D nonlinear
      spherical HSW velocity field across comp (0.95), bucket (1.15), and small_comp (0.80)
-     at BOTH eta=4.3 (Markovian scale, plus 3-grid convergence up to 147x61x61, Nt=220)
-     and eta=0.33 (non-Markovian void diffusivity scale);
+     at eta=4.3 (Markovian scale, plus 3-grid convergence up to 147x61x61, Nt=220),
+     eta=0.77 (rms-based Yamashita+ z_i=2 scale), and eta=0.33 (z_i=10 scale);
   2. Direct 3D finite-difference PDE residual and div(B)=0 verification of the exact
      3D anisotropic Kraichnan-Mehler linear-shear dipole kernel (Eq. 13);
   3. Direct 100,000-particle 3D RK2 stochastic Lagrangian Monte Carlo verification
@@ -36,6 +36,18 @@ import os
 import time
 import numpy as np
 import void_mag_transport as vmt
+
+
+def _yamashita_rms_fns():
+    """Yamashita+ (2026) Table 1 fit using rms speed sqrt(u_turb^2 + sigma_u^2) required by Eq. (2)."""
+    zs_Y = np.array([0.01, 2.10, 5.23, 9.39])
+    u_Y = np.array([32.8, 13.9, 4.5, 2.05])
+    lam_Y = np.array([13.1, 3.49, 1.45, 0.761])
+    pu = np.polyfit(np.log(1.0 + zs_Y), np.log(u_Y), 1)
+    pl = np.polyfit(np.log(1.0 + zs_Y), np.log(lam_Y), 1)
+    u_Y_fn = lambda z: float(np.exp(pu[1]) * (1.0 + z) ** pu[0])
+    lam_Y_fn = lambda z: float(np.exp(pl[1]) * (1.0 + z) ** pl[0])
+    return u_Y_fn, lam_Y_fn
 
 
 def _thomas_axis0(a, b, c, d):
@@ -328,13 +340,7 @@ def check_3d_kernel_pde_residual():
 
 def check_ou_sde_and_2d_quadrature():
     """Verify wall-rest-frame non-Markovian sigma_{x,wall} via 100,000-particle 3D RK2 MC and O(N^2) quadrature."""
-    zs_Y = np.array([0.01, 2.10, 5.23, 9.39])
-    u_Y = np.array([20.7, 9.31, 3.64, 1.82])
-    lam_Y = np.array([13.1, 3.49, 1.45, 0.761])
-    pu = np.polyfit(np.log(1.0 + zs_Y), np.log(u_Y), 1)
-    pl = np.polyfit(np.log(1.0 + zs_Y), np.log(lam_Y), 1)
-    u_Y_fn = lambda z: float(np.exp(pu[1]) * (1.0 + z) ** pu[0])
-    lam_Y_fn = lambda z: float(np.exp(pl[1]) * (1.0 + z) ** pl[0])
+    u_Y_fn, lam_Y_fn = _yamashita_rms_fns()
 
     kw_c = vmt.hsw_wall_shear_rates(22.0, -0.85, 0.95)["kappa_wall_0_kms_per_Mpc"]
     results = {}
@@ -458,18 +464,12 @@ def check_wall_restframe_telegraph_pde():
     advective wall-shear telegraph system transforms to unit wave speed +-1, with exact
     light-cone cutoff at xi = x = chi_max_wall (machine zero outside, O(1) wake inside).
     """
-    zs_Y = np.array([0.01, 2.10, 5.23, 9.39])
-    u_Y = np.array([20.7, 9.31, 3.64, 1.82])
-    lam_Y = np.array([13.1, 3.49, 1.45, 0.761])
-    pu = np.polyfit(np.log(1.0 + zs_Y), np.log(u_Y), 1)
-    pl = np.polyfit(np.log(1.0 + zs_Y), np.log(lam_Y), 1)
-    u_Y_fn = lambda z: float(np.exp(pu[1]) * (1.0 + z) ** pu[0])
-    lam_Y_fn = lambda z: float(np.exp(pl[1]) * (1.0 + z) ** pl[0])
+    u_Y_fn, lam_Y_fn = _yamashita_rms_fns()
 
     kw_c = vmt.hsw_wall_shear_rates(22.0, -0.85, 0.95)["kappa_wall_0_kms_per_Mpc"]
     kw_b = vmt.hsw_wall_shear_rates(22.0, -0.85, 1.15)["kappa_wall_0_kms_per_Mpc"]
 
-    def solve_one(u_fn, lam_fn, kw0, zi=2.0, Xmax=0.30, dxi=0.0005):
+    def solve_one(u_fn, lam_fn, kw0, zi=2.0, Xmax=0.40, dxi=0.0005):
         Nz = 4000
         zs = np.linspace(0.0, zi, Nz + 1)
         dz = zi / Nz
@@ -553,13 +553,7 @@ def check_hsw_ridge_shear():
 
 def check_bmin_sensitivity():
     """Verify logarithmic insensitivity of combined filling and velocity floor across B_min in [1e-18, 1e-16] G."""
-    zs_Y = np.array([0.01, 2.10, 5.23, 9.39])
-    u_Y = np.array([20.7, 9.31, 3.64, 1.82])
-    lam_Y = np.array([13.1, 3.49, 1.45, 0.761])
-    pu = np.polyfit(np.log(1.0 + zs_Y), np.log(u_Y), 1)
-    pl = np.polyfit(np.log(1.0 + zs_Y), np.log(lam_Y), 1)
-    u_Y_fn = lambda z: float(np.exp(pu[1]) * (1.0 + z) ** pu[0])
-    lam_Y_fn = lambda z: float(np.exp(pl[1]) * (1.0 + z) ** pl[0])
+    u_Y_fn, lam_Y_fn = _yamashita_rms_fns()
 
     kin_c = vmt.hsw_wall_shear_rates(22.0, -0.85, 0.95)
     kw_c, kp_c = kin_c["kappa_wall_0_kms_per_Mpc"], kin_c["kappa_perp_0_kms_per_Mpc"]
@@ -749,7 +743,7 @@ def check_geometry_shock_and_nongaussian():
         return float(np.mean(np.linalg.norm(q - pts, axis=1) <= x_wall))
 
     res["triaxial_void_shell_Reff23p5"] = {}
-    for xw in [0.521, 0.732, 0.877, 2.231]:
+    for xw in [0.521, 1.075, 1.252, 2.231]:
         fsph = 1.0 - (1.0 - xw / 23.5) ** 3
         fsph_mc = ellipsoid_shell_frac(xw, 23.5, (1.0, 1.0, 1.0))
         fe1 = ellipsoid_shell_frac(xw, 23.5, (1.0, 0.8, 0.6))
@@ -784,13 +778,7 @@ def check_geometry_shock_and_nongaussian():
         ex = np.exp(-x)
         return (m / r_arr ** 3) * np.sqrt((1.0 / 3.0) * (2.0 * ex) ** 2 + (2.0 / 3.0) * ((1.0 + x) * ex) ** 2)
 
-    zs_Y = np.array([0.01, 2.10, 5.23, 9.39])
-    u_Y = np.array([20.7, 9.31, 3.64, 1.82])
-    lam_Y = np.array([13.1, 3.49, 1.45, 0.761])
-    pu = np.polyfit(np.log(1.0 + zs_Y), np.log(u_Y), 1)
-    pl = np.polyfit(np.log(1.0 + zs_Y), np.log(lam_Y), 1)
-    u_Y_fn = lambda z: float(np.exp(pu[1]) * (1.0 + z) ** pu[0])
-    lam_Y_fn = lambda z: float(np.exp(pl[1]) * (1.0 + z) ** pl[0])
+    u_Y_fn, lam_Y_fn = _yamashita_rms_fns()
 
     r_scan = np.geomspace(vmt.RG_FID, 15.0, 2000)
     ng_out = {"general_pdf_identity_max_rel_err_vs_SellerSigl": float(np.max(np.abs(B_id - B_ss) / B_ss))}
@@ -842,25 +830,29 @@ def main():
         print(f"  [2. Full 3D Byy {pname:14s}]: ex-lin={rex/r0_ex:.4f}x, 3D-lin={rl/r0:.4f}x, 3D-NONLIN={rn/r0:.4f}x (nl/lin={rn/rl:.5f})")
     out["full_3d_parallel_dipole_Byy_eta4p3"] = p3d
 
-    # 2b. Full 3D Cartesian IMEX/ADI PDE for wall-parallel dipole (Byy) at non-Markovian eta=0.33
-    x0_s, B0_s = solve_3d_parallel_dipole(0.33, mode="zero", Lx=2.0, Lp=1.6, Nx=111, Np=46, Nt=160, eps_src=0.065)
-    r0_s = vmt.rmag_from_profile(x0_s, B0_s)
-    r0_s_ex = vmt.rmag_from_profile(x0_s, exact_3d_Byy(x0_s, 0.33, 0.0, 0.0, eps_src=0.065))
-    p3d_s = {"r_zero_3D_Mpc": r0_s, "r_zero_exact_Mpc": r0_s_ex}
-    for pname, rs_R in [("comp_095", 0.95), ("bucket_115", 1.15), ("small_comp_080", 0.80)]:
-        kin = vmt.hsw_wall_shear_rates(22.0, -0.85, rs_R)
-        xl, Bl = solve_3d_parallel_dipole(0.33, rs_over_R=rs_R, mode="linear", Lx=2.0, Lp=1.6, Nx=111, Np=46, Nt=160, eps_src=0.065)
-        xn, Bn = solve_3d_parallel_dipole(0.33, rs_over_R=rs_R, mode="nonlinear", Lx=2.0, Lp=1.6, Nx=111, Np=46, Nt=160, eps_src=0.065)
-        rl, rn = vmt.rmag_from_profile(xl, Bl), vmt.rmag_from_profile(xn, Bn)
-        rex = vmt.rmag_from_profile(xl, exact_3d_Byy(xl, 0.33, kin["kappa_wall_0_kms_per_Mpc"], kin["kappa_perp_0_kms_per_Mpc"], eps_src=0.065))
-        p3d_s[pname] = {
-            "r_exact_lin_Mpc": rex, "ratio_exact_lin": rex / r0_s_ex,
-            "r_3D_lin_Mpc": rl, "ratio_3D_lin": rl / r0_s,
-            "r_3D_nonlin_Mpc": rn, "ratio_3D_nonlin": rn / r0_s,
-            "nonlin_over_lin": rn / rl,
-        }
-        print(f"  [2b. Full 3D Byy eta=0.33 {pname:14s}]: ex-lin={rex/r0_s_ex:.4f}x, 3D-lin={rl/r0_s:.4f}x, 3D-NONLIN={rn/r0_s:.4f}x (nl/lin={rn/rl:.5f})")
-    out["full_3d_parallel_dipole_Byy_eta0p33"] = p3d_s
+    # 2b. Full 3D Cartesian IMEX/ADI PDE for wall-parallel dipole (Byy) at eta=0.77 (rms Yamashita z_i=2) and eta=0.33 (z_i=10 scale)
+    for eta_s, Lx_s, Lp_s, eps_s, out_key in [
+        (0.77, 2.8, 2.3, 0.09, "full_3d_parallel_dipole_Byy_eta0p77"),
+        (0.33, 2.0, 1.6, 0.065, "full_3d_parallel_dipole_Byy_eta0p33"),
+    ]:
+        x0_s, B0_s = solve_3d_parallel_dipole(eta_s, mode="zero", Lx=Lx_s, Lp=Lp_s, Nx=111, Np=46, Nt=160, eps_src=eps_s)
+        r0_s = vmt.rmag_from_profile(x0_s, B0_s)
+        r0_s_ex = vmt.rmag_from_profile(x0_s, exact_3d_Byy(x0_s, eta_s, 0.0, 0.0, eps_src=eps_s))
+        p3d_s = {"r_zero_3D_Mpc": r0_s, "r_zero_exact_Mpc": r0_s_ex}
+        for pname, rs_R in [("comp_095", 0.95), ("bucket_115", 1.15), ("small_comp_080", 0.80)]:
+            kin = vmt.hsw_wall_shear_rates(22.0, -0.85, rs_R)
+            xl, Bl = solve_3d_parallel_dipole(eta_s, rs_over_R=rs_R, mode="linear", Lx=Lx_s, Lp=Lp_s, Nx=111, Np=46, Nt=160, eps_src=eps_s)
+            xn, Bn = solve_3d_parallel_dipole(eta_s, rs_over_R=rs_R, mode="nonlinear", Lx=Lx_s, Lp=Lp_s, Nx=111, Np=46, Nt=160, eps_src=eps_s)
+            rl, rn = vmt.rmag_from_profile(xl, Bl), vmt.rmag_from_profile(xn, Bn)
+            rex = vmt.rmag_from_profile(xl, exact_3d_Byy(xl, eta_s, kin["kappa_wall_0_kms_per_Mpc"], kin["kappa_perp_0_kms_per_Mpc"], eps_src=eps_s))
+            p3d_s[pname] = {
+                "r_exact_lin_Mpc": rex, "ratio_exact_lin": rex / r0_s_ex,
+                "r_3D_lin_Mpc": rl, "ratio_3D_lin": rl / r0_s,
+                "r_3D_nonlin_Mpc": rn, "ratio_3D_nonlin": rn / r0_s,
+                "nonlin_over_lin": rn / rl,
+            }
+            print(f"  [2b. Full 3D Byy eta={eta_s} {pname:14s}]: ex-lin={rex/r0_s_ex:.4f}x, 3D-lin={rl/r0_s:.4f}x, 3D-NONLIN={rn/r0_s:.4f}x (nl/lin={rn/rl:.5f})")
+        out[out_key] = p3d_s
 
     # 3. 3-grid convergence of full 3D PDE (comp_095, eps_src=0.16)
     xs_ref = np.linspace(0.0, 5.5, 2001)

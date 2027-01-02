@@ -1267,14 +1267,24 @@ def main():
     qH_vals = {str(z): q_H(z) for z in [1.5, 2.0, 2.6, 5.6, 10.0]}
     tau_vals = {str(z): tau_com_gyr(z) for z in [1.5, 2.0, 2.6, 5.6, 10.0]}
 
-    # Yamashita+ (2026) Table 1 fit
+    # Yamashita+ (2026) Table 1 fit:
+    # Their published u_turb = <|u_rot|> (their Eq. 17) = [20.7, 9.31, 3.64, 1.82] km/s
+    # gives their Eq. 22 Markovian benchmark (~32 Mpc km/s at z_i=2).
+    # Our Eq. (2) requires the rms speed sqrt(u_turb^2 + sigma_u^2) = [32.8, 13.9, 4.5, 2.05] km/s.
     zs_Y = np.array([0.01, 2.10, 5.23, 9.39])
-    u_Y = np.array([20.7, 9.31, 3.64, 1.82])
+    u_Y_mean = np.array([20.7, 9.31, 3.64, 1.82])
+    u_Y = np.array([32.8, 13.9, 4.5, 2.05])
     lam_Y = np.array([13.1, 3.49, 1.45, 0.761])
     pu = np.polyfit(np.log(1.0 + zs_Y), np.log(u_Y), 1)
+    pu_mean = np.polyfit(np.log(1.0 + zs_Y), np.log(u_Y_mean), 1)
     pl = np.polyfit(np.log(1.0 + zs_Y), np.log(lam_Y), 1)
     u_Y_fn = lambda z: float(np.exp(pu[1]) * (1.0 + z) ** pu[0])
+    u_Y_mean_fn = lambda z: float(np.exp(pu_mean[1]) * (1.0 + z) ** pu_mean[0])
     lam_Y_fn = lambda z: float(np.exp(pl[1]) * (1.0 + z) ** pl[0])
+
+    # Published mean-speed Markovian benchmark (Yamashita+ Eq. 22 / Lark+ Sec. VI.3)
+    eta_Y_mean_zi2 = taylor_kraichnan_transport(u_Y_mean_fn, lam_Y_fn, zi=2.0, Nz=2000)["eta_bar_Markov"]
+    eta_Y_mean_zi10 = taylor_kraichnan_transport(u_Y_mean_fn, lam_Y_fn, zi=10.0, Nz=2000)["eta_bar_Markov"]
 
     # Benchmark Lark+ (2026) Table 3
     eta_req_fid = solve_eta_req(FREQ_FID, NG_FID, FS_FID, "sdss", ZI_FID)
@@ -1307,8 +1317,11 @@ def main():
         "qH": qH_vals,
         "tau_com_Gyr": tau_vals,
         "Yamashita_fit": {
-            "u0_kms": float(np.exp(pu[1])), "alpha_u": float(pu[0]),
+            "u0_rms_kms": float(np.exp(pu[1])), "alpha_u_rms": float(pu[0]),
             "lam0_Mpc": float(np.exp(pl[1])), "alpha_lam": float(pl[0]),
+            "u0_mean_kms": float(np.exp(pu_mean[1])), "alpha_u_mean": float(pu_mean[0]),
+            "eta_bar_Markov_mean_zi2": float(eta_Y_mean_zi2),
+            "eta_bar_Markov_mean_zi10": float(eta_Y_mean_zi10),
         },
         "Moorman15_nG_M15": m15_15,
         "Moorman15_nG_M13": m15_13,
@@ -1354,6 +1367,12 @@ def main():
         tk["ftot_Kolm"] = void_filling_factor(tk["r_mag_Kolm"], tk["r_mag_Kolm"])["f_tot"]
         tk["ftot_causal_u_sqrt3"] = void_filling_factor(RG_FID + tk["chi_max_causal"], RG_FID + tk["chi_max_causal"])["f_tot"]
         tk["ftot_causal_u_3D"] = void_filling_factor(RG_FID + tk["r_ball_3D"], RG_FID + tk["r_ball_3D"])["f_tot"]
+        if name == "Yamashita26_TNG50_zi2":
+            tk["eta_bar_Markov_published_mean"] = float(eta_Y_mean_zi2)
+            tk["suppression_TK_vs_published_mean"] = float(tk["eta_eff_TK"] / eta_Y_mean_zi2)
+        elif name == "Yamashita26_TNG50_zi10":
+            tk["eta_bar_Markov_published_mean"] = float(eta_Y_mean_zi10)
+            tk["suppression_TK_vs_published_mean"] = float(tk["eta_eff_TK"] / eta_Y_mean_zi10)
         p1_results[name] = tk
         print(f"  [Pillar 1] {name:26s}: N_turn={tk['N_turnovers']:6.3f}, eta_M={tk['eta_bar_Markov']:5.2f} -> "
               f"eta_TK={tk['eta_eff_TK']:5.3f} (Kolm:{tk['eta_eff_Kolm']:5.3f}), "
@@ -1511,7 +1530,7 @@ def main():
     kw_s, kp_s = hsw_profiles["small_comp_080"]["kappa_wall_0_kms_per_Mpc"], hsw_profiles["small_comp_080"]["kappa_perp_0_kms_per_Mpc"]
 
     wall_rf_3d_table = {}
-    for eta_v in [0.16, 0.33, 1.0, 4.3, 10.0, 20.0, 32.3]:
+    for eta_v in [0.16, 0.33, 0.77, 1.0, 4.3, 10.0, 20.0, 32.3]:
         x0 = wall_xmag_restframe_3d(eta_v, 0.0, 0.0, Nz=2000)
         xc = wall_xmag_restframe_3d(eta_v, kw_c, kp_c, Nz=2000)
         xb = wall_xmag_restframe_3d(eta_v, kw_b, kp_b, Nz=2000)
@@ -1538,7 +1557,7 @@ def main():
     # Independent 1D spherical-void HSW SG-PDE in the wall rest frame: v_rel(r,z) = v_pec(r,z) - v_pec(R_v,z)
     # Solve BOTH fixed-R_v wall rest frame AND Lagrangian evolving-R_v(t) moving wall!
     hsw_pde_check = {}
-    for eta_v in [0.16, 0.33, 1.0, 4.3, 10.0]:
+    for eta_v in [0.16, 0.33, 0.77, 1.0, 4.3, 10.0]:
         x0, B0 = solve_spherical_void_wall_pde(eta_v, R_v=22.0, delta_c=0.0, Nr=1000, Nt=1600, moving_wall_Rv=False)
         x1, B1 = solve_spherical_void_wall_pde(eta_v, R_v=22.0, delta_c=-0.85, rs_over_R=0.95, Nr=1000, Nt=1600, moving_wall_Rv=False)
         x2, B2 = solve_spherical_void_wall_pde(eta_v, R_v=22.0, delta_c=-0.85, rs_over_R=1.15, Nr=1000, Nt=1600, moving_wall_Rv=False)
@@ -1583,7 +1602,7 @@ def main():
 
     # Pillar 2B: Interior galaxy with local halo infall + super-Hubble void expansion (already in galaxy rest frame)
     interior_flow = {}
-    for eta_v in [0.33, 4.3]:
+    for eta_v in [0.16, 0.33, 0.77, 4.3]:
         for label, vp, rv, rt, dv in [
             ("static_uniform", 0.0, 0.1, 0.4, 0.0),
             ("superHubble_only_d08", 0.0, 0.1, 0.4, -0.8),
@@ -1602,7 +1621,7 @@ def main():
 
     # Exact 2D axisymmetric divergence-free 3D wall-dipole ADI PDE with FULL nonlinear 3D spherical HSW velocity!
     wall_2d_adi = {}
-    for eta_v, Lx_s, Lr_s, eps_s in [(4.3, 6.0, 5.0, 0.10), (0.33, 2.2, 2.0, 0.04)]:
+    for eta_v, Lx_s, Lr_s, eps_s in [(4.3, 6.0, 5.0, 0.10), (0.77, 3.0, 2.5, 0.06), (0.33, 2.2, 2.0, 0.04)]:
         x_z, B_z = solve_2d_axisym_wall_dipole(eta_v, mode="zero", Lx=Lx_s, Lrho=Lr_s, Nx_half=80, Nrho=80, Nt=240, eps_src=eps_s)
         r_z = rmag_from_profile(x_z, B_z)
         sub = {"r_zero_Mpc": r_z}
@@ -1649,7 +1668,7 @@ def main():
     inhom_table = {}
     for eta_cgm in [10.0, 30.0]:
         for R_cgm in [0.2, 0.5, 1.0, 1.5]:
-            for eta_void in [0.16, 0.33, 1.0, 4.3]:
+            for eta_void in [0.16, 0.33, 0.77, 1.0, 4.3]:
                 def eta_fn(r, z, Rc=R_cgm, ec=eta_cgm, ev=eta_void):
                     return ev + (ec - ev) * 0.5 * (1.0 - np.tanh((r - Rc) / (0.15 * Rc)))
                 rp0, Bp0 = solve_radial_dipole_fv_pde(eta_fn, lambda r, z: np.zeros_like(r), Nr=1600, Nt=1600, c_pump=0.0)
@@ -1674,20 +1693,61 @@ def main():
                     "ftot_FOSA_c05_with_wall_shear": ftot5_sh,
                     "wall_restframe_shear_ratio_comp": float(sh_ratio),
                 }
+
+    # Exact R_CGM threshold achieving f_tot = 0.65 at eta_CGM = 30 Mpc km/s (operating resolution)
+    rcgm_thresh = {}
+    for eta_void, (lo0, hi0) in [(0.16, (1.50, 1.70)), (0.33, (1.45, 1.65)), (0.77, (1.28, 1.52)), (1.0, (1.20, 1.45))]:
+        sub_t = {}
+        for c_tag, c_val in [("exact_c0", 0.0), ("FOSA_c05", 0.5)]:
+            for sh_tag, use_sh in [("no_shear", False), ("with_wall_shear", True)]:
+                def _eval_ft(Rc, ev=eta_void, cv=c_val, ush=use_sh):
+                    def efn(r, z):
+                        return ev + (30.0 - ev) * 0.5 * (1.0 - np.tanh((r - Rc) / (0.15 * Rc)))
+                    rp, Bp = solve_radial_dipole_fv_pde(efn, lambda r, z: np.zeros_like(r), Nr=1600, Nt=1600, c_pump=cv)
+                    rm = rmag_from_profile(rp, Bp)
+                    if not ush:
+                        return void_filling_factor(rm, rm)["f_tot"]
+                    xw0_t, Bw0_t = solve_wall_pde_inhom_restframe(30.0, Rc, ev, delta_c=0.0, Nr=600, Nt=800)
+                    xw1_t, Bw1_t = solve_wall_pde_inhom_restframe(30.0, Rc, ev, delta_c=-0.85, rs_over_R=0.95, Nr=600, Nt=800)
+                    shr = rmag_from_profile(xw1_t, Bw1_t) / rmag_from_profile(xw0_t, Bw0_t)
+                    return void_filling_factor(shr * rm, rm)["f_tot"]
+                # Bracketed secant / bisection to < 2e-4 Mpc
+                lo, hi = lo0, hi0
+                flo, fhi = _eval_ft(lo) - FREQ_FID, _eval_ft(hi) - FREQ_FID
+                for _ in range(12):
+                    if hi - lo < 2e-4:
+                        break
+                    if fhi != flo:
+                        mid = lo - flo * (hi - lo) / (fhi - flo)
+                        if not (lo + 0.1 * (hi - lo) < mid < hi - 0.1 * (hi - lo)):
+                            mid = 0.5 * (lo + hi)
+                    else:
+                        mid = 0.5 * (lo + hi)
+                    fmid = _eval_ft(mid) - FREQ_FID
+                    if fmid < 0.0:
+                        lo, flo = mid, fmid
+                    else:
+                        hi, fhi = mid, fmid
+                sub_t[f"R_CGM_req_{c_tag}_{sh_tag}_Mpc"] = float(0.5 * (lo + hi))
+        rcgm_thresh[f"eV_{eta_void}"] = sub_t
+    inhom_table["R_CGM_req_for_ftot065_eCGM30"] = rcgm_thresh
+
     print(f"  [Pillar 3 Inhom eta_CGM=30]: "
-          f"R=0.5,eV=0.33->c0={inhom_table['eCGM30_RCGM0.5_eV0.33']['r_mag_exact_c0_Mpc']:.4f} "
-          f"(FOSA c0.5={inhom_table['eCGM30_RCGM0.5_eV0.33']['r_mag_FOSA_c05_Mpc']:.4f}, "
-          f"ftot0={inhom_table['eCGM30_RCGM0.5_eV0.33']['ftot_exact_c0_no_shear']:.3f}, "
-          f"w/shear={inhom_table['eCGM30_RCGM0.5_eV0.33']['ftot_exact_c0_with_wall_shear']:.3f}); "
-          f"R=1.5,eV=0.33->c0={inhom_table['eCGM30_RCGM1.5_eV0.33']['r_mag_exact_c0_Mpc']:.4f} "
-          f"(ftot0={inhom_table['eCGM30_RCGM1.5_eV0.33']['ftot_exact_c0_no_shear']:.3f}, "
-          f"w/shear={inhom_table['eCGM30_RCGM1.5_eV0.33']['ftot_exact_c0_with_wall_shear']:.3f})")
+          f"R=0.5,eV=0.77->c0={inhom_table['eCGM30_RCGM0.5_eV0.77']['r_mag_exact_c0_Mpc']:.4f} "
+          f"(FOSA={inhom_table['eCGM30_RCGM0.5_eV0.77']['r_mag_FOSA_c05_Mpc']:.4f}, "
+          f"ftot0={inhom_table['eCGM30_RCGM0.5_eV0.77']['ftot_exact_c0_no_shear']:.3f}, "
+          f"w/shear={inhom_table['eCGM30_RCGM0.5_eV0.77']['ftot_exact_c0_with_wall_shear']:.3f}); "
+          f"R=1.5,eV=0.77->c0={inhom_table['eCGM30_RCGM1.5_eV0.77']['r_mag_exact_c0_Mpc']:.4f} "
+          f"(ftot0={inhom_table['eCGM30_RCGM1.5_eV0.77']['ftot_exact_c0_no_shear']:.3f}, "
+          f"w/shear={inhom_table['eCGM30_RCGM1.5_eV0.77']['ftot_exact_c0_with_wall_shear']:.3f}); "
+          f"R_CGM_req(eV=0.77,c0)={rcgm_thresh['eV_0.77']['R_CGM_req_exact_c0_no_shear_Mpc']:.3f} Mpc "
+          f"(w/sh:{rcgm_thresh['eV_0.77']['R_CGM_req_exact_c0_with_wall_shear_Mpc']:.3f})")
     out["pillar3_inhomogeneous"] = inhom_table
 
     # === E. Pillar 4: Luminosity-Weighted Void-Galaxy Population & Combined Synthesis ===
     pop_table = {}
     qH2 = q_H(ZI_FID)
-    for eta_v in [0.16, 0.33, 1.0, 4.3, 10.0, 20.0, 32.3]:
+    for eta_v in [0.16, 0.33, 0.77, 1.0, 4.3, 10.0, 20.0, 32.3]:
         rs_v = np.sqrt(2.0 * qH2 * eta_v * MPC_PER_KMS_GYR * T_HUBBLE)
         f_unif = moorman_luminosity_fin(rs_v, gamma_R=0.0, gamma_B=0.0)["f_in"]
         f_sz25 = moorman_luminosity_fin(rs_v, gamma_R=0.25, gamma_B=0.0)["f_in"]
@@ -1842,7 +1902,15 @@ def main():
     rm_ex_43 = rmag_exact_dipole(np.sqrt(2.0 * ds_ex_43))
 
     def eta_inh_conv(r, z):
-        return 0.33 + (30.0 - 0.33) * 0.5 * (1.0 - np.tanh((r - 0.5) / 0.075))
+        return 0.77 + (30.0 - 0.77) * 0.5 * (1.0 - np.tanh((r - 0.5) / 0.075))
+
+    def eta_inh_conv_R15(r, z):
+        return 0.77 + (30.0 - 0.77) * 0.5 * (1.0 - np.tanh((r - 1.5) / 0.225))
+
+    Rc_req_077 = rcgm_thresh["eV_0.77"]["R_CGM_req_exact_c0_no_shear_Mpc"]
+
+    def eta_inh_conv_Rreq(r, z):
+        return 0.77 + (30.0 - 0.77) * 0.5 * (1.0 - np.tanh((r - Rc_req_077) / (0.15 * Rc_req_077)))
 
     def vr_dwarf_conv(r, z):
         a = 1.0 / (1.0 + z)
@@ -1864,15 +1932,21 @@ def main():
         B24_ex = float(np.interp(2.4, rp_b, Bex_b))
         rp_i0, Bp_i0 = solve_radial_dipole_fv_pde(eta_inh_conv, lambda r, z: np.zeros_like(r), Nr=N_c, Nt=N_c, c_pump=0.0)
         rp_i5, Bp_i5 = solve_radial_dipole_fv_pde(eta_inh_conv, lambda r, z: np.zeros_like(r), Nr=N_c, Nt=N_c, c_pump=0.5)
-        rp_dw, Bp_dw = solve_radial_dipole_fv_pde(lambda r, z: np.full_like(r, 0.33), vr_dwarf_conv, Nr=N_c, Nt=N_c, c_pump=0.0)
-        rp_ls, Bp_ls = solve_radial_dipole_fv_pde(lambda r, z: np.full_like(r, 0.33), vr_Lstar_conv, Nr=N_c, Nt=N_c, c_pump=0.0)
+        rp_i15, Bp_i15 = solve_radial_dipole_fv_pde(eta_inh_conv_R15, lambda r, z: np.zeros_like(r), Nr=N_c, Nt=N_c, c_pump=0.0)
+        rp_ireq, Bp_ireq = solve_radial_dipole_fv_pde(eta_inh_conv_Rreq, lambda r, z: np.zeros_like(r), Nr=N_c, Nt=N_c, c_pump=0.0)
+        rm_ireq = rmag_from_profile(rp_ireq, Bp_ireq)
+        rp_dw, Bp_dw = solve_radial_dipole_fv_pde(lambda r, z: np.full_like(r, 0.77), vr_dwarf_conv, Nr=N_c, Nt=N_c, c_pump=0.0)
+        rp_ls, Bp_ls = solve_radial_dipole_fv_pde(lambda r, z: np.full_like(r, 0.77), vr_Lstar_conv, Nr=N_c, Nt=N_c, c_pump=0.0)
         conv["radial_FV_PDE"].append({
             "Nr_Nt": N_c, "r_mag_bench": rm_b, "r_mag_bench_rel_err": abs(rm_b - rm_ex_43) / rm_ex_43,
             "B_rel_err_at_2p4Mpc": abs(B24_num - B24_ex) / B24_ex,
-            "r_mag_inhom_c0": rmag_from_profile(rp_i0, Bp_i0),
-            "r_mag_inhom_FOSA_c05": rmag_from_profile(rp_i5, Bp_i5),
-            "r_mag_P2B_dwarf_e033": rmag_from_profile(rp_dw, Bp_dw),
-            "r_mag_P2B_Lstar_e033": rmag_from_profile(rp_ls, Bp_ls),
+            "r_mag_inhom_c0_R05_e077": rmag_from_profile(rp_i0, Bp_i0),
+            "r_mag_inhom_FOSA_c05_R05_e077": rmag_from_profile(rp_i5, Bp_i5),
+            "r_mag_inhom_c0_R15_e077": rmag_from_profile(rp_i15, Bp_i15),
+            "r_mag_inhom_c0_Rreq_e077": rm_ireq,
+            "ftot_inhom_c0_Rreq_e077": void_filling_factor(rm_ireq, rm_ireq)["f_tot"],
+            "r_mag_P2B_dwarf_e077": rmag_from_profile(rp_dw, Bp_dw),
+            "r_mag_P2B_Lstar_e077": rmag_from_profile(rp_ls, Bp_ls),
         })
 
     # F4. Real-space Telegraph PDE convergence (operating dr=0.001; test 0.004..0.0005)
@@ -1903,11 +1977,19 @@ def main():
 
     conv["p3_inhom_wall_shear_PDE"] = []
     for Nr_c, Nt_c in [(300, 400), (600, 800), (1200, 1600)]:
-        xw0_i, Bw0_i = solve_wall_pde_inhom_restframe(30.0, 0.5, 0.33, delta_c=0.0, Nr=Nr_c, Nt=Nt_c)
-        xw1_i, Bw1_i = solve_wall_pde_inhom_restframe(30.0, 0.5, 0.33, delta_c=-0.85, rs_over_R=0.95, Nr=Nr_c, Nt=Nt_c)
+        xw0_i, Bw0_i = solve_wall_pde_inhom_restframe(30.0, 0.5, 0.77, delta_c=0.0, Nr=Nr_c, Nt=Nt_c)
+        xw1_i, Bw1_i = solve_wall_pde_inhom_restframe(30.0, 0.5, 0.77, delta_c=-0.85, rs_over_R=0.95, Nr=Nr_c, Nt=Nt_c)
         r0_i = rmag_from_profile(xw0_i, Bw0_i)
         r1_i = rmag_from_profile(xw1_i, Bw1_i)
-        conv["p3_inhom_wall_shear_PDE"].append({"Nr": Nr_c, "Nt": Nt_c, "x0_Mpc": r0_i, "x_comp_Mpc": r1_i, "ratio": r1_i / r0_i})
+        xw0_15, Bw0_15 = solve_wall_pde_inhom_restframe(30.0, 1.5, 0.77, delta_c=0.0, Nr=Nr_c, Nt=Nt_c)
+        xw1_15, Bw1_15 = solve_wall_pde_inhom_restframe(30.0, 1.5, 0.77, delta_c=-0.85, rs_over_R=0.95, Nr=Nr_c, Nt=Nt_c)
+        r0_15 = rmag_from_profile(xw0_15, Bw0_15)
+        r1_15 = rmag_from_profile(xw1_15, Bw1_15)
+        conv["p3_inhom_wall_shear_PDE"].append({
+            "Nr": Nr_c, "Nt": Nt_c,
+            "x0_R05_e077_Mpc": r0_i, "x_comp_R05_e077_Mpc": r1_i, "ratio_R05_e077": r1_i / r0_i,
+            "x0_R15_e077_Mpc": r0_15, "x_comp_R15_e077_Mpc": r1_15, "ratio_R15_e077": r1_15 / r0_15,
+        })
 
     # F5b. 2D Axisymmetric Full-Nonlinear HSW 3D-Dipole ADI PDE convergence (op 161x81, Nt=240; test +1 step 241x121, Nt=360)
     conv["wall_2d_axisym_ADI_PDE"] = []
