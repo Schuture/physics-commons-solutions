@@ -1,5 +1,5 @@
 // sim_facil.cpp — Fast, self-contained C++17 + OpenMP engine for PC-005695:
-// Causal rotational dynamic facilitation & early excess-wing decomposition
+// Same-structure rotational dynamic facilitation & early-mobility decomposition
 // in the Simon-Barrat-Berthier (PRX 16, 011035, 2026) triangular molecular glass former.
 //
 // Compile: g++ -O3 -march=native -fopenmp -std=c++17 sim_facil.cpp -o sim_facil -lm
@@ -1260,7 +1260,7 @@ static void run_iso(const std::string& cfg_list, double T, int K, double tmax, c
             }
         }
 
-        // --- PART A: Symmetric Chacko causal facilitation (also evaluate K/2 on primary channel for K-convergence!) ---
+        // --- PART A: Symmetric Chacko same-structure facilitation (also evaluate K/2 on primary channel for K-convergence!) ---
         std::vector<std::pair<int,int>> ch_pairs = {{0,0},{1,1},{2,2},{3,3},{4,4},{4,0},{0,4}};
         for (int d = 0; d < n_dt; ++d) {
             int c0 = 0, c1 = ck_dt1[d], c2 = ck_dt2[d];
@@ -1536,7 +1536,7 @@ static void run_iso(const std::string& cfg_list, double T, int K, double tmax, c
                    << (dc2_an23*norm) << "," << (dc2_an23s*norm) << "\n";
         }
 
-        // --- PART C: Fine-Resolution Ordered Shuffle & Exact Event-Time Survival-Hazard Decomposition ---
+        // --- PART C: Fine-Resolution Ordered Shuffle & Clean Event-Time Survival-Hazard Decomposition ---
         {
             const double norm = 1.0 / (K * M);
             const double haz_deltas[5] = {0.0, 0.5, 1.0, 2.0, 4.0};
@@ -1553,7 +1553,7 @@ static void run_iso(const std::string& cfg_list, double T, int K, double tmax, c
             auto run_part_c = [&](const std::string& mode_name, const std::vector<long>& T_arr,
                                   const std::vector<double>& P2_obs, bool inst_mob,
                                   const std::string& sh_name, const std::vector<std::vector<int>>& nbrs) {
-                // Exact event-time 3-way survival-hazard partition:
+                // Clean event-time 3-way survival-hazard partition:
                 //   clean_none  : no neighbor jumped strictly before tb (all tn >= tb) -> clean baseline h0
                 //   has_short   : at least one neighbor jumped in (tb - ds, tb) -> short-lag entrained
                 //   clean_delay : no neighbor jumped in (tb - ds, tb) AND >=1 jumped at tn <= tb - ds -> delayed sequential

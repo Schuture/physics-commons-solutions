@@ -4,7 +4,7 @@ Independent verification checks for PC-005695 revision:
 1. Synthetic ground-truth benchmark comparing:
    - Original coarse log-time bin shuffle (seq / coj / any)
    - Fine-resolved ordered shuffle (strict T_n < T_m, lag >= delta)
-   - Exact event-time survival-hazard counterfactual estimator (lag > delta)
+   - Clean three-way event-time survival-hazard conditional-excess estimator (lag >= delta)
    across 5 scenarios (pure propensity, simultaneous co-jumps, delayed sequential,
    mixed co-jump + sequential, fast sequential).
 2. Deterministic swap-type verification of all 60 interventional Metropolis flips
@@ -160,6 +160,9 @@ def run_synthetic_benchmarks():
             res_c[0].append(csq / fc)
             res_c[1].append(ccj / fc)
             res_c[2].append(can / fc)
+        err0 = (np.array(res_del[0.0]) - np.array(true_2nd)) * 100.0
+        err2 = (np.array(res_del[2.0]) - np.array(true_gt2)) * 100.0
+        drop02 = (np.array(res_del[2.0]) - np.array(res_del[0.0])) * 100.0
         rec = {
             "true_2nd_pct": float(np.mean(true_2nd) * 100),
             "true_seq_gt2_pct": float(np.mean(true_gt2) * 100),
@@ -168,12 +171,16 @@ def run_synthetic_benchmarks():
             "coarse_any_pct": float(np.mean(res_c[2]) * 100),
             "clean_delay_pct": {str(d): float(np.mean(res_del[d]) * 100) for d in deltas},
             "clean_short_pct": {str(d): float(np.mean(res_shr[d]) * 100) for d in deltas},
+            "err_d0_se_pp": float(np.std(err0, ddof=1) / np.sqrt(n_trials)),
+            "err_d2_se_pp": float(np.std(err2, ddof=1) / np.sqrt(n_trials)),
+            "drop_d0_to_d2_se_pp": float(np.std(drop02, ddof=1) / np.sqrt(n_trials)),
         }
         out[sc] = rec
         print(f"  {sc:22s}: true_2nd={rec['true_2nd_pct']:5.2f}%, true_gt2={rec['true_seq_gt2_pct']:5.2f}% | "
               f"coarse(seq/coj/any)={rec['coarse_seq_pct']:+5.2f}/{rec['coarse_coj_pct']:+5.2f}/{rec['coarse_any_pct']:+5.2f}% | "
               f"clean_delay(0/0.5/1/2)={rec['clean_delay_pct']['0.0']:+5.2f}/{rec['clean_delay_pct']['0.5']:+5.2f}/"
-              f"{rec['clean_delay_pct']['1.0']:+5.2f}/{rec['clean_delay_pct']['2.0']:+5.2f}%")
+              f"{rec['clean_delay_pct']['1.0']:+5.2f}/{rec['clean_delay_pct']['2.0']:+5.2f}% "
+              f"(err0_se={rec['err_d0_se_pp']:.2f}pp, drop02_se={rec['drop_d0_to_d2_se_pp']:.2f}pp)")
     return out
 
 
@@ -312,10 +319,39 @@ def audit_interventional_swaps():
     }
 
 
+def audit_ratio_bias_S_eq_K():
+    """Verify componentwise unbiasedness vs finite-sample ratio bias even when S == K."""
+    print("\n=== TWO-WINDOW RATIO BIAS CHECK WHEN S == K (POINT 3 AUDIT) ===")
+    rng = np.random.default_rng(42)
+    K, n_pairs, p_true, n_mc = 64, 200, 0.015, 20000
+    A = rng.random((n_mc, n_pairs, K)) < p_true
+    B = rng.random((n_mc, n_pairs, K)) < p_true
+    p_ab = np.mean(A & B, axis=2)
+    p_a = np.mean(A, axis=2)
+    p_b = np.mean(B, axis=2)
+    c_unb = (K / (K - 1.0)) * (p_ab - p_a * p_b)
+    p_nu = p_a * p_b - c_unb / K
+    num = np.sum(p_ab, axis=1)
+    den = np.sum(p_nu, axis=1)
+    valid = den > 0
+    num_rel = float(np.mean(num) / (n_pairs * p_true * p_true))
+    den_rel = float(np.mean(den) / (n_pairs * p_true * p_true))
+    ratio_mean = float(np.mean(num[valid] / den[valid]))
+    print(f"  S==K={K}, {n_pairs} independent pairs, p={p_true} (true Phi=1.0):")
+    print(f"    E[num]/true={num_rel:.5f}, E[den]/true={den_rel:.5f}, E[num/den|den>0]={ratio_mean:.5f} (bias={ratio_mean - 1.0:+.5f})")
+    return {
+        "K": K, "n_pairs": n_pairs, "p_true": p_true, "n_mc": n_mc,
+        "E_num_over_true": num_rel, "E_den_over_true": den_rel,
+        "E_ratio_cond_pos": ratio_mean, "ratio_bias": ratio_mean - 1.0,
+        "frac_den_pos": float(np.mean(valid)),
+    }
+
+
 if __name__ == "__main__":
     res = {
         "synthetic_benchmarks": run_synthetic_benchmarks(),
         "interventional_swap_audit": audit_interventional_swaps(),
+        "ratio_bias_S_eq_K_audit": audit_ratio_bias_S_eq_K(),
     }
     out_path = os.path.join(DATA_DIR, "verification_audit.json")
     with open(out_path, "w") as f:

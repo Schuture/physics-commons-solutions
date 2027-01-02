@@ -58,7 +58,14 @@ def boot_mean(arr, n_boot=2000, seed=12345):
 
 
 def boot_phi_exact(cov_arr, null_arr, K_eff, n_boot=2000, seed=12345):
-    """Exact finite-K unbiased non-negative causal facilitation ratio."""
+    """Pooled-K clipped approximation to the two-window conditional ratio.
+
+    Reconstructs parent sums by substituting fixed K_eff for pair-specific
+    eligible counts S_ij <= K after pooling and clipping at zero. Exact
+    componentwise unbiasedness holds only for unclipped numerator/denominator
+    sums when S_ij == K_eff for every pair (e.g., Phi_entrain), and their ratio
+    can still exhibit finite-sample bias.
+    """
     cov = np.asarray(cov_arr, dtype=float)
     nul = np.asarray(null_arr, dtype=float)
     p_ab = np.maximum(0.0, nul + ((K_eff - 1.0) / K_eff) * cov)
@@ -104,7 +111,7 @@ def safe_read_csv(path):
 
 
 def summarize_coarse_wing_window(df_w, tmax_cap=None):
-    """Exact coarse log-time decomposition reporting seq, coj, and any separately."""
+    """Coarse log-time conditional-excess decomposition reporting seq, coj, and any separately."""
     if tmax_cap is not None:
         df_w = df_w[df_w["t"] <= tmax_cap].copy()
     times = sorted(df_w["t"].unique())

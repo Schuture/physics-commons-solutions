@@ -333,7 +333,7 @@ for tag, mkey, lbl, col, fmt in haz_specs:
     ax2.errorbar(d_nums, ys, yerr=es, fmt=fmt, color=col, ms=4.8, capsize=2.5, lw=1.5, label=lbl)
 ax2.axhline(0.0, color="k", ls=":", lw=1.0)
 ax2.set_xlabel(r"Minimum prior-neighbor lag buffer $\delta$ (MD units)")
-ax2.set_ylabel(r"Strictly-earlier causal share $F_{\mathrm{haz}}(\delta)$ (%)")
+ax2.set_ylabel(r"Conditional jump excess $F_{\mathrm{haz}}(\delta)$ (%)")
 ax2.set_title(r"(b) Clean 3-Way Survival-Hazard vs Lag $\delta$")
 ax2.legend(fontsize=6.8, loc="upper right")
 
@@ -360,7 +360,7 @@ ax3.bar(xc, est_vals, yerr=est_errs, color=est_cols, alpha=0.88, capsize=2.5, ed
 ax3.axhline(0.0, color="k", ls=":", lw=1.0)
 ax3.set_xticks(xc)
 ax3.set_xticklabels(est_lbls, fontsize=6.8)
-ax3.set_ylabel(r"Exponent shift $\Delta\sigma = \sigma_{\mathrm{real}} - \sigma_{\mathrm{prim}}$")
+ax3.set_ylabel(r"Fitted-slope diff. $\Delta\sigma = \sigma_{\mathrm{real}} - \sigma_{\mathrm{sub}}$")
 ax3.set_title(r"(c) $M=500, T=0.95$ (4p): $\Delta\sigma$ by Estimator")
 
 fig.tight_layout()
