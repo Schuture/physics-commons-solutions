@@ -1,10 +1,10 @@
 {
-  "description": "Independent analytical + numerical certificate proving E-Flory (shear) has no finite optimum on PEO (PEO[::3], full PEO, and every individual PEO concentration 25-200 wppm), plus sweep-clustered bootstrap 95% CIs for Test (ii) model comparisons.",
+  "description": "Independent leading-asymptote (1/C_el) and dense sampled-grid monotonicity verification for E-Flory (shear) on PEO, PAAm, and All 500 (reporting the sampled-grid trend and leading asymptotic approach rather than formal between-sample or asymptotic-remainder bounds), plus sweep-clustered bootstrap 95% CIs for primary Test (ii) model comparisons.",
   "pipe_bisection_tol": 1e-11,
   "n_quad": 400,
   "n_active_points": 313,
   "max_pointwise_B_rel_err": 0.000214,
-  "asymptotic_S_inf_certificate": [
+  "asymptotic_S_inf_trend": [
     {
       "key": "PEO_sub3",
       "label": "PEO[::3] (n=72)",
@@ -15,7 +15,7 @@
       "scaled_diff_1e6": 61763.5,
       "scaled_diff_1e7": 61680.86,
       "rel_err_1e7": 0.00014,
-      "approach": "from_above_no_finite_opt"
+      "approach": "leading_asymptote_from_above"
     },
     {
       "key": "PEO_all",
@@ -27,7 +27,7 @@
       "scaled_diff_1e6": 52772.49,
       "scaled_diff_1e7": 52691.41,
       "rel_err_1e7": 0.00017,
-      "approach": "from_above_no_finite_opt"
+      "approach": "leading_asymptote_from_above"
     },
     {
       "key": "PEO_25wppm",
@@ -39,7 +39,7 @@
       "scaled_diff_1e6": 132599.33,
       "scaled_diff_1e7": 132194.3,
       "rel_err_1e7": 0.00036,
-      "approach": "from_above_no_finite_opt"
+      "approach": "leading_asymptote_from_above"
     },
     {
       "key": "PEO_50wppm",
@@ -51,7 +51,7 @@
       "scaled_diff_1e6": 61786.19,
       "scaled_diff_1e7": 61746.88,
       "rel_err_1e7": 5e-05,
-      "approach": "from_above_no_finite_opt"
+      "approach": "leading_asymptote_from_above"
     },
     {
       "key": "PEO_100wppm",
@@ -63,7 +63,7 @@
       "scaled_diff_1e6": 36517.7,
       "scaled_diff_1e7": 36492.87,
       "rel_err_1e7": 6e-05,
-      "approach": "from_above_no_finite_opt"
+      "approach": "leading_asymptote_from_above"
     },
     {
       "key": "PEO_200wppm",
@@ -75,7 +75,7 @@
       "scaled_diff_1e6": 11565.34,
       "scaled_diff_1e7": 11564.47,
       "rel_err_1e7": 0.0,
-      "approach": "from_above_no_finite_opt"
+      "approach": "leading_asymptote_from_above"
     },
     {
       "key": "PAAm_all",
@@ -87,7 +87,7 @@
       "scaled_diff_1e6": -105691.65,
       "scaled_diff_1e7": -181988.96,
       "rel_err_1e7": 0.00013,
-      "approach": "from_below_finite_opt_exists"
+      "approach": "leading_asymptote_from_below"
     },
     {
       "key": "All_500",
@@ -99,7 +99,7 @@
       "scaled_diff_1e6": -37552.07,
       "scaled_diff_1e7": -81076.4,
       "rel_err_1e7": 0.00022,
-      "approach": "from_below_finite_opt_exists"
+      "approach": "leading_asymptote_from_below"
     }
   ],
   "dense_monotonicity_check_peo": [
@@ -350,5 +350,5 @@
     "peo_strictly_decreasing_1_to_1e7": true,
     "peo_sub3_strictly_decreasing_1_to_1e7": true
   },
-  "runtime_seconds": 86.22
+  "runtime_seconds": 133.74
 }

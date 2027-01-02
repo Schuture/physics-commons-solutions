@@ -9,18 +9,20 @@ to Virk's MDR using independently measured GPC + rheometer polymer parameters:
      - E-Flory (shear) & E-Flory (Kolmogorov)
      - E-FENE (shear) & E-FENE (Kolmogorov)
   2. One-constant rescaled elastic-energy closures (prefactor C_el scanned from 1 to infinity):
-     - E-Opt (C_el = 600, previous scan ceiling)
-     - E-Opt (C_el = 1600, all-500 interior optimum)
-     - E-Flory (C_el -> inf, exact PEO-fit asymptote = concentration-independent
+     - E-Opt (C_el = 600, previous scan ceiling on PEO; PAAm out-of-sample)
+     - E-Opt (C_el = 1500, best sampled all-500 prefactor on the E-Flory shear grid)
+     - E-Flory (C_el -> inf, exact limiting cutoff = concentration-independent
        local mean-shear coil-stretch cutoff y_cs^+ = (2*Wi_w - 1)/kappa)
      - Cross-check prefactor scans for E-Flory (Kolm), E-FENE (shear), E-FENE (Kolm)
   3. Parameter-free steady-uniaxial viscous / extensional-viscosity closures:
      - Lumley (steady uniaxial extensional viscosity)
      - LPB-Uni (steady uniaxial FENE-P effective viscosity)
   4. Calibrated turbulent FENE-P effective-viscosity wall closure:
-     - LPB-Turb (Part 3 finite-residence-time turbulent FENE-P closure with eddy-coupling
-       constants c_y = 6.5, a_y = 0.04 calibrated in this study to Dallas et al. 2010
-       Table 1 DNS data — zero ViEDRA tuning; distinct from Lumley's criterion).
+     - LPB-Turb (explicit one-pass pipe closure using the Part 3 turbulent FENE-P
+       conformation solver evaluated on Newtonian (S_N^+, W_N^+) with smooth marginal-
+       stability cap and eddy-coupling constants c_y = 6.5, a_y = 0.04 calibrated in this
+       study to Dallas et al. 2010 Table 1 DNS data — zero ViEDRA tuning; distinct from
+       Lumley's criterion).
 
 Evaluated on all GPC-matched PEO (25, 50, 100, 200 wppm) and PAAm (50, 100 wppm)
 steady-state pipe-flow points (N = 500), with limiting-case verification and
@@ -251,7 +253,7 @@ def make_dU_elastic(tau_Z_s, c_over_cstar, L_max, nu_s, D_pipe=0.026, mode="flor
 
 def predict_models_at_point(
     Re_target, tau_Z_s, c_over_cstar, L_max, nu_s, D_pipe=0.026, n_quad=400,
-    c_el_scale=600.0, c_el_all500=1600.0,
+    c_el_scale=600.0, c_el_all500=1500.0,
 ):
     def wi_w_of(rt):
         u_tau = 2.0 * rt * nu_s / D_pipe
@@ -590,7 +592,7 @@ def run_part2(n_quad=400, verbose=True):
 
     diag_1param = dict(LPB_Turb_cy_scan=lpbt_scan, Lumley_CLum_scan=lum_scan)
 
-    # Identify all-500 interior optimum for E-Flory (shear) and preserve C_el = 600 reference
+    # Identify best sampled all-500 prefactor for E-Flory (shear) and preserve C_el = 600 reference
     finite_rows = [r for r in scan_eflory_shear if r["C_el"] != "inf"]
     best_all500_row = min(finite_rows, key=lambda r: r["all_rmse"])
     c_el_ref_600 = 600.0
@@ -686,7 +688,7 @@ def run_part2(n_quad=400, verbose=True):
         for nm, rows in scan_other.items():
             best_p = min(rows, key=lambda x: x["peo_rmse"])
             best_a = min(rows, key=lambda x: x["all_rmse"])
-            print(f"  {nm:14s}: PEO opt C_el={best_p['C_el']} -> PEO={best_p['peo_rmse']}%, PAAm={best_p['paam_rmse']}%, ALL={best_p['all_rmse']}% | ALL opt C_el={best_a['C_el']} -> ALL={best_a['all_rmse']}%")
+            print(f"  {nm:14s}: PEO best sampled C_el={best_p['C_el']} -> PEO={best_p['peo_rmse']}%, PAAm={best_p['paam_rmse']}%, ALL={best_p['all_rmse']}% | ALL best sampled C_el={best_a['C_el']} -> ALL={best_a['all_rmse']}%")
         print("\nQuadrature convergence:", quad_conv)
         for sec, blk in [
             ("Overall", [summaries["all"], summaries["peo_all"], summaries["paam_all"]]),
@@ -706,11 +708,15 @@ def run_part2(n_quad=400, verbose=True):
                     f"Lum={s['DR_Lumley']['rmse']:4.1f}"
                 )
 
+    peo_grid_mono = all(
+        scan_eflory_shear[k + 1]["peo_rmse"] <= scan_eflory_shear[k]["peo_rmse"]
+        for k in range(len(scan_eflory_shear) - 1)
+    )
     return dict(
         limits=limits,
         best_cel_diagnostic=c_el_ref_600,
-        best_cel_all500=c_el_all500,
-        peo_fit_has_finite_optimum=False,
+        best_cel_all500_sampled=c_el_all500,
+        peo_sampled_grid_monotonic_to_inf=peo_grid_mono,
         prefactor_scan_eflory_shear=scan_eflory_shear,
         prefactor_scan_other_elastic=scan_other,
         prefactor_scan_vs_WN=scan_vs_WN,

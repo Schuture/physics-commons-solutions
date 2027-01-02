@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """
-Independent analytical + numerical certificate for PC-007482:
-1. Proves that the one-constant Flory mean-shear elastic closure E-Flory (shear)
-   has NO finite optimum on the PEO fitting set (PEO[::3], full PEO n=215, and
-   every individual PEO concentration 25, 50, 100, 200 wppm), while PAAm (n=285)
-   and All 500 points DO have finite interior optima.
+Independent asymptotic limiting-trend and dense-grid verification for PC-007482:
+1. Checks the large-C_el limiting trend and dense sampled-grid behavior of the one-constant
+   Flory mean-shear elastic closure E-Flory (shear) on PEO (PEO[::3], full PEO n=215, and
+   each individual PEO concentration 25, 50, 100, 200 wppm), PAAm (n=285), and All 500 points.
    Method:
-     (a) Exact asymptotic expansion as C_el -> infinity:
+     (a) Exact leading large-C_el asymptotic expansion as C_el -> infinity:
          Because lam(y^+) = max(1, Wi_loc/0.5) vanishes outside y_cs^+ = (2*Wi_w - 1)/kappa,
          near y_cs^+ we have lam^(5/2) - 1 = (5/2)*kappa*(y_cs^+ - y^+)/(1 + kappa*y_cs^+) + O(dy^2),
          yielding y_cs^+ - y_el^+(C_el) = A_i / C_el + O(C_el^-2) with
@@ -15,12 +14,14 @@ Independent analytical + numerical certificate for PC-007482:
            MSE(C_el) = MSE(inf) + S_inf / C_el + O(C_el^-2),
            S_inf = (2/N) * sum_i (DR_{i,obs} - DR_i(inf)) * B_i,   B_i = (dDR_i / dy_el^+)|_{y_cs} * A_i > 0.
          We verify |S_inf(anal) - 10^7*(MSE(10^7) - MSE(inf))| / |S_inf(anal)| < 0.001 on every subset.
-         S_inf > 0 certifies approach to MSE(inf) strictly from above for large C_el;
-         S_inf < 0 certifies approach from below, proving a finite interior minimum exists.
-     (b) Dense strict-monotonicity sweep on C_el in [1, 10^7] at tight pipe tolerance (1e-11),
-         verifying MSE(C_{k+1}) < MSE(C_k) and MSE(C_k) > MSE(inf) everywhere on PEO[::3] and full PEO.
+         S_inf > 0 verifies that the leading asymptotic expansion approaches MSE(inf) from above;
+         S_inf < 0 verifies that it approaches from below (consistent with a lower sampled finite value).
+     (b) Dense sampled-grid monotonicity check across 17 points C_el in [1, 10^7] at tight pipe
+         tolerance (1e-11), verifying MSE(C_{k+1}) < MSE(C_k) and MSE(C_k) > MSE(inf) at every
+         sampled point on PEO[::3] and full PEO (note: this verifies the sampled grid and leading
+         limiting trend rather than supplying formal between-sample and asymptotic-remainder bounds).
 2. Computes sweep-clustered bootstrap 95% confidence intervals (5,000 resamples of the
-   50 independent GPC-matched pipe sweeps: 20 PEO + 30 PAAm) for the key Test (ii) RMSE model comparisons.
+   50 independent GPC-matched pipe sweeps: 20 PEO + 30 PAAm) for the primary Test (ii) table comparisons.
 
 Usage:
   OMP_NUM_THREADS=1 python3 verify_no_peo_optimum.py
@@ -148,7 +149,7 @@ def main():
             rts[i] = rt_m
         return dr, rts
 
-    # 1. Exact analytical asymptotic certificate
+    # 1. Leading 1/C_el asymptotic trend check
     dr_inf, rt_inf = eval_tight(all_pts, np.inf)
     dr_1e6, _ = eval_tight(all_pts, 1e6)
     dr_1e7, _ = eval_tight(all_pts, 1e7)
@@ -210,7 +211,7 @@ def main():
             scaled_diff_1e6=round(d6, 2),
             scaled_diff_1e7=round(d7, 2),
             rel_err_1e7=round(rel_err, 5),
-            approach="from_above_no_finite_opt" if S_anal > 0 else "from_below_finite_opt_exists",
+            approach="leading_asymptote_from_above" if S_anal > 0 else "leading_asymptote_from_below",
         ))
 
     # 2. Dense strict-monotonicity check across C_el in [1, 10^7] on PEO (n=215) & PEO[::3] (n=72)
@@ -257,8 +258,8 @@ def main():
         row["comparison"] = lbl
         bootstrap_comparisons.append(row)
 
-    # Formal certificate assertions
-    cert_assertions = {
+    # Formal verification assertions
+    verif_assertions = {
         "max_pointwise_B_rel_err_lt_1e-3": max_B_rel_err < 1e-3,
         "all_subset_S_inf_rel_err_lt_1e-3": all(r["rel_err_1e7"] < 1e-3 for r in asymptotic_table),
         "all_peo_subsets_S_inf_positive": all(
@@ -270,18 +271,18 @@ def main():
         "peo_strictly_decreasing_1_to_1e7": peo_strictly_decreasing and peo_above_inf,
         "peo_sub3_strictly_decreasing_1_to_1e7": peo_sub3_strictly_decreasing and peo_sub3_above_inf,
     }
-    assert all(cert_assertions.values()), f"Certificate assertion failed: {cert_assertions}"
+    assert all(verif_assertions.values()), f"Verification assertion failed: {verif_assertions}"
 
     cert = dict(
-        description="Independent analytical + numerical certificate proving E-Flory (shear) has no finite optimum on PEO (PEO[::3], full PEO, and every individual PEO concentration 25-200 wppm), plus sweep-clustered bootstrap 95% CIs for Test (ii) model comparisons.",
+        description="Independent leading-asymptote (1/C_el) and dense sampled-grid monotonicity verification for E-Flory (shear) on PEO, PAAm, and All 500 (reporting the sampled-grid trend and leading asymptotic approach rather than formal between-sample or asymptotic-remainder bounds), plus sweep-clustered bootstrap 95% CIs for primary Test (ii) model comparisons.",
         pipe_bisection_tol=1e-11,
         n_quad=400,
         n_active_points=int(active.sum()),
         max_pointwise_B_rel_err=round(max_B_rel_err, 6),
-        asymptotic_S_inf_certificate=asymptotic_table,
+        asymptotic_S_inf_trend=asymptotic_table,
         dense_monotonicity_check_peo=mono_rows,
         sweep_clustered_bootstrap_95ci=bootstrap_comparisons,
-        assertions=cert_assertions,
+        assertions=verif_assertions,
         runtime_seconds=round(time.time() - t0, 2),
     )
 
@@ -289,7 +290,7 @@ def main():
     with open(out_path, "w") as f:
         json.dump(cert, f, indent=2)
 
-    print("=== PEO NO-FINITE-OPTIMUM CERTIFICATE & SWEEP-CLUSTERED BOOTSTRAP ===")
+    print("=== PEO LARGE-C_el LIMITING-TREND VERIFICATION & SWEEP-CLUSTERED BOOTSTRAP ===")
     print(f"Active pts = {cert['n_active_points']} | max |B_anal - B_1e7|/B_anal = {max_B_rel_err:.6f}")
     for r in asymptotic_table:
         print(f"  {r['label']:22s} | MSE(inf)={r['mse_inf']:8.4f} | S_inf={r['S_inf_analytical']:+11.2f} | 1e7*dMSE={r['scaled_diff_1e7']:+11.2f} | rel={r['rel_err_1e7']:.5f} | {r['approach']}")
@@ -297,7 +298,7 @@ def main():
     print("\n--- Sweep-Clustered Bootstrap 95% CIs (5,000 resamples) ---")
     for b in bootstrap_comparisons:
         print(f"  {b['subset']:8s} | {b['comparison']:25s}: {b['diff_pct_pts']:+6.2f}% pts  95% CI {b['ci95']}  (P>=0: {b['p_diff_ge_0']:.4f})")
-    print(f"\nALL CERTIFICATE ASSERTIONS PASSED. Wrote {out_path} in {cert['runtime_seconds']} s.")
+    print(f"\nALL VERIFICATION ASSERTIONS PASSED. Wrote {out_path} in {cert['runtime_seconds']} s.")
 
 
 if __name__ == "__main__":
