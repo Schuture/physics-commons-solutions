@@ -1,0 +1,1368 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,microtype,xcolor}
+\definecolor{ink}{HTML}{164562}
+\usepackage[colorlinks=true,linkcolor=ink,urlcolor=ink,citecolor=ink]{hyperref}
+\usepackage{graphicx,enumitem}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{.25em}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newcommand{\E}{\mathbb E}
+\newcommand{\C}{\mathbb C}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\id}{\mathbf 1}
+\newcommand{\ii}{\mathrm i}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\bra}[1]{\langle #1|}
+\newcommand{\pr}[1]{\ket{#1}\bra{#1}}
+\newcommand{\om}[1]{\overline{#1}}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\ce}[1]{\lceil #1\rceil}
+\newcommand{\fl}[1]{\lfloor #1\rfloor}
+\newcommand{\dd}{\,\mathrm d}
+\newcommand{\calI}{\mathcal I}
+\newcommand{\suc}{\succeq}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\F}{\mathcal F}
+\newcommand{\Q}{\mathcal Q}
+\newcommand{\D}{\mathcal D}
+\newcommand{\X}{\mathcal X}
+\newcommand{\G}{\mathcal G}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\sg}{\sigma}
+\newcommand{\pair}{\mathrm{pair}}
+\newcommand{\all}{\mathrm{all}}
+\newcommand{\base}{\mathrm{cal}}
+\title{\textbf{Photon rate and the size of joint measurements\\ in a drifting telescope array}}
+\author{Research submission \(\cdot\) I31}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent\textbf{Proved.} We give matching bounds per arriving photon for every local Legendre coefficient through degree \(2m-2\), with all the other coefficients unknown. For moment \(j\) put \(k=\fl{j/2}\). The first calibrated rate in units of the inverse phase time is \(\delta^{-2k/\alpha}\). At that rate two-photon measurements suffice for all targets under diffusion. For exponent \(5/3\) they suffice for \(k=1,3\) only. The other targets require exactly three. These assertions allow arbitrary classical feedback. The proof uses a comparison of the entire time record, integration by parts on adaptive transcripts, and a receiver that estimates phases on a longer time scale than the separation of the photons it measures together. We obtain the full rate laws also for receivers limited to singletons or pairs. For a single bound that covers every target and rate, the minimum is two under diffusion and \(\min(m,6)\) under exponent \(5/3\). We obtain all calibrated thresholds and a closed rate law at every fixed group size for \(1\le\alpha<2\).
+\end{abstract}
+
+\section{Experiment and results}\label{sec:main}
+Time below is in units of \(\tau\), so the exposure is \(T/\tau\) and the mean number of arrivals is \(RT\). Write
+\[
+ \lambda=R\tau,\quad d=\delta^2,\quad L=\min(1,\lambda^{-1}),\quad
+ a=\lambda L,\quad r=L^\alpha,\quad
+ H(D)=\int_0^L\frac{\dd s}{D+s^\alpha}.
+\]
+Use fixed \(m\ge3\), \(u_a=a/(m-1)\) for station indices \(0\le a<m\) (the use of \(a\) as an index will be clear). On \([-1,1]\) use
+\[
+ p_\theta(z)=\tfrac12\Big(1+\sum_{\ell=2}^{2m-2}\theta_\ell P_\ell(z)\Big),
+ \qquad V_\theta(w)=\int_{-1}^1 e^{\ii w z}p_\theta(z)\dd z,
+ \qquad (\sigma_\theta)_{ab}=m^{-1}V_\theta(\delta(u_a-u_b)).
+\]
+Here \(P_\ell(1)=1\) for the Legendre polynomials and we work near zero, for instance with \(\sum|\theta_\ell|<1/2\). Flux, centroid, support scale \(\delta\), geometry and path law are known. The tags come from an independent Poisson process of intensity \(\lambda\). Given the tags the state is
+\[
+ \E_\phi \bigotimes_i \mathcal U_i\sigma_\theta \mathcal U_i^*,\qquad
+ \mathcal U_i=\diag_a e^{\ii\phi_a(t_i)},\qquad \phi_a(t)=\varphi_a+X_a(t).
+\]
+The station processes are independent, with independent uniform starts \(\varphi_a\) modulo \(2\pi\) and centered Gaussian \(X_a\) starting at zero with increment variance \(2|t-s|^\alpha\). We prove the results for fixed \(1\le\alpha<2\), including \(1,5/3\). All photons are in distinct temporal modes. One trajectory per station is used throughout the exposure. No phase probe is given.
+
+A receiver sees all tags. It may use any joint POVM, or for bound \(q\) it takes disjoint subsets of at most \(q\) untouched photons successively, using any joint spatial POVM within each, with only classical communication between operations. There is no quantum preprocessing across groups, shared quantum ancilla or quantum output to another group. The partition, order and measurements can be randomized functions of the history. Discards count and can be modeled by trivial POVMs. Optimize separately for each \(2\le j\le 2m-2\) over such receivers and real estimators \(Z\) with finite variance at zero satisfying
+\[
+ \E_0 Z=0,\qquad \partial_\ell\E_\theta Z|_0=\id_{\ell=j}
+ \qquad (2\le\ell\le2m-2).
+\]
+All expectations include the full experiment. Write \(I^{[q]}_{j,T}=1/(RT\inf\Var_0 Z)\), zero if infeasible, and omit the superscript for unrestricted processing. Orders without \(T\) apply to both long-exposure lower and upper limits, taken first at fixed positive parameters. Constants are independent of \(T,\lambda,\delta\) for all sufficiently small \(\delta>0\), unless a rate band is specified, when they may depend on its fixed bounds. They can depend on \(m,\alpha\) and on the fixed group bound when one is imposed. The lower bounds use complete cells, so they apply, for example, once the exposure contains at least twice the length of the relevant cell. The comparison \(A\asymp B\) denotes bounds in both directions up to positive constants, also in quadratic form order for positive matrices.
+
+\begin{theorem}[Full record, proved]\label{th:full}
+For \(k=k_j=\fl{j/2}\), \(h=h_k=\ce{k/2}\), \(o=j-2k\), put
+\[
+ D_k=d^k+d^{h}r+dr^2,\qquad F_j=\delta^{2j}\lambda a^o H(D_k).
+\]
+Then
+\begin{equation}\label{eq:full}
+ I_j^{[\min(m,6)]}\asymp I_j\asymp F_j,\qquad
+ A_j:=I_j^{\rm calibrated}\asymp\delta^{2j}/d^k=\delta^{2\ce{j/2}}.
+\end{equation}
+Calibration supplies the phases at all tags, with the same nuisance constraints. In particular the photon cost per unit inverse variance in the drifting experiment is of order \(1/F_j\).
+\end{theorem}
+
+\begin{theorem}[Size of a joint measurement, proved]\label{th:size}
+For each fixed bound \(q\), the minimum rate scale for calibrated order is
+\begin{equation}\label{eq:rates}
+ \lambda_{q}=
+ \begin{cases}
+ d^{-(1+\alpha)k/\alpha},&q=1,\\
+ \max\{d^{-k/\alpha},d^{-(1+\alpha)\fl{k/2}/\alpha}\},&q=2,\\
+ d^{-k/\alpha},&q\ge3 .
+ \end{cases}
+\end{equation}
+Every \(\lambda\ge c\lambda_q\) suffices for fixed \(c>0\). For \(\lambda=o(\lambda_q)\) the ratio to calibrated information tends to zero. At the unrestricted onset \(\lambda\asymp d^{-k/\alpha}\), the minimum is
+\begin{equation}\label{eq:q}
+ q_*=\begin{cases}
+ 2,&(1+\alpha)\fl{k/2}\le k,\\
+ 3,&(1+\alpha)\fl{k/2}>k .
+ \end{cases}
+\end{equation}
+In particular, for \(m=3,j=4\) a pair with feedback works for diffusion and fails for \(5/3\) on \emph{every} compact positive prefactor band.
+\end{theorem}
+
+\begin{theorem}[Additional rate bounds, proved]\label{th:small}
+For \(\lambda\ge1\), put \(v=\lambda^{-\alpha/(1+\alpha)}\), \(D_-=d^k+d^hv\), \(D_+=D_-+d v^2\). Then
+\begin{align}
+ I_j^{[1]}&\asymp \delta^{2j}/(d^k+v),\label{eq:one}\\
+ \delta^{2j}\lambda H(D_+)&\lesssim I_j^{[2]}\lesssim \delta^{2j}\lambda H(D_-).\label{eq:two}
+\end{align}
+For \(\lambda\le1\), \(I_j^{[1]}\asymp\delta^{2j}\lambda^{1+o}\) and \(I_j^{[2]}\asymp F_j\). In particular pairs attain the full law at \emph{all} rates in diffusion. For \(k=1,2\) the two sides of \eqref{eq:two} agree in order for either noise law. The lower expression is sharp throughout, as proved separately in Theorem~\ref{th:exactpair} of Section~\ref{sec:pairapp}.
+\end{theorem}
+
+\begin{theorem}[Uniform group bound, proved]\label{th:uniform}
+Consider the least single bound on the group size for attaining the full order \(F_j\) at \emph{all} rates and for \emph{every} target \(j\), optimizing the receiver separately for each target and rate. This bound is
+\[
+ Q(m,\alpha)=
+ \begin{cases}
+  2,&\alpha=1,\\
+  \min(m,6),&1<\alpha<2 .
+ \end{cases}
+\]
+For a specified target, \(\min(k+1,6)\) always suffices, and when \(1<\alpha<2\) and \(k\le 5\) this is the least all-rate bound for that target. Corollary~\ref{cor:allrates} gives the exact value for each target also when \(k>5\). More generally for \(\lambda\ge1\) and any fixed \(q\), one has \(I^{[q]}_j\lesssim_q \delta^{2j}\lambda H(d^k+d^{k-\fl{k/q}}v)\).
+\end{theorem}
+
+\begin{theorem}[All fixed group sizes, proved]\label{th:splitlaw}
+For \(\lambda\ge1\), define on the nonnegative integers
+\[
+ T_1(a)=d^a+v,\quad
+ T_2(a)=d^a+d^{\ce{a/2}}v+dv^2+r,\quad
+ T_3(a)=d^a+r .
+\]
+For \(q\ge2\), put \(i=\min(3,\fl{q/2})\), \(i'=\min(3,\ce{q/2})\) and
+\[
+ D^{[q]}_k=d\,\min_{a+b=k-1}\big(T_i(a)T_{i'}(b)\big)
+ \qquad(a,b\ \text{nonnegative integers}).
+\]
+Then \(I_j^{[q]}\asymp\delta^{2j}\lambda H(D^{[q]}_k)\) at every such rate. For \(\lambda<1\), all \(q\ge2\) attain the full order. Together with \eqref{eq:one} and the dilute singleton law this also determines the minimum for full order on \emph{each} individual power-law band.
+\end{theorem}
+
+\paragraph{Exponents and conventions.}
+For \(\alpha=1\), \(H(D)=\log(1+L/D)\). For \(\alpha>1\),
+\(H(D)\asymp\min(L/D,D^{1/\alpha-1})\) by rescaling. Thus on \(\lambda\asymp\delta^{-b}\) set
+\(B=\alpha\max(b,0)\), \(e=\min(2k,2h+B,2+2B)\).
+For \(b\ge2k/\alpha\) the full order is calibrated, including equality. Below it the full order is
+\[
+ \delta^{2j-b-o\min(b,0)}
+ \begin{cases}
+ \log(1/\delta),&\alpha=1,\\
+ \delta^{-e(1-1/\alpha)},&1<\alpha<2 .
+ \end{cases}
+\]
+This includes ties in the minimum. Indeed \(D_k\asymp\delta^e\) and \(D_k/r\to0\) below the line. More generally, \(\lambda H(d^k)d^k\to0\) if \(\lambda=o(d^{-k/\alpha})\), by dominated convergence after rescaling to \((0,1)\). For \(\lambda\ge c d^{-k/\alpha}\), \(r\lesssim d^k\) and \(H(D_k)\asymp L/d^k\). These facts prove the unrestricted onset from Theorem~\ref{th:full}.
+
+\paragraph{Organization.}
+Sections~\ref{sec:local}--\ref{sec:upper} bound even fully joint measurements. Sections~\ref{sec:filter}--\ref{sec:lower} construct the bounded-group full-rate receiver. Sections~\ref{sec:adaptive}--\ref{sec:pilot} give the adaptive exclusion and the tracking receiver, followed by the optimal uniform bound in Section~\ref{sec:six} and conclusions in Section~\ref{sec:conclusion}. Section~\ref{sec:diagnostics} gives the pair, triangle, midpoint and long-lag calculations. All mathematical results here are proved analytically. Figure~\ref{fig:groups} illustrates how the minimum depends on the rate. Section~\ref{sec:pairapp} proves the additional exact all-rate pair law without being needed for the onset classification. Section~\ref{sec:finite} gives an additional finite algorithm for all group bounds, with its own proof using the methods of Section~\ref{sec:pairapp}. Section~\ref{sec:splitlaw} evaluates that comparison in closed form. No fitted exponent or numerical inequality enters the proofs.
+
+\section{Local information and calibrated optics}\label{sec:local}
+Write \(\sigma=\sigma_0\), \(S_\ell=\partial_\ell\sigma_\theta|_0\). Integration by parts in Rodrigues' formula gives
+\begin{equation}\label{eq:vis}
+ V_0(w)=\operatorname{sinc} w,\qquad
+ \partial_\ell V_\theta(w)|_0
+ =(\ii w)^\ell\sum_{b\ge0}
+ \frac{(-w^2)^b}{2^b b!\,(2\ell+2b+1)!!}.
+\end{equation}
+Indeed the integrations leave \((\ii w)^\ell/(2^{\ell+1}\ell!)\) times the integral of \(e^{\ii wz}(1-z^2)^\ell\), whose even terms give the series. For any station strings \(A,B\) of equal length \(n\) the averaged matrix element is zero unless their counts at each station agree. In the latter case it is
+\begin{equation}\label{eq:entry}
+ m^{-n}\prod_i V_\theta(\delta(u_{A_i}-u_{B_i}))\,
+ \exp\!\left(\tfrac12\sum_{i,l} Q_i\cdot Q_l |t_i-t_l|^\alpha\right),
+ \qquad Q_i=e_{A_i}-e_{B_i}.
+\end{equation}
+Here \(e_a\) are station coordinate vectors. This follows by integration of the uniform starts and the Gaussian characteristic function since \(\sum Q_i=0\).
+
+For a state \(\rho\) and Hermitian tangent \(E\), use
+\[
+ \Q_\rho(E)=\sup_{M=M^*}\frac{|\tr(ME)|^2}{\tr(\rho M^2)} .
+\]
+The representing element in the real inner product \(\Re\tr(\rho MN)\) is the symmetric logarithmic derivative (SLD) \(X\), solving \((\rho X+X\rho)/2=E\). We only need full-rank states or the same formulas restricted to fixed supports. In an eigenbasis of \(\rho\) the quadratic form is \(\sum_{u,w}2|E_{uw}|^2/(\rho_u+\rho_w)\). A POVM's first-moment operator has square bounded by its second-moment operator by operator Cauchy--Schwarz. Thus this form bounds classical information, or directly the squared derivative divided by the variance for any centered estimator. It is monotone under channels by the same Schwarz inequality for the unital adjoint. It adds for product-rule tangents on product states since the SLDs add with zero means. It averages over parameter-independent classical tags by direct sums or integrals. For \(c\) tangents at the same state,
+\(\Q_\rho(\sum E_i)\le c\sum\Q_\rho(E_i)\) by the squared norm inequality. We use even the bound with other parameters fixed for exclusions.
+
+To see the nuisance convention directly, let \(J\) be the matrix of SLD inner products, averaged over all tags \emph{before} inversion. When nonsingular the observable \(\sum_\ell (J^{-1})_{j\ell} X_\ell\), with tag-dependent SLDs, has derivatives equal to the \(j\)-th unit vector and variance \((J^{-1})_{jj}\). Projection onto their span proves optimality in the unrestricted experiment. At fixed exposure derivatives commute with the expectations for square integrable estimators. One may first include every latent position, whose joint likelihood relative to zero is a product of \(N\) factors \(1+\sum\theta_\ell P_\ell(z)\). A bound \(C(N+1)^2(1+C\|\theta\|)^N\) on the first two derivatives is square integrable for Poisson \(N\) on a fixed neighborhood. Conditioning cannot increase this norm. This also justifies score bounds on randomized transcripts.
+
+Set \(U_p=(u_a^p)_a\), \(0\le p<m\), using \(0^0=1\). This is a basis with real dual \(w_p\). We have
+\begin{equation}\label{eq:gram}
+ \sigma\asymp\sum_{p=0}^{m-1}d^p\pr{U_p},\qquad
+ [\sigma]_{pq}=O(\delta^{p+q}),\qquad
+ [S_\ell]_{pq}=O(\delta^{\max(p+q,\ell)}),
+\end{equation}
+where brackets are coefficients on \(\ket{U_p}\bra{U_q}\). The field coefficient against \(w_p\), divided by \(\delta^p\), tends uniformly to \((\ii z)^p/(p!\sqrt m)\). The limiting Gram matrix is positive definite. Orthogonality of \(P_\ell\) kills every lower degree in the derivative. In particular the calibrated state is positive definite for small positive \(\delta\).
+
+We often average diagonal rotations by a channel \(\Phi\). If \(\rho\suc c w\,\Phi(\pr{x})\), then
+\begin{equation}\label{eq:cs}
+ \abs{\tr M\Phi(\ket{x}\bra y)}^2
+ \le \|y\|^2\tr(\rho M^2)/(c w)\qquad(M=M^*).
+\end{equation}
+Apply Cauchy--Schwarz to the two rotated vectors with \(M\) acting on \(x\), and average. Either vector may be used by taking the adjoint. For \(p\le q\),
+\begin{equation}\label{eq:degree}
+ (p+q-j)_+\ge(p-k)_+ .
+\end{equation}
+Consequently \eqref{eq:gram}--\eqref{eq:cs} give \(\Q_\sigma(S_j)\lesssim\delta^{2j}/d^k\), by bounding finitely many terms and using the side \(U_p\).
+
+\begin{lemma}[Inversion at the noise scale, proved]\label{lem:inv}
+Let a finite set of real statistics have Jacobian \(J_{i\ell}=\delta^\ell B_{i\ell}\) at zero. Suppose \(B\) and \(S^{-1}BS\) have bounded entries, \(S=\diag(s_i)\), \(s_i>0\), and \(|\det B|\) is bounded below by a positive constant. If the centered statistics have second moments \(O(s_i^2)\), then the linear combination with row \(j\) of \(B^{-1}\) has second moment \(O(s_j^2)\) and derivatives \(\delta^j\id_{\ell=j}\). One may sample just one row at fixed positive probabilities, centering its output and dividing by its probability.
+\end{lemma}
+\begin{proof}
+The two matrices have the same determinant. The cofactor formula bounds \((B^{-1})_{ji}\) by \(C\min(1,s_j/s_i)\). Cauchy--Schwarz over the finite list proves the claim, including the randomized version.
+\end{proof}
+
+For calibration take the diagonal observable \(\pr{w_p}\) in row \(2p\), and in row \(2p+1\) take
+\[
+ \mathcal A(x,y)=\ii(\ket{x}\bra y-\ket y\bra x),\qquad (x,y)=(w_p,w_{p+1}).
+\]
+Only rows \(2,\ldots,2m-2\) are used. Measure spectrally, with the eigenvalue as output. By the field expansion, row \(i\) has second moment \(O(d^{k_i})\) and derivative \(O(\delta^{\max(i,\ell)})\). On the diagonal the leading response is nonzero by \(\int z^i P_i(z)\dd z\ne0\), using the imaginary quadrature between adjacent degrees. Thus \(B\) tends to an upper triangular matrix with nonzero diagonal. The bounds in Lemma~\ref{lem:inv} hold with \(s_i=\delta^{k_i}\) since \(k_i-k_\ell\le i-\ell\) for \(i\ge\ell\). The centered combination divided by \(\delta^j\) can be summed over all arrivals and divided by \(RT\). Independent centered observations give the claimed calibrated order.
+
+\section{Path comparisons}\label{sec:path}
+\begin{lemma}[Gaussian extraction, proved]\label{lem:path}
+For disjoint intervals \(J_i\) (endpoints may coincide) of lengths \(g_i>0\) and one station,
+\begin{equation}\label{eq:extract}
+ \Var\sum_i b_i\Delta_{J_i}X\ \ge c_\alpha\sum_i b_i^2 g_i^\alpha .
+\end{equation}
+There is also a smooth partition of unity \(\psi_c(t)=\psi(t/H-c)\), \(c\in\mathbb Z\), of bounded overlap and compact support per function. At arbitrary finite tags we can split off independent Gaussian phase shifts \(\xi_c\psi_c(t)\) with variance \(c_0 H^\alpha\) for each coefficient, independently at each station, leaving an independent remainder. The latter statement is for the phases with uniform start modulo \(2\pi\).
+\end{lemma}
+\begin{proof}
+For a step function \(f=\sum b_i\id_{J_i}\), the variance equals
+\[
+ C_\alpha \int_\R|\widehat f(\omega)|^2|\omega|^{1-\alpha}\dd\omega.
+\]
+Indeed \(\int(1-\cos(\omega t))|\omega|^{-1-\alpha}\dd\omega\) is a finite positive multiple of \(|t|^\alpha\) by rescaling. Substitute this identity into the variance of the neutral sum of endpoint values and use \(\ii\omega\widehat f\). For \(\alpha=1\) this also follows from independent Brownian increments. Pair \(f\) with \(g\) using Plancherel and Cauchy--Schwarz with the reciprocal weight. The dual squared norm
+\(\mathcal N(g)=\int|\widehat g|^2|\omega|^{\alpha-1}\dd\omega\)
+is a constant times \(\int |g|^2\) for \(\alpha=1\), and for \(1<\alpha<2\) a constant times
+\[
+ \iint_{\R^2}\frac{|g(u)-g(v)|^2}{|u-v|^\alpha}\dd u\dd v .
+\]
+This last formula follows by Plancherel on translations and the same rescaling. In a sum of bumps of overlap \(K\) at most \(2K\) differences are active at any two arguments, hence the squared norm is bounded by \(2K\) times the sum of individual squared norms.
+
+Choose on \(J_i\) a rescaled smooth unit-integral template supported inside \((0,1)\), with amplitude \(b_i g_i^{\alpha-1}\) multiplying the template evaluated at the rescaled argument. Then \(\int fg=\sum b_i^2 g_i^\alpha\) and \(\mathcal N(g)\lesssim\sum b_i^2 g_i^\alpha\). This proves \eqref{eq:extract} without a grid-size factor.
+
+Normalize translates of a nonnegative smooth bump supported in \((-1,1)\), positive on \([-2/3,2/3]\), by their positive sum to obtain \(\psi_c\). For \(g=\sum z_c\psi_c'\) the bound becomes \(\mathcal N(g)\lesssim H^{-\alpha}\sum z_c^2\). Now \(\int fg=\sum z_c\sum_i b_i\Delta_{J_i}\psi_c\). Taking the dual norm in \(z\) proves covariance domination of \(c_0 H^\alpha\sum_c(\Delta\psi_c)(\Delta\psi_c)^T\) on consecutive tag increments. A positive semidefinite difference of covariances can be realized by an independent Gaussian remainder. The phase at the first tag is uniform independent of all future increments by the uniform start. A new independent uniform remainder there absorbs the shifts at the first tag. This proves the stated decomposition.
+\end{proof}
+
+
+\paragraph{Reset comparison.}
+Use \eqref{eq:extract} on consecutive tag gaps. At each station split off independent innovations of variance \(2c_1 g^\alpha\), with an independent Gaussian remainder, for a sufficiently small fixed \(c_1>0\). Reveal and undo the remainder. Give each innovation two independent halves of equal variance. For \(g\ge1\) one wrapped half across the \(m\) stations has density \(f_g\) relative to Haar probability on the torus. Its Fourier coefficients are \(e^{-c_1g^\alpha|n|^2/2}\), \(n\in\mathbb Z^m\). The sum of the nonconstant coefficients is at most \(C_m e^{-c_2g^\alpha}\) by factoring out half of the first exponent. Put \(\eta_g=\min f_g\) for \(g\ge1\), and \(0\) otherwise. The wrapped Gaussian is strictly positive. We may sample a uniform shift with probability \(\eta_g\), called a reset, and otherwise use the residual density \((f_g-\eta_g)/(1-\eta_g)\), interpreting \(f_g\) also for smaller gaps. In particular
+\begin{equation}\label{eq:reset}
+ p(g):=1-\eta_g\le\min(1,C e^{-c_2g^\alpha}).
+\end{equation}
+Reveal only the flags for this split. Averaging over an undisclosed uniform increment makes the next phase uniform independent of all earlier phases even with the other half present. Thus the conditional quantum state factors into segments with independent uniform starting phases. Forgetting flags and applying the disclosed rotations recovers the original model. We can further disclose and remove all residual nonreset shifts, retaining the other Gaussian halves on internal gaps. All disclosures are independent of shape.
+
+A singleton segment has no tangent. A two-photon segment has zero odd tangent since its only source-dependent entries involve \(|V_\theta|^2\). Drop these inactive tangents \emph{before} making any disclosure of the remaining phases. With \(G\) exponential of rate \(\lambda\), the probability of an active edge (no reset) is \(\E p(G)\lesssim a\). The reset probability \(\pi=\E\eta_G\) is strictly positive for every fixed \(\lambda\).
+
+\section{Upper bound for the full record}\label{sec:upper}
+\begin{lemma}[Generating vectors from phase noise, proved]\label{lem:charge}
+Suppose the averaging \(\Phi\) has an independent rotation \(e^{\ii\sqrt u\, Z N}\) with \(Z\) standard normal, \(0<u\le1\), and \(N\) diagonal with entries in \(\{0,\ldots,M\}\). The other rotations are diagonal. For every \(P\suc0\),
+\[
+ \Phi(P)\suc c_M u\,\Phi(NPN).
+\]
+\end{lemma}
+\begin{proof}
+For rank one and a test vector this follows from
+\(\|f'\|_{L^2(Z)}\le C_M\|f\|_{L^2(Z)}\) for the span of \(e^{\ii n\sqrt u\,z}\), \(0\le n\le M\). Use the basis \(((e^{\ii\sqrt u\,z}-1)/\sqrt u)^l\), \(0\le l\le M\). Its Gram matrix extends continuously to zero with limit the nonsingular Gram matrix of \((\ii z)^l\), and is nonsingular for positive \(u\) by independence of the harmonics. The derivative Gram matrix is bounded by polynomial domination. Average over the other rotations and sum rank-one terms.
+\end{proof}
+Say \(x\) has weight \(w\) if the state at zero dominates \(c w\Phi(\pr{x})\). Fixed finite bounded combinations inherit the smallest weight up to constants by Cauchy--Schwarz. An independent shared phase of variance proportional to \(u\) per station on a subset of slots therefore supplies a multiplier \(\sum f(u_{\rm station})\) over those slots at cost \(u\) in the weight, by taking linear combinations of the station counts. The lemma can be iterated, including on the same noise.
+
+\paragraph{Reduction inside a segment.}
+Every index chooses its nearest neighbor in the segment. Ignore null ties. Mark mutual pairs. Color them by their left index modulo five and give all remaining indices another color. Split the tangent at the original segment state into the sum of the tangents varying just the slots in each color. The squared norm inequality costs a factor at most six. In a color disclose the latent positions of all slots that do not vary and undo their source phases. This is legitimate for the submodel in which those slots are fixed at zero parameter.
+
+In the remaining hidden independent increment coordinates we may reserve an independent common offset per station on any consecutive interval of indices, with variance a small multiple of the smaller clipped power of its boundary gaps. A clipped power means \(\min(1,g^\alpha)\), and a missing boundary has value one. The offset has jumps \(+1,-1\) at the boundaries present. Its covariance in increment coordinates is bounded by twice its variance on those boundary diagonal entries by \((a-b)^2\le2(a^2+b^2)\). A bounded number of uses per boundary is therefore allowed simultaneously with a small fixed multiplier. The initial uniform law absorbs any initial offsets as in Lemma~\ref{lem:path}. Disclose and undo the remaining increments and initial remainder.
+
+For a single varying index keep a private offset proportional in variance to the clipped power \(x\) of its nearer gap. This works simultaneously for all singles. Lemma~\ref{lem:charge} acting on \(U_0\) gives every \(U_p\) weight \(x\), in addition to \(d^p\). Thus by \eqref{eq:cs}--\eqref{eq:degree} the cost per index in the squared norm is
+\begin{equation}\label{eq:single}
+ C\delta^{2j}/(d^k+x).
+\end{equation}
+
+For a mutual pair with gap \(s\), put \(x=\min(1,s^\alpha)\). Look at the first two exterior gaps on each side, padding with ones in clipped powers. Write \(y\le z\) for the two smallest of these four powers. Reserve two private offsets of variance \(c x\), allowed by mutuality, and one shared offset on the pair of variance \(c y\). If both immediate external powers are at least \(z\), reserve one more pair offset of variance \(c z\). Otherwise extend this last offset across the unique immediate boundary smaller than \(z\) to the neighboring photon. Its two new boundary powers are at least \(z\). This third slot has known flat source amplitudes after disclosure. Within the color the enlarged neighborhoods are disjoint, and all boundary uses are bounded. Thus after these disclosures all varying groups in this color are independent, and product additivity applies. For singles the same holds with just their private offsets.
+
+\begin{lemma}[Unequal exterior gaps, proved]\label{lem:mutual}
+The contribution for a mutual pair, including both differentiated slots and the optional third slot, is bounded by
+\begin{equation}\label{eq:mutual}
+ \frac{C\delta^{2j}}{W},\qquad W=d^k+x+d^h y+d y z .
+\end{equation}
+\end{lemma}
+\begin{proof}
+Denote station coordinates on the two slots by \(A,B\), and on the possible third by \(F\). Vectors such as \(A^pB^t\) are amplitudes constant on the third. All fixed normalizations are absorbed in constants. By \eqref{eq:gram} and a private charge the vector \(A^pB^t\) has weights \(d^{p+t}\) and \(x d^t\). Let \(P_f=f(A)+f(B)\). The identity, for \(l=\ce{p/2}\),
+\begin{equation}\label{eq:split}
+ 2A^p=A^l(A^{p-l}+B^{p-l})-B^{p-l}(A^l+B^l)+(A^p+B^p)
+\end{equation}
+times \(B^t\) gives weight \(y d^{t+l}\). Powers above the grid degree reduce to lower ones by fixed interpolation.
+
+Every function of \(A,B\) has weight \(d y z\). Indeed constants, \(P_f\) and \(P_fP_g\) span the symmetric functions, as seen by point indicators. An antisymmetric function is \(A-B\) times a symmetric one by distinctness, with arbitrary quotient on the diagonal. The starting vectors \(1,A-B\) have weights \(1,d\). Without the third slot use the two shared charges. With that slot use \(T_f=P_f+f(F)\) at variance \(cz\) and the identity
+\[
+ P_f^2=2T_fP_f-T_f^2+T_{f^2}-P_{f^2}.
+\]
+Polarize to obtain every product. The costs \(yz,z^2,z,y\) are all at least \(yz\). This accounts for unequal exterior powers even when just one of them is very small.
+
+The combined weight for \(A^pB^t\) is at least \(c d^{t+(p-k)_+}W\), since \(l\le h+(p-k)_+\). In \(S_j\otimes\sigma\) the coefficient between \(A^p B^t\) and \(A^qB^u\) is \(O(\delta^{\max(j,p+q)+t+u})\). Use the side \(p\le q\), renaming the two sides if necessary. Equations \eqref{eq:cs} and \eqref{eq:degree} give the bound for this term. Sum the fixed number of terms, including the derivative with the slots interchanged, using Cauchy--Schwarz. This controls cross terms.
+\end{proof}
+
+
+\subsection{Integrating the neighborhood}
+For an expected sum over tags, integrate a distinguished tag with density \(\lambda\dd t\), leaving an independent Poisson process. This follows by deleting one point in the unordered Poisson series. Extend independently past both ends, obtaining independent exponential gaps on either side. We retain necessary conditions on actual edges. Replacing padded exterior values by extra clipped gap powers can only decrease \(y,z\). Constant factors for choosing a side are harmless.
+
+Divide all bounds temporarily by \(\delta^{2j}\). A mutual pair needs its central edge active and, for odd \(j\), at least one active immediate exterior edge. A remaining single index needs two active edges, its chosen gap \(s\) and a still shorter adjacent gap on the other side of the chosen neighbor. If \(s\ge L\), \eqref{eq:single} and \eqref{eq:mutual} give at most \(C/(d^k+r)\) on these events. Their probabilities are bounded by \(Ca^{1+o}\) since the flags on distinct edges are independent conditional on their gaps. Use
+\[
+ \lambda H(D_k)\gtrsim a/(d^k+r)
+\]
+from \(D_k\le d^k+2r\). For the remaining singles with \(s<L\), the expectation per arrival is at most
+\[
+ C\lambda^2\int_0^L\frac{s\dd s}{d^k+s^\alpha}\lesssim \frac{a^2}{d^k+r}.
+\]
+Rescale by \(L\) and integrate \(u^{1-\alpha}\), using \(\alpha<2\).
+
+For mutual pairs with \(s<L\) write \(V_*=\prod_{i=1}^4\min(1,(g_i/L)^\alpha)\) on the four exterior gaps. Then \(y\ge r V_*\), \(yz\ge r^2 V_*\). When \(d^k\ge r\) retain just \(d^k\) and multiply \(a/d^k\) by \(O(a^o)\) for the external condition. Otherwise \(D_k\le3r\). Integrating in \(s\) gives a bound \(\lambda H(V_*D_k)\), with the exterior indicator still present. For \(1<\alpha<2\) the ratio to \(\lambda H(D_k)\) is at most \(C V_*^{-(1-1/\alpha)}\). For diffusion the ratio is bounded by \(1+C\log(1/V_*)\). On a single gap the singularity in \(g/L\) has exponent \(\alpha-1<1\), or is logarithmic. Its expectation is uniformly bounded since the density on \((0,1)\) in scaled units is at most \(\lambda L\le1\). With an active indicator that expectation, including the constant term, is \(O(a)\) by \eqref{eq:reset} for \(\lambda<1\) and the previous bound otherwise. Sum over the two possible immediate exterior edges for odd \(j\). This proves the upper bound in \eqref{eq:full}, uniformly even before taking long times.
+
+For completeness the segment expression with only the flags disclosed after undoing the first Gaussian remainder is also bounded by this argument. Write \(\nu(\dd g)=p(g)\lambda e^{-\lambda g}\dd g\), and \(J_n\) for the single-direction segment information with its residual shifts still hidden. The mean contribution per arrival in the infinite process is
+\[
+ \pi^2\sum_{n\ge2+o}\int J_n(g_1,\ldots,g_{n-1})\prod_{i=1}^{n-1}\nu(\dd g_i).
+\]
+This counts starts with a reset on each side and no reset internally. Putting \(J_n=n\) and summing from one gives one. The same neighborhood proof bounds the expression, by disclosure of the residual shifts. Alternatively, take the long-exposure limit at fixed rate. The segments cut by the two endpoints have finite expected numbers of affected arrivals at fixed rate, by geometric tails proceeding outward from the closest tag on each side (ignore the straddling gap). Their information is bounded by calibrated additivity. The finite-exposure bound above avoids using any constant uniform in \(1/\pi\) for this endpoint argument.
+
+
+\section{A variance bound for a record with long memory}\label{sec:filter}
+We give one argument for both a fixed number of photons and a growing number of phase measurements per cell. Fix
+\[
+ P=\fl{1/(2-\alpha)},\quad M=P+1,\quad
+ w_e=(-1)^{e-1}\binom{M}{e}\quad(1\le e\le M).
+\]
+One may increase \(M\), in particular to four for either requested law. The moments \(\sum_e w_e e^p\) are one for \(p=0\) and zero for \(1\le p<M\) by finite differences. For \(5/3\) these weights are \(4,-6,4,-1\).
+
+\begin{lemma}[Dilation and covariance, proved]\label{lem:filter}
+In each cell of length \(M H_0\) choose \(e\) uniformly from \(1,\ldots,M\). Independently in the different cells draw local configurations with a law independent of \(e\). Conditional on these choices, the times used relative to the cell origin are \(e H_0 x_i\), \(0\le x_1<\cdots<x_n\le1\), with \(n\) finite but possibly random. Include failures. Let the scalar output before weighting be \(Z\). Assume the local noises and readouts are independent between cells conditional on paths and choices. The path-conditional mean depends only on the internal increments, possibly including independent local Gaussian increments added before measurement. Assume one of the following.
+\begin{enumerate}
+ \item With the base configuration fixed, the centered path-conditional mean is a finite sum
+ \begin{equation}\label{eq:fourier}
+ F_e=\sum_\nu b_\nu\left(\exp(\ii l_\nu^T X_e+\tfrac12 l_\nu^T S_e l_\nu)-1\right),
+ \end{equation}
+ where \(X_e\) is the vector of increments in each gap at each station, \(S_e\) is its covariance, and \(b_\nu,l_\nu\) are independent of \(e\).
+ \item The local receiver as a function of the total increments is the same at every dilation. Independently add a Gaussian path with covariance \((M^\alpha-e^\alpha)\) times the base path covariance at \(H_0 x_i\), pinned at zero. The conditional mean is a finite Fourier polynomial in the total increments.
+\end{enumerate}
+Centering in \eqref{eq:fourier} is conditional on the configuration and dilation, averaging the Gaussian law as well as readout. Suppose \(\E_0 Z^2\le B\). Then for \(N_0\) cells,
+\begin{equation}\label{eq:filtered}
+ \Var_0\sum_{\rm cells} M w_e Z\ \le C_{\alpha,M} N_0 B .
+\end{equation}
+The constant is independent of \(n,H_0\), the internal gaps and the coefficients.
+\end{lemma}
+\begin{proof}
+The second case is a special case of the first since the covariance of total increments is independent of \(e\), by scaling. Artificial path shifts are just local, classically randomized station rotations, and can be forgotten. Independent variables determining only the configuration or conditional mean have zero cross covariance between cells. For diffusion disjoint increments are independent. Consider \(1<\alpha<2\) and two cells \(b\ge2\) cell lengths apart. Write \(S,S'\) for the marginal covariances of their increments, \(B_{12}\) for the cross covariance, \(e,e'\) for the dilations. Only equal stations contribute. On such a station, for base intervals \(J_i,J'_j\) in \([0,1]\), the cross covariance is
+\[
+ K H_0^\alpha e e'\int_{J_i}\int_{J'_j}
+ (bM+e'y-ex)^{\alpha-2}\dd y\dd x,\qquad K=\alpha(\alpha-1),
+\]
+by differentiating the increment covariance off the diagonal. Let \(B^0\) replace the power by \((bM)^{\alpha-2}\). Then for all sufficiently large \(b\),
+\begin{align}
+ \norm{S^{-1/2} B^0 (S')^{-1/2}}&\le C b^{\alpha-2},&
+ \norm{S^{-1/2}(B_{12}-B^0)(S')^{-1/2}}&\le C b^{\alpha-3}.
+ \label{eq:white}
+\end{align}
+To check dimension independence, let \(m_p=(\int_{J_i}x^p\dd x)_i\). By the dual pairing in Lemma~\ref{lem:path},
+\(\|S^{-1/2}m_p\|\le C H_0^{-\alpha/2}(p+1)C_0^p\)
+on one station. Indeed use a fixed smooth cutoff equal to one on \([0,1]\) multiplying \(x^p\). Its dual norm is bounded by its \(H^1(\R)\) norm and the base covariance is scaled by at least \(H_0^\alpha\). Expand the power by the binomial series in \((e'y-ex)/(bM)\). Term \(l\) is a sum of outer products of \(m_p,m'_{l-p}\) with binomial factors, and \(|\binom{\alpha-2}{l}|\le1\). The whitened norm is bounded by \(C b^{\alpha-2}(l+1)^2(2C_0/b)^l\). This gives \eqref{eq:white}, including for arbitrarily many small gaps. Empty increment lists give zero covariance. Whitening means multiplication by the inverse covariance square roots as displayed.
+
+For \eqref{eq:fourier} set
+\(T_p=\sum_\nu b_\nu(S^{1/2}l_\nu)^{\otimes p}/\sqrt{p!}\).
+Expanding the conjugated within-cell exponential gives
+\(\sum_{p\ge1}\|T_p\|^2=\E|F_e|^2\).
+For two cells expand the unconjugated exponential \(\exp(-l_\nu^T B_{12}l'_\mu)-1\). The degree \(p\) term is \((-1)^p\) times the bilinear contraction of \(T_p,T'_p\) by the \(p\)-fold tensor power of the whitened cross covariance. Hence the tail from \(p=M\) onward is bounded by
+\[
+ C b^{-M(2-\alpha)}(\E|F_e|^2\,\E|F'_{e'}|^2)^{1/2},
+\]
+using Cauchy--Schwarz and \eqref{eq:white} for large enough \(b\). For \(1\le p<M\) the replacement by \(B^0\) costs at most \(C b^{\alpha-3}\) times the same norm product, by telescoping. In particular, before weighting, the possibly nonsummable terms are exactly
+\begin{equation}\label{eq:low}
+ \sum_{p=1}^{M-1}\frac{(-1)^p}{p!}
+ \sum_{\nu,\mu} b_\nu b'_\mu (l_\nu^T B^0 l'_\mu)^p .
+\end{equation}
+For \(5/3\) these have lag powers \(-1/3,-2/3,-1\). In the fixed-size construction of Section~\ref{sec:lower} the even columns are realized by real observables, and the odd columns by imaginary ones. At zero the conditional means are respectively even and odd under reversal of the increments, because the nominal source matrix is real. Thus before dilation weighting, for an even row the odd tensor coefficients vanish, and for an odd row the even ones vanish, by pairing opposite Fourier frequencies. This also holds after nuisance inversion within each parity. The argument that follows cancels every displayed power even without this parity simplification. Each is proportional to \((ee')^p\) at fixed base configurations. Averaging with \(M w_e\) on each side kills every one of them. The error integrates in absolute value to at most \(C B (b^{-M(2-\alpha)}+b^{\alpha-3})\) by conditional Jensen and Cauchy--Schwarz. Both powers are summable. For bounded lags use the second moments directly. Summing over cell pairs proves \eqref{eq:filtered}.
+\end{proof}
+
+A useful implementation of the common configuration law is to keep the first \(eH_0\) of the cell and thin the arrivals there independently with probability \(1/e\). Divide these times by \(e\). In the resulting base interval \([0,H_0]\) the process has rate \(\lambda\), independently of \(e\). All discarded arrivals are included in the cost. Conditional on base tags we can apply the lemma before averaging any other independent choices. Finite Fourier dependence also holds for adaptive local measurements since their mean is a linear functional of the conditional finite tensor product. If it is invariant under common station rotations, it depends only on increments.
+
+
+\section{A bounded-group receiver for the full law}\label{sec:lower}
+\subsection{Permutation contrasts}
+Use \(m\) photons when \(\lambda\ge1\), in the sector in which each station occurs once. Matrix elements are as in \eqref{eq:entry}. Everything below returns zero outside its stated sector unless a known scalar is subtracted on all trials. In the sector denote the Gaussian exponential in \eqref{eq:entry} by \(\Gamma_{AB}\). For a Hermitian \(A\) on it measure the corrected matrix
+\begin{equation}\label{eq:corr}
+ \widetilde A_{uv}=A_{uv}/\Gamma_{uv}.
+\end{equation}
+Its spectral output has exact path-averaged mean \(\mu_A(\theta)=\tr(A\sigma_\theta^{\otimes n})\) for \(n\) inputs. Its centered path-conditional mean has form \eqref{eq:fourier} with coefficients given by the unattenuated matrix entries contracted with the calibrated product. The coefficients do not depend on the tags. We use spans \(O(L)\), so inverse factors are bounded.
+
+For \(1\le p<m\), put \(h_p=\ce{p/2}\), let \(E_l\) be projection on \(U_0,\ldots,U_{l-1}\) along the remaining powers, and set
+\[
+ C_p=\diag(w_p)E_{h_p}-E_{h_p}^{T}\diag(w_p).
+\]
+In particular \(C_p^T=-C_p\) and \(C_p U_i=\diag(w_p)U_i\) for \(i<h_p\), because \(w_p^T U_{i+j}=0\) for \(i,j<h_p\). Thus
+\begin{equation}\label{eq:C}
+ U_i^TC_p U_j=0\quad(i+j<p),\qquad U_p^TC_p U_0=1.
+\end{equation}
+Let \(c_p\) have amplitude \(C_p(a,b)\) on each assignment beginning with \(a,b\). Use \(A_{2p}=\pr{c_p}\), \(A_{2p+1}=\mathcal A(c_p,c_{p+1})\) whenever the row exists.
+
+In a calibrated field product at positions \(z_1,\ldots,z_m\), the amplitude against \(c_p\) has no Taylor terms of degree below \(p\). To see this, sum an assignment monomial over the slots after the first two. For fixed first coordinates \(A,B\) the result is a polynomial in \(A,B\) of degree at most the total remaining degree. Indeed expand the distinctness restrictions as products of \(1-\id_{\text{equal}}\) among those slots. Each equivalence class contributes a power sum \(\sum_a u_a^l-A^l-B^l\) on the remaining grid. Use \eqref{eq:C}. Pure \(z_1^p,z_2^p\) terms have opposite nonzero coefficients, proportional to \(\ii^p/p!\) with factor \((m-2)!\,m^{-m/2}\). Other pure powers vanish by skew symmetry. In the mean of the product of amplitudes the diagonal derivative of row \(i\) therefore has a nonzero order-\(\delta^i\) term. Only pure powers of a single source variable can survive a \(P_i\) derivative at that total degree. The two slots add, and the cross observable takes the imaginary quadrature between adjacent degrees. More generally
+\[
+ J_{i\ell}:=\partial_\ell\mu_{A_i}(0)=O(\delta^{\max(i,\ell)}).
+\]
+Opposite parities decouple by complex conjugation and reflection of the source.
+
+\paragraph{Second moments.}
+Let the first gap be \(s\) in base units and \(x=s^\alpha\), and the total physical span at most \(C L\), with actual first gap at most \(M s\). For a field product \(\Psi\) with paths included, replacing the second tag by the first changes any fixed amplitude in \(L^2\) by at most \(C\sqrt x\) by the increment variance. Thereafter the phases at the first tag factor out globally in this sector. All remaining phase errors have variance \(O(r)\). The term without these errors is \(O(\delta^p)\). In a term linear in errors, a single grid function \(f\) has been inserted at one later slot. The previous distinctness calculation changes one power sum into \(\sum_a f(u_a)u_a^l-f(A)A^l-f(B)B^l\). Besides \eqref{eq:C}, the needed identity is
+\[
+ \sum_{a,b} C_p(a,b) A^i B^{i'}(g(A)+g(B))=0,\qquad i+i'<h_p .
+\]
+The two sums are \(\pm\sum_a w_p(a)g(u_a)u_a^{i+i'}\) by the two low columns and skew symmetry. Thus the linear term has \(L^2\) norm \(O(\delta^{h_p}\sqrt r)\). The higher remainder has \(L^2\) norm \(O(\delta r)\) since its Gaussian Taylor remainder is bounded by a constant times the squared error norm, and exchanging the first two slots at coincidence gives a source difference \(O(\delta)\) multiplying that same remainder. Consequently
+\[
+ \E|\langle c_p,\Psi\rangle|^2\lesssim d^p+d^{h_p}r+d r^2+x .
+\]
+For the uncorrected observables the square is bounded by a fixed multiple of the component projectors, and the \(p+1\) bound is at most the \(p\) bound.
+
+At coincident first times the matrix correction \(\widetilde A_i-A_i\) has norm \(O(r)\) and is supported on both sides on the antisymmetric subspace of slots 1 and 2. Indeed the attenuation is unchanged under either side's exchange. The mass there on the actual input is \(O(d+x)\) in expectation by subtracting exchanged amplitudes. Restoring the second time in the correction changes its norm by at most \(C\sqrt x\) by covariance Cauchy--Schwarz on the phase differences and the bounded exponential factors. Using the squared norm of the observable applied to the field, the additional costs are \(O(r^2(d+x)+x)\). Hence the \emph{spectral output} obeys
+\begin{equation}\label{eq:moment}
+ \E_0[\widetilde A_i^2\mid\text{tags}]\lesssim D_{k_i}+x .
+\end{equation}
+This step uses more than unbiased attenuation correction.
+
+For row inversion put \(s_i=\sqrt{D_{k_i}+x}\). These numbers are nonincreasing, and for \(i\ge\ell\) one has \(s_i/s_\ell\ge\delta^{k_i-k_\ell}\) by comparing each term. Thus Lemma~\ref{lem:inv} applies exactly as in calibration. It supplies, on every configuration, a centered output \(Z\) with derivatives \(\delta^j\id_{\ell=j}\) and second moment \(O(D_k+x)\). Its combination coefficients are independent of dilation.
+
+
+\subsection{Dilute observations and cell selection}
+When \(\lambda<1\), \(D_k\asymp d\) for every \(k\). For even columns use a projector on \(\ket{0l}-\ket{l0}\) for \(1\le l<m\). Its calibrated mean is \(2m^{-2}(1-|V_\theta(\delta u_l)|^2)\) with the indicated unnormalized vector. For odd columns take \(A,B,C\) to be stations \(0,1,l\), \(2\le l<m\), and use
+\begin{equation}\label{eq:triangle}
+ \mathcal A(\ket{ABC}-\ket{BAC},\ket{BCA}-\ket{CBA}).
+\end{equation}
+Two cross terms are real transpositions and the two cycles have identical orientation. The mean equals \(4m^{-3}\Im[V_\theta(-\delta u_1)V_\theta(\delta(u_1-u_l))V_\theta(\delta u_l)]\). Each parity has zero derivatives in the opposite columns. After column scaling by \(\delta^{-\ell}\), the limiting even matrix is proportional columnwise to \(l^\ell\), nonsingular by the Vandermonde determinant in nonzero squared distances. The odd columns are proportional to \(l^\ell-(l-1)^\ell-1\). A relation would give an odd polynomial \(Q\) in degrees \(3,5,\ldots,2m-3\) with \(Q(l)=lQ(1)\) on the positive grid. Then \(Q(t)-tQ(1)\) has \(2m-1\) roots by oddness. It vanishes identically and \(Q=0\).
+
+Apply \eqref{eq:corr}. The uncorrected observables have support on the first two slots' antisymmetric space. The same coincident-time comparison gives second moment \(O(d+x)\), even with a bounded third gap. For \eqref{eq:triangle} this expectation and second moment bound can also be achieved with \(q=2\). At coincidence of the first times decompose the corrected observable in a fixed product Hermitian basis on the antisymmetric pair space and the third slot. Coefficients are bounded in this fixed dimension. Sample one term with a fixed positive probability, measure both factors separately and multiply their outputs with the coefficient divided by the selection probability. The pair factor is extended by zero and its squared output costs at most a constant times the antisymmetric mass. Decompose the difference to the actual corrected observable in a full product basis in the same way, with coefficients \(O(\sqrt x)\). Sampling these two lists gives the required expectation even conditional on paths and second moment \(O(d+x)\). This realizes a statistic, without requiring the joint spectral law of the triangle. For \(q=1\), decomposing the entire corrected pair or triangle in single-slot Hermitian products gives the exact mean and a bounded second moment \(O(1)\).
+
+Thus in the dilute regime Lemma~\ref{lem:inv} within the target parity gives the same conclusions as \eqref{eq:moment} with \(s_i^2=d+x\) for the pair-limited construction, or with \(s_i=1\) for singletons. The construction remains valid with \(L=1/\lambda\) over any fixed bounded range \(1\le\lambda\le C_0\), where \(D_k\asymp d\) with constants depending on \(C_0\). For \(j=2,3\) it works at \emph{every} rate, since \(D_1\asymp d\) uniformly and the odd-column inversion uses the common scale \(\sqrt{d+x}\) at all these short spans. In particular for \(j=3\) the product readout on a pair and a single photon, with a classical multiplication of outputs, suffices even at onset. Here the selection below uses \(n=2+o\) for this alternative at any rate. A common random station rotation can be applied to all factors of a product implementation and forgotten if an invariant output POVM is desired. The target observable already commutes with that rotation, and the same second-moment bound holds for every rotation.
+
+\paragraph{Selection and accumulation.}
+Let \(n=m\) in the dense construction, \(n=2+o\) in the dilute one. Use Lemma~\ref{lem:filter} with \(H_0=2m L\) and the thinning described there. Require exactly \(n\) arrivals in the base interval, first time in \((0,L)\), first gap \(s\in(0,L)\) and subsequent gaps in \((L,2L)\). This region fits. The ordered tag density there is \(e^{-\lambda H_0}\lambda^n\), so the success probability is
+\(\rho=e^{-2m a}a^n\asymp a^{2+o}\)
+since \(a=1\) in the dense case. Conditional on success \(s\) is uniform and independent of the dilation. Use \(Z/(D_k+s^\alpha)\) on success, zero otherwise, with the weight \(M w_e\) of Lemma~\ref{lem:filter}. Centering \(Z\) subtracts only its known zero-parameter mean. Setting \(A_*=H(D_k)/L\), the expected derivative of a weighted cell is \(\rho A_*\delta^j\id_{\ell=j}\), and its unweighted second moment is at most \(C\rho A_*\). Lemma~\ref{lem:filter} applies by \eqref{eq:corr} and gives total variance \(O(N_0\rho A_*)\) for \(N_0\) complete cells. Divide the sum by \(N_0\rho A_*\delta^j\) for exact local unbiasedness. The number of arrivals charged per cell in expectation is \(2m M a\), including thinnings and failures. Thus the information per arrival is at least
+\[
+ c\delta^{2j}\rho A_*/a\asymp F_j .
+\]
+For the singleton implementation with bounded \(\lambda\), omit the denominator filter, replacing \(A_*\) by one. This proves the indicated lower bounds there and proves Theorem~\ref{th:full} with the group bound \(m\). Section~\ref{sec:six} proves the additional bound of six.
+
+
+\section{Excluding adaptive receivers}\label{sec:adaptive}
+We now bound classical information on the actual measurement tree, including correlations mediated by any other observations. Two facts are important. A common derivative can be taken even when the selected tags are far apart. A low-degree vector on one side of an outer product is enough to control the inserted score.
+
+\subsection{A local matrix decomposition}
+For \(n=1,2\), write \(\rho=\sigma^{\otimes n}\), insert \(S_j\) on any specified slot of \(\rho\) to obtain \(E\), and let
+\(N_f=\sum_{i=1}^n \diag(f(u_a))^{(i)}\) for a real grid function \(f\). Then
+\begin{equation}\label{eq:spatial}
+ \delta^{-j}E=B+\sum_f \ii[N_f,H_f],\qquad
+ \Q_\rho(B)+\sum_f\Q_\rho(H_f)\lesssim d^{-\beta},\qquad
+ \beta=\begin{cases}0& n=1,\\ h& n=2.\end{cases}
+\end{equation}
+All inserted matrices \(B,H_f\) can be taken Hermitian and traceless, and a fixed finite list of \(f\)'s (station indicators) suffices. The formula remains true under different diagonal rotations on the slots with every matrix rotated accordingly.
+
+Indeed expand as in Lemma~\ref{lem:mutual}. A term for \(n=2\) with derivative on the first slot is a multiple of
+\(\ket{A^pB^t}\bra{A^qB^u}\), where here \(B\) inside the monomial denotes the second coordinate. Use the side \(p\le q\) by adjunction. The coefficient after scaling is \(O(\delta^{(p+q-j)_++t+u})\). By \eqref{eq:split} its first vector is a sum of \(N_f b\) with \(b\) of total degree at most \(t+\ce{p/2}\). For \(n=1\) use \(U_p=N_f U_0\) and omit \(t,u\). For either case use
+\[
+ \ket{N_f b}\bra c=[N_f,\ket b\bra c]+\ket b\bra{N_f c}.
+\]
+Take Hermitian parts including the complex coefficient. The commutator term is \(\ii[N_f,H_f]\) using the Hermitian part after division of the insertion by \(\ii\). Both inserted terms have a side \(b\). By \eqref{eq:cs}, \eqref{eq:degree} and \(\ce{p/2}\le h+(p-k)_+\), the squared norm cost for each is at most \(C d^{-\beta}\). To center \(H_f\) subtract \((\tr H_f)\rho\). Add the induced phase derivative of \(\rho\) to \(B\). The coefficients are bounded and a commutator with \(\rho\) has bounded squared norm. Indeed for every effect density \(M\) and bounded Hermitian \(D\),
+\[
+ |\tr(MD\rho)|^2\le \tr(M\rho)\tr(MD\rho D).
+\]
+Integration bounds the second moment of the phase score by \(4\|D\|^2\), also proving the SLD bound by its spectral measurement. The remaining \(B\) has trace zero since \(E\) does. This proves \eqref{eq:spatial}.
+
+\subsection{Integration by parts on the transcript}
+Use the partition in Lemma~\ref{lem:path} at scale \(H_0=\lambda^{-1/(1+\alpha)}\) for \(\lambda\ge1\), so \(H_0^\alpha=v\), \(\lambda H_0=1/v\). Reveal the independent remainder. Fix tags and the remainder and condition temporarily on the hidden shifts \(\xi_{ca}\) of variance \(u=c_0v\). Select a subset \(\mathcal T\) of target tags by the tags alone. Only those positions vary for this partial tangent. Per support \(c\), let \(n_c\) count all tags there. Let \(b_c\) count the target tags there. For the moment take \(\mathcal T\) to be all tags. A refinement for a sparse subset will follow.
+
+A step \(i\) is the next group actually chosen after a recorded history. Pad the tree by trivial steps if needed. Its conditional likelihood \(p_i\) comes from the rotated product state. Fix the branch, so its effects, index sets and classical decisions are fixed during differentiation. At every step one may use as reference measure the trace of the POVM normalized by the group dimension, conditional on the past. The effect densities then have bounded trace, and the conditional probabilities are positive on their supports by full rank. Random choices can be included in the transcript. At fixed tags there are finitely many levels. All integrations by parts below are on products of bounded smooth matrix entries with Gaussian weight, so they also apply with arbitrary outcome spaces using these reference kernels.
+
+For clarity, fix one station \(a\) in \eqref{eq:spatial}. At step \(i\), let \(U_i\) denote the likelihood insertion from its \(H_f\) divided by \(p_i\), summing any selected slots of that step. Let \(V_{ic}=\partial_{\xi_{ca}}p_i/p_i\) and \(a_{ic}\) be the indicator that support \(c\) touches the group. There are at most four such supports for a pair. Conditional on the shifts these scores are martingale differences in the actual measurement order, with predictable bounds
+\[
+ \E_{i-1}|U_i|^2\le C d^{-\beta}\id_{\text{target in }i},\qquad
+ \E_{i-1}|V_{ic}|^2\le C a_{ic}.
+\]
+Here \(\beta=h\) for a pair-limited receiver, including any singleton steps. For singleton-only use \(\beta=0\). The phase score bound follows from the last display of the preceding subsection with generator \(\sum_{t\in i}\psi_c(t)P_a^{(t)}\), where \(P_a\) is the station projector.
+
+The sum of the shift derivatives over all supports touching step \(i\) differentiates by the same phase on every slot of that step, since \(\sum_c\psi_c(t)=1\). Thus the common commutator insertion differentiates the numerator \(p_iU_i\). Integrating by parts in each \(\xi_{ca}\), the marginal score from this term, after scaling by \(\delta^{-j}\), is the conditional expectation given the transcript and disclosures of
+\begin{equation}\label{eq:ibp}
+ \sum_{i,c} a_{ic}U_i\,\frac{\xi_{ca}}u
+ -\sum_c\sum_{i\ne l} a_{ic}U_i V_{lc}.
+\end{equation}
+The diagonal is absent because the integration by parts differentiates all likelihood factors \emph{other} than the inserted one. This accounts for the change of the phase posterior with the source parameter. The \(B\) scores are ordinary centered insertions.
+
+For all targets together, the first term in \eqref{eq:ibp} has second moment at most \(C d^{-\beta}\sum_c n_c/u\), by conditional martingale orthogonality, bounded overlap per step, the deterministic count bound and then Gaussian averaging. The double sum splits by which step is later. For \(i>l\) it is a martingale transform of \(U_i\) with predictable multiplier \(\sum_c a_{ic}\sum_{l<i} V_{lc}\). Its squared norm is bounded by
+\[
+ C d^{-\beta}\sum_c n_c\,\E\max_t\Big|\sum_{l\le t}V_{lc}\Big|^2
+ \le C d^{-\beta}\sum_c n_c^2 ,
+\]
+by the martingale \(L^2\) maximal inequality and the predictable variance bound. For \(l>i\) use the earlier sums of \(a_{ic}U_i\). At the later step only a bounded number of \(V_{lc}\)'s are nonzero. This gives the same estimate. Jensen bounds the marginalized norm. Summing over stations, including \(B\), and using \(\E\sum n_c^2\le C RT(1+\lambda H_0)\) by the Poisson second moment, gives
+\begin{equation}\label{eq:adapt}
+ I_{j,T}^{[q]}\lesssim\frac{\delta^{2j}}{d^\beta v},\qquad
+ (\beta,q)=(0,1),(h,2).
+\end{equation}
+The count estimate holds even for truncated supports since their total lengths are at most a constant times the exposure. This proves the singleton exclusion with calibration as the additional cap.
+
+
+\subsection{Refinement for sparse targets}
+In \eqref{eq:ibp} a distant partner could put many target insertions into an unrelated support. To localize the cost, assign each target to one support \(c\) maximizing \(\psi_c\) there, so its value is at least \(1/2\). Use just the derivative for that support, normalized by its target value, with ratio \(\epsilon\in[0,2]\) at the partner. Formula \eqref{eq:spatial} holds with the common generator replaced by \(f(A)+\epsilon f(B)\) and the same norm bounds. Indeed for \(l=\ce{p/2}\),
+\begin{align*}
+ (1+\epsilon)A^p={}&A^l(A^{p-l}+\epsilon B^{p-l})
+ -\epsilon B^{p-l}(A^l+\epsilon B^l)
+ +\epsilon(A^p+\epsilon B^p).
+\end{align*}
+The scalar normalization is bounded. Do this for each selected slot. Now \(a_{ic}U_i\) is replaced by \(U_{ic}\) with second moment bounded by \(C d^{-h}\) times the predictable indicator of a target assigned to \(c\) in that step. There are at most \(b_c\) such steps. In the preceding proof the first estimate uses \(b_c\) in place of \(n_c\), and either martingale transform costs \(C d^{-h}\sum b_c n_c\), since one count is that of target insertions and the other that of arbitrary phase scores. The fixed-tag upper bound on partial classical information is therefore
+\begin{equation}\label{eq:sparse}
+ C\delta^{2j}d^{-h}\sum_c b_c (1+u^{-1}+n_c).
+\end{equation}
+
+For \(\lambda\ge1\) and \(D_-\ge r\) the combination of \eqref{eq:adapt} and calibration gives the claimed upper bound in \eqref{eq:two} since \(\lambda H(D_-)\asymp1/D_-\). For \(D_-<r\), let \(t=D_-^{1/\alpha}<L\). Take as targets tags with another tag within distance \(t\). In expectation per arrival the sum in \eqref{eq:sparse} without its prefactor is \(O(\lambda t/v)\). Indeed at a distinguished tag, dominate the event by the count in its \(t\)-neighborhood excluding itself. Its expectation is at most \(2\lambda t\). Its product with \(n_c\) has expectation at most \(C\lambda t(1+\lambda H_0)\) by counting the identical and distinct other points. The bound for this tangent is consequently \(C\delta^{2j}\lambda t/D_-\), using also the calibrated partial bound for the expected number of selected tags if \(d^k>d^h v\).
+
+For the complementary tangent, retain private errors on all its tags as in \eqref{eq:single}, without using resets. The independent increment extraction and bounded uses per boundary work also on the entire record. Missing gaps are taken to have infinite length. Each cost is at most \(C\delta^{2j}/(d^k+\min(1,g^\alpha))\) for nearest gap \(g>t\). Bound the part \(t<g<L\) by summing over either side, and \(g\ge L\) by the value at \(L\). This gives per arrival
+\[
+ C\delta^{2j}\left(\lambda\int_t^L s^{-\alpha}\dd s+1/r\right).
+\]
+Both partial bounds are \(O(\delta^{2j}\lambda H(D_-))\). The two tangents add at the original transcript law, so the squared norm inequality finishes the upper bound in \eqref{eq:two}.
+
+\paragraph{Singleton receivers at bounded rate.}
+For \(0<\lambda\le1\) use the reset comparison and remove all remaining nonuniform shifts except the common uniform start of each segment. Keep the zero tangents of inactive segments. For active segments use the singleton version of \eqref{eq:spatial} and integrate by parts on the uniform torus instead of a Gaussian. There is no prior score. The same martingale proof with support equal to the segment costs at most \(C\delta^{2j}\sum_{\rm active} n_{\rm seg}^2\) even with interlaced measurement order. Here one can drop the inactive inputs from the phase scores or retain them with their own independent starts. The expected sum per arrival is at most \(C\sum_{n\ge 2+o} n^2(\E p(G))^{n-1}\): count possible first tags and require \(n-1\) actual internal active edges. This is \(O(\lambda^{1+o})\) since \(\E p(G)\lesssim\lambda\) and \(\pi\) is bounded below uniformly on \((0,1]\) by restricting to sufficiently large gaps. This proves the dilute singleton upper bound.
+
+
+\section{Tracking with single photons and measuring short groups}\label{sec:pilot}
+We construct receivers for \(q=1,2,3\). They use many singly measured photons to find the phases approximately. A common error and a differential error have very different effects on the group measurement. We first construct vectors that separate the two.
+
+\subsection{Contrasts on unrestricted station strings}
+A real vector \(c_p\) on \(q\) slots is identified with its multilinear functional on products of real grid functions. Write \(X_i\) for the station coordinate in slot \(i\), and \(P_f=\sum f(X_i)\) in this subsection. For \(1\le p<m\) we require
+\begin{equation}\label{eq:pure}
+ \langle c_p,X^\nu\rangle=0\quad (|\nu|<p),\qquad
+ \langle c_p,X_i^p\rangle=\eta_i ,
+\end{equation}
+where \(\eta=(1),(1,-1),(1,-1,0)\) for \(q=1,2,3\) respectively. No sector projection is used here. For \(q=1\) take \(w_p\), and for \(q=2\) take the array \(C_p\) from Section~\ref{sec:lower}. In the pair case we have also proved
+\begin{equation}\label{eq:q2}
+ \langle c_p,X^\nu P_f\rangle=0\quad (|\nu|<\ce{p/2}),
+ \qquad \langle c_p,f(X_1)f(X_2)\rangle=0.
+\end{equation}
+
+\begin{lemma}[Three-slot contrast, proved]\label{lem:three}
+For \(q=3\) there is a vector satisfying \eqref{eq:pure} and
+\begin{align}
+ \langle c_p,X^\nu P_f\rangle&=0 &&(|\nu|<\ce{2p/3}),\nonumber\\
+ \langle c_p,X^\nu P_f P_g\rangle&=0 &&(|\nu|<\ce{p/3})
+ \label{eq:q3}
+\end{align}
+for arbitrary grid functions \(f,g\).
+\end{lemma}
+\begin{proof}
+Put \(b=\ce{p/3}\), \(b'=\ce{2p/3}\). Split each function \(F_i\) as \(L_i+H_i\) with \(L_i=E_b F_i\) its low polynomial part. On a product \(F_1\otimes F_2\otimes F_3\) set
+\begin{equation}\label{eq:three}
+ \langle c_p,\otimes_i F_i\rangle=
+ w_p^T\sum_{i=1}^3\eta_i\big(H_i L_j L_l+L_i H_j H_l\big),
+ \qquad \{j,l\}=\{1,2,3\}\setminus\{i\}.
+\end{equation}
+Products on the right are pointwise at the \emph{same} grid point. This multilinear rule defines a vector. With a single high monomial in slot \(i\) the coefficient is \(\eta_i\), and with two high monomials it is the \(\eta\) of the remaining slot. All low or all high has coefficient zero. This proves \eqref{eq:pure} by the dual property of \(w_p\).
+
+For a single \(P_f\) and base total degree below \(b'\le2b\), at most one slot is high. If all are low, inserting \(f\) at \(i\) gives \(\eta_i w_p^T(f X^{|\nu|})\), with \(X\) the single grid variable. We may restore its low projection since three low projections have product degree at most \(3(b-1)<p\). Sum over \(i\). If exactly one slot \(i\) is high, inserting there gives the same coefficient \(\eta_i\). Inserting at a low slot \(j\) gives the coefficient \(\eta_l\) of the remaining slot, because every term involving the new low projection has degree at most \(b'-1+b-1<p\). The insertion at \(l\) gives \(\eta_j\). Their sum is zero.
+
+For two charges the initial degree is below \(b\), so all slots are low. Same-slot insertions vanish in sum by the first assertion with \(fg\). For ordered distinct slots \(i,j\) write \(Y_i=X^{\nu_i}\), \(F_i=fY_i\), \(G_j=gY_j\), \(L_i^f=E_b F_i\), \(L_j^g=E_b G_j\). Expanding \eqref{eq:three} and dropping triple-low products under \(w_p^T\) gives
+\[
+ w_p^T Y_l\left[
+  \eta_l F_i G_j+(\eta_i-\eta_l)F_i L_j^g
+       +(\eta_j-\eta_l)G_j L_i^f\right],
+\]
+where \(w_p^T\) acts on the whole product. In the sum over the six orders the first terms cancel by \(\sum\eta_l=0\). For fixed \(j\) the second terms cancel under exchange of \(i,l\), since \(F_i Y_l=fY_iY_l\). For fixed \(i\) the third terms cancel in the other exchange. This proves \eqref{eq:q3} without requiring a continuum polynomial identity for arbitrary grid functions.
+\end{proof}
+
+\subsection{The two time scales}
+It suffices to construct \eqref{eq:one}--\eqref{eq:two} for all \(\lambda\) above a sufficiently large fixed constant. Below that constant Section~\ref{sec:lower} gives the required orders, since \(D_\pm\asymp d\) there and \(v\) is bounded below for \(1\le\lambda\le C_0\). For triples we assume \(\lambda\ge c d^{-k/\alpha}\). Use
+\[
+ H_0=\lambda^{-1/(1+\alpha)},\quad v=H_0^\alpha,\quad
+ L=\lambda^{-1},\qquad \lambda H_0=v^{-1}.
+\]
+Use the thinning in Lemma~\ref{lem:filter} and its second implementation, including the simulated phase noise. In base coordinates the actual total phase changes within a cell now have increment variances \(2 M^\alpha |t-t'|^\alpha\), the same for every dilation. The conditional mean will be invariant under a common phase at each station.
+
+In the first half of the base interval require at least \(n_0=\fl{1/(4v)}\) arrivals. Use the first \(n_0\) as pilots, that is, phase measurements by single photons. Otherwise output zero for the cell. The probability \(\rho_0\) of enough pilots is bounded below by a positive constant by the Poisson mean \(1/(2v)\) and variance. Partition the second half into \(n_1=\fl{H_0/(2L)}\) complete subintervals of length \(L\). Both \(n_0,n_1\asymp v^{-1}\). For a subinterval require exactly \(q\) arrivals. For \(q\ge2\) require the first tag in the first \(L/4\) and the first gap \(s\in(0,L/4)\). If \(q=3\), require the last tag in the last quarter. These events have fixed positive probabilities \(\rho_1\), independent of the pilots. On success \(s\) is uniform in that interval. Set \(x=s^\alpha\) for pairs. The selection rule for one photon only requires the count.
+
+On a pilot perform the phase POVM with density \(\pr{(e^{\ii\omega_a})_a}\) relative to product uniform probability on the torus. It integrates to the identity. Conditional on the total phases \(\phi\) (including local simulation), its output satisfies
+\[
+ \E_\theta[m e^{\ii(\omega_a-\omega_0)}\mid\phi]
+ =e^{\ii(\phi_a(t)-\phi_0(t))}V_\theta(\delta u_a)\quad(a\ne0).
+\]
+Let \(g_a\) be the average of these outputs divided by \(V_0(\delta u_a)\), and \(g_0=1\). They are bounded complex numbers, with no need to normalize their modulus. In each successful group form
+\[
+ \widehat c_p=(\diag(g_a))^{\otimes q} c_p.
+\]
+Measure the spectral observable \(\pr{\widehat c_p}\) in row \(2p\) or \(\mathcal A(\widehat c_p,\widehat c_{p+1})\) in row \(2p+1\). The same classical estimates can be reused. Under common station phase shifts the pilot outcomes shift in law, the estimated numbers rotate by the corresponding phases relative to station zero, and the observables transform by conjugation. Thus the path-conditional means, after pilot outcomes are averaged, depend only on increments. No path values are supplied.
+
+
+\subsection{Leakage and response bounds}
+Condition on a successful schedule of tags. Constants below are uniform on all such schedules. Fix a group and use its first time \(t_*\). For every fixed \(p_0\ge1\) at zero,
+\begin{equation}\label{eq:g}
+ \left\|\max_a|\Delta_a|\right\|_{L^{p_0}}\le C_{p_0}\sqrt v,\qquad
+ \Delta_a=\om{g_a}e^{\ii(\phi_a(t_*)-\phi_0(t_*))}-1 .
+\end{equation}
+Indeed conditional on phases the pilots are independent and bounded. The centered average has \(L^{2b}\) norm \(O(n_0^{-1/2})\) by expansion, since a singleton index in a term has zero expectation and at most \(b\) distinct indices remain. The averaged conditional means differ from the required phase by \(O(\sqrt v)\) in each such norm using \(|e^{\ii y}-1|\le|y|\), Gaussian moments and the cell diameter. This proves \eqref{eq:g} by taking \(2b\ge p_0\). Constants absorb the fixed number of stations.
+
+With \(p=k_i\) and, for triples, the target's \(k=k_j\), define
+\begin{equation}\label{eq:scale}
+ s_i^2=
+ \begin{cases}
+ d^p+v,&q=1,\\
+ d^p+d^{\ce{p/2}}v+d v^2+x,&q=2,\\
+ d^{\min(p,k)},&q=3 .
+ \end{cases}
+\end{equation}
+After removing a harmless global phase, the field amplitude against \(\widehat c_p\) has \(L^4\) norm \(O(s_i)\), uniformly even in the group source positions. The same holds for \(p+1\) when used. To prove this replace all group phases by those at \(t_*\). The error in \(L^4\) is zero for a singleton, \(O(\sqrt x)\) for a pair and \(O(\sqrt r)\) for a triple. The amplitude now uses the ordinary calibrated product with multiplier \(\prod_{l=1}^q (1+\Delta_{A_l})\) on station string \(A\). By \eqref{eq:pure} its constant term is \(O(\delta^p)\). The singleton correction costs \(O(\sqrt v)\). In a pair \eqref{eq:q2} bounds the linear term by \(O(\delta^{\ce{p/2}}\sqrt v)\) and the quadratic term by \(O(\delta v)\), since its source constant vanishes. In a triple the linear and quadratic terms satisfy \eqref{eq:q3}, using
+\(\sum_{i<l}\Delta_{A_i}\Delta_{A_l}=(P_\Delta^2-P_{\Delta^2})/2\).
+The squared scale is therefore at most a constant times
+\[
+ d^p+d^{\ce{2p/3}}v+d^{\ce{p/3}}v^2+v^3+r .
+\]
+All these estimates follow by Taylor expansion of the source fields with bounded coordinates, using \eqref{eq:g} also at higher fixed moments. For the triple \(r\lesssim d^k\) and \(v\lesssim d^{k/(1+\alpha)}\le d^{k/3}\). Substitution gives the claimed scale for both \(p\le k\) and \(p\ge k\).
+
+For row \(i\) subtract the mean \(\mu_i^\base\) it would have at zero with perfect correction, using the fixed vectors \(c_p\). Denote the spectral output after this subtraction by \(Z_i\). With \(\mathcal G\) denoting the phases, pilot data and tags, we have
+\begin{equation}\label{eq:shared}
+ \E_0 |Z_i|^2\lesssim s_i^2,\qquad
+ \E_0|\E_0(Z_i\mid\mathcal G)|^2\lesssim v s_i^2 .
+\end{equation}
+The first follows by the bounded norms of the vectors and the squared-amplitude bound. For the second, compare each amplitude with the corresponding calibrated amplitude at the same positions. After removing the same global phase, their difference has \(L^4\) norm \(O(\sqrt v)\) by \eqref{eq:g} and the within-group increments. Expand the difference of the products of amplitudes, using \(O(s_i)\) for the other factor. Hölder and Jensen give \eqref{eq:shared}. The calibrated subtraction is useful when \(v\) is very small.
+
+Let \(J_{i\ell}\) be the exact derivative of the group mean including pilots, averaging over total phases and readouts conditional on the fixed base schedule. It is a known function of the tags and model, independent of dilation. Set \(B_{i\ell}=J_{i\ell}/\delta^\ell\). Define \(B^\base\) by the same column scaling with perfect correction. By \eqref{eq:pure} and the argument of Section~\ref{sec:lower}, \(B^\base\) has entries \(O(\delta^{(i-\ell)_+})\) and tends to an upper triangular matrix with nonzero diagonal, since the pure products contain \(\sum\eta_l^2>0\). We claim
+\begin{equation}\label{eq:pilotJ}
+ B_{i\ell}=B^\base_{i\ell}+O(\sqrt v+s_i),\qquad
+ |B_{i\ell}|\lesssim s_i\delta^{-k_\ell}.
+\end{equation}
+For derivatives on group members, \(S_\ell/\delta^\ell\) is bounded, and the rotated-back observables differ from the calibrated ones in mean norm by \(O(\sqrt v)\) using bounded products and \eqref{eq:g}. Also the calibrated information bound on those slots and Cauchy--Schwarz with \eqref{eq:shared} give the second inequality.
+
+For the derivative on a pilot, its outcome density has derivative bounded in absolute value by \(C\delta^\ell\), uniformly in the phases, and integral zero. Replace that pilot's outcome in the statistic's conditional mean by an independent zero-parameter outcome, conditional on the paths. Subtract this replacement under the derivative integral. Changing one pilot changes every vector by at most \(C/n_0\) by multilinearity and boundedness. The difference of field products in the mean is bounded by \(C/n_0\) times the sum of absolute amplitudes before and after replacement. Integrated against uniform measure for the changed pilot and true laws for the others, these amplitudes are \(O(s_i)\) in mean. Indeed, \eqref{eq:g} holds \emph{unchanged in order} with one arbitrary pilot, since \(1/n_0=O(v)\). Repeating the leakage estimate with this bound gives \(O(s_i)\) in every case. Thus the sum of all pilot derivatives is \(O(\delta^\ell s_i)\). This proves \eqref{eq:pilotJ}, including the change of the tracking distribution.
+
+
+For sufficiently small \(\delta\) and sufficiently large fixed lower cutoff on \(\lambda\), the first bound makes \(B\) uniformly invertible. We verify \(|B_{i\ell}|\lesssim s_i/s_\ell\). The calibrated part obeys this since \(s_i\) are nonincreasing and \(s_i/s_\ell\ge\delta^{k_i-k_\ell}\) for \(i\ge\ell\). When \(s_\ell\lesssim\delta^{k_\ell}\) use the second bound in \eqref{eq:pilotJ}. Otherwise take the largest term in \(s_\ell^2\) to be a noise term. For singletons \(s_\ell\lesssim\sqrt v\le s_i\). For triples the only extra scale is the common floor \(\delta^k\le s_i\). For a pair \(s_\ell\lesssim\delta\sqrt v+\sqrt x\), so \(\sqrt v\,s_\ell\lesssim\delta v+\sqrt x\lesssim s_i\). The first bound in \eqref{eq:pilotJ} now suffices in all cases. Lemma~\ref{lem:inv} applies to the \emph{actual} matrix. With random row sampling and row \(j\) of \(B^{-1}\) the statistic \(Z\) has derivatives \(\delta^j\id_{\ell=j}\). Both estimates \eqref{eq:shared} hold for it with scale \(s_j\), the second by linearity of the conditional mean. At this stage a possible zero-parameter offset is allowed. The inverse depends on the base tags, not the pilot outcomes. The conditional means and the exact derivatives are finite-dimensional integrals of specified matrices and include all quantum failures.
+
+\subsection{Many groups using the same estimate}
+On success use \(Z/s_j^2\) in each subinterval, zero on failure. Let \(A_*=\E[1/s_j^2\mid\text{success}]\), which is \(1/(d^k+v)\) for a singleton, comparable to \(H(D_+)/L\) for a pair, and \(d^{-k}\) for a triple. The pair comparison uses monotonicity of the integrand on \((0,L)\). Sum these outputs and subtract their unconditional cell mean at zero. The resulting cell statistic has derivative \(n_1\rho_0\rho_1 A_*\delta^j\id_{\ell=j}\) at every dilation.
+Its second moment is at most \(C n_1 A_*\). In fact conditional on \(\mathcal G\) the group readouts and row choices are independent, so the sum of their conditional variances costs \(O(n_1 A_*)\) by \eqref{eq:shared}. The squared conditional mean before cell centering costs \(O(n_1^2 v A_*)\) by the second estimate and Cauchy--Schwarz, also \(O(n_1 A_*)\). This handles reuse of all pilot outcomes.
+
+Apply Lemma~\ref{lem:filter}, weight by \(M w_e\), and divide the sum over complete cells by \(N_0 n_1\rho_0\rho_1 A_*\delta^j\). The estimator is centered with the full local derivative constraints. Its variance is \(O(1/(N_0 n_1 A_*\delta^{2j}))\). The expected number of arrivals charged per cell is \(M\lambda H_0\asymp n_1\), giving the lower bound \(c\delta^{2j}A_*\). This proves \eqref{eq:one}, the lower estimate of \eqref{eq:two}, and triple sufficiency at and above onset. Simulated phases, thinnings, settings, pilot readouts and the summation are classical. The largest quantum step remains \(q\), even when \(n_0,n_1\) diverge.
+
+
+\section{Optimal uniform group size}\label{sec:six}
+We strengthen the fixed-array group bound of Section~\ref{sec:lower}. The following construction has a quantum group bound independent even of \(m\). Constants in the information still depend on \(m\). It is enough to treat \(\lambda\) sufficiently large, since the bounded-rate pair implementation already attains the law on any fixed bounded interval of rates.
+
+\subsection{A cubic correction, proved}
+Keep the pilot scheme of Section~\ref{sec:pilot}. For row degree \(p\) write \(h_p=\ce{p/2}\), \(b=\ce{p/6}\), and \(R=E_b\) for low-degree interpolation as in Section~\ref{sec:lower}. In this section \(R\) denotes only this projection. For a complex grid function \(F\) put
+\begin{equation}\label{eq:cubic}
+ B(F)=(RF)^2+(RF)(RF-F)+(RF-F)^2,\qquad
+ F B(F)=(RF)^3-(RF-F)^3.
+\end{equation}
+All products are pointwise. Define a real vector \(c_p^{(6)}\) on six slots by the multilinear functional obtained from
+\begin{equation}\label{eq:six}
+ \sum_{a,b'} C_p(a,b')\,F_1(a) F_2(b') B(F)(a) B(F)(b')
+\end{equation}
+by symmetric polarization of the last four arguments, whose common value is written as \(F\). Explicitly replace this homogeneous degree-four expression \(Q(F)\) by
+\[
+ \frac1{4!}\sum_{J\subseteq\{3,4,5,6\}}(-1)^{4-|J|}
+ Q\Big(\sum_{i\in J} F_i\Big).
+\]
+Indeed only terms using each slot once survive, and the polarized form on the diagonal equals \(Q(F)\). The pair is skew and the last four slots are symmetric. Use the same estimated multiplier \((\diag g)^{\otimes 6}\) and the diagonal and cross measurements of Section~\ref{sec:pilot} on these vectors.
+
+Within the group take the first two tags at gap \(s\), \(x=s^\alpha\), and the rest at separations of order \(L\) from them and one another. We claim for every fixed set of source positions an \(L^4\) field amplitude bound
+\begin{equation}\label{eq:sixscale}
+ C\left(\delta^p+\delta^{h_p}\sqrt r+\delta r+\sqrt x\right).
+\end{equation}
+Remove the common scalar phases and omit the constant field normalization. Replacing the second time by the first costs \(O(\sqrt x)\) as before. The first two functions are now \(G f_1,G f_2\), with \(G=1+\Delta\) from \eqref{eq:g} and \(f_i(X)=e^{\ii\delta z_i X}\). By homogeneity the terms for nonempty \(J\) in the polarization can be bounded using the \emph{average} over \(J\), paying only a fixed factor. Then
+\[
+ F=G f+E,\qquad f=|J|^{-1}\sum_{i\in J} f_i,\qquad
+ \|E\|_{L^l}=O_l(\sqrt r)
+\]
+for every fixed finite moment \(l\), using the maximum norm on the grid. Here \(E\) comes from the actual phase differences. The function \(f\) is bounded away from zero for small \(\delta\). The expansions of \(f_i,f,1/f\) to each fixed order have coefficients of degree at most that order in the grid coordinate, with uniform Taylor remainders. The assertion for the reciprocal follows by a geometric series around one.
+
+Write \(P=Rf\), \(N=R(F-f)\). Then \(N\) is polynomial of degree at most \(b-1\), with coefficients \(O_l(\sqrt v)\) in every fixed \(L^l\), since \(r=v^{1+\alpha}\le v\). The Taylor coefficients of \(P\) still have degree at most their order, since \(R\) fixes the powers below \(b\) and has range of degree below \(b\). In particular \(P-f=O(\delta^b)\). By \eqref{eq:cubic},
+\begin{align}
+ G B(F)&=S+U,\qquad S=(P+N)^3/f,\nonumber\\
+ U&=-\big((RF-F)^3+E B(F)\big)/f,\qquad
+ \|U\|_{L^l}\lesssim_l \delta^{h_p}+\sqrt r .\label{eq:residual}
+\end{align}
+Indeed \(RF-F=O_l(\delta^b+\sqrt v)\), \(3b\ge h_p\), and \(v^{3/2}\le\sqrt r\) for \(\alpha\le2\). Boundedness of \(B(F)\) follows from bounded pilot outputs. This splitting uses the same \(S,U\) on both pair coordinates.
+
+For clarity let \(A,B'\) denote the two grid coordinates. Contract
+\[
+ f_1(A)f_2(B')\big(S(A)+U(A)\big)\big(S(B')+U(B')\big)
+\]
+with \(C_p\). We give the bounds separately. In all products one can use Hölder with higher fixed moments, without independence.
+\begin{enumerate}
+\item In the \(SS\) term take total degree \(z\) in \(N\), \(0\le z\le6\). The remaining smooth factors at Taylor degree \(i\) in \(\delta\) have total grid degree at most \(i\), so the contraction vanishes for \(i+z(b-1)<p\) by \eqref{eq:C}. The random coefficients of \(N\) are held fixed for this expansion. Since \(6(b-1)\le p-1\), the bound is \(C\delta^{p-z(b-1)}v^{z/2}\). The largest term is at an endpoint of this geometric sequence, giving \(O(\delta^p+\delta v^3)\).
+\item Write the mixed term as \(U(A)S(B')+S(A)U(B')=P_U P_S-P_{US}\), with \(P_f=f(A)+f(B')\). For \(0\le z\le3\) in \(N\), the smooth part of \(P_S\) times \(f_1(A)f_2(B')\) at degree \(i\) has degree at most \(i+z(b-1)\). Thus \eqref{eq:q2} kills this term below \(h_p\) in that total degree, treating \(U\) as an arbitrary grid function. For \(P_{US}\) treat the entire coefficient inside the charge as arbitrary, using just the degree of the outside factors. This gives the same vanishing condition. Since \(3(b-1)\le h_p-1\), the mixed bound is at most
+\[
+ C(\delta^{h_p}+\sqrt r)(\delta^{h_p}+\delta v^{3/2})
+ \lesssim \delta^p+\delta^{h_p}\sqrt r+\delta r .
+\]
+\item The \(UU\) term vanishes for constant first fields by skew symmetry, and so costs at most \(C\delta(\delta^{h_p}+\sqrt r)^2\).
+\end{enumerate}
+This proves \eqref{eq:sixscale} since \(v^3\le r\).
+
+In the calibrated case \(G=1\), \(E=0\), the same argument gives \(O(\delta^p)\) identically in all source positions. The homogeneous Taylor polynomials of smaller degrees must vanish on the cube and hence identically. For a pure power in the first two slots all the witnesses are constants, so \(B(1)=1\) and the two degree-\(p\) coefficients are the opposite nonzero ones of \eqref{eq:C}. For a pure witness power the skew pair gives zero. Thus the same calibrated triangular Jacobian argument applies.
+
+
+\subsection{Nuisances and information, proved}
+Use the first quarter of the base interval for pilots with \(n_0=\fl{1/(8v)}\). Use length-\(L\) subintervals in the second half for groups as before. Require exactly six tags in such a subinterval. For \(c_*=1/20\) require the first tag offset and the first gap in \((0,c_* L)\), and all four other gaps in \((2c_*L,3c_*L)\). These choices have fixed positive probability since \(\lambda L=1\), and \(s\) has a uniform conditional density on its interval. The pilots are separated from all group photons by at least \(H_0/4\). All selections in this section are conditional on the same thinning and path simulation as in Lemma~\ref{lem:filter}.
+
+Set \(s_i^2=D_{k_i}+x\). Bound \eqref{eq:sixscale} gives both estimates \eqref{eq:shared} by the same product difference argument. Replacing one pilot preserves it, since \eqref{eq:g} is unchanged in order. Thus the pilot part of the column-scaled Jacobian is \(O(s_i)\), and the group part differs from its calibrated limit at the same \(\delta\) by \(O(\sqrt v)\). This proves uniform invertibility for sufficiently large \(\lambda\) and small \(\delta\). To obtain the weighted inverse bound, the following use of the full-record upper argument avoids estimating small off-diagonal entries by continuity alone.
+
+Condition on the base schedule and retain only the pilots and this one group. In the tangent varying only the six group factors in direction \(\ell\), its entire measurement, including pilot readouts, has information at most
+\[
+ C\delta^{2\ell}/(D_{k_\ell}+x).
+\]
+Indeed the marginal path law is the prescribed law at the scaled times with a fixed factor \(M^\alpha\) in the variance. Apply the independent increment extraction without resets. For the first two slots keep private errors of variance \(c x\) and two pair errors of variance \(c r\), which fit at both boundaries. The other four slots may each keep private errors of variance \(c r\). Disclose all remaining phases and fix or discard the nonvarying pilots. These operations upper bound information for this partial tangent. Lemma~\ref{lem:mutual} with both exterior powers of order \(r\), and \eqref{eq:single} on the other four slots give the bound. This use of the pilot law is before disclosure of any pilot outcomes in the actual receiver.
+
+Cauchy--Schwarz with \eqref{eq:shared} therefore bounds the group contribution to \(B_{i\ell}\) by \(C s_i/s_\ell\). The pilot contribution satisfies this as well since \(s_\ell\) is bounded. Apply Lemma~\ref{lem:inv}, both estimates of \eqref{eq:shared}, and the many-group argument of Section~\ref{sec:pilot} unchanged. Now \(A_*\asymp H(D_k)/L\). We obtain \(I_j^{[6]}\gtrsim\delta^{2j}\lambda H(D_k)\) in this dense regime. Combined with the bounded-rate construction and the permutation method this proves the bound \(\min(m,6)\) in Theorem~\ref{th:full}. The lower bound for the uniform problem follows below.
+
+\subsection{Reducing the coherent part for a specified moment, proved}\label{sec:subarray}
+There is also a simple bound \(q=k+1\) for a specified target, at \emph{all} rates. It is useful when \(k\) is small compared to \(m\). Only the dense case needs proof. Use the \(m\) selected slots of Section~\ref{sec:lower}, again with inverse attenuation on the all-distinct sector. For row \(i\) put \(l=\fl{i/2}\) and \(p=\min(l,k)\). Interrogate just the first \(p+1\) slots coherently, with the other slots read singly.
+
+For every subset \(S\) of \(p+1\) stations, form the degree-\(p\) permutation vector of Section~\ref{sec:lower} on that subset and these first slots, using the original grid coordinates in \(S\). Append the remaining stations in a fixed order on the other slots, giving a vector \(v_S\) on the full sector. The subset proof uses only distinctness of the coordinates. The vectors \(w_p^S\) dual to degree \(p\) on \(S\), extended by zero, span the annihilator of \(U_0,\ldots,U_{p-1}\) on the full grid. In fact fix \(p\) anchors and take each possible extra station. Its coefficient is nonzero by the leading term of the corresponding Lagrange polynomial, so the \(m-p\) vectors are independent. For each \(r_0\ge p\), \(r_0<m\), take a linear combination \(v(r_0)\) of the \(v_S\)'s whose corresponding dual combination equals \(w_{r_0}\). The contraction of \(v(r_0)\) with a function of just the first slot is \((p-1)!\, w_{r_0}\) applied to that function. The second slot gives the negative and every other slot gives zero, by the pair skew symmetry. These formulas refer to unnormalized string amplitudes.
+
+Use \(\pr{v(l)}\) for row \(2l\) and \(\mathcal A(v(l),v(l+1))\) for row \(2l+1\) with \(p\) as above. For a scaled column \(\ell\), its limiting derivative uses only the degree-\(\ell\) single-slot kernel \((u_a-u_b)^\ell\) in \eqref{eq:vis}, with all other entries constant. The contractions just computed give zero for \(\ell<i\) and a nonzero diagonal by the binomial expansion and the dual basis. Every component vector annihilates all field terms below degree \(p\), since appending fixed coordinates to the remaining slots preserves that property. Thus the derivative in row \(i\) is also \(O(\delta^{\max(2p,\ell)})\). These bounds suffice for Lemma~\ref{lem:inv} with squared row scale \(D_p+x\): if \(p>\fl{\ell/2}\) then \(2p-\ell\ge p-\fl{\ell/2}\). If \(p\le\fl{\ell/2}\), column scaling already suffices.
+
+Here is the measurement detail needed for the second moment. Expand each observable after \eqref{eq:corr} in a fixed orthogonal product basis of Hermitian matrices on the single slots after slot \(p+1\). The matrix coefficients on the first \(p+1\) slots are Hermitian. Randomly sample one product and measure its factors, multiplying outputs with the reciprocal sampling probability. On the first group the coefficients of the uncorrected observable are fixed bounded combinations of outer products between the subset permutation vectors. Their squared-action cost on the field is \(O(D_p+x)\) by Section~\ref{sec:lower} on the subsets, irrespective of the common phase on each subset. For the correction at coincident first times every coefficient is \(O(r)\) and supported on the first pair's antisymmetric space on both sides, since taking a coefficient on the other slots preserves this property. Restoring the gap costs \(O(\sqrt x)\) in norm. Thus the second-moment proof of \eqref{eq:moment} applies to each coefficient on the coherent group. The other measured factors are bounded. Conditional on paths the mean of this product implementation is precisely that of the full corrected observable. The same inversion, tag selection and covariance cancellation now prove the bound \(q=k+1\) even with all the higher moments unknown.
+
+\subsection{An exclusion at every fixed group bound, proved}\label{sec:newton}
+For any fixed \(q\ge1\) let \(\beta_q(k)=k-\fl{k/q}\). For \(\lambda\ge1\) we have
+\begin{equation}\label{eq:qall}
+ I_j^{[q]}\lesssim_q
+ \delta^{2j}\lambda H(d^k+d^{\beta_q(k)}v).
+\end{equation}
+We give the proof since the common derivative must avoid both a large cost from distant partners and arbitrary fractional weights within a group.
+
+First suppose that one may differentiate by a common phase on a subset of \(n\le q\) slots of a group, including the target in slot 1, with no action on its other slots. Then \eqref{eq:spatial} holds with \(\beta=\beta_q(k)\) and these common generators. The needed vector identity expresses \(X_1^p\) as a sum of one common charge times monomials of total degree at most \(p-\fl{p/q}\). Put \(l=\fl{p/n}\). For \(l=0\) use the constant charge (and keep the resulting direct term). Otherwise set \(Y_i=X_i^l\) on the subset. Write \(e_r\) for the elementary symmetric polynomials in these \(n\) variables, with \(e_0=1\). We have
+\[
+ Y_1^n=\sum_{r_0=1}^n (-1)^{r_0-1} e_{r_0}Y_1^{n-r_0},
+ \qquad
+ r_0 e_{r_0}=\sum_{s=1}^{r_0}(-1)^{s-1} e_{r_0-s}\sum_i Y_i^s.
+\]
+The first identity evaluates the monic root polynomial at \(Y_1\). The second follows by differentiating \(\prod(1+t Y_i)\) and expanding the logarithmic derivative as a formal series. Substitute the second identity once and multiply by \(X_1^{p-nl}\). Each term has one power sum on the subset, leaving degree \(p-sl\le p-\fl{p/q}\). For the full product expansion in the proof of \eqref{eq:spatial}, multiply by the other slots' monomials. Their powers on the side used are paid for by the factors from \(\sigma\) in \eqref{eq:gram}. Also \(p-\fl{p/q}\le\beta_q(k)+(p-k)_+\), so \eqref{eq:degree} pays for the excess. The commutator split, centering and ordinary phase bound are unchanged.
+
+To obtain the common derivative, for each cell \([c,c+1)\) in units of \(H_0\) reserve \(q\) smooth bumps, indexed by \(a=1,\ldots,q\). Bump \(a\) is one on \([c-a,c+1+a]\) and zero outside \((c-a-1/2,c+1+a+1/2)\). They are translates of a fixed finite family and have bounded overlap depending on \(q\). The proof of Lemma~\ref{lem:path} therefore allows all their independent station offsets of variance \(c_q v\). For a target in the cell and the group chosen at the current history, at least one bump has no partner in either of its two transition regions. Indeed the \(q\) sets of transition regions are disjoint and there are at most \(q-1\) partners. Choose the first such bump for this target. Its derivative acts on a nonempty subset with all coefficients one, and on no other member of the group.
+
+The assignment is predictable. Each step touches only a bounded number of supports. The proof of \eqref{eq:sparse} now applies with the above \(\beta_q(k)\), with \(b_c\) target tags in the cell and \(n_c\) tags in the support of its largest bump. One may split the insertion over the chosen bumps for the different targets in a group and use Cauchy--Schwarz over at most \(q\) of them. The variance counts are bounded by \(C_q d^{-\beta_q(k)}\sum_c b_c(1+v^{-1}+n_c)\) in scaled units. As before the expectation per arrival for tags with a neighbor within \(t\le L\) gains \(O(\lambda t)\) over the all-tag estimate. If \(d^k+d^{\beta_q(k)}v\ge r\), combine the all-tag estimate with calibration. Otherwise split at \(t=(d^k+d^{\beta_q(k)}v)^{1/\alpha}\) and use the private-error bound for the complement exactly as in Section~\ref{sec:adaptive}. This proves \eqref{eq:qall}.
+
+\paragraph{Optimality of the uniform bound.}
+For \(1<\alpha<2\) take \(K=\min(m-1,5)\), \(j=2K\), \(f=\fl{K/2}\) and
+\[
+ \lambda=d^{-f/\alpha},\qquad r=d^f,\qquad v=d^{f/(1+\alpha)}.
+\]
+Then \(D_K\asymp d^K\) since \(\ce{K/2}+f=K\) and \(1+2f\ge K\). For \(q=K\), \eqref{eq:qall} has denominator scale \(d^{K-1+f/(1+\alpha)}\), strictly larger in order because \(1\le f\le2<1+\alpha\). Both scales are smaller than \(r\). Thus
+\begin{equation}\label{eq:universal}
+ \frac{\overline I_j^{[K]}}{\underline I_j}
+ \ \lesssim\ d^{(1-1/\alpha)(1-f/(1+\alpha))}\longrightarrow0 .
+\end{equation}
+Here the overline and underline denote the long-time upper and lower limits, and the comparison persists for any fixed prefactor band. This excludes all bounds below \(\min(m,6)\) at this subcritical rate. For six or more stations and \(\alpha=5/3\), one may take \(j=10\) at \(\lambda\asymp d^{-6/5}\). The ratio for five-photon groups is \(O(d^{1/10})\). For diffusion the pair sufficiency of Section~\ref{sec:conclusion} and the singleton exclusion at onset give the minimum two. The same proof with \(K=k\) establishes the least all-rate bound \(k+1\) for each specified target with \(k\le5\) when \(\alpha>1\), including odd \(j\) (for \(k=1\) use the onset exclusion). This proves the uniform claims of Theorem~\ref{th:uniform}.
+
+\section{Thresholds and comparison of orders}\label{sec:conclusion}
+The singleton rate follows immediately from \eqref{eq:one}. The pair needs \(r\lesssim d^k\) by the full experiment, and \(v\lesssim d^{k-h}=d^{\fl{k/2}}\) by \eqref{eq:adapt}. Conversely these conditions imply \(d v^2\lesssim d^k\), since \(1+2\fl{k/2}\ge k\), and therefore \(D_+\lesssim d^k\) in the pair lower bound. They are exactly the two scales of \eqref{eq:rates}. Any little-oh shortfall at the larger scale gives a vanishing ratio by the corresponding upper bound, with the full bound covering bounded or decreasing rates. The triple construction and Theorem~\ref{th:full} finish \eqref{eq:rates}. This proves \eqref{eq:q}, including equality, with the same integer for every fixed positive prefactor band. For \(5/3\) the inequality is \(8\fl{k/2}\le3k\), true exactly for \(k=1,3\). For \(m=3,j=4\) in particular the pair ratio at onset is \(O(d^{1/4})\) for \(5/3\) by \eqref{eq:adapt}, while diffusion gives a positive uniform lower comparison by \eqref{eq:two}.
+
+To check the all-rate diffusion claim in Theorem~\ref{th:small}, only \(r=L\ge d^k\), \(\lambda\ge1\), needs comparison. Here \(v=\sqrt L\) and \(D_+/L=d^k/L+d^h/\sqrt L+d\).
+Write \(t=L/d^k\ge1\). This ratio is at most \(3 t^{-\min(1/2,1/k)}\) using \(t\le d^{-k}\). Hence \(\log(1+L/D_+)\gtrsim_k\log(1+t)\ge H(D_k)\) up to a constant. For \(k=1,2\) and either law \(d v^2\le d^h v\). Together with the earlier dilute construction these observations complete Theorem~\ref{th:small}.
+
+
+\section{Small experiments and diagnostic calculations}\label{sec:diagnostics}
+\subsection{Diffusion exchange experiment, proved}
+At \(m=3\), pair consecutive photons starting with the first tag. Measure repeated stations and the normalized symmetric and antisymmetric exchanges separately on each unordered pair of distinct stations. The repeated-station probabilities are \(1/9\) each. The two sign probabilities for a baseline \(l\in\{1/2,1\}\) at lag \(s\) are \((1\pm e^{-2s}c_l)/9\), \(c_l=|V_\theta(\delta l)|^2\). The odd column vanishes at zero. With \(g_l=\nabla_{2,4} c_l|_0\) and \(c_l\) now evaluated at zero, the exact long-time Fisher matrix per arrival is
+\begin{equation}\label{eq:pairtest}
+ J=\frac19\sum_l n_l g_l g_l^T
+ \int_0^\infty\frac{\lambda e^{-\lambda s}e^{-4s}}{1-e^{-4s}c_l^2}\dd s,
+ \qquad (n_{1/2},n_1)=(2,1).
+\end{equation}
+Indeed the two signs give \(2/9\) times the integrand's rational factor. Conditional on tags these measured pairs are independent by the independence of the within-pair Brownian increments and cancellation of the starts. In the infinite arrival sequence the chosen within-pair gaps are independent exponentials of rate \(\lambda\). The strong law for pair counts and for their bounded rewards at fixed \(\delta>0\) gives the limiting weight \(1/2\) times the exponential expectation. Convergence also holds in mean by the bounded second moments of the Poisson count divided by its mean for large exposure. At finite exposure use the first row of the inverse \emph{expected total} even Fisher matrix times the sum of the two-component scores at zero. This is centered and locally unbiased for width, including the odd constraint, and attains the projected information. The other row estimates the fourth moment.
+
+By \eqref{eq:vis}, \(g_l=(-2(\delta l)^2/15+O(\delta^4),\,2(\delta l)^4/945+O(\delta^6))^T\). The integrals are comparable to \(\lambda\log(1+L/d)\) by restricting to \(0<s<L\), where the denominator is comparable to \(d+s\), and bounding the tail by \(C\lambda\) for \(\lambda\le1\) or \(C/(d+L)\) for \(\lambda\ge1\). At \(\lambda=1\), on a small fixed interval the denominator is \(4s+2(\delta l)^2/3+O((s+d)^2)\), and the numerator is \(1+O(s)\). Subtracting the reciprocal of the linear part costs \(O(1)\) pointwise there. Thus the integral is \(\tfrac12\log(1/\delta)+O(1)\). After column and row power scaling the leading matrix is positive definite by the distinct baseline powers. The width Schur complement divided by \(\delta^4\log(1/\delta)\) equals
+\[
+ \frac{4}{18\cdot225}\left(\frac98-\frac{(33/32)^2}{129/128}\right)
+ +O(1/\log(1/\delta))=\frac{2}{29025}+O(1/\log(1/\delta)).
+\]
+A normalized single unit-baseline pair with all other parameters fixed has limiting ratio \(2/225\) per such pair. These constants concern specified readouts. The width order for disjoint pairs follows also against adaptive alternatives by Theorem~\ref{th:full}.
+
+\subsection{Three stations, unequal gaps, proved}
+At times \(0,s_1,s_1+s_2\), \(0<s_i\le1\), retain the sector \((1,1,1)\). Its probability is \(6/27=2/9\), independent of all parameters. On permutations \(a,b\) of the three station indices, write \(w_i=\delta(u_{a_i}-u_{b_i})\). The normalized state and derivatives are
+\begin{align*}
+ G_{ab}&=\exp\left(-\sum_{c=0}^2 |t_{a^{-1}(c)}-t_{b^{-1}(c)}|^\alpha\right),\\
+ \rho_{ab}&=\tfrac16 G_{ab}\prod_{i=1}^3 V_0(w_i),\\
+ (E_l)_{ab}&=\tfrac16 G_{ab}\sum_{i=1}^3 \partial_l V_\theta(w_i)|_0 \prod_{h\ne i}V_0(w_h),
+ \quad l=2,3,4 .
+\end{align*}
+The visibility factors and all derivatives are in \eqref{eq:vis}. A transposition gives attenuation \(e^{-2s^\alpha}\) for the separation of the exchanged times and visibility factor \(|V_\theta(\delta l)|^2\) at the exchanged baseline \(l\). Both cycle orientations have factor \(e^{-s_1^\alpha-s_2^\alpha-(s_1+s_2)^\alpha}\) multiplying \(V_\theta(-\delta/2)^2 V_\theta(\delta)\) or its conjugate. The leading derivatives of the former product for \(2,3,4\) are \(-\delta^2/10,-\ii\delta^3/140,\delta^4/840\), respectively, with errors two powers higher. The unperturbed cycle product is \(1-\delta^2/4+O(\delta^4)\). These entry expansions alone need not be uniform after inversion.
+
+Let \(x\le y\) be the sorted gap powers and \(J_\triangle\) the SLD matrix of the normalized sector. The efficient informations per attempted photon, in order \(2,3,4\), obey
+\[
+ \frac{2}{27}\frac{1}{(J_\triangle^{-1})_{ll}}
+ \asymp
+ \begin{cases}
+ \delta^4/(d+x),&l=2,\\
+ \delta^6/(d+x),&l=3,\\
+ \delta^8/(d^2+x+d y),&l=4 .
+ \end{cases}
+\]
+The prefactor divides the sector probability by three. For the upper bounds use \eqref{eq:extract} without resets on the full triple, using the nearer pair and the remaining index in different colors. In \eqref{eq:mutual} the exterior powers are \(y,1\), and \eqref{eq:single} for the other index uses \(y\). Its denominator \(d^k+y\) dominates the desired one up to constants. Projection and recording failure cannot increase information. For the lower bounds order the closer two slots first and use \eqref{eq:corr} on the three rows of Section~\ref{sec:lower}. That proof applies with \(r=y\) since the diameter is at most \(2y^{1/\alpha}\). It uses no monotonicity of the slot times. The nuisance inversion then uses \(d+x,d+x,d^2+dy+x\) as squared scales. For exact scalar attainment within the retained sector one may also use the SLD combination in Section~\ref{sec:local} divided on success by \(2/9\), returning zero on failure. Invertibility follows from the three nondegenerate contrast derivatives.
+
+
+\subsection{Midpoint disclosure for diffusion, proved}
+Disclose unwrapped phases halfway between consecutive arrivals. At an interior tag with gaps \(s_-,s_+\), conditional on the endpoints the Brownian bridge variance per station is
+\[
+ z=\frac{s_-s_+}{s_-+s_+}.
+\]
+Indeed independent increments of variances \(s_-,s_+\) are conditioned on their sum. Bridge errors are independent across interior intervals by independence of increments. Removing the means leaves the product of \(e^{-z}\sigma_\theta+(1-e^{-z})\id/m\). End tags can be discarded for attainment or charged calibrated information for the upper bound (one may also disclose the two endpoint pieces). Their total contribution divided by \(RT\) vanishes in the ordered limit. For a given tag the single-direction order is
+\(e^{-2z}\delta^{2j}/(d^k+\min(1,z))\).
+Use \eqref{eq:gram}--\eqref{eq:degree} and the identity admixture for the upper comparison. The calibrated row observables give the lower comparison since their response is attenuated by \(e^{-z}\) and their second moments are \(O(d^{k_i}+\min(1,z))\). For the full nuisance construction keep \(z\le1\), subtract each row’s conditional mean at the zero parameter, divide by \(e^{-z}\), and invert as in Lemma~\ref{lem:inv}. Weight the resulting target row by \(1/(d^k+z)\), normalizing by its expected total weight times \(\delta^j\). Conditional centering eliminates tag covariance.
+Since half the smaller gap is at most \(z\) and \(z\) is at most the smaller gap, integrating two exponential gaps gives the order
+\(\delta^{2j}\lambda\log(1+L/d^k)\). The lower bound uses the smaller gap below \(L\), and the upper bound uses exponential decay above one and the same tail estimate as in \eqref{eq:pairtest}. One may take the infinite two-sided gap law in the long-exposure limit by the distinguished-tag formula and dominated convergence at fixed parameters. For three stations this matches the drifting order for the even moments and for the odd one if \(\lambda\gtrsim1\). It misses the extra dilute odd factor. At \(b=2\), for \(j=4\), exchange on disjoint consecutive pairs alone gives \(\delta^8\lambda\log(1+L/d)\) by the other Schur complement in \eqref{eq:pairtest}, losing a logarithm compared to the drifting optimum.
+
+\subsection{Long-lag checks for exponent 5/3, proved}
+A pair sign, normalized on one unordered baseline of length \(l\), has conditional mean \(c_l\cos(\Delta\psi)\), where \(\psi\) is the station phase difference. For two disjoint such pairs at lags \(s,t\) separated by \(u\to\infty\), their covariance at zero is
+\[
+ c_l^2 e^{-2(s^\alpha+t^\alpha)}(\cosh K_{12}-1),\qquad
+ K_{12}=\Cov(\Delta\psi,\Delta'\psi)\sim 2\alpha(\alpha-1)st\,u^{\alpha-2}.
+\]
+This follows by the two cosine exponential identity. It gives order \(u^{-2/3}\), also for nontrivial fixed-lag binary scores up to their scalar factors.
+
+For \eqref{eq:triangle} at \(m=3\) use the correction \eqref{eq:corr} and repeat the same orientation at tags \(0,s,s+t\) translated by \(u\). Put \(B_0=\operatorname{sinc}^2(\delta/2)\operatorname{sinc}\delta\), \(M_0=\operatorname{sinc}^2\delta\). With the sector weight included, the four compensated sines have coefficients \(2(B_0,-M_0,-M_0,B_0)/27\), reading the first bra assignment against the two ket assignments, then the second. For the two cycle terms the sums of signed time differences by station add to \((-s-2t,0,s+2t)\). The two transposition terms add to the same vector. Substituting this linear contraction into \eqref{eq:low} gives leading covariance
+\[
+ 2\alpha(\alpha-1)
+ \left[\frac{2}{27}(B_0-M_0)(s+2t)\right]^2 u^{-1/3}.
+\]
+For fixed positive small \(\delta\) the coefficient is nonzero. These examples demonstrate nonsummability for specified scores. Equation \eqref{eq:low} and the weighted cell bound cover all rows used here, with costs uniform in size and rate.
+
+\section{The exact rate law with adaptive pairs}\label{sec:pairapp}
+This section is independent of the proofs of the full law and group thresholds. It closes the interval in \eqref{eq:two}, which matters for higher moments under rough drift.
+
+\begin{theorem}[Pair law, proved]\label{th:exactpair}
+For \(\lambda\ge1\) and \(1\le\alpha<2\),
+\[
+ I_j^{[2]}\asymp \delta^{2j}\lambda H(D_+),\qquad
+ D_+=d^k+d^{h}v+d v^2,\qquad v=\lambda^{-\alpha/(1+\alpha)}.
+\]
+Together with the dilute part of Theorem~\ref{th:small}, this is the all-rate pair law.
+\end{theorem}
+
+\paragraph{Outline.}
+One integration by parts gives the middle term of \(D_+\). Iterating it naively puts \emph{two} phase derivatives on a single likelihood and would require a second-moment bound we have not assumed. We instead use a local inequality for small probabilities. Every two-slot vector is visible through at most two derivatives of a common rotation of either the constant or a single antisymmetric amplitude. On a small cube of phase values a fixed fraction of its volume then has probability at least a constant times the fourth power of the side length, with an explicit scale factor. We control the loss from concentrating the other likelihoods on the rest of the cube by differentiating their \emph{amplitudes}. Finally we control cross terms between different phase variables at a fixed transcript. The last step is needed because other adaptive pairs may couple those variables.
+
+\subsection{Partial tangents and localization}
+For fixed tags and a prescribed subset of targets \(\mathcal T\), let \(\mathfrak J(\mathcal T)\) denote the Fisher information of the given pair-limited transcript with only these slots varying in direction \(j\), divided by \(\delta^{2j}\). Choose \(H_0=\lambda^{-1/(1+\alpha)}\). Divide the line into cells \([cH_0,(c+1)H_0)\). Put \(b_c=\#\{\text{targets in cell }c\}\) and \(n_c=\#\{\text{tags in }((c-1)H_0,(c+2)H_0)\}\), with boundary conventions immaterial. We will prove
+\begin{equation}\label{eq:quadratic}
+ \mathfrak J(\mathcal T)\le
+ \frac{C}{d v^2}\sum_c b_c \exp(C v n_c).
+\end{equation}
+All constants below are independent of the tags, exposure, number of groups, decisions and outcomes. They may change from one display to the next.
+
+We may split the score into partial insertions by predictable rules. Indeed differentiating at fixed transcript gives the expectation given that transcript of the sum of the local insertions divided by their conditional probabilities. Each slot to be varied can be classified at the time its group is chosen. Sum the pieces at the original law and use the squared norm inequality for a \emph{fixed} number of classes. For one such piece we can give extra parameter-independent phase disclosures to bound its norm by Jensen. Each class may use its own comparison. No derivative of a rule choosing a group is involved.
+
+Separate singleton steps and pairs with separation at least \(H_0/4\) from closer pairs. On the former class apply the localized one-derivative argument of Section~\ref{sec:adaptive} with a partition of unity at scale \(H_0/16\). For a target, the bump chosen there vanishes at its partner, if any. Thus the generator acts on the target alone. The singleton decomposition tensored with the other slot's state has bounded cost, by product additivity on traceless insertions. The estimate \eqref{eq:sparse} now has \(d^{-h}\) replaced by one. Each selected bump touches only tags in the enlarged cell counted by \(n_c\), and a target is assigned just once. The resulting bound \(C\sum b_c(v^{-1}+n_c)\) is sufficient for \eqref{eq:quadratic}. This argument permits the classification to depend on earlier outcomes. The insertion remains a martingale difference and the same deterministic count bounds apply.
+
+For the closer pairs split by the target cell index modulo four. Fix one color. Use a smooth bump supported on \((c-1,c+2)\) in scaled time, equal to one on \([c-1/4,c+5/4]\), at each cell of this color. These supports are disjoint. Each close pair carrying the chosen insertion lies entirely on the plateau of one bump. All other measurements may be arbitrary and in particular may touch two supports. Use Lemma~\ref{lem:path} (its dual estimate works for these translates as well) to reveal the remainder and keep hidden independent Gaussian vectors, one per support, with coordinate variance \(u=c_0 v\). We restrict to the finitely many supports meeting tags.
+
+For convenience localize the standard Gaussians to cubes by a further disclosure. Take a smooth \(\chi\) supported inside \((-1,1)^m\) with \(\sum_{z\in\mathbb Z^m}\chi(x-z)^2=1\), by normalizing translates of a nonnegative bump positive on \([-2/3,2/3]^m\). For standard Gaussian density \(\varphi\) put
+\[
+ w_z=\int\chi(x)^2\varphi(z+x)\dd x,\qquad
+ h_z(x)=w_z^{-1/2}\chi(x)\sqrt{\varphi(z+x)}.
+\]
+Generate \(z+x\) by sampling \(z\) with probabilities \(w_z\) and \(x\) with density \(h_z^2\). Reveal \(z\) for each support, absorbing its phase into the known rotations. The following bound will be used only after integration over the disclosures.
+\begin{equation}\label{eq:smoothprior}
+ \sum_z w_z(1+\|h_z\|_{H^2(\R^m)}^2)<\infty .
+\end{equation}
+It follows by the product rule, bounded overlap, and integrability of the squared Gaussian square root and its first two derivatives. From now on condition on all disclosures. Write \(x_c\) for each remaining independent variable, \(h_c\) for its chosen square-root density and \(\dd\nu_c=h_c^2\dd x_c\). The phase shift is \(\sqrt u\,x_c\) times the bump. Put \(A_c=1+\|h_c\|_{H^2}^2\).
+
+\subsection{Local probability inequality}
+Use POVM densities \(M_i\) of trace one relative to the trace measures \(\dd\mu_i\) at every node, of total mass at most \(m^2\). Conditional random settings may be fixed by independent seeds. Discrete and continuous outcomes are both allowed. The reference measure of the full transcript \(y\) is the iterated kernel \(\dd\mu(y)\). Conditional on \(x=(x_c)_c\) its likelihood is \(P(x)=\prod_i p_i(x)\). All factors at a fixed transcript are fixed functions of the variables touched by their group. Every real probability density is positive at fixed \(\delta>0\). In this section \(\partial\) on the phase variables denotes an ordinary real derivative.
+
+\begin{lemma}[A rare-outcome inequality, proved]\label{lem:localmass}
+Let \(p_i(x_c)\) be the conditional likelihood for any pair on the plateau of \(c\). Let \(F\) be a finite-dimensional vector function holomorphic on a neighborhood of the closed complex polydisc \(\mathbb D_3^m=\{\zeta:|\zeta_a|\le3\}\). With Lebesgue volume \(\dd V\) on that polydisc,
+\begin{equation}\label{eq:localmass}
+ \frac{\big(\int\|F(x_c)\|^2\dd\nu_c\big)^2}
+ {\int p_i(x_c)\|F(x_c)\|^2\dd\nu_c}
+ \le \frac{C A_c}{d v^2}\int_{\mathbb D_3^m}\|F(\zeta)\|^2\dd V(\zeta).
+\end{equation}
+Take the left side zero for \(F=0\). The vector dimension does not enter the constant.
+\end{lemma}
+\begin{proof}
+Absorb the known rotations at the two times into \(M_i\), and write \(D(x)=\exp(\ii\sqrt u\sum_a x_a N_a)\), with \(N_a\) the two-slot station counts. Let \(g(x)\) be the concatenation of \(M_i^{1/2}D(x)\) applied to \(1\) and to \(A-B\), with station coordinates as in Lemma~\ref{lem:mutual}. By \eqref{eq:gram}, \(p_i(x)\ge c d\|g(x)\|^2\). At every real \(x\),
+\[
+ \max_{|\gamma|\le2} u^{-|\gamma|/2}\|\partial^\gamma g(x)\|\ge c_m>0 .
+\]
+Indeed the charge products through degree two acting on those two vectors span all two-slot functions as proved in Lemma~\ref{lem:mutual}. They commute with \(D(x)\), and \(\|M_i^{1/2}D(x)\|_{\rm HS}=1\). The third derivatives have norm at most \(C u^{3/2}\).
+
+In any cube of side \(\rho\le\rho_0\) in \(\R^m\), a fraction at least \(c>0\) therefore has \(p_i(x)\ge c d v^2\rho^4\). To see this, Taylor expand about the center on the unit rescaled cube. Some coefficient through degree two has norm at least \(c u\rho^2\). For polynomials of that fixed degree, the \(L^2\) norm controls the maximum coefficient and the sup norm is bounded by a constant times the \(L^2\) norm, by norm equivalence. Thus a fixed fraction has norm at least a constant times the largest coefficient. The remainder \(O(u^{3/2}\rho^3)\) is smaller than half that bound for fixed small \(\rho_0\).
+
+Write \(\psi=h_c F\) on real space and \(N=\int\|\psi\|^2\), \(D_1=\int\|\nabla\psi\|^2\). Tile by these cubes. In each, the mass on the whole cube is bounded by a constant times the mass on its good fraction plus \(C\rho^2\) times the gradient energy on the cube. Indeed subtract the cube average, apply the Poincaré inequality and bound the squared average by integrating over the good fraction. This works componentwise. Summing and choosing \(\rho=c'\sqrt{N/(N+D_1)}\) with \(c'\) small gives \(\int p_i\|\psi\|^2\ge c d v^2\rho^4 N\). When \(N>0\) the desired ratio is bounded by
+\[
+ \frac C{d v^2}\big(N+D_1^2/N\big)
+ \le \frac C{d v^2}\|\psi\|_{H^2}^2
+\]
+by integration by parts and Cauchy--Schwarz. Finally \(\|h_c F\|_{H^2}^2\le C\|h_c\|_{H^2}^2\int_{\mathbb D_3^m}\|F\|^2\), since holomorphic derivatives through order two are bounded on the real support by this volume norm. For example expand at any such real point in a polydisc of radius one and use orthogonality of holomorphic monomials for the volume measure. This proves \eqref{eq:localmass}.
+\end{proof}
+
+
+\subsection{Separation of two cells at a transcript}
+For a factor \(p_i\), let \(p_i^0\) denote its value with all its local \(x\)'s set to zero (centers and other disclosures remain fixed). Write \(i\sim c\) if the group touches support \(c\). All probabilities are squared norms of holomorphic amplitudes on the real domain. For example take the Hilbert--Schmidt vector
+\[
+ M_i^{1/2} D_i(x)\,(\sigma^{\otimes n_i})^{1/2}
+\]
+for group size \(n_i\), where \(D_i(x)\) denotes the tensor phase rotation, including the known offsets. For each slot subtract the scalar mean of its phase generator on the uniform station distribution, separately for each hidden variable. This changes the vector on real arguments by a scalar phase only. Use these centered rotations in the holomorphic extension in \(x_c\) and write \(p_{i,c}(\zeta)\) for the squared norm of the extended vector with all other variables real and fixed. The norm squared is used only as a positive function. The vector itself is holomorphic. For \(\zeta\in\mathbb D_3^m\),
+\begin{equation}\label{eq:complex}
+ 1\le\int p_{i,c}(\zeta)\dd\mu_i\le1+C v\quad(i\sim c).
+\end{equation}
+Indeed integrating the effect gives the identity. The resulting norm squared is a product of one or two averages of exponentials with mean-zero real exponents \(O(\sqrt v)\), since \(\sigma\) has uniform diagonal. A factor independent of \(c\) has total integral one. Every extension and its amplitude are bounded by constants. First and second derivatives of the amplitudes in the bounded real or complex arguments are \(O(\sqrt v)\) and \(O(v)\).
+
+Choose a sufficiently large constant \(K\), call an outcome rare when \(p_i^0\le K v\), and put \(\gamma_i=\min(1,Kv/p_i^0)\). For an ordinary outcome the real probability and its complex-argument norm square are between \(p_i^0/2\) and \(2p_i^0\) by the amplitude Lipschitz bound on these bounded domains. For a rare one they are at most \(C v\). In particular \(\gamma_i p_{i,c}(\zeta)\le C v\).
+
+Consider two different supports \(c,b\) and hold \(y,x_{-\{c,b\}}\) fixed. An edge is a step touching both, and put
+\(\omega_{cb}=\min(1,\sum_{\rm edges}\gamma_i)\).
+Only these steps link the variables. There exists a product majorant \(\widetilde P^{cb}\) for \(P\) in \(x_c,x_b\) changing only the edge factors, with
+\begin{equation}\label{eq:productmajor}
+ (1-C\omega_{cb})\widetilde P^{cb}\le P\le\widetilde P^{cb}.
+\end{equation}
+For a rare edge replace its likelihood by a sufficiently large constant times \(v\). For an ordinary edge use
+\begin{equation}\label{eq:majorfactor}
+ \left(1+C_1 v/p_i^0\right)p_i(x_c,0)p_i(0,x_b)/p_i^0.
+\end{equation}
+The uninflated product differs from the original by \(O(v)\). To verify this, the mixed difference on the rectangle based at zero is \(O(v)\) by the mixed derivative bound on the squared norms. Each single difference is \(O(\sqrt{v p_i^0})\) on ordinary edges by the amplitude estimate. Their product divided by \(p_i^0\) is \(O(v)\). This proof also holds for the norm square extensions in one variable with the other real, by treating real and imaginary parts as separate real arguments. Thus \eqref{eq:majorfactor} dominates for \(C_1\) large enough and has relative loss at most \(C\gamma_i\) on the real domain. Multiplication proves \eqref{eq:productmajor}. Moreover each surrogate factor has a holomorphic amplitude in \(x_c\), using a positive scalar multiple of the amplitude with \(x_b=0\) in \eqref{eq:majorfactor}. Its squared norm at \(\zeta\) is bounded by
+\begin{equation}\label{eq:envelope}
+ p_{i,c}^\#(\zeta)=p_{i,c}(\zeta)+C_2 v\,\id_{i\sim c}.
+\end{equation}
+This envelope works \emph{simultaneously for every other cell} \(b\) and also for the unchanged likelihood. The constant \(C_2\) can be fixed using the absolute \(O(v)\) difference just proved. Take the same construction with the roles reversed for extension in \(x_b\).
+
+\subsection{Off-diagonal terms for the rare scores}
+At the close pair steps carrying targets of cell \(c\), denoted by \(\mathcal T_c(y)\), let \(r_i\) be the likelihood insertion divided by \(\delta^j\), summing the selected slot derivatives. It satisfies \(|r_i|\le C\) by \eqref{eq:vis}, and depends on \(x_c\) only at fixed \(y\). The inclusion of a step is predictable. In particular \(\#\mathcal T_c(y)\le b_c\). Conditional on all shifts separate the rare and ordinary parts of the local score, centering each separately. They add back to the score because \(\int r_i\dd\mu_i=0\). The ordinary part contributes squared norm at most \(C\sum b_c/v\) by the martingale argument and \(p_i\ge K v/2\) on it. For the rare part put
+\[
+ R_c=\sum_{i\in\mathcal T_c(y)}
+ \left(\id_{\rm rare}\frac{r_i}{p_i}-\int\id_{\rm rare}r_i\dd\mu_i\right),\qquad
+ L_c=C\left(b_c+\sum_{i\in\mathcal T_c(y)}\frac{\id_{\rm rare}}{p_i}\right).
+\]
+Then \(|R_c|\le L_c\). Both functions depend only on \(x_c,y\), since the whole group is on the plateau. The other shifts can affect the adaptive settings only through \(y\). Conditional martingale orthogonality gives \(\E R_c R_b=0\) for \(c\ne b\) as no step contributes to both. Expectations in the remainder of this argument are at zero, conditional on tags and disclosures.
+
+Let \(W_c=\E[R_c\mid y,x_{-c}]\), integrating over just one hidden vector in the posterior. The marginal rare score is \(\E[\sum W_c\mid y]\). It suffices by Jensen to bound \(\E(\sum W_c)^2\). The projected \(W_c\)'s need not be orthogonal. We estimate their cross terms by subtracting \(R_cR_b\), which has mean zero.
+
+At fixed \(y,x_{-\{c,b\}}\) let \(\int_{cb}\) integrate against \(\nu_c\nu_b\) and put \(Q=\widetilde P^{cb}\), \(Z_Q=\int_{cb}Q\), \(l_c=(\int_{cb}Q L_c)/Z_Q\), and similarly for \(b\). We claim
+\begin{align}
+ \left|\int_{cb} P(W_c W_b-R_c R_b)\right|
+ \le C\omega_{cb}\left(\int_{cb}P(W_c^2+W_b^2)+ Z_Q(l_c^2+l_b^2)\right).
+ \label{eq:postcross}
+\end{align}
+For \(\omega_{cb}\) smaller than a fixed constant, \(P/Q\) is within \(C\omega_{cb}\) of one and bounded below by \(1/2\). The conditional mean \(W_c\), at every \(x_b\), differs from the \(Q\)-average of \(R_c\) by at most \(C'\omega_{cb}l_c\) by taking the ratio of integrals. Here \(Q/Z_Q\) gives a product law. The analogous estimate holds for \(W_b\). Thus each of the two integrals on the left differs from \(Z_Q\) times the product of the two \(Q\)-averages of \(R_c,R_b\) by at most \(C\omega_{cb} Z_Q l_c l_b\). For larger \(\omega_{cb}\) use \(2|W_cW_b|\le W_c^2+W_b^2\) and \(\int_{cb}P|R_cR_b|\le Z_Q l_c l_b\) by domination and product structure. This proves \eqref{eq:postcross}.
+
+\subsection{Summation without a record-length loss}
+Write \(\int_c\) for integration in \(\nu_c\) only, and for \(D=P\) or \(Q=\widetilde P^{cb}\) define
+\[
+ B_c(D)=\frac{(\int_c D L_c)^2}{\int_c D}.
+\]
+The integral \(\int_c P W_c^2\) is at most \(B_c(P)\). Also \(Z_Q l_c^2=\int_b B_c(Q)\) by the product structure. We bound all of these expressions by a common envelope at the fixed \(y,x_{-c}\), so summation over \(b\) is permissible.
+
+Put \(G_c=\sum_{i\sim c}\gamma_i\) and \(E_c(\zeta)=\prod_l p_{l,c}^\#(\zeta)\). Each \(D\) is a product of squared norms of holomorphic amplitudes in the real variable \(x_c\). None of the hard target steps in \(\mathcal T_c\) was replaced, since those steps touch no other support. Cauchy--Schwarz over the rare target indices and Lemma~\ref{lem:localmass} give
+\begin{align}
+ B_c(D)\le {}& C b_c^2\int_c E_c(x_c) \nonumber\\
+ &+\frac{C A_c}{d v^2}\, G_c
+ \sum_{i\in\mathcal T_c(y)}
+ \int_{\mathbb D_3^m}\prod_{l\ne i}p_{l,c}^\#(\zeta)\dd V(\zeta).
+ \label{eq:massbound}
+\end{align}
+Indeed the number of rare indices is at most \(G_c\). For each of them \(\int_c D/p_i\) integrates the squared norm of the tensor product of the remaining amplitude factors. The denominator \(\int_c D\) restores exactly \(p_i\). Apply \eqref{eq:localmass} and then \eqref{eq:envelope}. Dropping the rare indicator after this step only enlarges the bound.
+
+There are at most two supports per step, so \(\sum_{b\ne c}\omega_{cb}\le G_c\) even for adaptive links. Thus in integrating the diagonal terms and \eqref{eq:postcross} it suffices to integrate \eqref{eq:massbound} multiplied by \(C(1+G_c)\). Both scalar weights \(1+G_c\) and \((1+G_c)G_c\) are at most \(C e^{2G_c}\). At fixed real or complex argument in the indicated domains, normalize the following factors successively as new conditional probabilities on the transcript tree:
+\[
+ p_{l,c}^\#\, e^{2\gamma_l\id_{l\sim c}} .
+\]
+By \eqref{eq:complex}, \eqref{eq:envelope}, \(\gamma_l p_{l,c}^\#\le C v\) on touched steps and \(e^{2t}-1\le C t\) on \([0,1]\), each normalizer lies in \([1,1+C v]\) for those steps. It is one elsewhere. Their product is at most \(\exp(C v n_c)\) because each touched step consumes a different tag in that support. This proves the first inequality below, and for the second, under the normalized tree the conditional expectation of \(1/p_{i,c}^\#\) on a selected step is at most \(e^2 m^2\) by cancellation of the factor. The number of such predictable selections is at most \(b_c\). Consequently
+\begin{align*}
+ \int e^{2G_c} E_c(\zeta)\dd\mu(y)&\le e^{C v n_c},\\
+ \int e^{2G_c}\sum_{i\in\mathcal T_c(y)}
+       \prod_{l\ne i}p_{l,c}^\#(\zeta)\dd\mu(y)
+ &\le C b_c e^{C v n_c}.
+\end{align*}
+The argument uses an auxiliary probability measure only for summation, without altering the actual policy. Integrating in the remaining shifts and the bounded complex volume, and using \eqref{eq:smoothprior} to average \(A_c\), the total cost for \(c\) is at most
+\[
+ C\left(b_c^2+\frac{b_c}{d v^2}\right)e^{C v n_c}
+ \le \frac{C b_c}{d v^2}\exp(C' v n_c),
+\]
+where \(b_c\le n_c\), \(d,v\le1\). This proves \eqref{eq:quadratic}, including all cross terms after summing the fixed colors.
+
+
+\subsection{Integration and proof of Theorem~\ref{th:exactpair}}
+It remains to average \eqref{eq:quadratic}. For all arrivals selected, the expectation of \(\sum b_c e^{C v n_c}\) is \(O(RT)\). At a distinguished tag there is just one forced tag and a Poisson count of mean at most \(3\lambda H_0=3/v\) in its enlarged cell. Its exponential moment at \(Cv\) is bounded by \(\exp(3(e^{C v}-1)/v)\). When only tags with another tag within \(t\le L\) are selected, the same bound gains a factor \(C\lambda t\). Dominate the indicator by the number of such neighbors, insert a second distinguished point, and bound the two forced points by \(e^{2C v}\). This remains valid at the exposure ends.
+
+If \(d v^2\le D_-\), \eqref{eq:two} suffices since \(D_+\le2D_-\). Otherwise \(D_+\asymp d v^2\). If \(d v^2\ge r\), use \eqref{eq:quadratic} on all arrivals and \(\lambda H(D_+)\asymp1/(d v^2)\). In the remaining case take \(t=(d v^2)^{1/\alpha}\). The close subset costs at most \(C\lambda t/(d v^2)\) per arrival in scaled units. Apply the private-error bound of Section~\ref{sec:adaptive} to the complement, giving at most \(C(\lambda\int_t^L s^{-\alpha}\dd s+1/r)\). Both terms are bounded by \(C\lambda H(D_+)\). Restoring \(\delta^{2j}\) and using the lower bound of Theorem~\ref{th:small} proves the asserted law. \hfill\(\square\)
+
+\paragraph{Size of the deficit at the first calibrated rate, proved.}
+Put \(\xi_*=k/(1+\alpha)\). On the full critical band \(\lambda\asymp d^{-k/\alpha}\) the exact price of restricting the size is
+\[
+ \frac{I_j^{[1]}}{A_j}\asymp d^{k-\xi_*},\qquad
+ \frac{I_j^{[2]}}{A_j}\asymp d^{\max(0,\fl{k/2}-\xi_*,\,k-1-2\xi_*)}.
+\]
+Indeed \(v\asymp d^{\xi_*}\), \(r\asymp d^k\) and \(D_+\ge d^k\), so \(\lambda H(D_+)\asymp 1/D_+\) throughout this band. Substitute into Theorems~\ref{th:small} and~\ref{th:exactpair}. In particular the three-station fourth-moment ratio for pairs is comparable to \(d^{1/4}\) at \(5/3\). At the same path exponent and \(k=5\), the single integration by parts would show a loss of at least \(d^{1/8}\) in the sense of an upper bound on the ratio. The sharp ratio is \(d^{1/4}\) in order, due to the \(dv^2\) term.
+
+\section{A finite calculation for every fixed group bound}\label{sec:finite}
+Here is a further result beyond the onset question. For the intermediate bounds \(q=3,4,5\) at subcritical rates, it also allows determination of the least size giving the full order. The result is an algorithm for fixed \(m,q\), with no limit in the number of photons in the calculation. No efficiency in \(m\) is claimed. We give the details, since optimizing a single averaged group by itself need not bound a receiver with feedback.
+
+\subsection{Formula and algorithm}
+Suppose \(q\ge3\) is fixed and \(\lambda\) exceeds a sufficiently large fixed constant. The other rates are covered by the bounded-rate pair construction and the full-record bound. Continue to write \(r=L^\alpha\), \(v=\lambda^{-\alpha/(1+\alpha)}\). Use the real function space on all station strings of length \(q\) and its complexification. Denote the coordinates by \(X_i\), the first two by \(A,B\). Write
+\[
+ P_f=\sum_{i=1}^q f(X_i),\qquad Q_f=f(A)+f(B).
+\]
+In lists of generators an arbitrary \(f\) ranges over the station indicators. Use the following finite list of vectors and positive weights:
+\begin{equation}\label{eq:list}
+ X^\nu\prod_{i=1}^{a}P_{f_i}\prod_{l=1}^{b}Q_{g_l}
+ \prod_{u\in J}h_u(X_u),
+ \qquad d^{|\nu|}v^a r^{b+|J|}.
+\end{equation}
+Here \(0\le\nu_i<m,\ 0\le a\le q,\ 0\le b\le2,\ J\subseteq\{3,\ldots,q\}\). Let \(W\) be the weighted sum of their outer products, \(W_x=W+xI\). Define \(\mathcal B\) to be the subspace of functions of the first coordinate alone, constant on all the other slots. In descending order of weight \(w\), intersect the span of the vectors of weight at least \(w\) with \(\mathcal B\). Choose a basis of each growing intersection extending the preceding one, assigning a new vector the weight at which it enters. Call the resulting basis \(e_1,\ldots,e_m\) and weights \(w_i\). Choices for each of the finitely many orderings are made once and for all with bounded coefficients. In particular \(w_i\ge d^{m-1}\).
+
+For real \(c=(c_\ell)_{2\le\ell\le2m-2}\), put
+\[
+ S(c)=\sum_\ell c_\ell\delta^{-\ell} S_\ell,\qquad
+ E^\circ(c)=S(c)\otimes\pr{U_0/\sqrt m}^{\otimes(q-1)}
+ =\sum_{i,l} a_{il}(c)\ket{e_i}\bra{e_l}.
+\]
+In this section \(E_t(c)\) denotes insertion of \(S(c)\) at slot \(t\) with \(\sigma\) on the remaining slots. Define the positive definite real matrix \(M_q\) by
+\begin{align}
+ B(c)&=\sum_\ell \frac{c_\ell^2}{d^{k_\ell}+r},
+ &G_x(c)&=\sum_{i,l}\frac{|a_{il}(c)|^2}{\max(w_i,w_l)+x},\label{eq:finitebase}\\
+ c^T M_q c&= B(c)+\lambda\int_0^L G_{s^\alpha}(c)\dd s.\label{eq:finiteM}
+\end{align}
+
+\begin{theorem}[Finite group formula, proved]\label{th:finite}
+For fixed \(q\ge3\), \(1\le\alpha<2\) and \(\lambda\ge C_0(m,q,\alpha)\),
+\[
+ I_j^{[q]}\asymp \frac{\delta^{2j}}{(M_q^{-1})_{jj}}.
+\]
+This computes all orders in this regime on every power-law band, transition lines included, using just finite linear algebra and the explicit order of \(H\).
+\end{theorem}
+
+To see the last assertion, for such a band sort by the powers of \(\delta\), breaking ties arbitrarily. Comparable weights can be replaced by equal weights throughout. Each term in the integral uses \(\lambda H(\max(w_i,w_l))\). One can replace the entries \(a_{il}(c)\) by their Taylor polynomials through degree \(m-1\) in \(\delta\). Indeed the error is \(O(\delta^m|c|)\) by \eqref{eq:vis}. All integrated weights are at most \(d^{-(m-1)}\), so the error in the norm defined by these weighted rows is \(O(\delta |c|)\), absorbed using \(B(c)\ge |c|^2/2\). Stack the weighted real and imaginary parts of the rows and the weighted coordinate rows from \(B\), with square roots of weights. The determinant of the Gram matrix and the principal minor deleting column \(j\) are sums of squared minors by Cauchy--Binet. In each minor first take out the row weights and then find the first nonzero term of an ordinary polynomial, ignoring identically vanishing minors. There is no cancellation between the resulting squares. The ratio of determinant to principal minor gives \(1/(M_q^{-1})_{jj}\). This is a finite rule even in the presence of several nuisance parameters with identical exponents. Combining it with the other theorems requires testing at most \(q=3,4,5\) by this rule for any array. For instance the six-photon bound settles all larger possibilities.
+
+\subsection{Properties of the weighted list}
+Use \(\Q_{W_x}\) as in Section~\ref{sec:local}, allowing an unnormalized positive definite denominator. The weighted list has the following properties.
+\begin{enumerate}
+\item Extend the basis of \(\mathcal B\) to one of the full space compatible with the same increasing spans. At each weight add the new intersection vectors first and then complete that span. This works because a member of \(\mathcal B\) in an earlier full span was already in its intersection. In the extended basis, the sum of the basis outer products weighted by their entry weights is comparable to \(W\). Each direction follows by expressing vectors in the opposite list using only weights at least as large. The constants are uniform since the lists and possible basis choices are finite. Adding \(xI\) is equivalent to adding \(x\) to each weight. In particular
+\begin{equation}\label{eq:finitenorm}
+ \Q_{W_x}(E^\circ(c))\asymp G_x(c).
+\end{equation}
+Indeed for a Hermitian test matrix \(N\) with entries \(N_{il}=\langle e_i,N e_l\rangle\) on the full basis, \(\tr W_x N^2\) is comparable to \(\sum_{i,l} (w_i+w_l+2x)|N_{il}|^2\) by norm equivalence and Hermitian symmetry. These entries freely parametrize Hermitian matrices.
+
+\item Products with more than \(q\) total charges \(P\), or two pair charges \(Q\) already followed by a third, reduce to the listed powers with no loss of weight. The total counts at each station sum to \(q\), and products of their falling factorials through degree \(q\) include multiples of all count-vector indicators (use total degree \(q\)). The pair argument uses degree two. Additional factors at one witness can be combined into one. Grid powers reduce by interpolation. Consequently multiplication of vectors by a listed monomial of weight \(w\), with multiplier \(\sqrt w\), sends \(W\) to a matrix \(\preceq C W\) by congruence. The assertion also holds with \(W_x\), since these multipliers are bounded. All reductions involve only bounded degrees here.
+
+\item Every \(e_i\) can be expressed at its entry weight using only \(J=\varnothing\) in \eqref{eq:list}. In fact it is invariant under permutation of the last \(q-2\) slots. Symmetrize its representation over those slots. For the product on the witnesses this gives a normalized sum over distinct assignments. Expand the distinctness conditions by inclusion-exclusion as in Section~\ref{sec:lower}. Each block of identified indices with no marked witness in \(J\) gives a sum of powers on the witnesses, an ordinary polynomial of the same degree. Each block with marks gives one arbitrary witness sum, absorbing all its powers into the grid function. This sum is \(P_f-Q_f\). The number of new charges is at most \(|J|\), with cost per charge at least \(r\) since \(v\ge r\). Reduce excess charges as above. All coefficients remain bounded.
+
+\item For an independent source multiplier on a slot, multiplication by \(e^{\ii\delta z X_i}\), \(|z|\le1\), preserves the upper comparison on \(W_x\) by the power expansion with coefficients \(O(\delta^p)\) in the grid basis. Thus the map \(\Phi\) averaging conjugations by these multipliers on slots \(2,\ldots,q\) satisfies \(\Phi(W_x)\preceq C W_x\). Its adjoint has bounded norm for \(\|N\|_x^2=\tr W_x N^2\) on Hermitian matrices by Schwarz. Since \(\Phi\) tends to the identity in ordinary entries, its adjoint has bounded inverse also for this weighted norm. Indeed its determinant is bounded away from zero, and in any orthonormal basis for this norm the other singular values are bounded. As \(\Phi(E^\circ(c))=E_1(c)\), duality gives
+\begin{equation}\label{eq:actualnorm}
+ \Q_{W_x}(E_1(c))\asymp G_x(c).
+\end{equation}
+\end{enumerate}
+
+\paragraph{Recovering a single insertion from a sum.}
+For all \(0\le x\le r\),
+\begin{equation}\label{eq:sumcompare}
+ G_x(c)\lesssim B(c)+\Q_{W_x}\left(\sum_{t=1}^q E_t(c)\right),
+ \qquad
+ G_x(c)\lesssim \sum_\ell c_\ell^2/d^{k_\ell}.
+\end{equation}
+For the second bound use \(W_x\succeq C^{-1}\sigma^{\otimes q}\), \eqref{eq:actualnorm} and calibration. For the first, each \(t>2\) has \(\Q_{W_x}(E_t(c))\lesssim B(c)\). Besides calibration for each column, the private witness factor in \eqref{eq:list} gives a bound \(C/r\) for the squared norm of each column. In the expansion on powers, use that factor for the differentiated variable and pay the degrees of the other slots by \eqref{eq:gram}, exactly as in \eqref{eq:cs}.
+
+Let \(\Pi_\pm\) project onto symmetric and antisymmetric functions of the first two slots. These projections commute with \(W_x\). Every block of \(E_1(c)\) involving \(\Pi_+\) has squared norm at most \(C B(c)\). Indeed for the additional \(C/r\) bound on each column, a first-two-slot monomial \(A^p B^t\) on that side projects to
+\[
+ (Q_{X^p}Q_{X^t}-Q_{X^{p+t}})/2 .
+\]
+This vector has weight at least a constant times \(r d^t\). Apply one \(Q\) factor to the polynomial \(Q_{X^t}\) of degree \(t\), or use a single \(Q\) factor. The cost \(d^t\) and those of the other undifferentiated slots on that side are paid by the coefficient of the monomial. For the calibration bound the projection commutes with \(\sigma^{\otimes q}\) as well. Taking the better bound per column and summing proves the assertion. Finally \(\Pi_- E_1\Pi_-=\Pi_-(E_1+E_2)\Pi_-/2\). Projection on both sides contracts this squared norm by commutation. This proves \eqref{eq:sumcompare}.
+
+\subsection{Attaining the finite formula}
+First, the diagonal benchmark \(B(c)\) is attainable with three photons per group at every sufficiently large rate. Use the triple construction of Section~\ref{sec:pilot} with \(s_i^2=d^{k_i}+r\). The leakage bound there holds since \(v^3\le r\) and each of the mixed terms is at most a constant times \(d^{k_i}+v^3\), by weighted geometric means. In the weighted inverse argument, if \(r\) is the largest summand of \(s_\ell^2\), then \(s_\ell\lesssim\sqrt r\le s_i\). This proves the same derivative and variance conclusions. Use each target with a fixed positive probability, recording the choice. Equivalently, form a vector of centered statistics with that chosen coordinate divided by its probability. It gives the diagonal comparison for all scaled columns at once.
+
+For the other part, use the pilot scheme of Section~\ref{sec:six}, now with \(q\) slots. In a length-\(L\) interval require exactly \(q\) inputs, the first offset and first gap in \((0,c_* L)\), the rest of the gaps in \((2c_*L,3c_*L)\), where \(c_*=1/(4q)\). This has fixed positive probability and \(s\), the first gap, is conditionally uniform on \((0,c_* L)\). Write \(x=s^\alpha\). All comparisons below are conditional on the successful schedule, with the within-cell law made identical across dilations as before.
+
+Given the pilot \(g\), measure \((\diag g)^{\otimes q} N(\diag \om g)^{\otimes q}\) spectrally, where \(N\) is Hermitian. In all mean calculations this applies \(N\) to the field after a diagonal transformation \(D\). Up to global phases, this is multiplication by the product over slots of
+\[
+ (1+\Delta_{A_t}) e^{\ii(\phi_{A_t}(t_t)-\phi_{A_t}(t_*))},
+\]
+where \(A_t\) is the station of slot \(t\), \(t_t\) its time and \(t_*\) the first time. The first exponential is identically one. Let \(\Psi\) be the calibrated product field. The map \(\Lambda(Y)=\E[D Y D^*]\) at zero satisfies
+\begin{equation}\label{eq:trackingW}
+ \Lambda(W_x)\preceq C W_x,\qquad
+ \E\|D-I\|^2\lesssim v .
+\end{equation}
+Indeed expand the common product by elementary symmetric polynomials in the \(\Delta\)'s. The term of degree \(l\) is a fixed sum of products of at most \(l\) charges \(P_{\Delta^a}\) of total degree \(l\), by the power-sum identities of Section~\ref{sec:newton}. Their indicator coefficients have \(L^n\) norm \(O_n(v^{l/2})\) at each fixed moment order by \eqref{eq:g}. Expand each witness exponential as one plus a grid function whose coefficients have norms \(O_n(\sqrt r)\). Use the multiplication property of the list and Hölder's inequality. A term containing the second slot's exponential minus one has squared norm cost \(O(x)\) even in ordinary operator norm and is absorbed by \(xI\). This proves the first assertion, including the \(xI\) part since \(D\) is bounded. The second follows directly. Both estimates hold with one pilot outcome fixed arbitrarily.
+
+The adjoint \(\Lambda^*\) has bounded norm for \(\|\cdot\|_x\), using \((\Lambda^* N)^2\preceq C\Lambda^*(N^2)\) by boundedness of \(D\) and Schwarz. Its determinant is bounded away from zero for large enough \(\lambda\) by the second estimate in \eqref{eq:trackingW}. The weighted inverse is therefore bounded as well. For the derivative of the group mean in scaled direction \(c\), its contribution from the group factors has squared dual norm comparable to \(\Q_{W_x}(\sum_t E_t(c))\), since it pairs \(N\) with \(\Lambda(\sum_t E_t(c))\).
+
+For \(\|N\|_x=1\), one has \(\E\|ND\Psi\|^2\le C\) by \eqref{eq:trackingW} and \(\E\pr{\Psi}=\sigma^{\otimes q}\preceq C W_x\), also with one arbitrary pilot. The pilot derivative has absolute value \(O(|c|)\) by the replacement argument of Section~\ref{sec:pilot}. In detail, the changed \(D'\) satisfies \(\|D-D'\|\lesssim1/n_0\), so the change in the mean integrand is at most
+\[
+ (C/n_0)(\|ND\Psi\|+\|ND'\Psi\|).
+\]
+Integrate against the bounded derivative density and sum over pilots. Let \(J_x(c)\) be the \emph{entire} derivative functional on \(N\), including these terms, for the given schedule. Then \eqref{eq:sumcompare} implies
+\[
+ G_x(c)\lesssim B(c)+\|J_x(c)\|_{x,*}^2 ,
+\]
+where the star denotes the dual norm. Subtract the perfect-correction mean \(\tr(N\sigma^{\otimes q})\) from each spectral output. Its second moment is at most \(C\) for unit \(N\), since the extra left multipliers in the measured operator are bounded. Its conditional mean given the pilots and phases has second moment at most \(Cv\). To justify this last bound for possibly large \(N\), the preceding multiplication proof of \eqref{eq:trackingW} gives also
+\[
+ \big\|\|ND\Psi\|\big\|_{L^4}\le C,\qquad
+ \big\|\|N\Psi\|\big\|_{L^4}\le C.
+\]
+Indeed expand the field itself in the list using the calibrated polynomial coefficients \(O(\delta^{|\nu|})\), then the multipliers above with their fixed higher moments. Every resulting vector of assigned weight \(w\) satisfies \(\sqrt w\|N e\|\lesssim1\) for that list vector \(e\). For the \(O(\sqrt x)\) remainder use \(xI\). Now compare the two quadratic forms at \(D\Psi\) and \(\Psi\) using \(\|D-I\|_{L^4}\lesssim\sqrt v\), then average over the source positions. This is the analogue of \eqref{eq:shared} for unit matrices in the weighted norm.
+
+For precision on how the matrix of information is realized, sample an orthonormal basis of the real space of Hermitian \(N\)'s for \(\|\cdot\|_x\), uniformly, and multiply the corresponding scalar output by the dimension times its vector of scaled derivatives \(J_x(\cdot)(N)\) in parameter coordinates. This vector is a known function of the schedule and the chosen basis element. The scaled Jacobian of the vector output is the Gram matrix of the functionals \(J_x\). Its second moment in any direction \(c\) is at most \(C\|J_x(c)\|_{x,*}^2\) and that of its conditional mean is at most \(Cv\|J_x(c)\|_{x,*}^2\). These statements use just finite sums over the basis and the two unit-matrix bounds.
+
+Repeat the many-group calculation of Section~\ref{sec:pilot} in each direction, center the cell vector at zero and use the dilation filter. After division by the expected number of successful groups the scaled Jacobian is the averaged Gram matrix and the covariance is bounded above by \(C/(RT)\) times that same matrix. Here and below full cells suffice in the long-exposure limit. Mix this construction and the diagonal one, scaling each so the resulting Jacobian is the sum \(J\) of the averaged Gram matrix and the diagonal matrix of \(B\). For the latter use the row with derivative one in scaled coordinates divided by its squared scale. The mixture can be by a single independent coin for the whole record with reciprocal probabilities. All coordinates are centered at zero on each branch. We obtain \(J\succeq c_0 M_q\), since \(G_x\) decreases with \(x\) and the average over the short interval dominates the average over the full interval. The covariance is bounded by \(C J/(RT)\). Apply row \(j\) of \(J^{-1}\) and divide by \(\delta^j\). This proves the required attainable order with exact nuisance constraints.
+
+\subsection{Converse for the finite formula. Local shifts}
+We prove an upper bound \(C RT\, c^T M_q c\) for the transcript Fisher information in direction \(c\), with columns scaled as in \(S(c)\). Split off the entries with \(d^{k_\ell}\ge v\). Calibration bounds their Fisher information by \(C RT\,B(c)\), and \eqref{eq:sumcompare} bounds their contribution to \eqref{eq:finiteM} by \(C B(c)\). By the squared norm inequality it suffices to treat the remaining vector, still called \(c\), for which
+\begin{equation}\label{eq:highdir}
+ |c|^2/v\le2B(c).
+\end{equation}
+We use Section~\ref{sec:pairapp}'s likelihood comparison, detailing the changes needed for multiple partners, nonlocal choices of group and many independent shifts in a support.
+
+For each target tag \(t\), let \(s\) be its nearest gap, \(x_t=\min(r,s^\alpha)\). For now use just the targets with \(s<L\). Include the nearest photon to make a pair of \emph{indices}, regardless of its measurement and regardless of mutuality. Among the first two exterior gaps on either side take the two smallest powers \(y_t\le z_t\), now clipping and padding at \(r\). Reserve three independent Gaussian offset vectors for this target, with variances per station proportional to \(x_t,y_t,z_t\) respectively. Put the first on the target alone, the second on both indices, and the third on both indices extended if necessary by one photon as in Section~\ref{sec:upper}. The private offset needs only the nearest-gap property for its own tag. The other two use only the exterior gaps. Each index and each boundary belongs to a bounded number of these constructions even if they are all used together. All affected tags lie within \(2L\) of the target, since an extension costs a gap below \(L\). Define
+\[
+ \gamma_t^*=\frac{y_t z_t}{r^2},\qquad
+ w_{it}=\begin{cases}w_i,&w_i>r,\\ \gamma_t^*w_i,&w_i\le r,\end{cases}
+ \qquad
+ K_t(c)=\sum_{i,l}\frac{|a_{il}(c)|^2}{\max(w_{it},w_{lt})+x_t}.
+\]
+For \(s\ge L\), including a missing neighbor, use just the private offset of variance proportional to \(r\), set \(w_{it}=w_i\) and use \(K_t(c)\) with \(x_t=r\). The estimates below cover these targets as well.
+
+Divide time into cells \([a,a+1)\) in units of \(H_0=\lambda^{-1/(1+\alpha)}\). At every cell reserve \(q\) smooth bumps as in Section~\ref{sec:newton}, each with independent station variance proportional to \(v\), in addition to the private and short offsets. Lemma~\ref{lem:path} and the bounded boundary uses permit all these extractions simultaneously, by allocating half the increment covariance to each construction. Increase the fixed rate cutoff so \(2L<H_0/2\). For a target in the group being chosen, use the first bump at its cell whose taper contains no group member, just as in Section~\ref{sec:newton}. Split the score by this predictable index and by the cell modulo \(2q+5\). Fix one such class. The selected supports for this class are disjoint. Associate to support \(a\) its one bump and the short offsets for all targets in its core cell. These form a block of hidden variables, acting only on tags in the support. Write \(n_a\) for the number of tags in the support and \(b_a\) for the number in the core. All other variables from the extraction can be disclosed.
+
+A step may touch up to \(q\) different blocks. To ensure that each target insertion depends on just one hidden block, retain blocks independently with probability \(1/2\), disclosing the others. At a fixed transcript keep a target insertion in block \(a\) only if that block is retained and every other block touched by the step is disclosed. Multiply it by the reciprocal of this probability, at most \(2^q\). The selection is predictable once the independent marks have been drawn. The score before these disclosures is the conditional expectation of this modified insertion sum, first marginalized over the undisclosed variables, then over the marks and disclosures given the transcript. This follows by averaging the indicators at fixed full path, settings and transcript. Thus Jensen's inequality permits an upper bound uniform in these marks. A selected step now carries insertions from a single block only. When it carries several tags of that block we may keep them as a sum.
+
+Use the Gaussian localization of Section~\ref{sec:pairapp} independently on each station vector and disclose the centers. Every remaining real standardized coordinate has absolute value at most one. Other than the common bump, a fixed tag can see only a bounded number of short offsets. Therefore all amplitude bounds and \(O(\sqrt v)\) first and \(O(v)\) second derivative bounds for a group hold with fixed constants, independent of the number of variables in a block. Only a bounded number of its coordinates can act on one group. For a target \(t\) write \(Z_t\) for the bounded-dimensional subset of its block consisting of the standardized common bump vector and its own short offset vectors. All other variables are held fixed when extending an amplitude holomorphically in \(Z_t\). Put \(h_t\) equal to the product square-root density of these localized coordinates.
+
+\subsection{Converse. Visibility of a selected insertion}
+At a fixed selected measurement of a group of size \(n\le q\), use effect density \(M\) of trace one as in Section~\ref{sec:pairapp}. Write \(D\) for its rotation and
+\[
+ g(Z_t)=M^{1/2}D\,(\sigma^{\otimes n})^{1/2},
+ \qquad p=\|g\|_{\rm HS}^2 .
+\]
+Let \(u_t\) be the likelihood derivative from this target in direction \(c\), with the bounded selection multiplier. In particular \(|u_t|\le C|c|\). We claim
+\begin{equation}\label{eq:jet}
+ |u_t|\le C\sqrt{K_t(c)}\max_{|\eta|\le N}\|\partial^\eta g\|_{\rm HS}
+\end{equation}
+for a fixed integer \(N=N(m,q)\) and derivatives in \(Z_t\) at any point of its real cube. The rotations may be centered by subtracting scalar phases as in \eqref{eq:complex}, which changes derivatives only by combinations with bounded coefficients.
+
+To prove the claim, identify the target with slot one. For \(s<L\) and nearest partner in the group take it as slot two. Consider the representations in property 3 of the weighted list. For the common generators use just slots in the plateau, setting the other virtual coordinates in the \(q\)-slot identity to fixed grid values. More explicitly map slot one to the target, slot two to the partner if present, and map a sufficient number of witness slots to the remaining plateau tags. Evaluate all unused slots at constants. This gives precisely the univariate function \(e_i\) on the target, extended constantly on the actual other slots. Any scalar from an evaluated charge can be used directly, dropping that charge. For a present partner the plateau contains it. When the partner is absent and there are \(q-1\) other plateau tags, there would be one too few virtual witness slots. In this case, and indeed whenever the partner is absent, the second offset acts on the target alone with weight \(y_t\), so use that offset directly for every \(w_i\le r\), since \(y_t\ge\gamma_t^*w_i\). The terms for \(w_i>r\) never use a pair charge or a marked witness, and slot two may be used for any other plateau tag in that case. If \(s\ge L\), use the same unrestricted common representation for \(w_i>r\) and the private shift for the other weights.
+
+A common derivative inserts a station count on the plateau with coefficient proportional to \(\sqrt v\). One pair charge costs \(\sqrt{y_t}\). Two pair charges can be generated at cost \(\sqrt{y_t z_t}\) in amplitude by the identity and polarization of Lemma~\ref{lem:mutual}, whether the possible third tag is in the actual group or absent. Here and in this paragraph a cost \(\sqrt w\) means the derivative supplies the vector with that coefficient. Thus for two charges the weight ratio to \(r^2\) is \(\gamma_t^*\), and for a single one the ratio is at least \(\gamma_t^*\). The private offset can always supply any \(e_i\) at weight \(x_t\). The monomial factors are supplied by the columns of \((\sigma^{\otimes n})^{1/2}\) with the indicated \(\delta\)-powers by \eqref{eq:gram}. Specifically a vector of weight \(w\) in that Gram comparison, multiplied by \(\sqrt w\), equals this square root times a vector of bounded norm, by conjugating the positive matrix inequality with the inverse square root.
+
+In the derivative with actual undifferentiated photons, expand their \(\sigma\)'s in powers as in \eqref{eq:gram}. For the target use the dyads with coefficients \(a_{il}(c)\), up to fixed normalization for the constant slots. Use the side with the larger \(w_{it},w_{lt}\). Its additional spectator powers are paid by their \(\delta\)-factors in the coefficients, since they just multiply the monomials before the differentiations. The other vector has bounded norm after its own factors. The above representations therefore bound each term by a constant times \(|a_{il}(c)|/\sqrt{\max(w_{it},w_{lt})+x_t}\) times the displayed maximum of derivative norms, using the better of the private and common representations. The other side uses \(\|M^{1/2}D\|\le1\) on real variables. This proves \eqref{eq:jet} by a finite sum. It does not require disclosing any partner's source on a step that could also be chosen for a different insertion.
+
+
+We need the following consequence for the selected step, with \(F\) any holomorphic vector amplitude as in Lemma~\ref{lem:localmass}. Write \(\nu_t\) for the prior on just \(Z_t\), \(D_t\) for the radius-three polydisc in these variables. Then for a fixed integer \(N'\),
+\begin{equation}\label{eq:jetmass}
+ \frac{(\int |u_t|\|F\|^2\dd\nu_t)^2}{\int p\|F\|^2\dd\nu_t}
+ \le C K_t(c) A_t \int_{D_t}\|F(\zeta)\|^2\dd V(\zeta),
+ \qquad A_t=1+\|h_t\|_{H^{N'}}^2.
+\end{equation}
+The expectations of \(A_t\) over the disclosed centers are bounded by the same argument as \eqref{eq:smoothprior}, with finitely many derivatives and factors.
+
+Here is a proof uniform even when frequencies coalesce. In each real variable the entries of \(g\) are sums of a bounded number of exponentials with bounded frequencies, since the group dimension is bounded. For each variable use an ordinary differential equation with characteristic polynomial having those imaginary frequencies as roots, increasing its order to a fixed \(D>N\) by adding roots at zero. The same equation holds for all entries using the full list of frequencies. All coefficients are bounded. The vector of derivatives with each order below \(D\) then satisfies a constant-coefficient first order system with bounded matrix in each variable. Its norm at any two points of a fixed enlargement of the cube is comparable by the matrix exponential and its inverse. Write \(S\) for this norm at zero. All derivatives of any fixed additional order are bounded by \(C S\) there by the equations. If \(n_t\) is the real dimension, take \(N'\ge n_t(D-1)\), uniformly over the finitely many possibilities. At each center in that enlargement some Taylor coefficient of degree at most \(N'\) has norm at least \(c S\). The polynomial argument of Lemma~\ref{lem:localmass} now gives \(p\ge c S^2\rho^{2N'}\) on a fixed fraction of every cube of side \(\rho\le\rho_0\) intersecting the real support, with remainder \(O(S\rho^{N'+1})\). Also \(|u_t|\le C\sqrt{K_t(c)} S\) by \eqref{eq:jet}. With \(\psi=h_t F,\ N_0=\int\|\psi\|^2,\ D_1=\int\|\nabla\psi\|^2\), repeat the Poincaré estimate at \(\rho=c'\sqrt{N_0/(N_0+D_1)}\). The ratio in \eqref{eq:jetmass} is at most
+\[
+ C K_t(c) N_0(1+D_1/N_0)^{N'}
+ \le C K_t(c)\|\psi\|_{H^{N'}}^2
+\]
+by Jensen applied to the normalized squared Fourier transform with multiplier \(1+|\omega|^2\). Zero mass contributes zero. The holomorphic volume bound for derivatives through order \(N'\) proves \eqref{eq:jetmass}. The full rank at positive size ensures \(p>0\).
+
+\subsection{Converse. Summing over blocks and tags}
+We spell out the use of the transcript comparison in this more general setting. Condition first on the disclosures and marks. The real phase variables in each block have independent localized priors. Let \(p_i\) denote each step's likelihood and \(p_i^0\) its value with all remaining variables set to zero. Use the same definitions of rare, ordinary, \(\gamma_i\), \(G_a\) and \(\omega_{ab}\) as in Section~\ref{sec:pairapp}, for blocks now denoted by \(a,b\). In particular an edge for \(a,b\) touches both blocks, and \(\sum_{b\ne a}\omega_{ab}\le(q-1)G_a\). No selected step for \(a\) is such an edge. Under conditioning on the full path the centered ordinary terms cost at most \(C\sum_a b_a |c|^2/v\) in squared norm by martingale orthogonality. This is sufficient by \eqref{eq:highdir}.
+
+For the centered rare insertions let \(R_a\) be the sum as in Section~\ref{sec:pairapp}, now with numerator \(\sum_{t\text{ selected in }i}u_t\) in step \(i\). It depends only on the transcript and the variables in block \(a\). For the absolute bound use
+\[
+ L_a=C b_a |c|+\sum_{t\text{ selected in }a}
+       \frac{\id_{\rm rare\ at\ }i(t)|u_t|}{p_{i(t)}} ,
+\]
+where \(i(t)\) is the unique step using tag \(t\). The centering integrals are bounded using \(|u_t|\le C|c|\) and total trace mass at most \(m^q\) per step. At fixed path these are martingale differences from disjoint steps across blocks, so \(\E R_a R_b=0\) for distinct blocks.
+
+For the posterior projection \(W_a'=\E[R_a\mid y,x_{-a}]\), where \(x_{-a}\) denotes every hidden variable outside that block, the proof of \eqref{eq:postcross} works verbatim with this \(L_a\). We detail why its hypotheses and envelope hold. At fixed outside variables, each edge probability depends on only a bounded number of coordinates of either block. In \eqref{eq:majorfactor} use the probability with \emph{these two blocks} at zero in the denominator of the uninflated product, keeping the inflation \(1+C_1 v/p_i^0\). On ordinary steps all of these probabilities are comparable to \(p_i^0\). The mixed difference bound and the two single difference bounds still give absolute error \(O(v)\). The same estimates hold when extending in \(Z_t\) alone for any core tag \(t\) of \(a\) while all other variables stay real in their cubes. All coordinates enter any step with coefficients bounded by \(C\sqrt v\) and only finitely many can enter, uniformly. For rare edges the constant \(C v\) works as before. Thus there is a product majorant in the two full blocks and its extension in the coordinates \(Z_t\) obeys the envelope
+\[
+ p_{i,t}^\#(\zeta)=p_{i,t}(\zeta)+C_2 v\,\id_{i\sim a}.
+\]
+Here \(p_{i,t}\) is the squared norm with just \(Z_t\) extended, using the centered rotations. The envelope is common to all choices of the second block \(b\), for each such \(t\). It gives \eqref{eq:complex} up to the added \(O(v)\) term by uniform station illumination on each slot. The same real envelope works with no extension. This verifies \eqref{eq:productmajor} and the assumptions used in \eqref{eq:postcross}, including for steps touching more than two blocks.
+
+For the analogue of \eqref{eq:massbound} use \(D\) for the actual likelihood or the majorant for \(a,b\). The term \(C b_a^2|c|^2\int_a D\) is bounded by integrating the real envelope. The remaining squared sum costs a factor at most \(qG_a\) times the sum of
+\[
+ \frac{\big(\int_a (D/p_{i(t)}) |u_t|\big)^2}{\int_a D}
+ \quad (t\ \text{selected in }a)
+\]
+since each rare step has \(\gamma_i=1\). Integrals here include the block prior. By Cauchy--Schwarz this ratio is at most the integral over the coordinates of \(a\) outside \(Z_t\) of the same ratio integrating only in \(Z_t\). Apply \eqref{eq:jetmass} there to the tensor amplitude of the other factors. The selected step has not been replaced in the majorant. This gives a bound by
+\[
+ C K_t(c) A_t \int_{D_t}\prod_{l\ne i(t)}p_{l,t}^\#(\zeta)\dd V(\zeta)
+\]
+averaged in those remaining real coordinates of \(a\). This bound works simultaneously for every \(b\). We can drop the rare indicator at this point as in Section~\ref{sec:pairapp}.
+
+As in the diagonal and off-diagonal summation there, multiply these bounds by \(C(1+G_a)\) before integration and absorb the scalar factors involving \(G_a\) into \(C e^{2G_a}\). For the first term use the real envelope. For each term indexed by \(t\) use its own extended envelope, at fixed \(\zeta\) and fixed remaining real coordinates. Normalize the steps successively. The factors have normalizers between one and \(1+C v\) on touched steps, one elsewhere, since \(\gamma_i p_{i,t}^\#\le C v\) on those steps. The product is at most \(\exp(C v n_a)\). Under this normalized tree, the reciprocal factor for the omitted step \(i(t)\) has conditional expectation at most \(e^2 m^q\) at the time of selection. For a fixed tag the selection is predictable and can occur only once, so summing over its possible selection times costs at most this same constant. This justifies using different extensions for different tags. The resulting estimate per block after averaging the centers is
+\begin{equation}\label{eq:blockupper}
+ C e^{C v n_a}\left( b_a^2 |c|^2+\sum_{t\text{ in core }a} K_t(c)\right).
+\end{equation}
+Each expectation of \(A_t\) is taken separately. There is no maximum over centers or over tags. The first term is bounded by \(C b_a B(c)e^{C' v n_a}\) using \(b_a\le n_a\) and \eqref{eq:highdir}. The number of classes is fixed, so only constants are lost on recombination at the undisclosed transcript.
+
+Finally integrate \eqref{eq:blockupper} over the Poisson process. At a distinguished tag the exponential factor \(e^{C v n_a}\) tilts the Poisson intensity within the support by the bounded factor \(e^{Cv}\), with normalizer bounded as in Section~\ref{sec:pairapp}. For a nonnegative function of the gaps this follows directly by multiplying the Poisson series. To dominate the gap singularities use exponential waiting times of rate \(e^{Cv}\lambda\). More precisely for \(s<L\) sum separately over each possible side of the chosen neighbor and ignore the condition on the opposite side. On a specified side the successive gaps and the gaps on the opposite side are dominated from below by the corresponding exponential gaps in the following coupling. Each actual waiting distance to the next point, conditionally on the previous ones, dominates an exponential with that rate by its survival function, so this coupling of successive \emph{gaps} can be made by independent uniform variables. Clipped padding at the exposure ends only increases the powers. Use this latter gap coupling, so no monotonicity of an individual exterior spacing under insertion of points is needed.
+
+If \(w=\max(w_i,w_l)>r\), or \(s\ge L\), the cost per coefficient in \(K_t\) is bounded by \(C/(w+r)\), hence by \(C\lambda H(w)\). Otherwise the denominator is at least \(s^\alpha+w\prod_{j'=1}^4\min(1,(g_{j'}/L)^\alpha)\) for the four exterior gaps. The integration in Section~\ref{sec:upper} applies with \(D_k\) replaced by \(w\le r\), without reset indicators and with the bounded rate factor in the gap densities. The result is \(C\lambda H(w)\) again. Thus the full scaled Fisher information is at most \(C RT\, c^T M_q c\).
+
+For any estimator with all the required derivatives, the derivative in this scaled direction is \(c_j\delta^{-j}\). Cauchy--Schwarz with the transcript score and maximization over \(c\) give
+\[\Var Z\ge c_0\delta^{-2j}(M_q^{-1})_{jj}/(RT).\]
+This proves Theorem~\ref{th:finite}. \hfill\(\square\)
+
+\section{Closed form at every group size}\label{sec:splitlaw}
+We now evaluate the order in Theorem~\ref{th:finite}. In particular no rank computations are necessary. In this section use \(\lambda\ge C_0\). On any bounded interval \(1\le\lambda\le C_0\) the formula of Theorem~\ref{th:splitlaw} has denominator comparable to \(d\), so Section~\ref{sec:lower} suffices. The dilute case is already proved. Write
+\[
+ v=d^\xi,\qquad r=d^\zeta,\qquad \zeta=(1+\alpha)\xi,\qquad
+ l=\fl{\xi},\qquad \epsilon=\xi-l.
+\]
+These are definitions at each positive size, with \(0<d<1\). All comparisons below are uniform in the real exponents. Define on the nonnegative integers
+\[
+ f_1(a)=\min(a,\xi),\qquad
+ f_2(a)=\min(a,\ce{a/2}+\xi,1+2\xi,\zeta),\qquad
+ f_3(a)=\min(a,\zeta).
+\]
+Use the finite maximum \((f\star g)(n)=\max_{a+b=n}(f(a)+g(b))\), over nonnegative integers. For \(2\le q\le6\), \(i=\fl{q/2}\), \(i'=\ce{q/2}\), put
+\begin{equation}\label{eq:cost}
+ E_q(k)=1+(f_i\star f_{i'})(k-1).
+\end{equation}
+The denominator in Theorem~\ref{th:splitlaw} is comparable to \(d^{E_q(k)}\) by taking the largest summand in each factor at fixed split. For \(q=2\) this is the exponent \(\min(k,\ce{k/2}+\xi,1+2\xi)\) of \(D_+\), by balancing the two integer parts. For \(q=6\) it is \(\min(k,\ce{k/2}+\zeta,1+2\zeta)\), again by balancing. These two cases and \(q>6\) are already settled. We treat \(3\le q\le5\).
+
+\subsection{Attainment by a divided difference}
+Throughout this section a vector \emph{has exponent at most \(u\)} when it is a bounded combination of list vectors \eqref{eq:list} of weights at least \(d^u\). Only finitely many powers determined by \(m,q\) will occur. Products add exponents by the reductions following \eqref{eq:finitenorm}. A phase charge \(P\) thus costs \(\xi\), a pair charge \(Q\) costs \(\zeta\), and an ordinary monomial costs its degree.
+
+Fix \(a+b=k-1\) maximizing \eqref{eq:cost}. On any \(k+1\) distinct grid points take disjoint sets of cardinalities \(a+1,b+1\). Use \(i\) slots on the first set, including slot one, and \(i'\) on the second, including slot two. On a set of size \(a+1\) take a real tensor \(U\) with nonzero contraction against \(X_1^a\), annihilating all products of the local list of exponent strictly below \(f_i(a)\). Here the local list allows common charges on its \(i\) slots, ordinary monomials and arbitrary single-slot insertions at cost \(\zeta\). For \(a=0\) use a constant at the sole grid point. For \(a>0\) such tensors are exactly supplied by Section~\ref{sec:pilot}, applying the power basis on this set:
+\begin{itemize}
+\item for one slot use the degree-\(a\) dual vector,
+\item for two use \(C_a\), since one charge needs degree at least \(\ce{a/2}\) and any product of common charges is symmetric, hence needs degree at least one,
+\item for three use \eqref{eq:three}, since one, two or at least three common charges allow exponent no smaller than \(\min(a,3\xi)\) by \eqref{eq:q3}. Indeed \(\ce{2a/3}+\xi\) and \(\ce{a/3}+2\xi\) are both at least that minimum. Here \(3\xi\ge\zeta\).
+\end{itemize}
+All constructions use only the distinctness of the grid. Take \(V\) on the second set in the same way with degree \(b\) and its distinguished coordinate in slot two.
+
+Extend the tensors by zero. On their product support divide \(U\otimes V\) pointwise by \(A-B\), and subtract the exchange of slots one and two of the resulting vector. Denote this skew vector by \(C\). The denominator is bounded away from zero for fixed \(m\). Evaluation on a monomial times the charges in \eqref{eq:list} now takes a divided difference of the monomial, since every other factor is symmetric in the first two slots. If nonzero, this is a polynomial of degree one less. Each \(P\) splits as the sum of the two local common charges, and each \(Q\) splits into a single-slot insertion on either set. Therefore \(C\) annihilates all list vectors of exponent strictly below \(1+f_i(a)+f_{i'}(b)\). Also
+\[
+ \frac{A^k-B^k}{A-B}=\sum_{u=0}^{k-1} A^u B^{k-1-u}
+\]
+has exactly one surviving term, \(u=a\), with nonzero contraction. Thus the pure contraction of \(C\) in slot one is a nonzero multiple of the degree-\(k\) dual on this subset, since it annihilates all powers below \(k\).
+
+Put \(D=d^{E_q(k)}\). In particular \(C^* W C\lesssim D\). As in Section~\ref{sec:subarray}, keeping \(k\) grid anchors and varying one additional point spans the entire annihilator of the lower powers by the pure contractions of these vectors. For each \(p\ge k,\ p<m\), form a fixed combination \(C_p'\) with pure contraction \(w_p\) and the same squared norm bound. For \(p<k\) use \(C_p'=A^{k-p} C_k'\). Its pure contraction annihilates powers below \(p\) and evaluates to one on \(X^p\), which suffices. By the multiplication property of \(W\), for \(0\le x\le D\) we have
+\[
+ (C_p')^* W_x C_p'\lesssim D d^{-(k-p)_+}.
+\]
+The ordinary norms are bounded. Testing \(E^\circ(c)\) with the diagonal and imaginary-cross observables from these vectors gives a scaled Jacobian \(J\) tending to an upper triangular matrix with nonzero diagonal, by the pure contractions. More explicitly its entries \(J_{u\ell}\) are \(O(\delta^{(u-\ell)_+})\), since on the two sides of the single-slot kernel the powers must reach \(k_u\) and \(\ce{u/2}\). For row \(u\) the squared norm of the test in the denominator \(W_x\) is at most \(C D d^{-(k-k_u)_+}\). Apply Lemma~\ref{lem:inv} with these squared scales, using the norm \(\|\cdot\|_x\) instead of a statistic's second moment. It gives a test with response \(c_j\) and squared norm \(O(D)\) for every \(x\le D\). Hence by \eqref{eq:finitenorm},
+\[
+ G_x(c)\gtrsim |c_j|^2/D\qquad (x\le D).
+\]
+For \(1<\alpha<2\), the integral of \(1/(D+s^\alpha)\) up to \(\min(L,D^{1/\alpha})\) is comparable to the full \(H(D)\). The lower bound on \(c^T M_q c\) for all \(c\) now gives \(1/(M_q^{-1})_{jj}\gtrsim\lambda H(D)\) by minimizing over \(c_j=1\). In diffusion the pair law already gives the full order. Equivalently one can keep the term \(x\) in every squared scale above, using \((D+x)d^{-(k-p)_+}\) on the entire interval, giving \(G_x(c)\gtrsim |c_j|^2/(D+x)\) directly for both cases.
+
+\subsection{Polynomial upper bounds for the information}
+Here we bound the exponents sufficient to \emph{generate} the vectors, which upper bounds the information. Use the complete homogeneous polynomial \(h_n(A,B)=\sum_{a+b=n}A^aB^b\). We show that its exponent is at most \((f_i\star f_{i'})(n)\). In all computations homogeneous polynomials are evaluated on the finite grid only after the identities, so ordinary powers above its degree reduce at no cost increase.
+
+Here are some useful functions on the nonnegative integers. Define \(B_0(a)=\min(a,\zeta)\) and for positive integer \(s\) and nonnegative \(u\) write
+\[
+ C_{s,u}(n)=
+ \min\big(n,N+\epsilon\min(s,(n-N)_+)\big),
+ \qquad N=sl+u.
+\]
+Its list of successive increments is \(N\) ones followed by \(s\) entries \(\epsilon\), then zeros. Use \(U=C_{2,1}\), so \(U(a)=\min(a,\ce{a/2}+\xi,1+2\xi)\), \(f_2=\min(U,B_0)\). For functions starting at zero with nonincreasing nonnegative increments, \(\star\) merges the two lists in decreasing order, by taking the largest possible \(n\) increments. In particular \(C_{3,1}=f_1\star U\), \(C_{4,2}=U\star U\).
+
+Two general bounds on the exponent of \(h_n\) are
+\begin{equation}\label{eq:twoeasy}
+ (B_0\star B_0)(n),\qquad C_{q,q-2}(n).
+\end{equation}
+For the first, each symmetric monomial \(A^a B^b+B^a A^b\) is \(Q_{X^a} Q_{X^b}-Q_{X^{a+b}}\). Bound each power sum either by its degree or by \(\zeta\), using \(B_0(a+b)\le B_0(a)+B_0(b)\). For the second, introduce a formal variable \(z\), put \(F_i=(1-z X_i)^{-1}\), and use
+\[
+ \sum_{n\ge0} h_n(A,B)z^n= F_1 F_2
+   =\prod_{j'=3}^q (1-z X_{j'})\, e_q(F_1,\ldots,F_q).
+\]
+More generally the coefficient at \(z^n\) of an elementary symmetric polynomial \(e_s(F)\) times a polynomial in \(zX_i\) of total degree at most \(u\) has exponent at most \(C_{s,u}(n)\). Split each contributing \(F_i\) into terms of degrees at most \(l\) and the remaining ones. If \(b\) factors have higher degrees, sum the corresponding distinct assignments by inclusion-exclusion. Each identified block involving one of these factors can use one common charge. Other powers can be left as ordinary polynomials. The exponent is thus at most
+\[
+ b\xi+\min\big((s-b)l+u,\ n-b(l+1)\big)
+ =\min\big(N+b\epsilon,\ n-b(1-\epsilon)\big).
+\]
+This is at most \(C_{s,u}(n)\) by considering \(b\le n-N\) and \(b\ge n-N\), with \(0\le b\le s\). This proves the assertion including \eqref{eq:twoeasy}.
+
+For the rest of the argument put \(C_0'=2l+1\) and \(z_0=\zeta-C_0'\). When \(z_0\le0\), \(f_2=B_0\), and when \(z_0\ge2\epsilon\), \(f_2=U\). In the intervening case \(f_2\) has \(C_0'\) initial unit increments followed by \(\min(\epsilon,z_0),(z_0-\epsilon)_+\), then zeros. We give the extra identities needed for each group size.
+
+
+\paragraph{Three slots.}
+Besides the common bound \(C_{3,1}(n)\), there is a bound \(\zeta+\xi\) for all \(n\). By the one-witness identity of Lemma~\ref{lem:mutual}, any product of two pair charges is available at that exponent using a pair charge and a total charge, since \(2\xi\le \zeta+\xi\). Apply this to every symmetric monomial. When \(z_0\ge0\), the smaller of these two bounds is exactly \((f_1\star f_2)(n)\), by merging the increment lists.
+
+For \(z_0<0\), \(2l+2\epsilon\le\zeta<2l+1\). The merged list has \(3l\) ones followed by \(\zeta-2l,\epsilon\). Only \(n=3l+1\) requires an extra bound, namely \(l+\zeta\). All symmetric monomials with smaller exponent on one coordinate at most \(l\) satisfy it by one pair charge times a polynomial of degree at most \(l\) and a single pair charge for the subtraction. The remainder for \(l\ge1\) is \((AB)^{l+1} h_{l-1}(A,B)\). Put \(Y_i=X_i^{l+1}\). Use
+\[
+ Y_1Y_2=e_2(Y)-Y_3 P_Y+Y_3^2,\qquad Y_3^2=P_{Y^2}-Q_{Y^2},
+\]
+where \(P_Y=\sum_i Y_i\). The three terms cost at most \(2\xi,l+1+\xi,\zeta\) respectively before multiplication by \(h_{l-1}\). Each after multiplication is at most \(l+\zeta\), since \(\zeta\ge2\xi\). There is no remainder for \(l=0\).
+
+\paragraph{Four slots.}
+The two bounds in \eqref{eq:twoeasy} suffice unless \(\epsilon<z_0<2\epsilon\) and \(n=2C_0'+3\). Indeed when \(0<z_0<2\epsilon\), both lists being compared have \(2C_0'\) initial units. For one or two more arguments the smaller cumulative increment is respectively \(\min(z_0,\epsilon)\) or twice that. At four or more the smaller increment beyond \(2C_0'\) is \(2z_0\). At three it suffices if \(z_0\le\epsilon\). In the exceptional case the desired exponent is \(C_0'+\zeta+\epsilon\). Write \(t=l+1\), so \(n=4t+1\) and the desired bound is \(\zeta+t+\xi\). All monomials with a coordinate degree at most \(2t-1=C_0'\) are covered by the same single-charge argument as above. What remains is
+\[
+ X_1^{2t+1}X_2^{2t}+X_2^{2t+1}X_1^{2t}=Q_Z Q_{Y^2}-Q_{ZY^2},
+ \qquad Y_i=X_i^t,\quad Z_i=X_i^{2t+1}.
+\]
+Put \(W_f=P_f-Q_f\), the sum over the last two slots only. The identity
+\begin{align*}
+ 2 Q_Z Q_{Y^2}={}&Q_Z(P_{Y^2}-P_Y^2+2P_Y Q_Y)
+ -2(Q_{ZY}Q_Y-Q_{ZY^2})\\
+ &+2P_Z Y_3Y_4-2(W_{ZY}W_Y-W_{ZY^2})
+\end{align*}
+follows by substituting \(Q_{Y^2}=P_{Y^2}-W_Y^2+2Y_3Y_4\), expanding \(W_Y=P_Y-Q_Y\) and using \(Q_ZY_1Y_2=Q_{ZY}Q_Y-Q_{ZY^2}\). The first line costs at most \(\zeta+\xi+t\) using the ordinary degree \(t\) for \(Q_Y\), and \(t\ge\xi\). The second costs at most \(\max(\xi+2t,\zeta+t)\) using ordinary degree for \(W_Y\), which suffices since \(\zeta\ge t\). This completes the four-slot case.
+
+\paragraph{Five slots.}
+Put \(e_j=e_j(F_1,\ldots,F_5)\), \(U_j=e_j(F_3^{-1},F_4^{-1},F_5^{-1})\), and \(Q_{F^b}=F_1^b+F_2^b\) in the following formal identity:
+\begin{equation}\label{eq:five}
+ F_1 F_2=e_2-U_2 e_4-U_1 e_3+
+ U_1\big(Q_F e_2-Q_{F^2} e_1+Q_{F^3}\big).
+\end{equation}
+For verification write \(p=F_1F_2\), \(w_j=e_j(F_3,F_4,F_5)\), so \(U_1=w_2/w_3,\ U_2=w_1/w_3\). The parentheses are \(2p w_1+Q_F w_2\) by counting triple products with one marked member in the pair. Use \(e_3=w_3+Q_F w_2+p w_1\), \(e_4=Q_F w_3+p w_2\) and \(e_2=w_2+Q_F w_1+p\) to check \eqref{eq:five}.
+
+The coefficient at \(z^n\) in the first three terms costs at most \(C_{4,2}(n)\) by the elementary symmetric bound. Each coefficient at \(z^a\) of \(Q_{F^b}\) costs at most \(B_0(a)\), so the final terms cost at most \((B_0\star U)(n)\) using at most two common factors and one ordinary degree. In combination with the first bound of \eqref{eq:twoeasy}, the result is at most
+\[
+ \min\big(B_0\star B_0,\ \max(U\star U,B_0\star U)\big)(n)
+ =(B_0\star f_2)(n).
+\]
+For the equality, the regimes \(z_0\le0\) and \(z_0\ge2\epsilon\) follow from pointwise ordering. Otherwise the initial \(2C_0'\) increments are one. At one further argument the extra total is \(\min(z_0,1)\), at three it is \(z_0+\min(z_0,1)\), and at four or more it is \(2z_0\). At two it is \(2z_0\) for \(z_0\le\epsilon\), and \(\min(z_0,1)+\epsilon\) otherwise. These values follow on both sides by merging the lists. This proves the desired bound for every size.
+
+\subsection{Finishing the closed law}
+For each \(p\ge1\), the skew difference \(A^p-B^p=(A-B)h_{p-1}\) is available at exponent at most \(E_q(p)\). The symmetric sum is available at \(\min(p,\zeta)\), which is at most \(E_q(p)\). To check the latter inequality, if the cap \(\zeta\) is reached on a maximizing side or on a side of a split maximizing the uncapped functions, the sum with the cap is already at least \(\zeta\). Otherwise for \(q=3\) use \(1+C_{3,1}(p-1)\ge\min(p,3\xi)\), directly by the increment list. For \(q=4,5\) one can use the \(q=3\) comparison since \(f_1\le f_2\le f_3\). Thus \(A^p\) has weight at least a constant times \(d^{E_q(p)}\) under \(W\), with the constant vector available at weight one. The functions \(E_q\) are nondecreasing with increments at most one by the increment lists. In particular when \(p>k\), \(E_q(p)\le E_q(k)+p-k\).
+
+Apply \eqref{eq:cs} with no averaging to the expansion of \(E^\circ(c)\) for the coordinate direction \(c\) of column \(j\). For a dyad of degrees \(p\le p'\) use the side \(p\). As in \eqref{eq:degree}, \(\delta^{(p+p'-j)_+}\) pays the excess power for \(p>k\). The \(xI\) part of \(W_x\) also supplies weight \(x\) for every bounded vector. Consequently \eqref{eq:finitenorm} gives \(G_x(c)\lesssim1/(d^{E_q(k)}+x)\). Since \(E_q(k)\ge\min(k,\zeta)\), \(B(c)\lesssim\lambda H(d^{E_q(k)})\). The upper bound in Theorem~\ref{th:finite}, or just its proof for this one direction, finishes Theorem~\ref{th:splitlaw}.
+
+\paragraph{Reading off the least group at other rates.}
+For bounded \(\lambda\) including rates tending to zero the minimum for the full order is two, by Theorem~\ref{th:small}. For a power-law band with \(\lambda\to\infty\) use \(\zeta=\alpha b/2,\ \xi=\zeta/(1+\alpha)\) in \eqref{eq:cost}. Bounded rate prefactors leave every comparison unchanged. Singletons give the full order exactly when \(\zeta\ge(1+\alpha)k\). Indeed when \(\zeta<k\) they lose by comparison with \(1/(d^k+r)\), and from \(\zeta=k\) on this follows from Theorem~\ref{th:size}. For diffusion two suffice everywhere. For \(1<\alpha<2\), if singletons fail, take the smallest \(q\) from two through six with \(E_q(k)=E_6(k)\). This follows from \(\lambda H(d^E)\asymp d^{-\min(E,\zeta/\alpha+(1-1/\alpha)E)}\), strictly increasing in information exponent as a function of \(E\). One may cap the search also at \(k+1\) by Section~\ref{sec:subarray}.
+
+For example, at \(\alpha=5/3,\ k=5\), valid also for \(j=11\) when present, direct substitution gives the following least size on positive power bands.
+\[
+\begin{array}{c|cccccc}
+\zeta &(0,8/5]&(8/5,8/3)&[8/3,3)&[3,16/3)&[16/3,40/3)&[40/3,\infty)\\\hline
+q &4&6&4&3&2&1
+\end{array}
+\]
+Thus the size needed for the full order can increase with brightness before it decreases.
+
+\subsection{The least bound over all rates for one specified target}
+\begin{corollary}[Proved]\label{cor:allrates}
+With \(1<\alpha<2\), call the odd positive integer \(2a+1\) admissible if \(a(\alpha-1)\le1\). For one specified target, let \(Q_j\) be the least size giving the full order at every rate. Then
+\begin{enumerate}
+\item For \(k=1,2\), \(Q_j=k+1\).
+\item For odd \(k=2t+1\ge3\), \(Q_j=4\) if \(t\) is admissible, and \(6\) otherwise. In particular an even \(t\) here gives \(6\).
+\item For even \(k=2t+2\ge4\), \(Q_j=5\) if the odd member of \(\{t,t+1\}\) is admissible, and \(6\) otherwise.
+\end{enumerate}
+For \(\alpha=5/3\) this gives \(2,3,4,5,6,5,4,5\) at \(k=1,\ldots,8\) and six for all \(k\ge9\). For diffusion it is always two.
+\end{corollary}
+\begin{proof}
+Write \(g=1+\alpha\). For a positive integer \(u\), \(f_2(u)=B_0(u)\) at every rate exactly if \(g\fl{u/2}\le u\), by testing \(\zeta=u\). Indeed at that point both \(\ce{u/2}+\zeta/g\) and \(1+2\zeta/g\) must reach \(u\), the first condition implying the second. These affine functions have slopes in \([0,1]\), so the test suffices on both sides. This criterion is precisely admissibility for odd \(u\) and always fails for positive even \(u\).
+
+Cases \(k\le2\) and diffusion follow from the preceding theorems. For \(k\ge3\) the balanced unrestricted split gives \(t,t\) or \(t,t+1\). Whenever the stated admissibility condition holds, assign the admissible part to a two-slot factor and the other to a two-slot factor for odd \(k\), or to a three-slot factor for even \(k\). These choices achieve the unrestricted exponent. At \(0<\zeta<1\), three slots fail for \(k\ge3\) since \(\xi+\zeta<2\zeta\), bounding the convolution. For even \(k\ge4\) four slots fail at \(\zeta\) equal to the even member of \(\{t,t+1\}\). At either endpoint the only maximizing splits for \(B_0\star B_0\) on \(2t+1\) have parts \(t,t+1\) in some order. The even member loses at its own endpoint.
+
+It remains to exclude five slots when admissibility fails. For odd \(k\), at \(\zeta=t\) the unique unrestricted optimum is \(t,t\), and \(f_2(t)<t\). For even \(k\), take \(\zeta\) equal to the inadmissible odd member \(2a+1\). If it is \(t\), then \(1+2t/g<t\), since \(a(g-2)>1\). Thus \(f_2\) cannot reach \(t\) on either part. If it is \(t+1\), then \(g a>t+1\), giving \(f_2(t)<t\) as well as \(f_2(t+1)<t+1\). Each strict loss gives a positive power loss in information by the previous paragraph's comparison of exponents. This proves the corollary.
+\end{proof}
+
+\begin{figure}[!ht]
+\centering
+\includegraphics[width=\linewidth]{phase_diagram.png}
+\caption{Full-order group size at exponent \(5/3\) from Theorem~\ref{th:splitlaw}. The dashed line gives the requested minimum at calibration. The plot is a computer-assisted illustration. It uses exact rational crossings of the affine pieces in \eqref{eq:cost}, with the minimum checked on the boundaries as well. It supplies no proof input.}
+\label{fig:groups}
+\end{figure}
+
+\section*{Scope and provenance}
+The full-rate conjecture, the mutual-pair comparison, permutation construction, four time scales and the singleton argument were supplied as candidate material for this research problem. The proofs above include the details needed to use them. The pair exclusion on arbitrary transcripts, the three-slot contrast for tracked inputs and the reuse of a classical phase estimate with a growing number of measurements per cell address the additional group-size question. The optimal uniform bound, the sharp adaptive pair law and the closed form for every group size go beyond those thresholds. The results concern local information per arriving photon under the specified ideal paths and perfect tags. They give no constants uniform in the number of stations, and assume neither finite detector dead time nor finite bandwidth corrections to the distinct-mode model. The accompanying report discusses prior literature and numerical checks.
+\end{document}
+

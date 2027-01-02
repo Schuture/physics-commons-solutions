@@ -1,0 +1,101 @@
+{
+  "verdict": "proved",
+  "statement": "For a tagged weak-light array with all Legendre nuisance derivatives and a common drifting record, the optimal per-arrival information is comparable to delta^(2j) lambda (lambda L)^(j mod 2) times the integral from zero to L of 1/(d^k+d^ceil(k/2)L^alpha+d L^(2 alpha)+s^alpha), with d=delta^2, k=floor(j/2) and L=min(1,1/lambda). This holds for fixed m and 1 <= alpha < 2. Groups of at most min(m,6) suffice for the full law. At the first calibrated rate lambda comparable to d^(-k/alpha), the least coherent group is two if (1+alpha) floor(k/2) <= k and three otherwise. Thus pairs suffice for every target under diffusion, and exactly k=1,3 at exponent 5/3. The exclusions allow adaptive grouping and classical feedback. The closed law at every fixed group size q >= 2 uses the same integral with D replaced, for lambda >= 1, by d times the minimum over nonnegative integer splits a+b=k-1 of T_i(a) T_i'(b), where i and i' are floor(q/2) and ceil(q/2) capped at three, v=lambda^(-alpha/(1+alpha)), r=L^alpha, T_1(a)=d^a+v, T_2(a)=d^a+d^ceil(a/2) v+d v^2+r, and T_3(a)=d^a+r. The singleton law and the least group for each power band are determined as well. The least uniform size over all moments and all rates is two for diffusion and min(m,6) for 1 < alpha < 2.",
+  "reviewer_material": "verified",
+  "claims": [
+    {
+      "claim": "The calibrated benchmark with all local derivatives is delta^(2 ceil(j/2)) in order.",
+      "status": "proved",
+      "where": "proofs.tex section 2"
+    },
+    {
+      "claim": "The full per-arrival law holds uniformly with all crossover powers and logs, with the prescribed ordered limits.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 1, sections 2-6 and 9"
+    },
+    {
+      "claim": "The least bound over all rates and all targets together is two for diffusion and min(m,6) for 1 < alpha < 2. The upper construction and exclusions do not need the later all-q formula.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 4, sections 6-10"
+    },
+    {
+      "claim": "The first calibrated rate for group bounds 1, 2 and at least 3 is given by Theorem 2. The threshold classification excludes every smaller integer even for adaptive policies.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 2, sections 7-10"
+    },
+    {
+      "claim": "The singleton order holds for all rates. The pair bounds in Theorem 3 agree for diffusion or k <= 2.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 3, sections 6-8 and 10"
+    },
+    {
+      "claim": "The optimal pair-limited law at lambda >= 1 is delta^(2j) lambda H(d^k+d^ceil(k/2) v + d v^2) with v=lambda^(-alpha/(1+alpha)).",
+      "status": "proved",
+      "where": "proofs.tex section 12 for the sharp upper bound, sections 6 and 8 for attainability"
+    },
+    {
+      "claim": "At unrestricted onset, with x=k/(1+alpha), the ratios of singleton and pair information to calibrated information are of order d^(k-x) and d^max(0,floor(k/2)-x,k-1-2x), respectively.",
+      "status": "proved",
+      "where": "proofs.tex section 12, final paragraph"
+    },
+    {
+      "claim": "For fixed q >= 3, per-arrival information with feedback is comparable to the inverse diagonal variance from a finite matrix of weighted spatial modes.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 14, sections 12 and 13"
+    },
+    {
+      "claim": "The full rate dependence for every fixed q is the integer split formula. For the tenth moment under 5/3 drift the least size for full order rises to six in a subcritical interval, then falls to four, three, two and one.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 5 and section 14"
+    },
+    {
+      "claim": "The least all-rate size for an individual target depends on the parity and admissibility criterion of Corollary 15. At 5/3 the sequence by k is 2,3,4,5,6,5,4,5 followed by six for every k >= 9.",
+      "status": "proved",
+      "where": "proofs.tex Corollary 15, section 14"
+    },
+    {
+      "claim": "The exchange coefficient 2/29025, uniform unequal-gap orders, unwrapped midpoint comparison and specified long-lag covariances are correct.",
+      "status": "proved",
+      "where": "proofs.tex section 11"
+    },
+    {
+      "claim": "Finite contrast and arithmetic identities, including arbitrary-degree one- and two-charge cancellations under grid hypotheses.",
+      "status": "proved",
+      "where": "lean/Contrasts.lean and proofs.tex sections 7-8"
+    },
+    {
+      "claim": "Rational contrasts through 12 stations and 1302 sampled six-slot polynomial expansions through 30 stations meet the indicated exact finite checks.",
+      "status": "computer-assisted",
+      "where": "code/check_optics.py, code/six.py, code/small.txt and code/six.txt"
+    },
+    {
+      "claim": "The independent optical regressions reproduce the supplied tables to displayed precision. Additional finite-dimensional and clustered-pilot checks are diagnostic.",
+      "status": "numerical",
+      "where": "code/README.md and associated outputs"
+    },
+    {
+      "claim": "The independent homogeneous polynomial test matched 720 finite cases. Four additional sparse grid contrasts passed 13126 exact zero checks. Polynomial and exponent tests agree on the indicated finite sets.",
+      "status": "computer-assisted",
+      "where": "code/span.py, code/check_diagram.py, code/check_split.py and saved outputs"
+    },
+    {
+      "claim": "Six-tag adaptive trees, the shared-pilot covariance and the fixed-configuration divided-difference tests are numerical diagnostics.",
+      "status": "numerical",
+      "where": "code/tree.py, code/reuse.py, code/tracked_split.py and saved outputs"
+    },
+    {
+      "claim": "On 21,125,808 finite rate and degree cases for 127 rational path exponents through denominator 20 and degrees 1 through 96, the all-rate maximum agreed with the criterion of Corollary 15. The phase diagram uses rational crossings.",
+      "status": "computer-assisted",
+      "where": "code/all_rates.py, code/all_rates.txt, code/verify_tables.py, code/phase_diagram.py and code/phase_diagram.txt"
+    },
+    {
+      "claim": "All 70 overlapping 120-state efficient information entries and ten minimum eigenvalues agreed at the displayed precision at 190 and 265 working digits. All 120 displayed real values in the tests of the divided-difference readouts agreed at 200 and 265 digits.",
+      "status": "numerical",
+      "where": "code/higher_sld.py, code/tracked_split.py, code/verify_tables.py and code/verify_tables.txt"
+    }
+  ],
+  "weakest_step": "The adaptive pair exclusion in section 7. The proof integrates by parts on fixed transcript likelihoods, splitting the resulting off-diagonal score products by measurement order and controlling both conditional martingale transforms. The weighted identity localizes even a nonconsecutive pair. Section 5 also needs the dimension-independent bound for unbounded pilot counts. The most delicate extension is the rare-outcome posterior comparison for adaptive links in sections 12 and 13, in particular the simultaneous product envelope and the summation over target-specific phase coordinates. It is independent of the requested onset proof.",
+  "strongest_prior": "Sirotin et al., Quantum Advantage in Sensing and Imaging through Coherent Nuisance Suppression, arXiv:2611.05868v1, Theorem S4.1, Eqs. S5.9 and S7.2, and section S9. They give a twirled binary pair, differential Gaussian exchange information, exponential-lag averaging and a separate tracking model. We optimize the entire drifting record with all shape derivatives and classify group size under adaptive measurement. Liu et al., arXiv:2610.06786, Theorems 1-2, treat common windows and weak-visibility comparisons.",
+  "novelty_check": "ArXiv November-December 2026 monthly listings, 6959 distinct quant-ph, physics.optics and astro-ph.IM IDs, expanded title filter and primary preprints. Direct Google Scholar and OpenAlex searches were rate limited. No equivalent result identified in this search. See LITERATURE.md for details and limitations.",
+  "next_step": "Quantify the memory lifetime and the tag precision needed to preserve the orders, especially in the bands dominated by gaps much shorter than an ordinary interarrival time."
+}

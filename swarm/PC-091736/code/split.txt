@@ -1,0 +1,4 @@
+Verified three-slot, four-slot and five-slot polynomial identities.
+74725 integer-lattice points, k=1..61. Every upper and lower exponent agrees.
+alpha 1 tested 1166 points on borders and interiors, k=1..9.
+alpha 5/3 tested 2846 points on borders and interiors, k=1..9.

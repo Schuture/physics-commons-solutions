@@ -1,0 +1,5 @@
+diffusion exact agreement at displayed precision for 5 smallest eigenvalues and 35 efficient entries
+rough exact agreement at displayed precision for 5 smallest eigenvalues and 35 efficient entries
+all-rate scan 127 rational exponents and 21125808 cases
+even contrast comparison 60 real entries agree. Largest absolute printed imaginary parts 0 0
+odd contrast comparison 60 real entries agree. Largest absolute printed imaginary parts 5.70854956926E-216 3.07497322692E-281

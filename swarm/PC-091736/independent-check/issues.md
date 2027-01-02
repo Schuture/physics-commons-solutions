@@ -1,0 +1,11 @@
+# Independent review (GPT-6.3 Astra, 30 minutes)
+
+Verdict: sound with fixes. Critical issues: 0, major: 0, minor: 5.
+
+| # | Severity | Issue | Requested fix |
+|---|---|---|---|
+| 1 | minor | The independence wording names the configurations. The cancellation actually uses independent dilation draws across cells as well. With one shared uniform dilation the compensated pair cosine at 5/3 has a positive lag^(-2/3) term multiplied by 8576. The intended construction can use independent draws. | State that each cell draws a fresh independent dilation, with local seeds independent of paths and tags and with base configurations independent of dilation. Include the common-draw countercheck. |
+| 2 | minor | The step from the bound for each linked pair of blocks to the sum over partner blocks is compressed. Different target tags use different complex extensions and auxiliary probability laws. Taking a common supremum over those laws could lose a record-length factor. | Insert the common outside-prior inequality in section (b) of the review. Sum the link weights against the simultaneous envelope before changing measure, then normalize separately for each predictable tag. |
+| 3 | minor | The standalone statement omits the degree range, precise independent-station path convention, ordered limits and definition of H. The manuscript supplies these and matches the target. | Add the model, m and j range, H integral, unconditional derivative convention and order of limits to the abstract in result.json. |
+| 4 | minor | The list of N unit increments of C_{s,u} requires u to be integral. The definition only calls it nonnegative. For s=1 and xi=u=1/2 the first increment is 3/4. Every actual use is at an integer degree. | Specify u as a nonnegative integer in the definition and increment-list argument. |
+| 5 | minor | The calibrated-moment comparison stops at Tsang's 2019 bound and the finite-array preprint. Tsang's 2021 Theorem 1 gives a rigorous semiparametric benchmark and discusses limitations of the earlier proof. | Cite Tsang, Phys. Rev. A 104, 052411 (2021), Theorem 1, Eqs. (5.11)–(5.13). Separate the calibrated, common-window and tagged-pair precedents from the adaptive drifting-record result. |
