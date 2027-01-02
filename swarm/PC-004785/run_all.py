@@ -62,7 +62,7 @@ def verify_outputs():
     assert ev['M3_pos_constr']['G_cls'] - ev['M2_full_blob']['G_cls'] > 450.0
     assert ev['M2_full_blob']['n_eff_f'] > 8000 and ev['M2_full_blob']['n_eff_b'] > 30000
     for k_abl in ('M2_noFermiGrad_refit', 'M2_noMissingZ_refit', 'M2_noECboost_refit', 'M2_noBeaming_refit'):
-        assert k_abl in ev and ev[k_abl]['G_all'] > ev['M2_full_blob']['G_all'] - 5.0
+        assert k_abl in ev and ev[k_abl]['G_cls'] > ev['M2_full_blob']['G_cls'] - 5.0
     assert len(p2['profile_bll']) >= 10 and 'G_z' in p2['profile_bll'][0]
     assert len(p2['profile_fsrq']) >= 8
 

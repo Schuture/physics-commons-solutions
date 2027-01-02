@@ -42,6 +42,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 MPC_TO_CM = 3.085677581491367e24
 C_KMS = 299792.458
 LN10 = np.log(10.0)
+INV_LN10 = 1.0 / LN10
 INV_SQRT2 = 1.0 / np.sqrt(2.0)
 LOG10_1P3 = np.log10(1.3)
 LOG10_55 = np.log10(55.0)
@@ -285,13 +286,30 @@ def fast_deviance_2d(H_obs, x_sim, y_sim, w_sim, xedges, yedges):
     nz = H_obs > 0
     return float(2.0 * np.sum(H_obs[nz] * np.log(p[nz] / q[nz])))
 
+def _bin1d(x, x0, x1, inv_dx, nx):
+    ix = np.floor((x - x0) * inv_dx).astype(np.int32)
+    ix[x == x1] = nx - 1
+    return ix
+
+def _dev_from_ix(ix, y, w, m):
+    nx, ny, nbin, x0, x1, inv_dx, y0, y1, inv_dy, nz, h_nz, log_p_nz, eps, norm_q = m
+    iy = np.floor((y - y0) * inv_dy).astype(np.int32)
+    iy[y == y1] = ny - 1
+    idx = ix * ny + iy
+    idx[(ix < 0) | (ix >= nx) | (iy < 0) | (iy >= ny)] = nbin
+    H_sim = np.bincount(idx, weights=w, minlength=nbin + 1)[:nbin]
+    s_sim = H_sim.sum()
+    if s_sim <= 0: return 1e6
+    q_nz = (H_sim[nz] / s_sim + eps) / norm_q
+    return float(2.0 * np.sum(h_nz * (log_p_nz - np.log(q_nz))))
+
 def fast_eval_fsrq_obj(base, T, p, p_s=4.0, ec_mode=True, fermi_grad=0.376,
                        fermi_f0=-11.95, fermi_sig=0.16, fix_beaming=False):
     dx = base['logL_u'] - p['l_brk']
     w_z_L = base['w_base'] * np.exp(p['k_evol'] * base['ln1pz'] - base['z'] / max(p['z0'], 0.08))
     t1_exp = base['exp_g1_logL'] * np.exp(-0.3 * LN10 * p['l_brk'])
     t2 = np.clip(p['g2'] * LN10 * dx, -50.0, 50.0)
-    w_z_L = w_z_L / (t1_exp + np.exp(t2))
+    w_z_L /= (t1_exp + np.exp(t2))
 
     log_nu_p = p['mu_nu'] + p['beta_nuL'] * dx + p['sig_nu'] * base['e_nu0']
     if fix_beaming:
@@ -304,30 +322,32 @@ def fast_eval_fsrq_obj(base, T, p, p_s=4.0, ec_mode=True, fermi_grad=0.376,
         log_G = np.clip(p['logG_mu'] + p['logG_sig'] * base['e_G'] + p['kappa_G'] * dx, LOG10_1P3, LOG10_55)
         Gamma = np.exp(LN10 * log_G)
         delta = 1.0 / (Gamma * (1.0 - np.sqrt(1.0 - 1.0 / (Gamma * Gamma)) * base['cos_th']))
-        log_d = np.log10(delta)
+        log_d = np.log(delta) * INV_LN10
 
     log_CD_int = p['mu_cd'] + p['beta_CDL'] * dx + p['sig_cd'] * base['e_cd']
     log_nu_rest = log_nu_p + log_d
     log_nu_obs = log_nu_rest - base['log1pz']
     log_Lsyn = base['logL_u'] + p_s * log_d + base['dv_var']
     log_CD_obs = log_CD_int + 2.0 * (log_d - log_G) if ec_mode else log_CD_int
-    log_Lic = log_Lsyn + log_CD_obs
 
     gam_ph = np.clip(2.924 - 0.036 * log_nu_obs + base['gam_f_noise'], 1.5, 3.1)
-    bol_corr = 2.475 - 0.833 * gam_ph + base['bol_f_noise']
-    log_Fgamma = log_Lic - base['log_4pidl2'] + bol_corr
+    log_Fgamma = (log_Lsyn + log_CD_obs) - base['log_4pidl2'] + (2.475 - 0.833 * gam_ph + base['bol_f_noise'])
     log_Lgamma = log_Fgamma + base['log_4pidl2'] + (gam_ph - 2.0) * base['log1pz']
     f_lim = fermi_f0 + fermi_grad * (gam_ph - 2.2)
     p_det = 0.5 * (1.0 + special.erf((log_Fgamma - f_lim) * (INV_SQRT2 / fermi_sig)))
     w_det = w_z_L * p_det
-    w_sum = np.sum(w_det)
+    w_sum = float(np.sum(w_det))
     if w_sum <= 1e-30: return 1e9
     w_det /= w_sum
-    if 1.0 / np.sum(w_det * w_det) < 500.0: return 1e9
-    G1 = fast_deviance_2d(T['hists']['fsrq_nu_Lsyn'], log_nu_rest, log_Lsyn, w_det, *T['edges']['fsrq_nu_Lsyn'])
-    G2 = fast_deviance_2d(T['hists']['fsrq_nu_Lgam'], log_nu_rest, log_Lgamma, w_det, *T['edges']['fsrq_nu_Lgam'])
-    G3 = fast_deviance_2d(T['hists']['fsrq_nuobs_CD'], log_nu_obs, log_CD_obs, w_det, *T['edges']['fsrq_nuobs_CD'])
-    return G1 + G2 + G3
+    if 1.0 / float(np.dot(w_det, w_det)) < 500.0: return 1e9
+    m_fs = T['meta']['fsrq_nu_Lsyn']
+    m_fg = T['meta']['fsrq_nu_Lgam']
+    m_fc = T['meta']['fsrq_nuobs_CD']
+    ix_r = _bin1d(log_nu_rest, m_fs[3], m_fs[4], m_fs[5], m_fs[0])
+    ix_o = _bin1d(log_nu_obs, m_fc[3], m_fc[4], m_fc[5], m_fc[0])
+    return (_dev_from_ix(ix_r, log_Lsyn, w_det, m_fs) +
+            _dev_from_ix(ix_r, log_Lgamma, w_det, m_fg) +
+            _dev_from_ix(ix_o, log_CD_obs, w_det, m_fc))
 
 def fast_eval_bll_obj(base, T, p, p_s=4.0, fermi_grad=0.376, fermi_f0=-11.95,
                       fermi_sig=0.16, apply_missing_z=True, fix_beaming=False, gz_w=2.0):
@@ -335,7 +355,7 @@ def fast_eval_bll_obj(base, T, p, p_s=4.0, fermi_grad=0.376, fermi_f0=-11.95,
     w_z_L = base['w_base'] * np.exp(p['k_evol'] * base['ln1pz'] - base['z'] / max(p['z0'], 0.08))
     t1_exp = base['exp_g1_logL'] * np.exp(-0.3 * LN10 * p['l_brk'])
     t2 = np.clip(p['g2'] * LN10 * dx, -50.0, 50.0)
-    w_z_L = w_z_L / (t1_exp + np.exp(t2))
+    w_z_L /= (t1_exp + np.exp(t2))
 
     log_nu_p = p['mu_nu'] + p['beta_nuL'] * dx + p['sig_nu'] * base['e_nu0']
     log_d = p['logG_mu'] if fix_beaming else base['log_d_bll']
@@ -343,42 +363,48 @@ def fast_eval_bll_obj(base, T, p, p_s=4.0, fermi_grad=0.376, fermi_f0=-11.95,
     log_nu_rest = log_nu_p + log_d
     log_nu_obs = log_nu_rest - base['log1pz']
     log_Lsyn = base['logL_u'] + p_s * log_d + base['dv_var']
-    log_Lic = log_Lsyn + log_CD_obs
 
     gam_ph = np.clip(3.504 - 0.100 * log_nu_obs + base['gam_b_noise'], 1.3, 2.9)
-    log_Fgamma = log_Lic - base['log_4pidl2'] + base['bol_b_const']
+    log_Fgamma = (log_Lsyn + log_CD_obs) - base['log_4pidl2'] + base['bol_b_const']
     log_Lgamma = log_Fgamma + base['log_4pidl2'] + (gam_ph - 2.0) * base['log1pz']
     f_lim = fermi_f0 + fermi_grad * (gam_ph - 2.2)
     p_det = 0.5 * (1.0 + special.erf((log_Fgamma - f_lim) * (INV_SQRT2 / fermi_sig)))
     w_det = w_z_L * p_det
-    w_sum = np.sum(w_det)
+    w_sum = float(np.sum(w_det))
     if w_sum <= 1e-30: return 1e9, 1e9, 1e9
     w_det /= w_sum
-    if 1.0 / np.sum(w_det * w_det) < 500.0: return 1e9, 1e9, 1e9
+    if 1.0 / float(np.dot(w_det, w_det)) < 500.0: return 1e9, 1e9, 1e9
 
     if apply_missing_z:
         log_Lopt_jet = log_Lsyn - 0.14 * (log_nu_rest - base['log_nu_opt_rest'])**2
         log_contrast = base['log_Lhost'] - log_Lopt_jet
-        log_Fopt_tot = np.log10(base['Lhost_lin'] + np.exp(LN10 * np.clip(log_Lopt_jet, 35.0, 50.0))) - base['log_4pidl2']
+        log_Fopt_tot = np.log(base['Lhost_lin'] + np.exp(LN10 * np.clip(log_Lopt_jet, 35.0, 50.0))) * INV_LN10 - base['log_4pidl2']
         score = (log_contrast - p.get('z_c0', -0.70)) / p.get('z_sig', 1.00) + p.get('z_cf', 0.90) * (log_Fopt_tot + 12.2)
         p_z = 0.5 * (1.0 + special.erf(score * INV_SQRT2))
         w_hasz = w_det * p_z
     else:
         w_hasz = w_det
 
-    G1 = fast_deviance_2d(T['hists']['bll_nu_Lsyn'], log_nu_rest, log_Lsyn, w_hasz, *T['edges']['bll_nu_Lsyn'])
-    G2 = fast_deviance_2d(T['hists']['bll_nu_Lgam'], log_nu_rest, log_Lgamma, w_hasz, *T['edges']['bll_nu_Lgam'])
-    G3 = fast_deviance_2d(T['hists']['bll_nuobs_CD'], log_nu_obs, log_CD_obs, w_det, *T['edges']['bll_nuobs_CD'])
+    m_bs = T['meta']['bll_nu_Lsyn']
+    m_bg = T['meta']['bll_nu_Lgam']
+    m_bc = T['meta']['bll_nuobs_CD']
+    ix_r = _bin1d(log_nu_rest, m_bs[3], m_bs[4], m_bs[5], m_bs[0])
+    ix_o = _bin1d(log_nu_obs, m_bc[3], m_bc[4], m_bc[5], m_bc[0])
+    G1 = _dev_from_ix(ix_r, log_Lsyn, w_hasz, m_bs)
+    G2 = _dev_from_ix(ix_r, log_Lgamma, w_hasz, m_bg)
+    G3 = _dev_from_ix(ix_o, log_CD_obs, w_det, m_bc)
 
     G_z = 0.0
     if apply_missing_z:
         zbins = T['bll_zbins']
-        for i in range(5):
-            inb = (log_nu_obs >= zbins[i]) & (log_nu_obs < zbins[i+1])
-            q = np.clip(np.sum(w_hasz[inb]) / max(np.sum(w_det[inb]), 1e-12), 1e-4, 1.0 - 1e-4)
-            k, n = T['bll_hz_k'][i], T['bll_hz_n'][i]
-            pe = np.clip(k / n, 1e-4, 1.0 - 1e-4)
-            G_z += 2.0 * (k * np.log(pe / q) + (n - k) * np.log((1 - pe) / (1 - q)))
+        zb = np.searchsorted(zbins, log_nu_obs, side='right') - 1
+        zb[(zb < 0) | (zb >= 5)] = 5
+        wd_b = np.bincount(zb, weights=w_det, minlength=6)[:5]
+        wz_b = np.bincount(zb, weights=w_hasz, minlength=6)[:5]
+        q = np.clip(wz_b / np.maximum(wd_b, 1e-12), 1e-4, 1.0 - 1e-4)
+        k = T['bll_hz_k']; n = T['bll_hz_n']
+        pe = np.clip(k / n, 1e-4, 1.0 - 1e-4)
+        G_z = float(2.0 * np.sum(k * np.log(pe / q) + (n - k) * np.log((1.0 - pe) / (1.0 - q))))
     return G1 + G2 + G3 + gz_w * G_z, G1 + G2 + G3, G_z
 
 def fast_eval_m0_obj(base, T, p):
@@ -386,7 +412,7 @@ def fast_eval_m0_obj(base, T, p):
     w_z_L = base['w_base'] * np.exp(p['k_evol'] * base['ln1pz'] - base['z'] / max(p['z0'], 0.08))
     t1_exp = base['exp_g1_logL'] * np.exp(-0.3 * LN10 * p['l_brk'])
     t2 = np.clip(p['g2'] * LN10 * dx, -50.0, 50.0)
-    w_z_L = w_z_L / (t1_exp + np.exp(t2))
+    w_z_L /= (t1_exp + np.exp(t2))
     a_sk = p['nu_skew']
     if abs(a_sk) > 1e-4:
         d_sk = a_sk / np.sqrt(1.0 + a_sk * a_sk)
@@ -399,27 +425,29 @@ def fast_eval_m0_obj(base, T, p):
     log_nu_rest = log_nu_p + log_d
     log_nu_obs = log_nu_rest - base['log1pz']
     log_Lsyn = base['logL_u'] + 4.0 * log_d + base['dv_var']
-    log_Lic = log_Lsyn + log_CD_obs
     gam_ph = np.clip(3.504 - 0.100 * log_nu_obs + base['gam_b_noise'], 1.3, 2.9)
-    log_Fgamma = log_Lic - base['log_4pidl2'] + base['bol_b_const']
+    log_Fgamma = (log_Lsyn + log_CD_obs) - base['log_4pidl2'] + base['bol_b_const']
     log_Lgamma = log_Fgamma + base['log_4pidl2'] + (gam_ph - 2.0) * base['log1pz']
     f_lim = -11.95 + 0.376 * (gam_ph - 2.2)
     p_det = 0.5 * (1.0 + special.erf((log_Fgamma - f_lim) * (INV_SQRT2 / 0.16)))
     w_det = w_z_L * p_det
-    w_sum = np.sum(w_det)
+    w_sum = float(np.sum(w_det))
     if w_sum <= 1e-30: return 1e9
     w_det /= w_sum
-    if 1.0 / np.sum(w_det * w_det) < 500.0: return 1e9
+    if 1.0 / float(np.dot(w_det, w_det)) < 500.0: return 1e9
     log_Lopt_jet = log_Lsyn - 0.14 * (log_nu_rest - base['log_nu_opt_rest'])**2
     log_contrast = base['log_Lhost'] - log_Lopt_jet
-    log_Fopt_tot = np.log10(base['Lhost_lin'] + np.exp(LN10 * np.clip(log_Lopt_jet, 35.0, 50.0))) - base['log_4pidl2']
+    log_Fopt_tot = np.log(base['Lhost_lin'] + np.exp(LN10 * np.clip(log_Lopt_jet, 35.0, 50.0))) * INV_LN10 - base['log_4pidl2']
     score = (log_contrast - p['z_c0']) / 1.0 + 0.6 * (log_Fopt_tot + 12.2)
     w_hasz = w_det * (0.5 * (1.0 + special.erf(score * INV_SQRT2)))
-    G1 = fast_deviance_2d(T['hists']['all_nu_Lsyn'], log_nu_rest, log_Lsyn, w_hasz, *T['edges']['all_nu_Lsyn'])
-    G2 = fast_deviance_2d(T['hists']['all_nu_Lgam'], log_nu_rest, log_Lgamma, w_hasz, *T['edges']['all_nu_Lgam'])
-    G3 = fast_deviance_2d(T['hists']['all_nuobs_CD'], log_nu_obs, log_CD_obs, w_det, *T['edges']['all_nuobs_CD'])
-    G4 = fast_deviance_2d(T['hists']['all_nuobs_Gam'], log_nu_obs, gam_ph, w_det, *T['edges']['all_nuobs_Gam'])
-    return G1 + G2 + G3 + G4
+    m1 = T['meta']['all_nu_Lsyn']; m2 = T['meta']['all_nu_Lgam']
+    m3 = T['meta']['all_nuobs_CD']; m4 = T['meta']['all_nuobs_Gam']
+    ix_r = _bin1d(log_nu_rest, m1[3], m1[4], m1[5], m1[0])
+    ix_o = _bin1d(log_nu_obs, m3[3], m3[4], m3[5], m3[0])
+    return (_dev_from_ix(ix_r, log_Lsyn, w_hasz, m1) +
+            _dev_from_ix(ix_r, log_Lgamma, w_hasz, m2) +
+            _dev_from_ix(ix_o, log_CD_obs, w_det, m3) +
+            _dev_from_ix(ix_o, gam_ph, w_det, m4))
 
 def sliced_w1_weighted(x_obs, y_obs, x_sim, y_sim, w_sim):
     sx, sy = np.std(x_obs), np.std(y_obs)
@@ -465,13 +493,27 @@ def build_targets(df):
         'bll_nuobs_CD': clean2(bll, 'log_nu_syn_obs', 'log_CD_obs'),
     }
     hists = {k: np.histogram2d(raw[k][0], raw[k][1], bins=edges[k])[0] for k in raw}
+    meta = {}
+    for k, H in hists.items():
+        xe, ye = edges[k]
+        nx, ny = len(xe) - 1, len(ye) - 1
+        nbin = nx * ny
+        p_h = (H / H.sum()).ravel()
+        nz = np.flatnonzero(H.ravel() > 0)
+        h_nz = H.ravel()[nz]
+        log_p_nz = np.log(p_h[nz])
+        eps = 1e-4 / nbin
+        norm_q = 1.0 + eps * nbin
+        meta[k] = (nx, ny, nbin, float(xe[0]), float(xe[-1]), float(nx / (xe[-1] - xe[0])),
+                   float(ye[0]), float(ye[-1]), float(ny / (ye[-1] - ye[0])),
+                   nz, h_nz, log_p_nz, eps, norm_q)
     zbins = np.array([11.0, 13.5, 14.5, 15.5, 16.5, 20.5])
     mb = np.isfinite(bll['log_nu_syn_obs'])
     nu_b = bll['log_nu_syn_obs'].values[mb]
     hz_b = np.isfinite(bll['Redshift'].values[mb])
     hz_n = np.array([int(((nu_b >= zbins[i]) & (nu_b < zbins[i+1])).sum()) for i in range(5)])
     hz_k = np.array([int(hz_b[(nu_b >= zbins[i]) & (nu_b < zbins[i+1])].sum()) for i in range(5)])
-    return dict(raw=raw, edges=edges, hists=hists, fsrq_frac=len(fsrq)/(len(fsrq)+len(bll)),
+    return dict(raw=raw, edges=edges, hists=hists, meta=meta, fsrq_frac=len(fsrq)/(len(fsrq)+len(bll)),
                 bll_zbins=zbins, bll_hz_n=hz_n, bll_hz_k=hz_k, bll_hz_frac=hz_k/hz_n)
 
 def evaluate_weighted(sim, T, single_pop=False, do_w1=True):
@@ -556,8 +598,9 @@ def evaluate_weighted(sim, T, single_pop=False, do_w1=True):
 # Generic 2-stage multi-start box-normalized optimizer (Powell + NM + Powell)
 # ---------------------------------------------------------------------------
 def multistart_optimize(obj_coarse, obj_fine, starts_x, bounds,
-                        coarse_maxfev=500, n_polish=1,
-                        fine_powell1=650, fine_nm=380, fine_powell2=450):
+                        coarse_maxfev=500, n_polish=2,
+                        fine_powell1=900, fine_nm=700, fine_powell2=700,
+                        obj_val=None):
     lo = np.array([b[0] for b in bounds], dtype=float)
     hi = np.array([b[1] for b in bounds], dtype=float)
     dim = len(bounds)
@@ -571,42 +614,81 @@ def multistart_optimize(obj_coarse, obj_fine, starts_x, bounds,
         if np.any(z < 0.0) or np.any(z > 1.0): return 1e9
         return obj_fine(lo + z * (hi - lo))
 
+    def f_v(z):
+        if obj_val is None: return f_f(z)
+        if np.any(z < 0.0) or np.any(z > 1.0): return 1e9
+        return obj_val(lo + z * (hi - lo))
+
     cands = []
     for x0 in starts_x:
         z0 = np.clip((np.asarray(x0, dtype=float) - lo) / (hi - lo), 1e-4, 1.0 - 1e-4)
         r = optimize.minimize(f_c, z0, method='Powell', bounds=box,
-                              options={'maxfev': coarse_maxfev, 'ftol': 1e-3, 'xtol': 1e-3})
+                              options={'maxfev': coarse_maxfev, 'ftol': 5e-4, 'xtol': 5e-4})
         z_end = np.clip(r.x, 0.0, 1.0)
         val_fine = f_f(z_end)
+        val_raw = f_f(z0)
+        if val_raw < val_fine:
+            cands.append((val_raw, float(r.fun), z0))
         cands.append((val_fine, float(r.fun), z_end))
 
     cands.sort(key=lambda t: t[0])
-    polished = []
-    for rank in range(min(n_polish, len(cands))):
-        z_init = cands[rank][2]
+
+    # Choose up to n_polish distinct basins from Stage 1
+    chosen = []
+    for cand in cands:
+        if len(chosen) >= n_polish:
+            break
+        if all(np.linalg.norm(cand[2] - ch[2]) > 0.08 for ch in chosen):
+            chosen.append(cand)
+    for cand in cands:
+        if len(chosen) >= n_polish:
+            break
+        if all(cand is not ch for ch in chosen):
+            chosen.append(cand)
+
+    stage2_p1 = []
+    checkpoints = []
+    for ch in chosen:
+        z_init = ch[2]
         r1 = optimize.minimize(f_f, z_init, method='Powell', bounds=box,
                                options={'maxfev': fine_powell1, 'ftol': 1e-4, 'xtol': 1e-4})
         z1 = np.clip(r1.x, 0.0, 1.0)
-        simp = np.tile(z1, (dim + 1, 1))
-        for j in range(dim):
-            simp[j + 1, j] = np.clip(z1[j] + (0.04 if z1[j] < 0.92 else -0.04), 0.0, 1.0)
-        r2 = optimize.minimize(f_f, z1, method='Nelder-Mead',
-                               options={'initial_simplex': simp, 'maxfev': fine_nm,
-                                        'xatol': 1e-3, 'fatol': 1e-2, 'adaptive': True})
-        z2 = np.clip(r2.x, 0.0, 1.0)
-        if fine_powell2 > 0:
-            r3 = optimize.minimize(f_f, z2, method='Powell', bounds=box,
-                                   options={'maxfev': fine_powell2, 'ftol': 1e-4, 'xtol': 1e-4})
-            z3 = np.clip(r3.x, 0.0, 1.0)
-            polished.append((float(r3.fun), lo + z3 * (hi - lo)))
-        else:
-            polished.append((float(r2.fun), lo + z2 * (hi - lo)))
+        v1_f = float(r1.fun)
+        stage2_p1.append((v1_f, z1))
+        checkpoints.append((f_v(z1), v1_f, z1, 'powell1'))
 
-    polished.sort(key=lambda t: t[0])
-    best_val, best_x = polished[0]
-    diag = [dict(stage1_coarse=float(c[1]), stage1_fine=float(c[0]),
-                 x=(lo + c[2] * (hi - lo)).tolist()) for c in cands]
-    return best_x, best_val, diag
+    stage2_p1.sort(key=lambda t: t[0])
+    z1_best = stage2_p1[0][1]
+
+    # Deep Nelder-Mead + Powell polish on the best Stage-2a basin
+    simp = np.tile(z1_best, (dim + 1, 1))
+    for j in range(dim):
+        simp[j + 1, j] = np.clip(z1_best[j] + (0.04 if z1_best[j] < 0.92 else -0.04), 0.0, 1.0)
+    r2 = optimize.minimize(f_f, z1_best, method='Nelder-Mead',
+                           options={'initial_simplex': simp, 'maxfev': fine_nm,
+                                    'xatol': 1e-3, 'fatol': 1e-2, 'adaptive': True})
+    z2 = np.clip(r2.x, 0.0, 1.0)
+    checkpoints.append((f_v(z2), float(r2.fun), z2, 'nm'))
+
+    if fine_powell2 > 0:
+        r3 = optimize.minimize(f_f, z2, method='Powell', bounds=box,
+                               options={'maxfev': fine_powell2, 'ftol': 1e-4, 'xtol': 1e-4})
+        z3 = np.clip(r3.x, 0.0, 1.0)
+        checkpoints.append((f_v(z3), float(r3.fun), z3, 'powell2'))
+
+    # Select best checkpoint on independent validation draw (prevents MC tail overfitting)
+    checkpoints.sort(key=lambda t: t[0])
+    best_val, best_fine, best_z, best_tag = checkpoints[0]
+    best_x = lo + best_z * (hi - lo)
+    diag = dict(
+        stage1=[dict(coarse=float(c[1]), fine=float(c[0]),
+                     x=(lo + c[2] * (hi - lo)).tolist()) for c in cands],
+        stage2=[dict(tag=t[3], val=float(t[0]), fine=float(t[1])) for t in checkpoints],
+        selected_tag=best_tag,
+        best_fine=float(best_fine),
+        best_val=float(best_val),
+    )
+    return best_x, float(best_val), diag
 
 # Parameter builders matching exact original model definitions and bounds
 def make_p_M0(x):
@@ -616,7 +698,7 @@ def make_p_M0(x):
                 logG_mu=1.05, logG_sig=0.25, kappa_G=0.0,
                 k_evol=float(x[7]), z0=float(x[8]), z_c0=float(x[9]), z_sig=1.0, z_cf=0.6)
 
-def make_p_fsrq(x, mode='M2'):
+def make_p_fsrq(x, mode='M2', fix_beaming=False):
     return dict(
         l_brk=float(x[0]), g1=0.3, g2=float(x[1]),
         mu_nu=float(x[2]), sig_nu=float(x[3]), nu_skew=0.0,
@@ -625,18 +707,37 @@ def make_p_fsrq(x, mode='M2'):
         beta_CDL=0.0 if mode == 'M1' else float(x[9]),
         beta_CDnu=0.0,
         logG_mu=1.18, logG_sig=0.20,
-        kappa_G=0.0 if mode == 'M1' else float(x[10]),
+        kappa_G=0.0 if (mode == 'M1' or fix_beaming) else float(x[10]),
         k_evol=float(x[6]), z0=float(x[7])
     )
 
-def make_p_bll(x, mode='M2'):
+def make_p_bll(x, mode='M2', apply_missing_z=True):
+    if mode == 'M1':
+        return dict(
+            l_brk=float(x[0]), g1=0.3, g2=float(x[1]),
+            mu_nu=float(x[2]), sig_nu=float(x[3]), nu_skew=0.0,
+            beta_nuL=0.0, mu_cd=float(x[4]), sig_cd=float(x[5]),
+            beta_CDL=0.0, beta_CDnu=0.0,
+            logG_mu=0.90, logG_sig=0.28, kappa_G=0.0,
+            k_evol=float(x[6]), z0=float(x[7]),
+            z_c0=float(x[8]), z_sig=1.00, z_cf=float(x[9])
+        )
+    if not apply_missing_z:
+        # 11 active dimensions (z_c0, z_cf inactive when apply_missing_z=False)
+        return dict(
+            l_brk=float(x[0]), g1=0.3, g2=float(x[1]),
+            mu_nu=float(x[2]), sig_nu=float(x[3]), nu_skew=0.0,
+            beta_nuL=float(x[8]), mu_cd=float(x[4]), sig_cd=float(x[5]),
+            beta_CDL=float(x[9]), beta_CDnu=float(x[10]),
+            logG_mu=0.90, logG_sig=0.28, kappa_G=0.0,
+            k_evol=float(x[6]), z0=float(x[7]),
+            z_c0=-0.70, z_sig=1.00, z_cf=0.90
+        )
     return dict(
         l_brk=float(x[0]), g1=0.3, g2=float(x[1]),
         mu_nu=float(x[2]), sig_nu=float(x[3]), nu_skew=0.0,
-        beta_nuL=0.0 if mode == 'M1' else float(x[10]),
-        mu_cd=float(x[4]), sig_cd=float(x[5]),
-        beta_CDL=0.0 if mode == 'M1' else float(x[11]),
-        beta_CDnu=0.0 if mode == 'M1' else float(x[12]),
+        beta_nuL=float(x[10]), mu_cd=float(x[4]), sig_cd=float(x[5]),
+        beta_CDL=float(x[11]), beta_CDnu=float(x[12]),
         logG_mu=0.90, logG_sig=0.28, kappa_G=0.0,
         k_evol=float(x[6]), z0=float(x[7]),
         z_c0=float(x[8]), z_sig=1.00, z_cf=float(x[9])
@@ -651,22 +752,25 @@ def fit_job_worker(job):
     T = build_targets(df)
 
     if kind == 'M0':
-        b1 = augment_base(make_base_draws(60000, seed=101))
-        b2 = augment_base(make_base_draws(120000, seed=102))
+        b1 = augment_base(make_base_draws(80000, seed=101))
+        b2 = augment_base(make_base_draws(160000, seed=102))
+        b3 = augment_base(make_base_draws(500000, seed=104))
         bnds = [(38.0, 43.5), (0.8, 4.5), (10.5, 14.5), (0.3, 2.8), (-4.0, 8.0),
                 (-0.8, 0.8), (0.15, 1.0), (-2.5, 4.5), (0.15, 2.5), (-3.0, 1.5)]
         starts = [
             [41.0, 2.2, 12.1, 1.4, 3.0, -0.05, 0.50, 1.0, 0.7, -1.0],
             [42.8, 1.0, 11.7, 2.0, 5.5, -0.30, 0.50, 2.0, 1.0, -0.6],
+            [39.8, 3.2, 13.0, 1.0, 0.5, +0.20, 0.40, 0.0, 0.5, -1.5],
         ]
         bx, bf_val, diag = multistart_optimize(
             lambda x: fast_eval_m0_obj(b1, T, make_p_M0(x)),
             lambda x: fast_eval_m0_obj(b2, T, make_p_M0(x)),
-            starts, bnds, coarse_maxfev=110, n_polish=1,
-            fine_powell1=150, fine_nm=70, fine_powell2=0
+            starts, bnds, coarse_maxfev=450, n_polish=2,
+            fine_powell1=600, fine_nm=400, fine_powell2=400,
+            obj_val=lambda x: fast_eval_m0_obj(b3, T, make_p_M0(x)),
         )
         p_best = make_p_M0(bx)
-        print(f"  [worker] {name:20s} done ({time.time()-t0:5.1f}s) G_opt={bf_val:.1f}", flush=True)
+        print(f"  [worker] {name:20s} done ({time.time()-t0:5.1f}s) G_val={bf_val:.1f} (fine={diag['best_fine']:.1f}, {diag['selected_tag']})", flush=True)
         return name, p_best, bf_val, diag
 
     if kind == 'FSRQ':
@@ -675,48 +779,58 @@ def fit_job_worker(job):
         ec_mode = job.get('ec_mode', True)
         fgrad = job.get('fermi_grad', 0.376)
         fixb = job.get('fix_beaming', False)
-        n1 = job.get('n_coarse', 60000)
-        n2 = job.get('n_fine', 160000)
+        n1 = job.get('n_coarse', 100000)
+        n2 = job.get('n_fine', 350000)
+        n3 = job.get('n_val', 1000000)
         b1 = augment_base(make_base_draws(n1, seed=201))
         b2 = augment_base(make_base_draws(n2, seed=202))
+        b3 = augment_base(make_base_draws(n3, seed=204))
         shift_l = 1.15 if p_s == 3.0 else 0.0
         base_b = [(38.5+shift_l, 44.0+shift_l), (0.9, 5.0), (10.5, 13.5), (0.12, 1.0),
                   (-0.4, 1.3), (0.12, 0.8), (-1.5, 5.0), (0.25, 2.2)]
         if mode == 'M1':
             bnds = base_b
             starts = [
-                [41.8+shift_l, 4.9, 11.87, 0.43, -0.14, 0.42, 2.05, 0.96],
-                [41.3+shift_l, 2.5, 11.95, 0.42, 0.45, 0.40, 1.8, 0.88],
+                [41.8+shift_l, 4.5, 11.87, 0.43, -0.10, 0.42, 2.05, 0.96],
+                [41.3+shift_l, 2.5, 11.95, 0.42, +0.45, 0.40, 1.80, 0.88],
+                [40.2+shift_l, 1.5, 12.20, 0.55, +0.20, 0.35, 0.80, 0.65],
             ]
         elif mode == 'M3':
             bnds = base_b + [(+0.30, 1.2), (-0.8, 1.2), (-0.1, 0.35)]
             starts = [
-                [41.3+shift_l, 4.9, 12.04, 0.47, 0.21, 0.39, 2.35, 0.83, +0.31, 0.81, 0.06],
-                [41.3+shift_l, 2.5, 11.95, 0.40, 0.45, 0.40, 1.8, 0.88, +0.30, 0.45, 0.08],
+                [41.3+shift_l, 4.5, 12.04, 0.47, +0.21, 0.39, 2.35, 0.83, +0.32, +0.75, +0.06],
+                [41.3+shift_l, 2.5, 11.95, 0.40, +0.45, 0.40, 1.80, 0.88, +0.31, +0.45, +0.08],
+                [40.5+shift_l, 1.6, 12.30, 0.50, +0.10, 0.45, 1.00, 0.70, +0.45, +0.20, +0.12],
             ]
         else:
-            bnds = base_b + [(-1.4, 1.0), (-0.8, 1.2), (-0.1, 0.35)]
-            mc_off = 0.0 if ec_mode else 0.25
+            mc_off = 0.0 if ec_mode else 0.20
             lb_off = 0.40 if fixb else 0.0
-            starts = [
-                [41.5+shift_l+lb_off, 4.95, 11.50, 0.14, 0.10+mc_off, 0.45, 2.75, 0.77, -0.80, 0.49, 0.16],
-                [41.3+shift_l+lb_off, 2.5, 11.95, 0.35, 0.45+mc_off, 0.38, 1.8, 0.88, -0.45, 0.50, 0.12],
-                [41.4+shift_l+lb_off, 4.5, 11.60, 0.16, 0.15+mc_off, 0.45, 3.2, 0.80, -0.75, 0.30, 0.14],
+            full_starts = [
+                [41.5+shift_l+lb_off, 4.8, 11.52, 0.15, 0.10+mc_off, 0.45, 2.8, 0.77, -0.82, 0.45, 0.16],
+                [41.3+shift_l+lb_off, 2.5, 11.90, 0.30, 0.40+mc_off, 0.40, 1.8, 0.88, -0.50, 0.50, 0.12],
+                [41.0+shift_l+lb_off, 3.6, 11.40, 0.18, 0.15+mc_off, 0.45, 3.2, 0.75, -1.05, 0.25, 0.20],
+                [42.2+shift_l+lb_off, 1.7, 12.10, 0.42, 0.35+mc_off, 0.38, 1.2, 0.95, -0.25, 0.35, 0.08],
+                [41.6+shift_l+lb_off, 4.6, 11.65, 0.16, 0.05+mc_off, 0.48, 3.6, 0.80, -0.75, 0.20, 0.14],
             ]
-            if not job.get('use_3starts', True):
-                starts = starts[:2]
+            if fixb:
+                bnds = base_b + [(-1.4, 1.0), (-0.8, 1.2)]
+                starts = [s[:10] for s in full_starts]
+            else:
+                bnds = base_b + [(-1.4, 1.0), (-0.8, 1.2), (-0.1, 0.35)]
+                starts = full_starts
         bx, bf_val, diag = multistart_optimize(
-            lambda x: fast_eval_fsrq_obj(b1, T, make_p_fsrq(x, mode), p_s=p_s, ec_mode=ec_mode, fermi_grad=fgrad, fix_beaming=fixb),
-            lambda x: fast_eval_fsrq_obj(b2, T, make_p_fsrq(x, mode), p_s=p_s, ec_mode=ec_mode, fermi_grad=fgrad, fix_beaming=fixb),
+            lambda x: fast_eval_fsrq_obj(b1, T, make_p_fsrq(x, mode, fixb), p_s=p_s, ec_mode=ec_mode, fermi_grad=fgrad, fix_beaming=fixb),
+            lambda x: fast_eval_fsrq_obj(b2, T, make_p_fsrq(x, mode, fixb), p_s=p_s, ec_mode=ec_mode, fermi_grad=fgrad, fix_beaming=fixb),
             starts, bnds,
-            coarse_maxfev=job.get('coarse_maxfev', 110),
-            n_polish=1,
-            fine_powell1=job.get('fine_powell1', 180),
-            fine_nm=job.get('fine_nm', 80),
-            fine_powell2=0,
+            coarse_maxfev=job.get('coarse_maxfev', 500),
+            n_polish=job.get('n_polish', 2),
+            fine_powell1=job.get('fine_powell1', 900),
+            fine_nm=job.get('fine_nm', 700),
+            fine_powell2=job.get('fine_powell2', 700),
+            obj_val=lambda x: fast_eval_fsrq_obj(b3, T, make_p_fsrq(x, mode, fixb), p_s=p_s, ec_mode=ec_mode, fermi_grad=fgrad, fix_beaming=fixb),
         )
-        p_best = make_p_fsrq(bx, mode)
-        print(f"  [worker] {name:20s} done ({time.time()-t0:5.1f}s) G_opt={bf_val:.1f} beta_nuL={p_best['beta_nuL']:+.3f} beta_CDL={p_best['beta_CDL']:+.3f} kG={p_best['kappa_G']:+.3f}", flush=True)
+        p_best = make_p_fsrq(bx, mode, fixb)
+        print(f"  [worker] {name:20s} done ({time.time()-t0:5.1f}s) G_val={bf_val:.1f} (fine={diag['best_fine']:.1f}, {diag['selected_tag']}) beta_nuL={p_best['beta_nuL']:+.3f} beta_CDL={p_best['beta_CDL']:+.3f} kG={p_best['kappa_G']:+.3f}", flush=True)
         return name, p_best, bf_val, diag
 
     if kind == 'BLL':
@@ -725,50 +839,61 @@ def fit_job_worker(job):
         fgrad = job.get('fermi_grad', 0.376)
         misz = job.get('apply_missing_z', True)
         fixb = job.get('fix_beaming', False)
-        n1 = job.get('n_coarse', 60000)
-        n2 = job.get('n_fine', 130000)
+        n1 = job.get('n_coarse', 100000)
+        n2 = job.get('n_fine', 250000)
+        n3 = job.get('n_val', 1000000)
         b1 = augment_base(make_base_draws(n1, seed=301))
         b2 = augment_base(make_base_draws(n2, seed=302))
+        b3 = augment_base(make_base_draws(n3, seed=304))
         shift_lb = 0.90 if p_s == 3.0 else 0.0
         lb_off = 0.40 if fixb else 0.0
-        base_b = [(38.0+shift_lb, 44.0+shift_lb), (0.8, 4.5), (11.5, 16.5), (0.4, 2.4),
-                  (-0.9, 0.3), (0.10, 0.8), (-3.0, 3.0), (0.15, 1.5), (-2.5, 1.5), (0.0, 2.0)]
+        base_b8 = [(38.0+shift_lb, 44.0+shift_lb), (0.8, 4.5), (11.5, 16.5), (0.4, 2.4),
+                   (-0.9, 0.3), (0.10, 0.8), (-3.0, 3.0), (0.15, 1.5)]
+        base_b = base_b8 + [(-2.5, 1.5), (0.0, 2.0)]
         if mode == 'M1':
             bnds = base_b
             starts = [
-                [43.4+shift_lb, 0.82, 14.0, 1.38, -0.36, 0.37, -1.1, 0.44, -0.76, 0.75],
-                [41.0+shift_lb, 1.5, 13.9, 1.25, -0.25, 0.35, -0.5, 0.45, -0.70, 0.90],
+                [43.4+shift_lb, 0.85, 14.0, 1.38, -0.36, 0.37, -1.1, 0.44, -0.76, 0.75],
+                [41.0+shift_lb, 1.50, 13.9, 1.25, -0.25, 0.35, -0.5, 0.45, -0.70, 0.90],
+                [39.8+shift_lb, 2.50, 14.2, 1.15, -0.45, 0.30, +0.3, 0.55, -0.50, 1.10],
             ]
         elif mode == 'M3':
             bnds = base_b + [(+0.30, 1.2), (-0.8, 0.8), (-0.35, 0.35)]
             starts = [
                 [41.3+shift_lb, 1.24, 14.23, 1.34, -0.32, 0.26, +0.53, 0.46, -0.69, 1.20, +0.32, 0.19, -0.14],
-                [41.0+shift_lb, 1.5, 13.9, 1.25, -0.25, 0.32, -0.5, 0.45, -0.70, 0.90, +0.30, 0.15, -0.12],
+                [41.0+shift_lb, 1.50, 13.90, 1.25, -0.25, 0.32, -0.50, 0.45, -0.70, 0.90, +0.31, 0.15, -0.12],
+                [42.5+shift_lb, 0.95, 14.40, 1.45, -0.40, 0.28, -0.80, 0.40, -0.80, 0.85, +0.45, 0.10, -0.16],
             ]
         else:
-            bnds = base_b + [(-1.8, 1.0), (-0.8, 0.8), (-0.35, 0.35)]
-            starts = [
-                [42.3+shift_lb+lb_off, 0.95, 13.68, 0.80, -0.25, 0.30, -0.65, 0.45, -0.75, 0.80, -0.65, 0.12, -0.08],
-                [41.8+shift_lb+lb_off, 1.4, 13.9, 0.58, -0.24, 0.29, -0.3, 0.47, -0.70, 0.90, -1.05, 0.17, -0.06],
-                [41.0+shift_lb+lb_off, 1.5, 13.9, 1.10, -0.25, 0.30, -0.5, 0.45, -0.70, 0.90, -0.45, 0.15, -0.08],
+            full_starts = [
+                [42.3+shift_lb+lb_off, 1.00, 13.70, 0.82, -0.25, 0.30, -0.65, 0.45, -0.75, 0.82, -0.70, 0.13, -0.08],
+                [41.8+shift_lb+lb_off, 1.50, 13.90, 0.55, -0.24, 0.29, -0.30, 0.47, -0.70, 0.90, -1.15, 0.17, -0.06],
+                [41.0+shift_lb+lb_off, 0.90, 13.95, 1.10, -0.26, 0.30, -0.55, 0.45, -0.72, 0.88, -0.40, 0.14, -0.08],
+                [41.5+shift_lb+lb_off, 2.20, 13.60, 0.50, -0.28, 0.31, -0.10, 0.50, -0.68, 0.95, -1.40, 0.20, -0.05],
+                [40.5+shift_lb+lb_off, 1.80, 14.10, 1.30, -0.30, 0.32, +0.20, 0.48, -0.65, 0.80, -0.20, 0.10, -0.10],
             ]
-            if not job.get('use_3starts', True):
-                starts = starts[:2]
+            if not misz:
+                bnds = base_b8 + [(-1.8, 1.0), (-0.8, 0.8), (-0.35, 0.35)]
+                starts = [s[:8] + s[10:] for s in full_starts]
+            else:
+                bnds = base_b + [(-1.8, 1.0), (-0.8, 0.8), (-0.35, 0.35)]
+                starts = full_starts
         bx, bf_val, diag = multistart_optimize(
-            lambda x: fast_eval_bll_obj(b1, T, make_p_bll(x, mode), p_s=p_s, fermi_grad=fgrad, apply_missing_z=misz, fix_beaming=fixb, gz_w=2.0)[0],
-            lambda x: fast_eval_bll_obj(b2, T, make_p_bll(x, mode), p_s=p_s, fermi_grad=fgrad, apply_missing_z=misz, fix_beaming=fixb, gz_w=2.0)[0],
+            lambda x: fast_eval_bll_obj(b1, T, make_p_bll(x, mode, misz), p_s=p_s, fermi_grad=fgrad, apply_missing_z=misz, fix_beaming=fixb, gz_w=2.0)[0],
+            lambda x: fast_eval_bll_obj(b2, T, make_p_bll(x, mode, misz), p_s=p_s, fermi_grad=fgrad, apply_missing_z=misz, fix_beaming=fixb, gz_w=2.0)[0],
             starts, bnds,
-            coarse_maxfev=job.get('coarse_maxfev', 110),
-            n_polish=1,
-            fine_powell1=job.get('fine_powell1', 160),
-            fine_nm=job.get('fine_nm', 75),
-            fine_powell2=0,
+            coarse_maxfev=job.get('coarse_maxfev', 500),
+            n_polish=job.get('n_polish', 2),
+            fine_powell1=job.get('fine_powell1', 900),
+            fine_nm=job.get('fine_nm', 700),
+            fine_powell2=job.get('fine_powell2', 700),
+            obj_val=lambda x: fast_eval_bll_obj(b3, T, make_p_bll(x, mode, misz), p_s=p_s, fermi_grad=fgrad, apply_missing_z=misz, fix_beaming=fixb, gz_w=2.0)[0],
         )
-        p_best = make_p_bll(bx, mode)
-        print(f"  [worker] {name:20s} done ({time.time()-t0:5.1f}s) G_opt={bf_val:.1f} beta_nuL={p_best['beta_nuL']:+.3f} beta_CDL={p_best['beta_CDL']:+.3f} g2={p_best['g2']:.2f} s_nu={p_best['sig_nu']:.2f}", flush=True)
+        p_best = make_p_bll(bx, mode, misz)
+        print(f"  [worker] {name:20s} done ({time.time()-t0:5.1f}s) G_val={bf_val:.1f} (fine={diag['best_fine']:.1f}, {diag['selected_tag']}) beta_nuL={p_best['beta_nuL']:+.3f} beta_CDL={p_best['beta_CDL']:+.3f} g2={p_best['g2']:.2f} s_nu={p_best['sig_nu']:.2f}", flush=True)
         return name, p_best, bf_val, diag
 
-# Worker for full all-parameter profile-deviance scans (low-memory: optimizes on b_opt only, returns params)
+# Worker for full all-parameter profile-deviance scans (low-memory: optimizes on b_opt, validates on b_val)
 def profile_worker(job):
     kind = job['kind']
     p_s = job['p_s']
@@ -780,7 +905,8 @@ def profile_worker(job):
     T = build_targets(df)
 
     if kind == 'FSRQ':
-        b_opt = augment_base(make_base_draws(100000, seed=202))
+        b_opt = augment_base(make_base_draws(250000, seed=202))
+        b_val = augment_base(make_base_draws(1000000, seed=204))
         shift_l = 1.15 if p_s == 3.0 else 0.0
         b10 = [(38.5+shift_l, 44.0+shift_l), (0.9, 5.0), (10.5, 13.5), (0.12, 1.0),
                (-0.4, 1.3), (0.12, 0.8), (-1.5, 5.0), (0.25, 2.2), (-0.8, 1.2), (-0.1, 0.35)]
@@ -802,22 +928,33 @@ def profile_worker(job):
         left = sorted([v for v in grid if v <= anchor_val], reverse=True)
         right = sorted([v for v in grid if v > anchor_val])
         order = left + right
-        z_prev = z_seed.copy(); z_anchor = None
+        z_prev = z_seed.copy()
         params_map = {}
         for bv in order:
             def obj(z):
                 if np.any(z < 0.0) or np.any(z > 1.0): return 1e9
                 return fast_eval_fsrq_obj(b_opt, T, z_to_p(z, bv), p_s=p_s, ec_mode=True)
+            def obj_v(z):
+                return fast_eval_fsrq_obj(b_val, T, z_to_p(z, bv), p_s=p_s, ec_mode=True)
             z0 = z_seed.copy() if (len(right) > 0 and bv == right[0]) else z_prev.copy()
-            r1 = optimize.minimize(obj, z0, method='Powell', bounds=box, options={'maxfev': 160, 'ftol': 5e-4, 'xtol': 2e-3})
-            z_best = np.clip(r1.x, 0.0, 1.0)
+            r1 = optimize.minimize(obj, z0, method='Powell', bounds=box, options={'maxfev': 650, 'ftol': 2e-4, 'xtol': 5e-4})
+            z1 = np.clip(r1.x, 0.0, 1.0)
+            simp = np.tile(z1, (11, 1))
+            for j in range(10):
+                simp[j + 1, j] = np.clip(z1[j] + (0.04 if z1[j] < 0.92 else -0.04), 0.0, 1.0)
+            r2 = optimize.minimize(obj, z1, method='Nelder-Mead',
+                                   options={'initial_simplex': simp, 'maxfev': 350, 'xatol': 1e-3, 'fatol': 1e-2, 'adaptive': True})
+            z2 = np.clip(r2.x, 0.0, 1.0)
+            v1, v2 = obj_v(z1), obj_v(z2)
+            z_best, v_best = (z2, v2) if v2 < v1 else (z1, v1)
             z_prev = z_best.copy()
             params_map[bv] = z_to_p(z_best, bv)
-            print(f"  [prof FSRQ p={p_s:.0f}] bv={bv:+.2f} ({time.time()-t0:4.0f}s): G_opt={r1.fun:5.1f}", flush=True)
+            print(f"  [prof FSRQ p={p_s:.0f}] bv={bv:+.2f} ({time.time()-t0:4.0f}s): G_opt={min(r1.fun, r2.fun):5.1f} G_val={v_best:5.1f}", flush=True)
         return job['key'], kind, p_s, [(bv, params_map[bv]) for bv in sorted(grid)]
 
     if kind == 'BLL':
-        b_opt = augment_base(make_base_draws(80000, seed=302))
+        b_opt = augment_base(make_base_draws(200000, seed=302))
+        b_val = augment_base(make_base_draws(1000000, seed=304))
         shift_lb = 0.90 if p_s == 3.0 else 0.0
         b12 = [(38.0+shift_lb, 44.0+shift_lb), (0.8, 4.5), (11.5, 16.5), (0.4, 2.4),
                (-0.9, 0.3), (0.10, 0.8), (-3.0, 3.0), (0.15, 1.5),
@@ -847,13 +984,22 @@ def profile_worker(job):
             def obj(z):
                 if np.any(z < 0.0) or np.any(z > 1.0): return 1e9
                 return fast_eval_bll_obj(b_opt, T, z_to_p(z, bv), p_s=p_s, gz_w=2.0)[0]
-            # Start right branch fresh from z_seed (M2_bll optimum) so shallow-beta g2 isn't stuck high
+            def obj_v(z):
+                return fast_eval_bll_obj(b_val, T, z_to_p(z, bv), p_s=p_s, gz_w=2.0)[0]
             z0 = z_seed.copy() if (len(right) > 0 and bv == right[0]) else z_prev.copy()
-            r1 = optimize.minimize(obj, z0, method='Powell', bounds=box, options={'maxfev': 160, 'ftol': 5e-4, 'xtol': 2e-3})
-            z_best = np.clip(r1.x, 0.0, 1.0)
+            r1 = optimize.minimize(obj, z0, method='Powell', bounds=box, options={'maxfev': 650, 'ftol': 2e-4, 'xtol': 5e-4})
+            z1 = np.clip(r1.x, 0.0, 1.0)
+            simp = np.tile(z1, (13, 1))
+            for j in range(12):
+                simp[j + 1, j] = np.clip(z1[j] + (0.04 if z1[j] < 0.92 else -0.04), 0.0, 1.0)
+            r2 = optimize.minimize(obj, z1, method='Nelder-Mead',
+                                   options={'initial_simplex': simp, 'maxfev': 350, 'xatol': 1e-3, 'fatol': 1e-2, 'adaptive': True})
+            z2 = np.clip(r2.x, 0.0, 1.0)
+            v1, v2 = obj_v(z1), obj_v(z2)
+            z_best, v_best = (z2, v2) if v2 < v1 else (z1, v1)
             z_prev = z_best.copy()
             params_map[bv] = z_to_p(z_best, bv)
-            print(f"  [prof BLL  p={p_s:.0f}] bv={bv:+.2f} ({time.time()-t0:4.0f}s): G_opt={r1.fun:5.1f}", flush=True)
+            print(f"  [prof BLL  p={p_s:.0f}] bv={bv:+.2f} ({time.time()-t0:4.0f}s): G_opt={min(r1.fun, r2.fun):5.1f} G_val={v_best:5.1f}", flush=True)
         return job['key'], kind, p_s, [(bv, params_map[bv]) for bv in sorted(grid)]
 
 def unweighted_crosscheck(pf, pb, n_raw=5000000, seed=4242):
@@ -914,21 +1060,21 @@ def main():
 
     # 1. Parallel multi-start converged optimization of all 5 models + 4 refitted ablations (2 CPU cores)
     fit_jobs = [
-        dict(name='M2_fsrq', kind='FSRQ', mode='M2', p_s=4.0, ec_mode=True, n_coarse=60000, n_fine=160000, use_3starts=True),
-        dict(name='M2_bll',  kind='BLL',  mode='M2', p_s=4.0, n_coarse=60000, n_fine=130000, use_3starts=True),
-        dict(name='M2c_fsrq', kind='FSRQ', mode='M2', p_s=3.0, ec_mode=True, n_coarse=60000, n_fine=160000, use_3starts=True),
-        dict(name='M2c_bll',  kind='BLL',  mode='M2', p_s=3.0, n_coarse=60000, n_fine=130000, use_3starts=True),
-        dict(name='noEC_fsrq', kind='FSRQ', mode='M2', p_s=4.0, ec_mode=False, n_coarse=60000, n_fine=160000, use_3starts=True),
-        dict(name='noBeam_fsrq', kind='FSRQ', mode='M2', p_s=4.0, ec_mode=True, fix_beaming=True, n_coarse=60000, n_fine=140000, use_3starts=False, coarse_maxfev=100, fine_powell1=150, fine_nm=65),
-        dict(name='noBeam_bll',  kind='BLL',  mode='M2', p_s=4.0, fix_beaming=True, n_coarse=60000, n_fine=120000, use_3starts=False, coarse_maxfev=100, fine_powell1=140, fine_nm=65),
-        dict(name='noMisZ_bll',  kind='BLL',  mode='M2', p_s=4.0, apply_missing_z=False, n_coarse=60000, n_fine=120000, use_3starts=False, coarse_maxfev=100, fine_powell1=140, fine_nm=65),
-        dict(name='noFGrad_fsrq', kind='FSRQ', mode='M2', p_s=4.0, ec_mode=True, fermi_grad=0.0, n_coarse=60000, n_fine=160000, use_3starts=False, coarse_maxfev=100, fine_powell1=150, fine_nm=65),
-        dict(name='noFGrad_bll',  kind='BLL',  mode='M2', p_s=4.0, fermi_grad=0.0, n_coarse=60000, n_fine=120000, use_3starts=False, coarse_maxfev=100, fine_powell1=140, fine_nm=65),
-        dict(name='M1_fsrq', kind='FSRQ', mode='M1', p_s=4.0, ec_mode=True, n_coarse=60000, n_fine=130000, coarse_maxfev=90, fine_powell1=130, fine_nm=60),
-        dict(name='M1_bll',  kind='BLL',  mode='M1', p_s=4.0, n_coarse=60000, n_fine=120000, coarse_maxfev=90, fine_powell1=130, fine_nm=60),
-        dict(name='M3_fsrq', kind='FSRQ', mode='M3', p_s=4.0, ec_mode=True, n_coarse=60000, n_fine=130000, coarse_maxfev=100, fine_powell1=140, fine_nm=60),
-        dict(name='M3_bll',  kind='BLL',  mode='M3', p_s=4.0, n_coarse=60000, n_fine=120000, coarse_maxfev=100, fine_powell1=140, fine_nm=60),
-        dict(name='M0', kind='M0'),
+        dict(name='M2_fsrq',      kind='FSRQ', mode='M2', p_s=4.0, ec_mode=True,  n_coarse=100000, n_fine=350000, n_val=1000000, coarse_maxfev=500, n_polish=2, fine_powell1=900, fine_nm=700, fine_powell2=700),
+        dict(name='M2_bll',       kind='BLL',  mode='M2', p_s=4.0,                n_coarse=100000, n_fine=250000, n_val=1000000, coarse_maxfev=500, n_polish=2, fine_powell1=900, fine_nm=700, fine_powell2=700),
+        dict(name='M2c_fsrq',     kind='FSRQ', mode='M2', p_s=3.0, ec_mode=True,  n_coarse=100000, n_fine=350000, n_val=1000000, coarse_maxfev=500, n_polish=2, fine_powell1=900, fine_nm=700, fine_powell2=700),
+        dict(name='M2c_bll',      kind='BLL',  mode='M2', p_s=3.0,                n_coarse=100000, n_fine=250000, n_val=1000000, coarse_maxfev=500, n_polish=2, fine_powell1=900, fine_nm=700, fine_powell2=700),
+        dict(name='noEC_fsrq',    kind='FSRQ', mode='M2', p_s=4.0, ec_mode=False, n_coarse=200000, n_fine=400000, n_val=1000000, coarse_maxfev=500, n_polish=2, fine_powell1=900, fine_nm=700, fine_powell2=700),
+        dict(name='noBeam_fsrq',  kind='FSRQ', mode='M2', p_s=4.0, ec_mode=True,  fix_beaming=True, n_coarse=100000, n_fine=350000, n_val=1000000, coarse_maxfev=500, n_polish=2, fine_powell1=900, fine_nm=700, fine_powell2=700),
+        dict(name='noBeam_bll',   kind='BLL',  mode='M2', p_s=4.0,                fix_beaming=True, n_coarse=100000, n_fine=250000, n_val=1000000, coarse_maxfev=500, n_polish=2, fine_powell1=900, fine_nm=700, fine_powell2=700),
+        dict(name='noMisZ_bll',   kind='BLL',  mode='M2', p_s=4.0, apply_missing_z=False, n_coarse=100000, n_fine=250000, n_val=1000000, coarse_maxfev=500, n_polish=2, fine_powell1=900, fine_nm=700, fine_powell2=700),
+        dict(name='noFGrad_fsrq', kind='FSRQ', mode='M2', p_s=4.0, ec_mode=True,  fermi_grad=0.0, n_coarse=100000, n_fine=350000, n_val=1000000, coarse_maxfev=500, n_polish=2, fine_powell1=900, fine_nm=700, fine_powell2=700),
+        dict(name='noFGrad_bll',  kind='BLL',  mode='M2', p_s=4.0,                fermi_grad=0.0, n_coarse=100000, n_fine=250000, n_val=1000000, coarse_maxfev=500, n_polish=2, fine_powell1=900, fine_nm=700, fine_powell2=700),
+        dict(name='M1_fsrq',      kind='FSRQ', mode='M1', p_s=4.0, ec_mode=True,  n_coarse=80000,  n_fine=250000, n_val=1000000, coarse_maxfev=450, n_polish=2, fine_powell1=700, fine_nm=500, fine_powell2=500),
+        dict(name='M1_bll',       kind='BLL',  mode='M1', p_s=4.0,                n_coarse=80000,  n_fine=250000, n_val=1000000, coarse_maxfev=450, n_polish=2, fine_powell1=700, fine_nm=500, fine_powell2=500),
+        dict(name='M3_fsrq',      kind='FSRQ', mode='M3', p_s=4.0, ec_mode=True,  n_coarse=80000,  n_fine=250000, n_val=1000000, coarse_maxfev=450, n_polish=2, fine_powell1=700, fine_nm=500, fine_powell2=500),
+        dict(name='M3_bll',       kind='BLL',  mode='M3', p_s=4.0,                n_coarse=80000,  n_fine=250000, n_val=1000000, coarse_maxfev=450, n_polish=2, fine_powell1=700, fine_nm=500, fine_powell2=500),
+        dict(name='M0',           kind='M0'),
     ]
 
     print(f"Running {len(fit_jobs)} converged multi-start fits across 2 CPU cores...", flush=True)
@@ -942,45 +1088,116 @@ def main():
             ms_diag[name] = diag
     print(f"All {len(fit_jobs)} fits completed in {time.time()-t0:.1f} s.", flush=True)
 
-    # 1b. Deterministic cross-polish on shared 240k draws between M2_fsrq and noFGrad_fsrq so neither is trapped above the other
-    b_xp = augment_base(make_base_draws(240000, seed=202))
-    bf_p4 = [(38.5, 44.0), (0.9, 5.0), (10.5, 13.5), (0.12, 1.0), (-0.4, 1.3), (0.12, 0.8),
-             (-1.5, 5.0), (0.25, 2.2), (-1.4, 1.0), (-0.8, 1.2), (-0.1, 0.35)]
-    lo_f = np.array([b[0] for b in bf_p4]); hi_f = np.array([b[1] for b in bf_p4])
-    def p_to_x_f(p):
-        return np.array([p['l_brk'], p['g2'], p['mu_nu'], p['sig_nu'], p['mu_cd'], p['sig_cd'],
-                         p['k_evol'], p['z0'], p['beta_nuL'], p['beta_CDL'], p['kappa_G']])
-    for key_t, fgrad_t, alt_key in [('M2_fsrq', 0.376, 'noFGrad_fsrq'), ('noFGrad_fsrq', 0.0, 'M2_fsrq')]:
-        g_cur = fast_eval_fsrq_obj(b_xp, T, params[key_t], p_s=4.0, ec_mode=True, fermi_grad=fgrad_t)
-        g_alt = fast_eval_fsrq_obj(b_xp, T, params[alt_key], p_s=4.0, ec_mode=True, fermi_grad=fgrad_t)
-        if g_alt < g_cur:
-            z0 = np.clip((p_to_x_f(params[alt_key]) - lo_f) / (hi_f - lo_f), 1e-4, 1.0 - 1e-4)
+    # 1b. Deterministic sibling cross-polish validated on independent b_val (prevents trapped basins)
+    def cross_polish_fsrq(b_fine, b_val, target_key, ec_t, fgrad_t, alt_keys):
+        bf_p4 = [(38.5, 44.0), (0.9, 5.0), (10.5, 13.5), (0.12, 1.0), (-0.4, 1.3), (0.12, 0.8),
+                 (-1.5, 5.0), (0.25, 2.2), (-1.4, 1.0), (-0.8, 1.2), (-0.1, 0.35)]
+        lo_f = np.array([b[0] for b in bf_p4]); hi_f = np.array([b[1] for b in bf_p4])
+        def p2x(p):
+            return np.array([p['l_brk'], p['g2'], p['mu_nu'], p['sig_nu'], p['mu_cd'], p['sig_cd'],
+                             p['k_evol'], p['z0'], p['beta_nuL'], p['beta_CDL'], p['kappa_G']])
+        g_cur_v = fast_eval_fsrq_obj(b_val, T, params[target_key], p_s=4.0, ec_mode=ec_t, fermi_grad=fgrad_t)
+        for ak in alt_keys:
+            z0 = np.clip((p2x(params[ak]) - lo_f) / (hi_f - lo_f), 1e-4, 1.0 - 1e-4)
             r_xp = optimize.minimize(
-                lambda z: 1e9 if (np.any(z < 0) or np.any(z > 1)) else fast_eval_fsrq_obj(b_xp, T, make_p_fsrq(lo_f + z*(hi_f-lo_f), 'M2'), p_s=4.0, ec_mode=True, fermi_grad=fgrad_t),
-                z0, method='Powell', bounds=[(0.0, 1.0)]*11, options={'maxfev': 260, 'ftol': 1e-4, 'xtol': 1e-4}
+                lambda z: 1e9 if (np.any(z < 0) or np.any(z > 1)) else fast_eval_fsrq_obj(b_fine, T, make_p_fsrq(lo_f + z*(hi_f-lo_f), 'M2'), p_s=4.0, ec_mode=ec_t, fermi_grad=fgrad_t),
+                z0, method='Powell', bounds=[(0.0, 1.0)]*11, options={'maxfev': 700, 'ftol': 1e-4, 'xtol': 1e-4}
             )
-            if r_xp.fun < g_cur:
-                params[key_t] = make_p_fsrq(lo_f + np.clip(r_xp.x, 0.0, 1.0)*(hi_f-lo_f), 'M2')
-                opt_vals[key_t] = float(r_xp.fun)
-                print(f"  [cross-polish] {key_t}: {g_cur:.1f} -> {r_xp.fun:.1f} (beta_nuL={params[key_t]['beta_nuL']:+.3f})", flush=True)
-    del b_xp
-    _gc.collect()
+            p_cand = make_p_fsrq(lo_f + np.clip(r_xp.x, 0.0, 1.0)*(hi_f-lo_f), 'M2')
+            g_cand_v = fast_eval_fsrq_obj(b_val, T, p_cand, p_s=4.0, ec_mode=ec_t, fermi_grad=fgrad_t)
+            if g_cand_v < g_cur_v - 0.5:
+                print(f"  [cross-polish] {target_key} <- {ak}: G_val {g_cur_v:.1f} -> {g_cand_v:.1f} (beta_nuL={p_cand['beta_nuL']:+.3f})", flush=True)
+                params[target_key] = p_cand
+                opt_vals[target_key] = float(g_cand_v)
+                g_cur_v = g_cand_v
+
+    def cross_polish_bll(b_fine, b_val, target_key, fgrad_t, misz_t, alt_keys):
+        bb_p4 = [(38.0, 44.0), (0.8, 4.5), (11.5, 16.5), (0.4, 2.4), (-0.9, 0.3), (0.10, 0.8),
+                 (-3.0, 3.0), (0.15, 1.5)]
+        if misz_t:
+            bnds = bb_p4 + [(-2.5, 1.5), (0.0, 2.0), (-1.8, 1.0), (-0.8, 0.8), (-0.35, 0.35)]
+            def p2x(p):
+                return np.array([p['l_brk'], p['g2'], p['mu_nu'], p['sig_nu'], p['mu_cd'], p['sig_cd'],
+                                 p['k_evol'], p['z0'], p['z_c0'], p['z_cf'], p['beta_nuL'], p['beta_CDL'], p['beta_CDnu']])
+        else:
+            bnds = bb_p4 + [(-1.8, 1.0), (-0.8, 0.8), (-0.35, 0.35)]
+            def p2x(p):
+                return np.array([p['l_brk'], p['g2'], p['mu_nu'], p['sig_nu'], p['mu_cd'], p['sig_cd'],
+                                 p['k_evol'], p['z0'], p['beta_nuL'], p['beta_CDL'], p['beta_CDnu']])
+        lo_b = np.array([b[0] for b in bnds]); hi_b = np.array([b[1] for b in bnds]); d = len(bnds)
+        g_cur_v = fast_eval_bll_obj(b_val, T, params[target_key], p_s=4.0, fermi_grad=fgrad_t, apply_missing_z=misz_t, gz_w=2.0)[0]
+        for ak in alt_keys:
+            z0 = np.clip((p2x(params[ak]) - lo_b) / (hi_b - lo_b), 1e-4, 1.0 - 1e-4)
+            r_xp = optimize.minimize(
+                lambda z: 1e9 if (np.any(z < 0) or np.any(z > 1)) else fast_eval_bll_obj(b_fine, T, make_p_bll(lo_b + z*(hi_b-lo_b), 'M2', misz_t), p_s=4.0, fermi_grad=fgrad_t, apply_missing_z=misz_t, gz_w=2.0)[0],
+                z0, method='Powell', bounds=[(0.0, 1.0)]*d, options={'maxfev': 700, 'ftol': 1e-4, 'xtol': 1e-4}
+            )
+            p_cand = make_p_bll(lo_b + np.clip(r_xp.x, 0.0, 1.0)*(hi_b-lo_b), 'M2', misz_t)
+            g_cand_v = fast_eval_bll_obj(b_val, T, p_cand, p_s=4.0, fermi_grad=fgrad_t, apply_missing_z=misz_t, gz_w=2.0)[0]
+            if g_cand_v < g_cur_v - 0.5:
+                print(f"  [cross-polish] {target_key} <- {ak}: G_val {g_cur_v:.1f} -> {g_cand_v:.1f} (beta_nuL={p_cand['beta_nuL']:+.3f})", flush=True)
+                params[target_key] = p_cand
+                opt_vals[target_key] = float(g_cand_v)
+                g_cur_v = g_cand_v
+
+    b_f_fine = augment_base(make_base_draws(350000, seed=202))
+    b_f_val  = augment_base(make_base_draws(1000000, seed=204))
+    cross_polish_fsrq(b_f_fine, b_f_val, 'M2_fsrq',      True,  0.376, ['noFGrad_fsrq', 'noEC_fsrq'])
+    cross_polish_fsrq(b_f_fine, b_f_val, 'noFGrad_fsrq', True,  0.0,   ['M2_fsrq'])
+    cross_polish_fsrq(b_f_fine, b_f_val, 'noEC_fsrq',    False, 0.376, ['M2_fsrq'])
+    del b_f_fine, b_f_val; _gc.collect()
+
+    b_b_fine = augment_base(make_base_draws(250000, seed=302))
+    b_b_val  = augment_base(make_base_draws(1000000, seed=304))
+    cross_polish_bll(b_b_fine, b_b_val, 'M2_bll',      0.376, True,  ['noFGrad_bll'])
+    cross_polish_bll(b_b_fine, b_b_val, 'noFGrad_bll', 0.0,   True,  ['M2_bll'])
+    cross_polish_bll(b_b_fine, b_b_val, 'noMisZ_bll',  0.376, False, ['M2_bll'])
+    del b_b_fine, b_b_val; _gc.collect()
 
     # 2. Full all-parameter profile-deviance scans FIRST (while main process holds minimal RAM!)
     print("\n========================================================================")
     print("FULL ALL-PARAMETER PROFILE-DEVIANCE SCANS (INCLUDING BLL G_z)")
     print("========================================================================", flush=True)
+    grid_bll  = [-1.6, -1.4, -1.2, -1.0, -0.8, -0.65, -0.5, -0.35, -0.2, 0.0, +0.25, +0.5]
+    grid_fsrq = [-1.2, -1.0, -0.85, -0.7, -0.55, -0.4, -0.2, 0.0, +0.2, +0.4]
+    anc_bll  = min(grid_bll,  key=lambda v: abs(v - params['M2_bll']['beta_nuL']))
+    anc_fsrq = min(grid_fsrq, key=lambda v: abs(v - params['M2_fsrq']['beta_nuL']))
     prof_jobs = [
         dict(key='profile_bll', kind='BLL', p_s=4.0, p_init=params['M2_bll'],
-             grid=[-1.6, -1.4, -1.2, -1.0, -0.8, -0.65, -0.5, -0.35, -0.2, 0.0, +0.25, +0.5], anchor=-0.8),
+             grid=grid_bll, anchor=anc_bll),
         dict(key='profile_fsrq', kind='FSRQ', p_s=4.0, p_init=params['M2_fsrq'],
-             grid=[-1.2, -1.0, -0.85, -0.7, -0.55, -0.4, -0.2, 0.0, +0.2, +0.4], anchor=-0.85),
+             grid=grid_fsrq, anchor=anc_fsrq),
     ]
     raw_profiles = {}
     with ProcessPoolExecutor(max_workers=2) as ex:
         for key, kind, ps, plist in ex.map(profile_worker, prof_jobs):
             raw_profiles[key] = (kind, ps, plist)
     _gc.collect()
+
+    # 2b. Profile-to-unconstrained consistency check + post-profile sibling sync on 1M validation draws
+    b_f_fine = augment_base(make_base_draws(350000, seed=202))
+    b_f_val  = augment_base(make_base_draws(1000000, seed=204))
+    best_pf_val, best_pf_p = min((fast_eval_fsrq_obj(b_f_val, T, pt, p_s=4.0, ec_mode=True), pt) for _, pt in raw_profiles['profile_fsrq'][2])
+    cur_f_val = fast_eval_fsrq_obj(b_f_val, T, params['M2_fsrq'], p_s=4.0, ec_mode=True)
+    if best_pf_val < cur_f_val - 0.5:
+        params['_tmp_prof_f'] = best_pf_p
+        cross_polish_fsrq(b_f_fine, b_f_val, 'M2_fsrq', True, 0.376, ['_tmp_prof_f'])
+        del params['_tmp_prof_f']
+        cross_polish_fsrq(b_f_fine, b_f_val, 'noFGrad_fsrq', True, 0.0, ['M2_fsrq'])
+        cross_polish_fsrq(b_f_fine, b_f_val, 'noEC_fsrq', False, 0.376, ['M2_fsrq'])
+    del b_f_fine, b_f_val; _gc.collect()
+
+    b_b_fine = augment_base(make_base_draws(250000, seed=302))
+    b_b_val  = augment_base(make_base_draws(1000000, seed=304))
+    best_pb_val, best_pb_p = min((fast_eval_bll_obj(b_b_val, T, pt, p_s=4.0, gz_w=2.0)[0], pt) for _, pt in raw_profiles['profile_bll'][2])
+    cur_b_val = fast_eval_bll_obj(b_b_val, T, params['M2_bll'], p_s=4.0, gz_w=2.0)[0]
+    if best_pb_val < cur_b_val - 0.5:
+        params['_tmp_prof_b'] = best_pb_p
+        cross_polish_bll(b_b_fine, b_b_val, 'M2_bll', 0.376, True, ['_tmp_prof_b'])
+        del params['_tmp_prof_b']
+        cross_polish_bll(b_b_fine, b_b_val, 'noFGrad_bll', 0.0, True, ['M2_bll'])
+        cross_polish_bll(b_b_fine, b_b_val, 'noMisZ_bll', 0.376, False, ['M2_bll'])
+    del b_b_fine, b_b_val; _gc.collect()
 
     # 3. Exact evaluation on N_sim = 1,000,000 draws (seeds 9001/9002)
     base_ev_f = augment_base(make_base_draws(1000000, seed=9001))
