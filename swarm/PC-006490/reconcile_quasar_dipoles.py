@@ -227,6 +227,51 @@ def ols_zdipole(n_vec, z_arr, w=None, extra_cols=None, opz_ref=None):
     }
 
 
+def fast_z_ols(cnt, zsum, msk, X):
+    """Pixel-weighted OLS redshift dipole on NSIDE=64 counts and redshift sums: v = -d / (1 + a) * c."""
+    w = cnt[msk].astype(np.float64)
+    s = zsum[msk]
+    coef = np.linalg.solve((X.T * w) @ X, X.T @ s)
+    return -coef[1:4] / (1.0 + coef[0]) * C_KMS
+
+
+def fast_z_ols_stats(cnt, zsum, zsum2, msk, pvec):
+    """Evaluate fast_z_ols on observed NSIDE=64 pixel counts/redshift sums plus exact analytic OLS covariance."""
+    X = np.column_stack([np.ones(int(msk.sum()), dtype=np.float64), pvec[msk]])
+    w = cnt[msk].astype(np.float64)
+    s = zsum[msk]
+    s2_sum = zsum2[msk]
+    N = int(w.sum())
+    XtWX = (X.T * w) @ X
+    XtWX_inv = np.linalg.inv(XtWX)
+    coef = np.linalg.solve(XtWX, X.T @ s)
+    v_vec = fast_z_ols(cnt, zsum, msk, X)
+    pred = X @ coef
+    rss = float(np.sum(s2_sum - 2.0 * pred * s + w * (pred ** 2)))
+    s2 = rss / (N - X.shape[1])
+    a_ref = 1.0 + float(coef[0])
+    cov_v = s2 * XtWX_inv[1:4, 1:4] / (a_ref ** 2) * (C_KMS ** 2)
+    amp, l, b = vec_to_lb(v_vec)
+    u = v_vec / max(amp, 1e-12)
+    amp_err = float(np.sqrt(u @ cov_v @ u))
+    inv_cov_v = np.linalg.inv(cov_v)
+    return {
+        "N": N,
+        "N_pix": int(msk.sum()),
+        "v_kms": round(amp, 1),
+        "v_err_kms": round(amp_err, 1),
+        "p_cmb": round(amp / V_CMB, 3),
+        "l_deg": round(l, 2),
+        "b_deg": round(b, 2),
+        "v_vec": [round(float(x), 1) for x in v_vec],
+        "v_sig_vec": [round(float(np.sqrt(cov_v[i, i])), 1) for i in range(3)],
+        "v_GC_kms": round(float(v_vec[0]), 1),
+        "v_CMB_proj_kms": round(float(v_vec @ U_CMB), 1),
+        "chi2_vs_0": round(float(v_vec @ inv_cov_v @ v_vec), 2),
+        "chi2_vs_CMB": round(float((v_vec - V_CMB_VEC) @ inv_cov_v @ (v_vec - V_CMB_VEC)), 2),
+    }, v_vec
+
+
 def pixel_mean_zdipole(l_deg, b_deg, z_arr, nside=64):
     """Equal-area pixel-mean OLS z-dipole (highlights up-weighting of sparse high-dust GC pixels)."""
     npix = hp.nside2npix(nside)
@@ -326,6 +371,33 @@ def build_pixel_templates(nside, ebv512):
         "mcs_mask": mcs_mask,
         "cos_gc": cos_gc,
         "tpl_raw": tpl_raw,
+    }
+
+
+def build_nside64_masks(tpl64):
+    """Canonical NSIDE=64 pixel sky masks shared identically by real-data and mock evaluations."""
+    npix = tpl64["npix"]
+    pb = tpl64["pb"]
+    mcs = tpl64["mcs_mask"]
+    ebv_p = tpl64["ebv"]
+    m_b0 = np.ones(npix, bool)
+    m_b10 = np.abs(pb) > 10.0
+    m_b20 = np.abs(pb) > 20.0
+    m_b30 = np.abs(pb) > 30.0
+    m_b40 = np.abs(pb) > 40.0
+    return {
+        "m_b0": m_b0,
+        "m_b10": m_b10,
+        "m_b20": m_b20,
+        "m_b30": m_b30,
+        "m_b40": m_b40,
+        "m_ebv05_allsky": ebv_p < 0.05,
+        "m_b30_ebv05_nomc": m_b30 & (ebv_p < 0.05),
+        "m_b30_mc": m_b30 & mcs,
+        "m_b40_mc": m_b40 & mcs,
+        "m_b30_mcs_ebv05": m_b30 & mcs & (ebv_p < 0.05),
+        "m_b30_ebv08": m_b30 & mcs & (ebv_p < 0.08),
+        "m_b40_ebv08": m_b40 & mcs & (ebv_p < 0.08),
     }
 
 
@@ -755,19 +827,20 @@ def run_common_mocks(
         var_g = 0.0
         c1_clus = 0.0
 
-    # Masks for mock evaluation (strictly matched 1-to-1 with real-data masks)
-    m_b0 = np.ones(npix, bool)
-    m_b10 = np.abs(pb) > 10.0
-    m_b20 = np.abs(pb) > 20.0
-    m_b30 = np.abs(pb) > 30.0
-    m_b40 = np.abs(pb) > 40.0
-    m_ebv05_allsky = ebv_p < 0.05
-    m_b30_ebv05_nomc = m_b30 & (ebv_p < 0.05)
-    m_b30_mc = m_b30 & mcs
-    m_b40_mc = m_b40 & mcs
-    m_b30_mcs_ebv05 = m_b30 & mcs & (ebv_p < 0.05)
-    m_b30_ebv08 = m_b30 & mcs & (ebv_p < 0.08)
-    m_b40_ebv08 = m_b40 & mcs & (ebv_p < 0.08)
+    # Masks for mock evaluation (strictly shared 1-to-1 with real-data NSIDE=64 masks)
+    masks64 = build_nside64_masks(tpl64)
+    m_b0 = masks64["m_b0"]
+    m_b10 = masks64["m_b10"]
+    m_b20 = masks64["m_b20"]
+    m_b30 = masks64["m_b30"]
+    m_b40 = masks64["m_b40"]
+    m_ebv05_allsky = masks64["m_ebv05_allsky"]
+    m_b30_ebv05_nomc = masks64["m_b30_ebv05_nomc"]
+    m_b30_mc = masks64["m_b30_mc"]
+    m_b40_mc = masks64["m_b40_mc"]
+    m_b30_mcs_ebv05 = masks64["m_b30_mcs_ebv05"]
+    m_b30_ebv08 = masks64["m_b30_ebv08"]
+    m_b40_ebv08 = masks64["m_b40_ebv08"]
 
     # Precompute masked pixel vectors & standardized template matrices ONCE outside the mock loop
     def prep_count_fit(msk, use_tpl):
@@ -828,12 +901,6 @@ def run_common_mocks(
             if np.max(np.abs(step)) < 1e-7:
                 break
         return theta[1:4]
-
-    def fast_z_ols(cnt, zsum, msk, X):
-        w = cnt[msk].astype(np.float64)
-        s = zsum[msk]
-        coef = np.linalg.solve((X.T * w) @ X, X.T @ s)
-        return -coef[1:4] / (1.0 + coef[0]) * C_KMS
 
     rec = {k: np.zeros((n_mocks, 3)) for k in list(z_specs.keys()) + list(c_specs.keys())}
     lam_f = np.maximum(lam_205 - lam_200, 1e-6)
@@ -1280,8 +1347,54 @@ def main():
         ae, le, be = vec_to_lb(c[1:4])
         ebv_dipoles[f"b>{blim}"] = {"mean_ebv": round(float(ebv_q[mb].mean()), 5), "amp_mag": round(ae, 5), "l": round(le, 1), "b": round(be, 1)}
 
+    # Build canonical NSIDE=64 pixel templates, masks, counts, and redshift sums shared by redshift & count analyses
+    tpl64 = build_pixel_templates(64, ebv512)
+    masks64 = build_nside64_masks(tpl64)
+    pb64 = tpl64["pb"]; mcs64 = tpl64["mcs_mask"]; ebv64 = tpl64["ebv"]; cos_gc64 = tpl64["cos_gc"]
+    pix64_all = hp.ang2pix(64, l_q, b_q, lonlat=True)
+    cnt64_g205 = np.bincount(pix64_all, minlength=tpl64["npix"])
+    cnt64_g200 = np.bincount(pix64_all[G_q < 20.0], minlength=tpl64["npix"])
+    cnt64_g0_200 = np.bincount(pix64_all[G0_q < 20.0], minlength=tpl64["npix"])
+    cnt64_g0_198 = np.bincount(pix64_all[G0_q < 19.8], minlength=tpl64["npix"])
+
+    zsum64_g205 = np.bincount(pix64_all, weights=z_q, minlength=tpl64["npix"])
+    zsum2_64_g205 = np.bincount(pix64_all, weights=z_q ** 2, minlength=tpl64["npix"])
+    m_g200_q = G_q < 20.0
+    zsum64_g200 = np.bincount(pix64_all[m_g200_q], weights=z_q[m_g200_q], minlength=tpl64["npix"])
+    zsum2_64_g200 = np.bincount(pix64_all[m_g200_q], weights=z_q[m_g200_q] ** 2, minlength=tpl64["npix"])
+    m_g0_200_q = G0_q < 20.0
+    zsum64_g0_200 = np.bincount(pix64_all[m_g0_200_q], weights=z_q[m_g0_200_q], minlength=tpl64["npix"])
+    zsum2_64_g0_200 = np.bincount(pix64_all[m_g0_200_q], weights=z_q[m_g0_200_q] ** 2, minlength=tpl64["npix"])
+
+    # Sensitivity check: G0 defined with NSIDE=64 pixel-averaged E(B-V) instead of per-source NSIDE=512 E(B-V)
+    m_g0_200_e64 = (G_q - 2.6 * ebv64[pix64_all]) < 20.0
+    cnt64_g0_200_e64 = np.bincount(pix64_all[m_g0_200_e64], minlength=tpl64["npix"])
+    zsum64_g0_200_e64 = np.bincount(pix64_all[m_g0_200_e64], weights=z_q[m_g0_200_e64], minlength=tpl64["npix"])
+    zsum2_64_g0_200_e64 = np.bincount(pix64_all[m_g0_200_e64], weights=z_q[m_g0_200_e64] ** 2, minlength=tpl64["npix"])
+
+    # Matched NSIDE=64 sky masks + fast_z_ols on observed pixel counts and redshift sums (identical to mocks)
+    zdip_real_n64 = {}
+    zdip_real_n64_exact_vec = {}
+    for name, c64, zs64, zs2_64, msk in [
+        ("G<20.5 |b|>0", cnt64_g205, zsum64_g205, zsum2_64_g205, masks64["m_b0"]),
+        ("G<20.5 |b|>10", cnt64_g205, zsum64_g205, zsum2_64_g205, masks64["m_b10"]),
+        ("G<20.5 |b|>20", cnt64_g205, zsum64_g205, zsum2_64_g205, masks64["m_b20"]),
+        ("G<20.5 |b|>30", cnt64_g205, zsum64_g205, zsum2_64_g205, masks64["m_b30"]),
+        ("G<20.5 |b|>30 EBV<0.05", cnt64_g205, zsum64_g205, zsum2_64_g205, masks64["m_b30_ebv05_nomc"]),
+        ("G<20.0 |b|>30", cnt64_g200, zsum64_g200, zsum2_64_g200, masks64["m_b30"]),
+        ("G<20.0 |b|>30 EBV<0.05", cnt64_g200, zsum64_g200, zsum2_64_g200, masks64["m_b30_ebv05_nomc"]),
+        ("G0<20.0 EBV<0.05", cnt64_g0_200, zsum64_g0_200, zsum2_64_g0_200, masks64["m_ebv05_allsky"]),
+        ("G0<20.0 |b|>30 MCs EBV<0.05", cnt64_g0_200, zsum64_g0_200, zsum2_64_g0_200, masks64["m_b30_mcs_ebv05"]),
+        ("G0<20.0 EBV<0.05 (G0_ebv64)", cnt64_g0_200_e64, zsum64_g0_200_e64, zsum2_64_g0_200_e64, masks64["m_ebv05_allsky"]),
+        ("G0<20.0 |b|>30 MCs EBV<0.05 (G0_ebv64)", cnt64_g0_200_e64, zsum64_g0_200_e64, zsum2_64_g0_200_e64, masks64["m_b30_mcs_ebv05"]),
+    ]:
+        st, v_ex = fast_z_ols_stats(c64, zs64, zs2_64, msk, tpl64["pvec"])
+        zdip_real_n64[name] = st
+        zdip_real_n64_exact_vec[name] = v_ex
+
     results["quaia_redshift_dipole"] = {
         "measurements": zdip_real,
+        "measurements_nside64_matched": zdip_real_n64,
         "fixed_ebv_gc_agc": fixed_ebv_gc_agc,
         "slope_zquaia_ebv_all": [round(s_all, 4), round(se_all, 4)],
         "slope_zquaia_ebv_b30": [round(s_b30, 4), round(se_b30, 4)],
@@ -1290,13 +1403,6 @@ def main():
 
     # 4. Full-Sky Quaia Number-Count Dipole (Singal 24 vs Joint Poisson & NB Template + G0-cut!)
     print("[5/6] Running Quaia number-count dipole (Singal 24, Joint NB+templates, G0-cuts, Nside & R_G convergence)...", flush=True)
-    tpl64 = build_pixel_templates(64, ebv512)
-    pb64 = tpl64["pb"]; mcs64 = tpl64["mcs_mask"]; ebv64 = tpl64["ebv"]; cos_gc64 = tpl64["cos_gc"]
-    pix64_all = hp.ang2pix(64, l_q, b_q, lonlat=True)
-    cnt64_g205 = np.bincount(pix64_all, minlength=tpl64["npix"])
-    cnt64_g200 = np.bincount(pix64_all[G_q < 20.0], minlength=tpl64["npix"])
-    cnt64_g0_200 = np.bincount(pix64_all[G0_q < 20.0], minlength=tpl64["npix"])
-    cnt64_g0_198 = np.bincount(pix64_all[G0_q < 19.8], minlength=tpl64["npix"])
 
     D_phys_205 = eb_cal["G<20.5"]["D_kin_direct_phys_gbp"]
     D_bprp_205 = eb_cal["G<20.5"]["D_kin_direct_phys_bprp"]
@@ -1504,15 +1610,25 @@ def main():
         ("count_G0_200_b30_ebv08_tpl", count_real["G0<20.0 |b|>30 + MCs EBV<0.08 (joint tpl)"]["D_nb_vec"], "c_g0_200_b30_ebv08_tpl", (D_phys_g0, D_bprp_g0, 0.0048)),
         ("count_G0_200_b30_ebv05_tpl", count_real["G0<20.0 |b|>30 + MCs EBV<0.05 (joint tpl)"]["D_nb_vec"], "c_g0_200_b30_ebv05_tpl", (D_phys_g0, D_bprp_g0, 0.0048)),
         ("count_G0_200_b40_ebv08_tpl", count_real["G0<20.0 |b|>40 + MCs EBV<0.08 (joint tpl)"]["D_nb_vec"], "c_g0_200_b40_ebv08_tpl", (D_phys_g0, D_bprp_g0, 0.0048)),
-        ("z_G205_b0", zdip_real["G<20.5 |b|>0"]["v_vec"], "z_g205_b0", None),
-        ("z_G205_b10", zdip_real["G<20.5 |b|>10"]["v_vec"], "z_g205_b10", None),
-        ("z_G205_b20", zdip_real["G<20.5 |b|>20"]["v_vec"], "z_g205_b20", None),
-        ("z_G205_b30", zdip_real["G<20.5 |b|>30"]["v_vec"], "z_g205_b30", None),
-        ("z_G205_b30_ebv05", zdip_real["G<20.5 |b|>30 EBV<0.05"]["v_vec"], "z_g205_b30_ebv05", None),
-        ("z_G200_b30", zdip_real["G<20.0 |b|>30"]["v_vec"], "z_g200_b30", None),
-        ("z_G0_200_ebv05_allsky", zdip_real["G0<20.0 EBV<0.05"]["v_vec"], "z_g0_200_ebv05_allsky", None),
-        ("z_G0_200_b30_mcs_ebv05", zdip_real["G0<20.0 |b|>30 MCs EBV<0.05"]["v_vec"], "z_g0_200_b30_mcs_ebv05", None),
+        ("z_G205_b0", zdip_real_n64_exact_vec["G<20.5 |b|>0"], "z_g205_b0", None),
+        ("z_G205_b10", zdip_real_n64_exact_vec["G<20.5 |b|>10"], "z_g205_b10", None),
+        ("z_G205_b20", zdip_real_n64_exact_vec["G<20.5 |b|>20"], "z_g205_b20", None),
+        ("z_G205_b30", zdip_real_n64_exact_vec["G<20.5 |b|>30"], "z_g205_b30", None),
+        ("z_G205_b30_ebv05", zdip_real_n64_exact_vec["G<20.5 |b|>30 EBV<0.05"], "z_g205_b30_ebv05", None),
+        ("z_G200_b30", zdip_real_n64_exact_vec["G<20.0 |b|>30"], "z_g200_b30", None),
+        ("z_G0_200_ebv05_allsky", zdip_real_n64_exact_vec["G0<20.0 EBV<0.05"], "z_g0_200_ebv05_allsky", None),
+        ("z_G0_200_b30_mcs_ebv05", zdip_real_n64_exact_vec["G0<20.0 |b|>30 MCs EBV<0.05"], "z_g0_200_b30_mcs_ebv05", None),
     ]
+    z_label_to_n64_key = {
+        "z_G205_b0": "G<20.5 |b|>0",
+        "z_G205_b10": "G<20.5 |b|>10",
+        "z_G205_b20": "G<20.5 |b|>20",
+        "z_G205_b30": "G<20.5 |b|>30",
+        "z_G205_b30_ebv05": "G<20.5 |b|>30 EBV<0.05",
+        "z_G200_b30": "G<20.0 |b|>30",
+        "z_G0_200_ebv05_allsky": "G0<20.0 EBV<0.05",
+        "z_G0_200_b30_mcs_ebv05": "G0<20.0 |b|>30 MCs EBV<0.05",
+    }
     for label, obs_vec, mk, d_kin_tuple in pairs:
         obs_v = np.array(obs_vec, dtype=np.float64)
         arr1k = full_rec[mk][: args.n_mocks]
@@ -1543,6 +1659,10 @@ def main():
             "pval_chi2_3dof": float(f"{chi2_dist.sf(c2_2k, 3):.4g}"),
             "pval_empirical_2k": round(p_emp, 4),
         }
+        if label in z_label_to_n64_key:
+            st_z = zdip_real_n64[z_label_to_n64_key[label]]
+            entry["N_src"] = st_z["N"]
+            entry["N_pix"] = st_z["N_pix"]
         if d_kin_tuple is not None:
             d_gbp, d_bprp, d_m24c = d_kin_tuple
             for bname, dref in [("gbp", d_gbp), ("bprp", d_bprp), ("m24corr", d_m24c)]:
@@ -1550,6 +1670,34 @@ def main():
                 entry[f"chi2_vs_{bname}_mockcov"] = round(c2_ref, 2)
                 entry[f"pval_vs_{bname}_mockcov"] = float(f"{chi2_dist.sf(c2_ref, 3):.4g}")
         mock_tests[label] = entry
+
+    # Sensitivity check: clean G0<20.0 redshift tests when G0 also uses NSIDE=64 E(B-V)
+    zdip_g0_ebv64_sens = {}
+    for label, n64_key, mk in [
+        ("z_G0_200_ebv05_allsky_G0ebv64", "G0<20.0 EBV<0.05 (G0_ebv64)", "z_g0_200_ebv05_allsky"),
+        ("z_G0_200_b30_mcs_ebv05_G0ebv64", "G0<20.0 |b|>30 MCs EBV<0.05 (G0_ebv64)", "z_g0_200_b30_mcs_ebv05"),
+    ]:
+        obs_v = np.array(zdip_real_n64_exact_vec[n64_key], dtype=np.float64)
+        arr1k = full_rec[mk][: args.n_mocks]
+        arr2k = full_rec[mk]
+        mv1k, mv2k = arr1k.mean(axis=0), arr2k.mean(axis=0)
+        ic1k, ic2k = np.linalg.inv(np.cov(arr1k.T)), np.linalg.inv(np.cov(arr2k.T))
+        c2_1k = float((obs_v - mv1k) @ ic1k @ (obs_v - mv1k))
+        c2_2k = float((obs_v - mv2k) @ ic2k @ (obs_v - mv2k))
+        dm_m = np.einsum("ij,jk,ik->i", arr2k - mv2k, ic2k, arr2k - mv2k)
+        p_emp = float((np.sum(dm_m >= c2_2k) + 1) / (len(dm_m) + 1))
+        a_obs, l_obs, b_obs = vec_to_lb(obs_v)
+        zdip_g0_ebv64_sens[label] = {
+            "N_src": zdip_real_n64[n64_key]["N"],
+            "N_pix": zdip_real_n64[n64_key]["N_pix"],
+            "obs_amp": round(a_obs, 1),
+            "obs_err": zdip_real_n64[n64_key]["v_err_kms"],
+            "obs_lb": [round(l_obs, 1), round(b_obs, 1)],
+            "chi2_1k": round(c2_1k, 2),
+            "chi2_2k": round(c2_2k, 2),
+            "pval_chi2_3dof": float(f"{chi2_dist.sf(c2_2k, 3):.4g}"),
+            "pval_empirical_2k": round(p_emp, 4),
+        }
 
     # Clustering-bias sensitivity comparison (bg=0 vs bg=1.00 vs bg=1.25) on key count samples
     clus_sens = {}
@@ -1594,6 +1742,7 @@ def main():
         "clustering_sensitivity": clus_sens,
         "nmocks_convergence": nmock_conv,
         "real_vs_mock_tests": mock_tests,
+        "zdipole_G0_ebv64_sensitivity": zdip_g0_ebv64_sens,
     }
     results["meta"]["elapsed_sec"] = round(time.time() - t_start, 1)
 
