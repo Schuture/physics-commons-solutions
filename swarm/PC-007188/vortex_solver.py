@@ -752,17 +752,23 @@ def crossover_summary(res):
     T_max = float(np.max(Ts))
     Tc = T0
     cross_type = "second-order"
-    S_jump_frac = 0.0
     E_jump_frac = 0.0
     if np.any(diff > 1e-6 * max(Sth[0], 1e-9)) and np.any(diff < -1e-6 * max(Sth[0], 1e-9)):
+        # A genuine first-order thermal-to-quantum crossover requires S_B = S_th at T_c > T_0.
+        # A crossing with T_c <= T_0 on a multi-folded branch that bifurcated supercritically
+        # below T_0 is superseded by the lower-action supercritical branch (S_B < S_th at T_c).
+        best = None
         for i in range(len(diff) - 1):
             if diff[i] > 0 and diff[i + 1] <= 0:
                 a = diff[i] / (diff[i] - diff[i + 1])
-                Tc = float(Ts[i] + a * (Ts[i + 1] - Ts[i]))
-                E_cross = br[i]["E"] + a * (br[i + 1]["E"] - br[i]["E"])
-                E_jump_frac = float((res["E_sp"] - E_cross) / max(res["dE_sp"], 1e-12))
-                cross_type = "first-order"
-                break
+                Tc_cand = float(Ts[i] + a * (Ts[i + 1] - Ts[i]))
+                if Tc_cand > T0 * (1.0 + 1e-9) and (best is None or Tc_cand > best[0]):
+                    E_cross = br[i]["E"] + a * (br[i + 1]["E"] - br[i]["E"])
+                    Ej = float((res["E_sp"] - E_cross) / max(res["dE_sp"], 1e-12))
+                    best = (Tc_cand, Ej)
+        if best is not None:
+            Tc, E_jump_frac = best
+            cross_type = "first-order"
     elif np.all(diff > 0) and res["order"] == "first-order":
         cross_type = "first-order (incomplete)"
     return dict(
