@@ -18,17 +18,26 @@ PC-005791 Revised Mechanism-Specific, Equal-Terms Analysis & Confrontation:
             evaluated alongside explicit mechanism ablations: leaky esc=20, open esc=3,
             minijet boost=1, causality removed, and PGS16 Eq. 18 growth-timescale causality)
 
-Strictly equal-terms comparison guarantees:
-  1. Negative-lag flares (CTA 102 Sept 2012, -13.9 +/- 1.7 hr; 4C 21.35 June 2010, -5.8 +/- 0.4 hr)
-     receive the IDENTICAL single-zone lag penalty (+39.95 total) across ALL three single-zone models
-     (A, B, and single-plasmoid C). Both 28-flare (equal-terms) and 26-flare (ex-neg-lag) totals are
-     reported everywhere, alongside an explicit 400x400 multi-plasmoid chain 6-hr LCCF audit.
-  2. Primary headline comparison uses OBSERVED-ONLY constraints (NO assumed CD >= 2 floor;
-     N_obs = 76 for 28 flares, 70 for 26 flares). The canonical FSRQ CD >= 2 prior
-     (N_obs = 104 / 96) is reported separately as an explicit prior-informed check.
-  3. Each model uses its OWN mechanism-specific 400x400 Jones-KN kinetic profiles (no shared
-     jet-scale profile shortcut!). For full transparency, the original shared jet-scale baseline
-     and its equal-terms ablations are also reproduced verbatim.
+Post-Review Revisions Addressed Completely:
+  1. Exact Jones (1968) IC kernel with restored E_dim factor (verified bolometric energy
+     conservation < 1e-3 in physics_kernel.py), recomputing all lags, Kundu+25 ratios,
+     multi-plasmoid chains, and the Section 4 1/30 GeV flux dominance map with refined
+     alignment-angle sampling; explicitly distinguishing mu=60 iterative rescaling from
+     the true free-Alfven u_A = sqrt(sigma) drag threshold (13.955 / 5.672 at f_p = 0.05;
+     15.256 / 5.981 at f_p = 0.06).
+  2. Direct mechanism-by-mechanism comparison against Acharyya+2021's measured 6-hour
+     boxcar-binned Welsh (1999) LCCF correlation peaks (using exact bin-boundary-integrated
+     bin_average_lightcurve) across ALL models in Sections 3.3-3.4, with variability-bound-
+     consistent injection (sigma_inj,obs = tau_obs = tau_int*(1+z)) as primary and native
+     light-crossing injection (t'_inj = r'/c) + calibrated centroid proxy as explicit
+     companions; growth-time injection audit enforces variability consistency and includes
+     all 25-crossing cases in reported ranges.
+  3. Strictly flare-matched opacity limits in build_source_base and
+     evaluate_28_flares_mechanism_specific: unmatched 8-year source-level Acharyya+2021
+     VHE photons (e.g., PKS 1510-089 107.6 GeV at MJD 55687.83 outside both fitted flares)
+     are dropped from the primary comparison (retaining the 10 strictly flare-matched
+     Meyer+2019 limits; N_obs = 58/54, or 86/80 with CD >= 2), with a secondary
+     window-matched sensitivity check retaining the 3 Acharyya+21 multi-month-window photons.
 
 All production runs execute at exact relied-on resolutions (128x256 for tau_gg, 400x400 for
 the implicit upwind kinetic PDE, N_MC = 8,000 converged to 16,000) 100% offline from data/*.csv.
@@ -45,6 +54,7 @@ from physics_kernel import (
     ExternalRadiationField, solve_flare_kinetics,
     plasmoid_terminal_kinematics, find_drag_transition_radius,
     simulate_multi_plasmoid_lccf, bin_average_lightcurve, lccf_welsh_lag,
+    lccf_6hr_phase_median,
 )
 
 # Canonical uncapped conical upstream jet magnetic field profile B'_0(d) = 0.4 G (d/pc)^(-1)
@@ -56,12 +66,20 @@ B_PLASMOID_MULT = float(np.sqrt(2.0))
 F_P_FIDUCIAL = 0.05
 ESC_SHOCK = 3.0       # Post-shock advective escape across standing shock nozzle (v'_down ~ c/3)
 ESC_CLOSED = 1.0e6    # Closed magnetic island electron confinement (Petropoulou+16 Eq. 8; Christie+19 Eq. 2)
-PGS16_GROWTH_FAC = float(2.0 * (1.0 - 1.0 / np.sqrt(2.0)) / 0.10)  # 5.8579: Delta t_{1/2} = (1-1/sqrt(2)) w / (0.1 c delta_p)
+PGS16_GROWTH_FAC = float(2.0 * (1.0 - 1.0 / np.sqrt(2.0)) / 0.10)  # 5.8579
 
 F_GRID_B_KIN = np.array([0.05, 0.08, 0.13, 0.20, 0.30, 0.45, 0.65, 0.80, 1.00])
 D_KIN_FR = np.array([0.20, 0.50, 0.80, 1.00, 1.40, 2.00, 3.00, 5.00, 8.00,
                      12.50, 18.00, 25.00, 38.00, 58.00, 95.00])
 E_OBS_GRID = np.unique(np.concatenate([np.geomspace(0.1, 100.0, 20), [0.316, 1.0, 30.0]]))
+
+# Only 3 of 18 Acharyya+21 flares have the 8-yr E_max photon within their broad multi-month
+# flare window (still 35.7-67.8 days offset from the 3-hr variability epoch; Sec. 6.1):
+A21_WINDOW_MATCHED = {
+    ('CTA 102', 'Feb 2016'),       # Emax 46.5 GeV at MJD 57404.15 (35.7 d before 57439.89)
+    ('PKS 1502+106', 'July 2015'), # Emax 145.1 GeV at MJD 57283.92 (67.8 d after 57216.14)
+    ('4C 21.35', 'June 2010'),     # Emax 84.1 GeV at MJD 55317.89 (51.8 d before 55369.64)
+}
 
 
 def b_conical_G(d_cm):
@@ -102,10 +120,20 @@ def cd_penalty(cd_arr):
 
 
 # ---------------------------------------------------------------------------
-# 1. Precompute Exact Radiation Fields, Opacity (128x256), and Mechanism Kinetics (400x400)
+# 1. Precompute Exact Radiation Fields & Flare-Matched Opacity (128x256)
 # ---------------------------------------------------------------------------
-def build_source_base(df_src, d_grid, n_mu=128, n_l=256):
-    """Precompute exact 128x256 full-angle BLR+DT+AD/corona radiation fields & tau_gg per source."""
+def build_source_base(df_src, df_m19, d_grid, n_mu=128, n_l=256):
+    """
+    Precompute exact 128x256 full-angle BLR+DT+AD/corona radiation fields per source and
+    FLARE-MATCHED tau_gg profiles:
+      - tau_m19_by_idx: per-flare tau_gg(EHEP_GeV * (1+z), d) for all 10 Meyer+19 flares.
+      - tau_a21_window: tau_gg(Emax_GeV_a21 * (1+z), d) ONLY for the 3 sources that have
+        one multi-month-window-matched Acharyya+21 flare (used solely in the secondary
+        window_matched sensitivity check, NOT in primary strict_matched fits).
+      - Unmatched 8-year source-level VHE photons (e.g., PKS 1510-089 107.6 GeV at
+        MJD 55687.83 outside both fitted flares) are NOT attached as flare constraints.
+    """
+    window_sources = {s for s, _ in A21_WINDOW_MATCHED}
     base = {}
     for _, row in df_src.iterrows():
         src = row['source']
@@ -116,27 +144,38 @@ def build_source_base(df_src, d_grid, n_mu=128, n_l=256):
         Gj = float(row['Gamma_vlba'])
         dj = float(row['delta_vlba'])
         emax = float(row['Emax_GeV_a21'])
+        emax_mjd = float(row['Emax_MJD_a21']) if 'Emax_MJD_a21' in row and np.isfinite(row['Emax_MJD_a21']) else np.nan
         rf = ExternalRadiationField(Ldisk_46=ld46, xi_BLR=0.10, xi_DT=0.30,
                                     geometry='shell', n_mu=n_mu, n_l=n_l, include_disk=True)
-        tau_emax = np.array([rf.tau_gg(emax * (1.0 + z), fr * rf.R_BLR) for fr in d_grid])
         tau_kin_mat = np.array([rf.tau_gg(E_OBS_GRID * (1.0 + z), fr * rf.R_BLR) for fr in D_KIN_FR])
         cf_jet_kin = [rf.comoving_fields(fr * rf.R_BLR, Gj) for fr in D_KIN_FR]
+        tau_a21_win = np.array([rf.tau_gg(emax * (1.0 + z), fr * rf.R_BLR) for fr in d_grid]) if src in window_sources else None
         base[src] = dict(
             z=z, Ldisk_46=ld46, R_BLR_pc=rf.R_BLR / PC_CM, R_DT_pc=rf.R_DT / PC_CM,
-            R_BLR_cm=rf.R_BLR, Gamma_j=Gj, delta_j=dj, Emax_GeV=emax,
-            rf=rf, d_grid=d_grid, tau_emax=tau_emax,
+            R_BLR_cm=rf.R_BLR, Gamma_j=Gj, delta_j=dj,
+            Emax_GeV_8yr=emax, Emax_MJD_8yr=emax_mjd,
+            rf=rf, d_grid=d_grid,
+            tau_a21_window=tau_a21_win,
             tau_kin_mat=tau_kin_mat, cf_jet_kin=cf_jet_kin,
+            tau_m19_by_idx={},
         )
+    # Precompute strictly flare-matched Meyer+19 opacity curves
+    for idx, r in df_m19.iterrows():
+        src = r['source']
+        b = base[src]; rf = b['rf']; z = b['z']
+        b['tau_m19_by_idx'][int(idx)] = np.array([
+            rf.tau_gg(float(r['EHEP_GeV']) * (1.0 + z), fr * rf.R_BLR) for fr in d_grid
+        ])
     return base
 
 
 def build_shared_jetscale_profiles(base, n_gamma=400, n_time=400):
-    """Reproduce the exact original shared jet-scale profile (r_com=max(0.06/Gj*d, 1.5e15), esc=20)."""
+    """Reproduce the original shared jet-scale profile (r_com=max(0.06/Gj*d, 1.5e15), esc=20)."""
     d_orig_fr = np.array([0.20, 0.5, 0.8, 1.0, 1.3, 1.8, 2.5, 4.0, 7.0, 11.0, 16.0, 22.0, 30.0, 42.0, 58.0])
     out = {}
     for src, b in base.items():
         rf = b['rf']; z = b['z']; Gj = b['Gamma_j']; dj = b['delta_j']
-        clag, tdec, g2f, utot = [], [], [], []
+        clag, l6, tdec, g2f, utot = [], [], [], [], []
         for fr in d_orig_fr:
             d_cm = fr * rf.R_BLR
             B_d = float(b_conical_G(d_cm))
@@ -144,30 +183,24 @@ def build_shared_jetscale_profiles(base, n_gamma=400, n_time=400):
             tv = rf.tau_gg(E_OBS_GRID * (1.0 + z), d_cm)
             k = solve_flare_kinetics(rf, d_cm, z, Gj, dj, B_d, r_com,
                                      n_gamma=n_gamma, n_time=n_time, esc_factor=20.0,
-                                     tau_vec_precomp=tv, compute_lag=False)
-            clag.append(k['cent_lag_hr']); tdec.append(k['tau_decay_316_hr'])
+                                     tau_vec_precomp=tv, compute_lag=False, compute_lccf_6hr=True)
+            clag.append(k['cent_lag_hr']); l6.append(k['lccf_6hr_hr']); tdec.append(k['tau_decay_316_hr'])
             g2f.append(k['mean_g2_fkn']); utot.append(k['u_BLR_com'] + k['u_DT_com'] + k['u_AD_com'])
-        out[src] = dict(d_kin_fr=d_orig_fr, cent_lag_hr=np.array(clag), tau_decay_hr=np.array(tdec),
-                        mean_g2_fkn=np.array(g2f), u_tot_com=np.array(utot))
+        out[src] = dict(d_kin_fr=d_orig_fr, cent_lag_hr=np.array(clag), lccf_6hr_hr=np.array(l6),
+                        tau_decay_hr=np.array(tdec), mean_g2_fkn=np.array(g2f), u_tot_com=np.array(utot))
     return out
 
 
+# ---------------------------------------------------------------------------
+# 2. Mechanism-Specific 400x400 Kinetic Profiles (Exact 6-hr Welsh LCCF + Centroid)
+# ---------------------------------------------------------------------------
 def build_mechanism_profiles(base, opening_mode='vlba', f_p_C=F_P_FIDUCIAL, sigma_C=15.0,
                              mu_eff_C=60.0, include_B_ablations=False, n_gamma=400, n_time=400):
     """
-    Compute exact 400x400 mechanism-specific kinetic profiles for every FSRQ under a given
-    opening-angle bracket ('vlba', 'invG', 'canon'):
-      - Model B (includes Model A exactly at f_pinch = 1.0!):
-        r' = f * th_j * d, B' = B'_0/f, post-shock deceleration (0.75 + 0.25 f), esc = 3.0.
-      - Optional Model B physical decomposition ablations (VLBA):
-        * B_comp_esc20  : B' = B'_0/f, esc = 20.0 (isolates magnetic-compression cooling collapse)
-        * B_uncomp_esc3 : B' = B'_0,   esc = 3.0  (isolates open shock advection alone)
-        * B_cap3_esc3   : B' = min(B'_0/f, 3 B'_0), esc = 3.0 (3x-capped oblique shock jump)
-      - Model C (reconnection plasmoids, B''_p = sqrt(2) B'_0, r''_p = f_p * th_j * d):
-        * C_fast_closed : exact drag-limited (Gamma_lab, delta_p), closed island esc = 1e6
-        * C_fast_esc20  : drag-limited, leaky esc = 20.0
-        * C_fast_esc3   : drag-limited, open esc = 3.0
-        * C_b1_closed   : minijet boost forced to 1 (Gamma_lab = Gj, delta_p = dj), closed island esc = 1e6
+    Compute exact 400x400 mechanism-specific kinetic profiles (returning BOTH exact 6-hr
+    Welsh LCCF peak lags lccf_6hr_hr and continuous centroid lags cent_lag_hr) for every
+    FSRQ under native light-crossing injection (t'_inj = r'/c), plus reusable kinematics
+    and comoving fields for flare-specific variability-bound-matched injection profiles.
     """
     nd = len(D_KIN_FR)
     nf = len(F_GRID_B_KIN)
@@ -178,77 +211,84 @@ def build_mechanism_profiles(base, opening_mode='vlba', f_p_C=F_P_FIDUCIAL, sigm
         tk = b['tau_kin_mat']; cf_jet = b['cf_jet_kin']
         thj = (0.25 / Gj) if opening_mode == 'vlba' else ((1.0 / Gj) if opening_mode == 'invG' else 0.15)
 
-        B_lag = np.zeros((nf, nd)); B_tdec = np.zeros((nf, nd)); B_cd = np.zeros((nf, nd))
+        B_l6 = np.zeros((nf, nd)); B_cent = np.zeros((nf, nd)); B_tdec = np.zeros((nf, nd)); B_cd = np.zeros((nf, nd))
         g2f_jet = np.zeros(nd)
+        cf_b_all = []
         B_abl = {}
         if include_B_ablations:
             for vn in ('B_comp_esc20', 'B_uncomp_esc3', 'B_cap3_esc3', 'B_cap3_esc20'):
-                B_abl[vn] = dict(lag=np.zeros((nf, nd)), tdec=np.zeros((nf, nd)), cd=np.zeros((nf, nd)))
+                B_abl[vn] = dict(l6=np.zeros((nf, nd)), cent=np.zeros((nf, nd)),
+                                 tdec=np.zeros((nf, nd)), cd=np.zeros((nf, nd)))
 
         for ifp, fp in enumerate(F_GRID_B_KIN):
             dec_f = 0.75 + 0.25 * fp
             G_b = max(Gj * dec_f, 1.5)
             d_b = max(dj * dec_f, 1.5)
             cf_b_list = cf_jet if fp == 1.0 else [rf.comoving_fields(fr * rf.R_BLR, G_b) for fr in D_KIN_FR]
+            cf_b_all.append(cf_b_list)
             for idr, fr in enumerate(D_KIN_FR):
                 d_cm = fr * rf.R_BLR
                 B0 = float(b_conical_G(d_cm))
                 r_val = max(fp * thj * d_cm, 1.0e14)
                 k = solve_flare_kinetics(rf, d_cm, z, G_b, d_b, B0 / fp, r_val,
                                          n_gamma=n_gamma, n_time=n_time, esc_factor=ESC_SHOCK,
-                                         tau_vec_precomp=tk[idr], cf_precomp=cf_b_list[idr], compute_lag=False)
-                B_lag[ifp, idr] = k['cent_lag_hr']
+                                         tau_vec_precomp=tk[idr], cf_precomp=cf_b_list[idr],
+                                         compute_lag=False, compute_lccf_6hr=True)
+                B_l6[ifp, idr] = k['lccf_6hr_hr']
+                B_cent[ifp, idr] = k['cent_lag_hr']
                 B_tdec[ifp, idr] = k['tau_decay_316_hr']
                 B_cd[ifp, idr] = (k['u_BLR_com'] + k['u_DT_com'] + k['u_AD_com']) / k['u_B']
                 if fp == 1.0:
                     g2f_jet[idr] = k['mean_g2_fkn']
                 if include_B_ablations:
-                    # B_comp_esc20
                     k20 = solve_flare_kinetics(rf, d_cm, z, G_b, d_b, B0 / fp, r_val,
                                                n_gamma=n_gamma, n_time=n_time, esc_factor=20.0,
-                                               tau_vec_precomp=tk[idr], cf_precomp=cf_b_list[idr], compute_lag=False)
-                    B_abl['B_comp_esc20']['lag'][ifp, idr] = k20['cent_lag_hr']
+                                               tau_vec_precomp=tk[idr], cf_precomp=cf_b_list[idr],
+                                               compute_lag=False, compute_lccf_6hr=True)
+                    B_abl['B_comp_esc20']['l6'][ifp, idr] = k20['lccf_6hr_hr']
+                    B_abl['B_comp_esc20']['cent'][ifp, idr] = k20['cent_lag_hr']
                     B_abl['B_comp_esc20']['tdec'][ifp, idr] = k20['tau_decay_316_hr']
                     B_abl['B_comp_esc20']['cd'][ifp, idr] = (k20['u_BLR_com'] + k20['u_DT_com'] + k20['u_AD_com']) / k20['u_B']
-                    # B_uncomp_esc3
                     if fp == 1.0:
-                        B_abl['B_uncomp_esc3']['lag'][ifp, idr] = B_lag[ifp, idr]
+                        B_abl['B_uncomp_esc3']['l6'][ifp, idr] = B_l6[ifp, idr]
+                        B_abl['B_uncomp_esc3']['cent'][ifp, idr] = B_cent[ifp, idr]
                         B_abl['B_uncomp_esc3']['tdec'][ifp, idr] = B_tdec[ifp, idr]
                         B_abl['B_uncomp_esc3']['cd'][ifp, idr] = B_cd[ifp, idr]
                     else:
                         ku = solve_flare_kinetics(rf, d_cm, z, G_b, d_b, B0, r_val,
                                                   n_gamma=n_gamma, n_time=n_time, esc_factor=ESC_SHOCK,
-                                                  tau_vec_precomp=tk[idr], cf_precomp=cf_b_list[idr], compute_lag=False)
-                        B_abl['B_uncomp_esc3']['lag'][ifp, idr] = ku['cent_lag_hr']
+                                                  tau_vec_precomp=tk[idr], cf_precomp=cf_b_list[idr],
+                                                  compute_lag=False, compute_lccf_6hr=True)
+                        B_abl['B_uncomp_esc3']['l6'][ifp, idr] = ku['lccf_6hr_hr']
+                        B_abl['B_uncomp_esc3']['cent'][ifp, idr] = ku['cent_lag_hr']
                         B_abl['B_uncomp_esc3']['tdec'][ifp, idr] = ku['tau_decay_316_hr']
                         B_abl['B_uncomp_esc3']['cd'][ifp, idr] = (ku['u_BLR_com'] + ku['u_DT_com'] + ku['u_AD_com']) / ku['u_B']
-                    # B_cap3_esc3 & B_cap3_esc20
                     B_cap = min(B0 / fp, 3.0 * B0)
                     if abs(B_cap - B0 / fp) < 1e-12:
-                        B_abl['B_cap3_esc3']['lag'][ifp, idr] = B_lag[ifp, idr]
-                        B_abl['B_cap3_esc3']['tdec'][ifp, idr] = B_tdec[ifp, idr]
-                        B_abl['B_cap3_esc3']['cd'][ifp, idr] = B_cd[ifp, idr]
-                        B_abl['B_cap3_esc20']['lag'][ifp, idr] = B_abl['B_comp_esc20']['lag'][ifp, idr]
-                        B_abl['B_cap3_esc20']['tdec'][ifp, idr] = B_abl['B_comp_esc20']['tdec'][ifp, idr]
-                        B_abl['B_cap3_esc20']['cd'][ifp, idr] = B_abl['B_comp_esc20']['cd'][ifp, idr]
+                        for kk, src_m in [('l6', B_l6), ('cent', B_cent), ('tdec', B_tdec), ('cd', B_cd)]:
+                            B_abl['B_cap3_esc3'][kk][ifp, idr] = src_m[ifp, idr]
+                        for kk in ('l6', 'cent', 'tdec', 'cd'):
+                            B_abl['B_cap3_esc20'][kk][ifp, idr] = B_abl['B_comp_esc20'][kk][ifp, idr]
                     else:
                         kc3 = solve_flare_kinetics(rf, d_cm, z, G_b, d_b, B_cap, r_val,
                                                    n_gamma=n_gamma, n_time=n_time, esc_factor=ESC_SHOCK,
-                                                   tau_vec_precomp=tk[idr], cf_precomp=cf_b_list[idr], compute_lag=False)
-                        B_abl['B_cap3_esc3']['lag'][ifp, idr] = kc3['cent_lag_hr']
+                                                   tau_vec_precomp=tk[idr], cf_precomp=cf_b_list[idr],
+                                                   compute_lag=False, compute_lccf_6hr=True)
+                        B_abl['B_cap3_esc3']['l6'][ifp, idr] = kc3['lccf_6hr_hr']
+                        B_abl['B_cap3_esc3']['cent'][ifp, idr] = kc3['cent_lag_hr']
                         B_abl['B_cap3_esc3']['tdec'][ifp, idr] = kc3['tau_decay_316_hr']
                         B_abl['B_cap3_esc3']['cd'][ifp, idr] = (kc3['u_BLR_com'] + kc3['u_DT_com'] + kc3['u_AD_com']) / kc3['u_B']
                         kc320 = solve_flare_kinetics(rf, d_cm, z, G_b, d_b, B_cap, r_val,
                                                      n_gamma=n_gamma, n_time=n_time, esc_factor=20.0,
-                                                     tau_vec_precomp=tk[idr], cf_precomp=cf_b_list[idr], compute_lag=False)
-                        B_abl['B_cap3_esc20']['lag'][ifp, idr] = kc320['cent_lag_hr']
+                                                     tau_vec_precomp=tk[idr], cf_precomp=cf_b_list[idr],
+                                                     compute_lag=False, compute_lccf_6hr=True)
+                        B_abl['B_cap3_esc20']['l6'][ifp, idr] = kc320['lccf_6hr_hr']
+                        B_abl['B_cap3_esc20']['cent'][ifp, idr] = kc320['cent_lag_hr']
                         B_abl['B_cap3_esc20']['tdec'][ifp, idr] = kc320['tau_decay_316_hr']
                         B_abl['B_cap3_esc20']['cd'][ifp, idr] = (kc320['u_BLR_com'] + kc320['u_DT_com'] + kc320['u_AD_com']) / kc320['u_B']
 
-        # Precompute exact source-specific drag-limited plasmoid kinematics & comoving fields on D_KIN_FR
         th_obs_s, th_rec_s = source_viewing_angles(Gj, dj)
-        pk_list = []
-        cf_c_list = []
+        pk_list = []; cf_c_list = []
         for idr, fr in enumerate(D_KIN_FR):
             d_cm = fr * rf.R_BLR
             pk = plasmoid_terminal_kinematics(
@@ -266,7 +306,7 @@ def build_mechanism_profiles(base, opening_mode='vlba', f_p_C=F_P_FIDUCIAL, sigm
             ('C_fast_esc3',   False, ESC_SHOCK),
             ('C_b1_closed',   True,  ESC_CLOSED),
         ]:
-            clag = np.zeros(nd); ctdec = np.zeros(nd); ccd = np.zeros(nd)
+            cl6 = np.zeros(nd); ccent = np.zeros(nd); ctdec = np.zeros(nd); ccd = np.zeros(nd)
             cboost = np.zeros(nd); cGp = np.zeros(nd); cGlab = np.zeros(nd)
             for idr, fr in enumerate(D_KIN_FR):
                 d_cm = fr * rf.R_BLR
@@ -281,33 +321,139 @@ def build_mechanism_profiles(base, opening_mode='vlba', f_p_C=F_P_FIDUCIAL, sigm
                     cf_use = cf_c_list[idr]
                 k = solve_flare_kinetics(rf, d_cm, z, G_tot, d_tot, B_p, r_p,
                                          n_gamma=n_gamma, n_time=n_time, esc_factor=esc_u,
-                                         tau_vec_precomp=tk[idr], cf_precomp=cf_use, compute_lag=False)
-                clag[idr] = k['cent_lag_hr']
+                                         tau_vec_precomp=tk[idr], cf_precomp=cf_use,
+                                         compute_lag=False, compute_lccf_6hr=True)
+                cl6[idr] = k['lccf_6hr_hr']
+                ccent[idr] = k['cent_lag_hr']
                 ctdec[idr] = k['tau_decay_316_hr']
                 ccd[idr] = (k['u_BLR_com'] + k['u_DT_com'] + k['u_AD_com']) / k['u_B']
                 cboost[idr] = b_val; cGp[idr] = Gp_val; cGlab[idr] = G_tot
-            C_variants[mname] = dict(lag=clag, tdec=ctdec, cd=ccd, boost=cboost, Gp=cGp, Glab=cGlab)
+            C_variants[mname] = dict(l6=cl6, cent=ccent, tdec=ctdec, cd=ccd, boost=cboost, Gp=cGp, Glab=cGlab)
 
         profs[src] = dict(
-            thj=thj, g2f_jet=g2f_jet,
-            B_lag=B_lag, B_tdec=B_tdec, B_cd=B_cd, B_ablations=B_abl,
+            thj=thj, g2f_jet=g2f_jet, cf_b_all=cf_b_all, pk_list=pk_list, cf_c_list=cf_c_list,
+            B_l6=B_l6, B_cent=B_cent, B_tdec=B_tdec, B_cd=B_cd, B_ablations=B_abl,
             C=C_variants,
         )
     return profs
 
 
-def build_modelC_only_profile(base, vlba_profs, f_p_C=F_P_FIDUCIAL, sigma_C=15.0,
-                              mu_eff_C=60.0, n_gamma=400, n_time=400):
-    """Fast helper to build Model C_fast_closed & C_b1_closed for sensitivity sweeps in (f_p, mu_eff)."""
+def build_flare_tauobs_lag_profiles(base, flares, mech_profs, f_p_C=F_P_FIDUCIAL,
+                                    include_B_ablations=False, n_gamma=400, n_time=400):
+    """
+    For every non-negative-lag Acharyya+2021 flare (8 flares across 5 FSRQs), compute exact
+    400x400 6-hour Welsh LCCF peak lags for EVERY mechanism (Models A, B, optional Model B
+    ablations, and all Model C variants) using an injection duration strictly consistent with
+    that flare's observed variability bound: sigma_{inj,obs} = tau_obs = tau_int * (1 + z).
+    """
     nd = len(D_KIN_FR)
+    nf = len(F_GRID_B_KIN)
     out = {}
+
+    for fl in flares:
+        if not np.isfinite(fl['lag_hr']) or fl['lag_hr'] < -3.0:
+            continue
+        src = fl['source']; b = base[src]; mp = mech_profs[src]
+        rf = b['rf']; z = b['z']; Gj = b['Gamma_j']; dj = b['delta_j']
+        tk = b['tau_kin_mat']; cf_jet = b['cf_jet_kin']; thj = mp['thj']
+        tau_obs_hr = fl['tau_hr'] * (1.0 + z)
+
+        def tinj_for(r_cm, delta_val):
+            t_lc_hr = r_cm * (1.0 + z) / (C_CGS * delta_val * 3600.0)
+            return max(tau_obs_hr / max(t_lc_hr, 1e-6), 0.05)
+
+        B_l6 = np.zeros((nf, nd)); B_cent = np.zeros((nf, nd))
+        B_abl_l6 = {}
+        if include_B_ablations:
+            for vn in ('B_comp_esc20', 'B_uncomp_esc3', 'B_cap3_esc3', 'B_cap3_esc20'):
+                B_abl_l6[vn] = np.zeros((nf, nd))
+
+        for ifp, fp in enumerate(F_GRID_B_KIN):
+            dec_f = 0.75 + 0.25 * fp
+            G_b = max(Gj * dec_f, 1.5); d_b = max(dj * dec_f, 1.5)
+            cf_b_list = mp['cf_b_all'][ifp]
+            for idr, fr in enumerate(D_KIN_FR):
+                d_cm = fr * rf.R_BLR; B0 = float(b_conical_G(d_cm))
+                r_val = max(fp * thj * d_cm, 1.0e14)
+                tfac = tinj_for(r_val, d_b)
+                k = solve_flare_kinetics(rf, d_cm, z, G_b, d_b, B0 / fp, r_val,
+                                         n_gamma=n_gamma, n_time=n_time, t_inj_factor=tfac,
+                                         esc_factor=ESC_SHOCK, tau_vec_precomp=tk[idr],
+                                         cf_precomp=cf_b_list[idr], compute_lag=False, compute_lccf_6hr=True)
+                B_l6[ifp, idr] = k['lccf_6hr_hr']
+                B_cent[ifp, idr] = k['cent_lag_hr']
+                if include_B_ablations:
+                    k20 = solve_flare_kinetics(rf, d_cm, z, G_b, d_b, B0 / fp, r_val,
+                                               n_gamma=n_gamma, n_time=n_time, t_inj_factor=tfac,
+                                               esc_factor=20.0, tau_vec_precomp=tk[idr],
+                                               cf_precomp=cf_b_list[idr], compute_lag=False, compute_lccf_6hr=True)
+                    B_abl_l6['B_comp_esc20'][ifp, idr] = k20['lccf_6hr_hr']
+                    if fp == 1.0:
+                        B_abl_l6['B_uncomp_esc3'][ifp, idr] = B_l6[ifp, idr]
+                    else:
+                        ku = solve_flare_kinetics(rf, d_cm, z, G_b, d_b, B0, r_val,
+                                                  n_gamma=n_gamma, n_time=n_time, t_inj_factor=tfac,
+                                                  esc_factor=ESC_SHOCK, tau_vec_precomp=tk[idr],
+                                                  cf_precomp=cf_b_list[idr], compute_lag=False, compute_lccf_6hr=True)
+                        B_abl_l6['B_uncomp_esc3'][ifp, idr] = ku['lccf_6hr_hr']
+                    B_cap = min(B0 / fp, 3.0 * B0)
+                    if abs(B_cap - B0 / fp) < 1e-12:
+                        B_abl_l6['B_cap3_esc3'][ifp, idr] = B_l6[ifp, idr]
+                        B_abl_l6['B_cap3_esc20'][ifp, idr] = B_abl_l6['B_comp_esc20'][ifp, idr]
+                    else:
+                        kc3 = solve_flare_kinetics(rf, d_cm, z, G_b, d_b, B_cap, r_val,
+                                                   n_gamma=n_gamma, n_time=n_time, t_inj_factor=tfac,
+                                                   esc_factor=ESC_SHOCK, tau_vec_precomp=tk[idr],
+                                                   cf_precomp=cf_b_list[idr], compute_lag=False, compute_lccf_6hr=True)
+                        B_abl_l6['B_cap3_esc3'][ifp, idr] = kc3['lccf_6hr_hr']
+                        kc320 = solve_flare_kinetics(rf, d_cm, z, G_b, d_b, B_cap, r_val,
+                                                     n_gamma=n_gamma, n_time=n_time, t_inj_factor=tfac,
+                                                     esc_factor=20.0, tau_vec_precomp=tk[idr],
+                                                     cf_precomp=cf_b_list[idr], compute_lag=False, compute_lccf_6hr=True)
+                        B_abl_l6['B_cap3_esc20'][ifp, idr] = kc320['lccf_6hr_hr']
+
+        C_l6 = {}; C_cent = {}
+        for mname, force_b1, esc_u in [
+            ('C_fast_closed', False, ESC_CLOSED),
+            ('C_fast_esc20',  False, 20.0),
+            ('C_fast_esc3',   False, ESC_SHOCK),
+            ('C_b1_closed',   True,  ESC_CLOSED),
+        ]:
+            cl6 = np.zeros(nd); ccent = np.zeros(nd)
+            for idr, fr in enumerate(D_KIN_FR):
+                d_cm = fr * rf.R_BLR
+                B_p = B_PLASMOID_MULT * float(b_conical_G(d_cm))
+                r_p = max(f_p_C * thj * d_cm, 1.0e14)
+                if force_b1:
+                    G_tot, d_tot, cf_use = Gj, dj, cf_jet[idr]
+                else:
+                    pk = mp['pk_list'][idr]
+                    G_tot, d_tot, cf_use = pk['Gamma_lab'], pk['delta_p'], mp['cf_c_list'][idr]
+                tfac = tinj_for(r_p, d_tot)
+                k = solve_flare_kinetics(rf, d_cm, z, G_tot, d_tot, B_p, r_p,
+                                         n_gamma=n_gamma, n_time=n_time, t_inj_factor=tfac,
+                                         esc_factor=esc_u, tau_vec_precomp=tk[idr],
+                                         cf_precomp=cf_use, compute_lag=False, compute_lccf_6hr=True)
+                cl6[idr] = k['lccf_6hr_hr']; ccent[idr] = k['cent_lag_hr']
+            C_l6[mname] = cl6; C_cent[mname] = ccent
+
+        out[fl['id']] = dict(tau_obs_hr=round(tau_obs_hr, 3), B_l6=B_l6, B_cent=B_cent,
+                             B_abl_l6=B_abl_l6, C_l6=C_l6, C_cent=C_cent)
+    return out
+
+
+def build_modelC_only_profile(base, flares, vlba_profs, f_p_C=F_P_FIDUCIAL, sigma_C=15.0,
+                              mu_eff_C=60.0, n_gamma=400, n_time=400):
+    """Build Model C_fast_closed profiles (both source-level & flare-tauobs 6-hr LCCF) for (f_p, mu_eff) sweeps."""
+    nd = len(D_KIN_FR)
+    src_out = {}; fl_out = {}
     for src, b in base.items():
         rf = b['rf']; z = b['z']; Gj = b['Gamma_j']; dj = b['delta_j']
         tk = b['tau_kin_mat']; cf_jet = b['cf_jet_kin']
-        thj = 0.25 / Gj
-        th_obs_s, th_rec_s = source_viewing_angles(Gj, dj)
+        thj = 0.25 / Gj; th_obs_s, th_rec_s = source_viewing_angles(Gj, dj)
         g2f_jet = vlba_profs[src]['g2f_jet']
-        clag = np.zeros(nd); ctdec = np.zeros(nd); ccd = np.zeros(nd); cboost = np.zeros(nd)
+        cl6 = np.zeros(nd); ctdec = np.zeros(nd); ccd = np.zeros(nd); cboost = np.zeros(nd)
+        pk_l = []; cf_l = []
         for idr, fr in enumerate(D_KIN_FR):
             d_cm = fr * rf.R_BLR
             B_p = B_PLASMOID_MULT * float(b_conical_G(d_cm))
@@ -316,18 +462,40 @@ def build_modelC_only_profile(base, vlba_profs, f_p_C=F_P_FIDUCIAL, sigma_C=15.0
                                               sigma=sigma_C, f_p=f_p_C, theta_j_rad=thj,
                                               mu_eff=mu_eff_C, g2_fkn_eff=float(g2f_jet[idr]),
                                               cf_precomp=cf_jet[idr])
+            cf_p = rf.comoving_fields(d_cm, pk['Gamma_lab'])
+            pk_l.append(pk); cf_l.append(cf_p)
             k = solve_flare_kinetics(rf, d_cm, z, pk['Gamma_lab'], pk['delta_p'], B_p, r_p,
                                      n_gamma=n_gamma, n_time=n_time, esc_factor=ESC_CLOSED,
-                                     tau_vec_precomp=tk[idr], compute_lag=False)
-            clag[idr] = k['cent_lag_hr']; ctdec[idr] = k['tau_decay_316_hr']
+                                     tau_vec_precomp=tk[idr], cf_precomp=cf_p,
+                                     compute_lag=False, compute_lccf_6hr=True)
+            cl6[idr] = k['lccf_6hr_hr']; ctdec[idr] = k['tau_decay_316_hr']
             ccd[idr] = (k['u_BLR_com'] + k['u_DT_com'] + k['u_AD_com']) / k['u_B']
             cboost[idr] = pk['minijet_boost']
-        out[src] = dict(lag=clag, tdec=ctdec, cd=ccd, boost=cboost)
-    return out
+        src_out[src] = dict(l6=cl6, tdec=ctdec, cd=ccd, boost=cboost, pk_l=pk_l, cf_l=cf_l)
+
+    for fl in flares:
+        if not np.isfinite(fl['lag_hr']) or fl['lag_hr'] < -3.0:
+            continue
+        src = fl['source']; b = base[src]; rf = b['rf']; z = b['z']; Gj = b['Gamma_j']
+        thj = 0.25 / Gj; tk = b['tau_kin_mat']; tau_obs_hr = fl['tau_hr'] * (1.0 + z)
+        cl6 = np.zeros(nd)
+        for idr, fr in enumerate(D_KIN_FR):
+            d_cm = fr * rf.R_BLR; B_p = B_PLASMOID_MULT * float(b_conical_G(d_cm))
+            r_p = max(f_p_C * thj * d_cm, 1.0e14)
+            pk = src_out[src]['pk_l'][idr]; cf_p = src_out[src]['cf_l'][idr]
+            t_lc_hr = r_p * (1.0 + z) / (C_CGS * pk['delta_p'] * 3600.0)
+            tfac = max(tau_obs_hr / max(t_lc_hr, 1e-6), 0.05)
+            k = solve_flare_kinetics(rf, d_cm, z, pk['Gamma_lab'], pk['delta_p'], B_p, r_p,
+                                     n_gamma=n_gamma, n_time=n_time, t_inj_factor=tfac,
+                                     esc_factor=ESC_CLOSED, tau_vec_precomp=tk[idr], cf_precomp=cf_p,
+                                     compute_lag=False, compute_lccf_6hr=True)
+            cl6[idr] = k['lccf_6hr_hr']
+        fl_out[fl['id']] = cl6
+    return dict(src=src_out, fl_l6=fl_out)
 
 
 # ---------------------------------------------------------------------------
-# 2. Construct Unified 28-Flare Catalog
+# 3. Construct Unified 28-Flare Catalog with Explicit Temporal Opacity Matching
 # ---------------------------------------------------------------------------
 def build_flare_list(df_src, df_a21, df_m19, base):
     src_map = {r['source']: r for _, r in df_src.iterrows()}
@@ -335,35 +503,44 @@ def build_flare_list(df_src, df_a21, df_m19, base):
     for idx, r in df_a21.iterrows():
         src = r['source']
         b = base[src]
+        in_win = (src, r['flare_label']) in A21_WINDOW_MATCHED
+        dmin_win = d_min_opacity(b['d_grid'], b['tau_a21_window'], tau_thresh=2.0) if (in_win and b['tau_a21_window'] is not None) else 0.0
         flares.append(dict(
             catalog='Acharyya21', id=f"A21_{idx+1:02d}", source=src, label=r['flare_label'],
+            Tstart_MJD=float(r['Tstart_MJD']), Tstop_MJD=float(r['Tstop_MJD']),
             tau_hr=float(r['tau_int_hr']), e_tau_hr=float(r['e_tau_int_hr']),
             lag_hr=float(r['lccf_lag_hr']) if np.isfinite(r['lccf_lag_hr']) else np.nan,
             e_lag_hr=float(r['e_lccf_lag_hr']) if np.isfinite(r['e_lccf_lag_hr']) else np.nan,
             Fpeak=float(r['Fpeak_1e6']),
             E_vhe_GeV=float(src_map[src]['Emax_GeV_a21']),
+            Emax_MJD_8yr=b['Emax_MJD_8yr'],
             vhe_blr=src_map[src]['vhe_blr_a21'],
-            dmin_vhe_RBLR=d_min_opacity(b['d_grid'], b['tau_emax'], tau_thresh=2.0),
+            opacity_strict_matched=False,
+            opacity_window_matched=bool(in_win),
+            dmin_vhe_strict_RBLR=0.0,
+            dmin_vhe_window_RBLR=dmin_win,
             rlim_pub_cm=np.nan, tau_decay_hr=np.nan, e_tau_decay_hr=np.nan,
         ))
     for idx, r in df_m19.iterrows():
-        src = r['source']
-        sr = src_map[src]
-        b = base[src]
-        rf = b['rf']
-        tau_hep = np.array([rf.tau_gg(float(r['EHEP_GeV']) * (1.0 + float(sr['z'])), fr * rf.R_BLR)
-                            for fr in b['d_grid']])
+        src = r['source']; sr = src_map[src]; b = base[src]
+        tau_hep = b['tau_m19_by_idx'][int(idx)]
         dmin_hep = d_min_opacity(b['d_grid'], tau_hep, tau_thresh=2.0)
         rlim_cm = float(r['rlim_1e17cm']) * 1e17
         rlim_RBLR = rlim_cm / b['R_BLR_cm']
         t_var = max(float(r['tau_decay_hr']), 0.3) / (1.0 + float(sr['z']))
         e_tvar = max(float(r['e_tau_decay_hr']), 0.2) / (1.0 + float(sr['z']))
         flares.append(dict(
-            catalog='Meyer19', id=f"M19_{idx+1:02d}", source=src, label=f"MJD {r['t0_MJD']:.0f}",
+            catalog='Meyer19', id=f"M19_{idx+1:02d}", m19_idx=int(idx), source=src,
+            label=f"MJD {r['t0_MJD']:.0f}",
+            Tstart_MJD=float(r['t0_MJD']), Tstop_MJD=float(r['t0_MJD']) + float(r['dt_days']),
             tau_hr=t_var, e_tau_hr=e_tvar,
             lag_hr=np.nan, e_lag_hr=np.nan,
-            Fpeak=np.nan, E_vhe_GeV=float(r['EHEP_GeV']), vhe_blr='Meyer19_rlim',
-            dmin_vhe_RBLR=max(dmin_hep, rlim_RBLR),
+            Fpeak=np.nan, E_vhe_GeV=float(r['EHEP_GeV']),
+            Emax_MJD_8yr=np.nan, vhe_blr='Meyer19_rlim',
+            opacity_strict_matched=True,
+            opacity_window_matched=True,
+            dmin_vhe_strict_RBLR=max(dmin_hep, rlim_RBLR),
+            dmin_vhe_window_RBLR=max(dmin_hep, rlim_RBLR),
             rlim_pub_cm=rlim_cm,
             tau_decay_hr=float(r['tau_decay_hr']), e_tau_decay_hr=float(r['e_tau_decay_hr']),
         ))
@@ -371,18 +548,24 @@ def build_flare_list(df_src, df_a21, df_m19, base):
 
 
 # ---------------------------------------------------------------------------
-# 3. Transparent Reproduction of Original Shared Jet-Scale Baseline & Ablations
+# 4. Transparent Reproduction of Legacy Shared Jet-Scale Baseline (VLBA)
 # ---------------------------------------------------------------------------
 def evaluate_shared_jetscale_baseline(df_src, flares, base, jet_profs, n_mc=8000, seed=5791):
     """
-    Reproduce the original submission's shared jet-scale comparison (VLBA bracket) and
-    explicitly show the exact effect of equal negative-lag treatment, removing the assumed
-    CD >= 2 floor, setting minijet boost = 1, and removing Model C's causality term.
+    Reproduce the original round-1 shared jet-scale baseline (unmatched 8-yr opacity +
+    uncalibrated centroid proxy on shared esc=20 profile) with the corrected Jones kernel,
+    for historical audit continuity alongside our revised mechanism-specific comparison.
     """
     rng = np.random.default_rng(seed)
     src_map = {r['source']: r for _, r in df_src.iterrows()}
     d_cand = np.geomspace(0.20, 50.0, 90)
     f_grid_B = np.geomspace(0.05, 1.0, 25)
+
+    # Legacy 8-yr source-level tau_emax computed ONLY inside this historical audit function
+    legacy_tau_emax = {}
+    for src, b in base.items():
+        rf = b['rf']; z = b['z']
+        legacy_tau_emax[src] = np.array([rf.tau_gg(b['Emax_GeV_8yr'] * (1.0 + z), fr * rf.R_BLR) for fr in b['d_grid']])
 
     src_drag = {}
     for src, b in base.items():
@@ -416,14 +599,13 @@ def evaluate_shared_jetscale_baseline(df_src, flares, base, jet_profs, n_mc=8000
         rblr_mc = 10.0**rng.normal(0.0, 0.25, n_mc)
         thj_mc = rng.uniform(0.15, 0.35, n_mc) / Gj_mc
         dmax_A_mc = (C_CGS * dj_mc * (tau_mc * 3600.0)) / (thj_mc * R_BLR_cm * rblr_mc)
-        # Keep RNG draw count identical to original script for exact reproducibility
         _ = rng.normal(0.0, 0.12, n_mc); _ = rng.uniform(0.05, 0.30, n_mc)
         _ = rng.uniform(0.02, 0.15, n_mc); _ = rng.uniform(0.50, 1.00, n_mc)
 
         med_thj = float(np.median(thj_mc))
         sig_log_caus = float(np.std(np.log10(dmax_A_mc)))
         dmax_A_nom = (C_CGS * dj0 * (fl['tau_hr'] * 3600.0)) / (med_thj * R_BLR_cm)
-        tau_c = np.interp(d_cand, b['d_grid'], b['tau_emax'])
+        tau_c = np.interp(d_cand, b['d_grid'], legacy_tau_emax[src])
         if fl['catalog'] == 'Meyer19':
             rlim_R = fl['rlim_pub_cm'] / R_BLR_cm
             chi2_op = np.where(d_cand < rlim_R, ((np.log10(rlim_R / d_cand)) / 0.12)**2, 0.0)
@@ -488,27 +670,50 @@ def evaluate_shared_jetscale_baseline(df_src, flares, base, jet_profs, n_mc=8000
 
 
 # ---------------------------------------------------------------------------
-# 4. Primary Equal-Terms Mechanism-Specific Evaluation Across All 28 Flares
+# 5. Primary Equal-Terms Mechanism-Specific Evaluation (Flare-Matched Opacity + 6-hr LCCF)
 # ---------------------------------------------------------------------------
-def evaluate_28_flares_mechanism_specific(df_src, flares, base, mech_profs, n_mc=8000, seed=5791,
-                                          opening_mode='vlba', f_p_C=F_P_FIDUCIAL,
-                                          include_B_ablations=False):
+def evaluate_28_flares_mechanism_specific(df_src, flares, base, mech_profs, tauobs_profs=None,
+                                          n_mc=8000, seed=5791, opening_mode='vlba',
+                                          f_p_C=F_P_FIDUCIAL, include_B_ablations=False,
+                                          lag_mode='lccf_6hr_tauobs', opacity_mode='strict_matched'):
     """
     Evaluate Models A, B (global & per-flare), and C (plus full plasmoid mechanism ablations)
     using each model's OWN 400x400 kinetic profiles, strictly equal negative-lag treatment,
-    and BOTH:
-      - Primary: observed-only constraints (NO assumed CD >= 2 floor; N_obs = 76 / 70)
-      - Secondary: with canonical FSRQ CD >= 2 prior (N_obs = 104 / 96; B''_p = sqrt(2) B'_0)
+    flare-matched opacity limits, and measured 6-hour Welsh LCCF correlation peaks:
+      - lag_mode:
+          * 'lccf_6hr_tauobs' (PRIMARY): exact 6-hr Welsh LCCF peak with variability-bound-
+            consistent injection sigma_{inj,obs} = tau_obs = tau_int*(1+z) across all models.
+          * 'lccf_6hr_tlc'    (COMPANION): exact 6-hr Welsh LCCF peak with native light-crossing
+            injection t'_inj = r'/c.
+          * 'cent_proxy_uncalibrated' (CALIBRATION BASELINE): uncalibrated centroid proxy.
+      - opacity_mode:
+          * 'strict_matched'  (PRIMARY): ONLY the 10 strictly flare-matched Meyer+19 limits
+            (dropping all 18 unmatched 8-year Acharyya+21 source-level photons -> N_obs = 58 / 54).
+          * 'window_matched'  (SENSITIVITY): Meyer+19 (10) + 3 Acharyya+21 multi-month-window
+            photons (CTA 102 Feb 2016, PKS 1502+106 July 2015, 4C 21.35 June 2010 -> N_obs = 61 / 56).
     """
     rng = np.random.default_rng(seed)
     src_map = {r['source']: r for _, r in df_src.iterrows()}
     d_cand = np.geomspace(0.20, 95.0, 110)
     nf = len(F_GRID_B_KIN)
 
-    # Pre-draw MC nuisance arrays ONCE per flare so observed-only and CD-prior share exact draws!
     flare_mc_data = []
     is_neg_mask = np.zeros(len(flares), dtype=bool)
     n_obs_28, n_obs_26 = 0, 0
+    n_active_26, n_obs_active_26 = 0, 0
+
+    def get_lag_arrays(fl, mp):
+        if lag_mode == 'lccf_6hr_tauobs' and (tauobs_profs is not None) and (fl['id'] in tauobs_profs):
+            tp = tauobs_profs[fl['id']]
+            return tp['B_l6'], tp['B_abl_l6'], tp['C_l6']
+        elif lag_mode == 'cent_proxy_uncalibrated':
+            B_a = {vn: mp['B_ablations'][vn]['cent'] for vn in mp['B_ablations']} if include_B_ablations else {}
+            C_a = {vn: mp['C'][vn]['cent'] for vn in mp['C']}
+            return mp['B_cent'], B_a, C_a
+        else:
+            B_a = {vn: mp['B_ablations'][vn]['l6'] for vn in mp['B_ablations']} if include_B_ablations else {}
+            C_a = {vn: mp['C'][vn]['l6'] for vn in mp['C']}
+            return mp['B_l6'], B_a, C_a
 
     for ifl, fl in enumerate(flares):
         src = fl['source']; sr = src_map[src]; b = base[src]; mp = mech_profs[src]
@@ -536,96 +741,97 @@ def evaluate_28_flares_mechanism_specific(df_src, flares, base, mech_profs, n_mc
         has_pos_lag = np.isfinite(fl['lag_hr']) and (fl['lag_hr'] > 6.0)
         is_neg_mask[ifl] = has_neg
 
-        obs_this = 2  # observed causality + observed opacity
-        if np.isfinite(fl['lag_hr']):
-            obs_this += 1
-        if fl['catalog'] == 'Meyer19':
-            obs_this += 1
-        n_obs_28 += obs_this
-        if not has_neg:
-            n_obs_26 += obs_this
-
-        # MC feasibility: compute dmin_req using each model's OWN kinetics!
-        dmin_op = fl['dmin_vhe_RBLR']
-        # Model A/B (jet-scale/uncompressed reference cooling floor for MC feasibility)
-        lag_A = mp['B_lag'][-1]
-        tdec_A = mp['B_tdec'][-1]
-        dmin_cool_A = 0.0
-        if has_pos_lag:
-            tl = max(fl['lag_hr'] - 1.5 * fl['e_lag_hr'], 3.0)
-            idx_l = np.where(lag_A >= tl)[0]
-            dmin_cool_A = float(D_KIN_FR[idx_l[0]]) if len(idx_l) > 0 else 25.0
-        elif fl['catalog'] == 'Meyer19' and fl['tau_decay_hr'] > 5.0:
-            td = max(fl['tau_decay_hr'] - 1.5 * fl['e_tau_decay_hr'], 3.0)
-            idx_d = np.where(tdec_A >= td)[0]
-            dmin_cool_A = float(D_KIN_FR[idx_d[0]]) if len(idx_d) > 0 else 10.0
-        dmin_req_A = max(dmin_op, dmin_cool_A)
-        dmin_mc_A = dmin_req_A * (10.0**rng.normal(0.0, 0.12, n_mc))
-        p_feas_A = float(np.mean(dmax_A_mc >= dmin_mc_A))
-
-        # Model C MC feasibility using Model C's own cooling floor + self-consistent drag-limited boost!
-        lag_C = mp['C']['C_fast_closed']['lag']
-        tdec_C = mp['C']['C_fast_closed']['tdec']
-        dmin_cool_C = 0.0
-        if has_pos_lag:
-            tl = max(fl['lag_hr'] - 1.5 * fl['e_lag_hr'], 3.0)
-            idx_l = np.where(lag_C >= tl)[0]
-            dmin_cool_C = float(D_KIN_FR[idx_l[0]]) if len(idx_l) > 0 else 40.0
-        elif fl['catalog'] == 'Meyer19' and fl['tau_decay_hr'] > 5.0:
-            td = max(fl['tau_decay_hr'] - 1.5 * fl['e_tau_decay_hr'], 3.0)
-            idx_d = np.where(tdec_C >= td)[0]
-            dmin_cool_C = float(D_KIN_FR[idx_d[0]]) if len(idx_d) > 0 else 20.0
-        dmin_req_C = max(dmin_op, dmin_cool_C)
-        dmin_mc_C = dmin_req_C * (10.0**rng.normal(0.0, 0.12, n_mc))
-        boost_C_mc = np.maximum(1.0, np.interp(dmin_mc_C, D_KIN_FR, mp['C']['C_fast_closed']['boost']) * rng.uniform(0.50, 1.00, n_mc))
-        p_feas_C = float(np.mean((dmax_A_mc * boost_C_mc / f_p_C) >= dmin_mc_C))
-        p_feas_C_pgs = float(np.mean((dmax_A_mc * boost_C_mc / (PGS16_GROWTH_FAC * f_p_C)) >= dmin_mc_C))
-
-        # Model B MC feasibility (observed-only: best f_pinch that still meets lag/decay floor; CD-prior: also CD >= 2)
-        f_ok_obs = []
-        f_ok_cd = []
-        for ifp, fp in enumerate(F_GRID_B_KIN):
-            ok_lag = True
-            if has_pos_lag:
-                tl = max(fl['lag_hr'] - 1.5 * fl['e_lag_hr'], 3.0)
-                ok_lag = bool(np.max(mp['B_lag'][ifp]) >= tl)
-                d_need = float(D_KIN_FR[np.where(mp['B_lag'][ifp] >= tl)[0][0]]) if ok_lag else 95.0
-            elif fl['catalog'] == 'Meyer19' and fl['tau_decay_hr'] > 5.0:
-                td = max(fl['tau_decay_hr'] - 1.5 * fl['e_tau_decay_hr'], 3.0)
-                ok_lag = bool(np.max(mp['B_tdec'][ifp]) >= td)
-                d_need = float(D_KIN_FR[np.where(mp['B_tdec'][ifp] >= td)[0][0]]) if ok_lag else 95.0
-            else:
-                d_need = dmin_op
-            d_need = max(d_need, dmin_op)
-            if ok_lag:
-                f_ok_obs.append((fp, d_need))
-                cd_at = float(np.interp(d_need, D_KIN_FR, mp['B_cd'][ifp]))
-                if cd_at >= 2.0:
-                    f_ok_cd.append((fp, d_need))
-        if f_ok_obs:
-            # Take tightest permissible f_pinch (maximizing dmax_B / d_need)
-            fp_b, d_nb = max(f_ok_obs, key=lambda x: ((0.75 + 0.25 * x[0]) / x[0]) / x[1])
-            dmin_mc_B = d_nb * (10.0**rng.normal(0.0, 0.12, n_mc))
-            p_feas_B_obs = float(np.mean(((0.75 + 0.25 * fp_b) * dmax_A_mc / fp_b) >= dmin_mc_B))
-        else:
-            p_feas_B_obs = 0.0
-        if f_ok_cd:
-            fp_b, d_nb = max(f_ok_cd, key=lambda x: ((0.75 + 0.25 * x[0]) / x[0]) / x[1])
-            dmin_mc_B = d_nb * (10.0**rng.normal(0.0, 0.12, n_mc))
-            p_feas_B_cd = float(np.mean(((0.75 + 0.25 * fp_b) * dmax_A_mc / fp_b) >= dmin_mc_B))
-        else:
-            p_feas_B_cd = 0.0
-
-        tau_c = np.interp(d_cand, b['d_grid'], b['tau_emax'])
+        # Flare-matched opacity constraint (Point 3)
+        has_op = False
         if fl['catalog'] == 'Meyer19':
             rlim_R = fl['rlim_pub_cm'] / R_BLR_cm
             chi2_op = np.where(d_cand < rlim_R, ((np.log10(rlim_R / d_cand)) / 0.12)**2, 0.0)
-        else:
+            dmin_op = fl['dmin_vhe_strict_RBLR']
+            has_op = True
+        elif opacity_mode == 'window_matched' and fl['opacity_window_matched'] and (b['tau_a21_window'] is not None):
+            tau_c = np.interp(d_cand, b['d_grid'], b['tau_a21_window'])
             chi2_op = np.where(tau_c > 2.0, ((tau_c - 2.0) / 1.2)**2, 0.0) if fl['vhe_blr'] == 'Incompatible' else np.where(tau_c > 5.0, ((tau_c - 5.0) / 2.0)**2, 0.0)
+            dmin_op = fl['dmin_vhe_window_RBLR']
+            has_op = True
+        else:
+            chi2_op = np.zeros_like(d_cand)
+            dmin_op = 0.0
+
+        obs_this = 1 + (1 if has_op else 0) + (1 if np.isfinite(fl['lag_hr']) else 0) + (1 if fl['catalog'] == 'Meyer19' else 0)
+        n_obs_28 += obs_this
+        is_active = has_op or np.isfinite(fl['lag_hr']) or (fl['catalog'] == 'Meyer19')
+        if not has_neg:
+            n_obs_26 += obs_this
+            if is_active:
+                n_active_26 += 1
+                n_obs_active_26 += obs_this
+
+        B_lag_arr, B_abl_lag, C_lag_dict = get_lag_arrays(fl, mp)
+
+        # Equal-terms MC feasibility using each model's own active lag/decay curves
+        def model_dmin_need(lag_vec, tdec_vec):
+            if has_pos_lag:
+                tl = max(fl['lag_hr'] - 1.5 * fl['e_lag_hr'], 3.0)
+                idx_l = np.where(lag_vec >= tl)[0]
+                if len(idx_l) == 0:
+                    return False, 95.0
+                return True, max(dmin_op, float(D_KIN_FR[idx_l[0]]))
+            elif fl['catalog'] == 'Meyer19' and fl['tau_decay_hr'] > 5.0:
+                td = max(fl['tau_decay_hr'] - 1.5 * fl['e_tau_decay_hr'], 3.0)
+                idx_d = np.where(tdec_vec >= td)[0]
+                if len(idx_d) == 0:
+                    return False, 95.0
+                return True, max(dmin_op, float(D_KIN_FR[idx_d[0]]))
+            return True, dmin_op
+
+        ok_A, dmin_req_A = model_dmin_need(B_lag_arr[-1], mp['B_tdec'][-1])
+        if ok_A and dmin_req_A > 0.0:
+            dmin_mc_A = dmin_req_A * (10.0**rng.normal(0.0, 0.12, n_mc))
+            p_feas_A = float(np.mean(dmax_A_mc >= dmin_mc_A))
+        else:
+            p_feas_A = 1.0 if ok_A else 0.0
+
+        ok_C, dmin_req_C = model_dmin_need(C_lag_dict['C_fast_closed'], mp['C']['C_fast_closed']['tdec'])
+        if ok_C and dmin_req_C > 0.0:
+            dmin_mc_C = dmin_req_C * (10.0**rng.normal(0.0, 0.12, n_mc))
+            boost_C_mc = np.maximum(1.0, np.interp(dmin_mc_C, D_KIN_FR, mp['C']['C_fast_closed']['boost']) * rng.uniform(0.50, 1.00, n_mc))
+            p_feas_C = float(np.mean((dmax_A_mc * boost_C_mc / f_p_C) >= dmin_mc_C))
+            p_feas_C_pgs = float(np.mean((dmax_A_mc * boost_C_mc / (PGS16_GROWTH_FAC * f_p_C)) >= dmin_mc_C))
+        else:
+            p_feas_C = 1.0 if ok_C else 0.0
+            p_feas_C_pgs = 1.0 if ok_C else 0.0
+
+        f_ok_obs, f_ok_cd = [], []
+        for ifp, fp in enumerate(F_GRID_B_KIN):
+            ok_b, d_need = model_dmin_need(B_lag_arr[ifp], mp['B_tdec'][ifp])
+            if ok_b:
+                f_ok_obs.append((fp, d_need))
+                cd_at = float(np.interp(max(d_need, D_KIN_FR[0]), D_KIN_FR, mp['B_cd'][ifp]))
+                if cd_at >= 2.0:
+                    f_ok_cd.append((fp, d_need))
+        if f_ok_obs:
+            fp_b, d_nb = max(f_ok_obs, key=lambda x: ((0.75 + 0.25 * x[0]) / x[0]) / max(x[1], 0.01))
+            if d_nb > 0.0:
+                dmin_mc_B = d_nb * (10.0**rng.normal(0.0, 0.12, n_mc))
+                p_feas_B_obs = float(np.mean(((0.75 + 0.25 * fp_b) * dmax_A_mc / fp_b) >= dmin_mc_B))
+            else:
+                p_feas_B_obs = 1.0
+        else:
+            p_feas_B_obs = 0.0
+        if f_ok_cd:
+            fp_b, d_nb = max(f_ok_cd, key=lambda x: ((0.75 + 0.25 * x[0]) / x[0]) / max(x[1], 0.01))
+            if d_nb > 0.0:
+                dmin_mc_B = d_nb * (10.0**rng.normal(0.0, 0.12, n_mc))
+                p_feas_B_cd = float(np.mean(((0.75 + 0.25 * fp_b) * dmax_A_mc / fp_b) >= dmin_mc_B))
+            else:
+                p_feas_B_cd = 1.0
+        else:
+            p_feas_B_cd = 0.0
 
         flare_mc_data.append(dict(
-            fl=fl, has_neg=has_neg, dmax_A_nom=dmax_A_nom, sig_log_caus=sig_log_caus,
-            chi2_op=chi2_op, dmin_req_A=dmin_req_A, dmin_req_C=dmin_req_C,
+            fl=fl, has_neg=has_neg, is_active=is_active, has_op=has_op,
+            dmax_A_nom=dmax_A_nom, sig_log_caus=sig_log_caus,
+            chi2_op=chi2_op, B_lag_arr=B_lag_arr, B_abl_lag=B_abl_lag, C_lag_dict=C_lag_dict,
             p_feas_A=p_feas_A, p_feas_B_obs=p_feas_B_obs, p_feas_B_cd=p_feas_B_cd,
             p_feas_C=p_feas_C, p_feas_C_pgs=p_feas_C_pgs,
         ))
@@ -640,7 +846,6 @@ def evaluate_28_flares_mechanism_specific(df_src, flares, base, mech_profs, n_mc
         B_glob_mat = np.zeros((len(flares), nf))
         B_abl_glob = {vn: np.zeros((len(flares), nf)) for vn in ('B_comp_esc20', 'B_uncomp_esc3', 'B_cap3_esc3', 'B_cap3_esc20')} if include_B_ablations else {}
 
-        # Equal-terms pass counts (both out of 26 non-neg-lag flares and out of 28 with equal neg-lag exclusion!)
         n_pass_26 = {'A_conical': 0, 'B_pinch': 0, 'C_plasmoid': 0, 'C_plasmoid_pgs16': 0}
         flare_rows = []
 
@@ -648,6 +853,7 @@ def evaluate_28_flares_mechanism_specific(df_src, flares, base, mech_profs, n_mc
             fl = fd['fl']; src = fl['source']; mp = mech_profs[src]
             dmax_A_nom = fd['dmax_A_nom']; sig_log_caus = fd['sig_log_caus']
             chi2_op = fd['chi2_op']; has_neg = fd['has_neg']
+            B_lag_arr = fd['B_lag_arr']; B_abl_lag = fd['B_abl_lag']; C_lag_dict = fd['C_lag_dict']
 
             def eval_curve(dmax_eff, lag_arr, tdec_arr, cd_arr, drop_caus=False):
                 c = chi2_op.copy()
@@ -657,27 +863,25 @@ def evaluate_28_flares_mechanism_specific(df_src, flares, base, mech_profs, n_mc
                     c = c + cd_penalty(cd_arr)
                 if np.isfinite(fl['lag_hr']):
                     if has_neg:
-                        # STRICTLY EQUAL single-zone negative-lag penalty across A, B, AND C!
                         c = c + min((fl['lag_hr'] / max(fl['e_lag_hr'], 1.5))**2, 25.0)
                     else:
                         c = c + ((fl['lag_hr'] - lag_arr) / np.hypot(fl['e_lag_hr'], 1.5))**2
                 if fl['catalog'] == 'Meyer19':
                     c = c + ((fl['tau_decay_hr'] - tdec_arr) / np.hypot(fl['e_tau_decay_hr'], 0.35 * max(fl['tau_decay_hr'], 1.0)))**2
                 i_min = int(np.argmin(c))
-                return float(c[i_min]), float(d_cand[i_min])
+                return float(c[i_min]), float(d_cand[i_min]), float(lag_arr[i_min])
 
-            # Model B across F_GRID_B_KIN (includes Model A exactly at f = 1.0!)
-            b_best = (1e18, 0.0, 1.0)
+            b_best = (1e18, 0.0, 1.0, 0.0)
             a_val, d_best_A = 0.0, 0.0
             for ifp, fp in enumerate(F_GRID_B_KIN):
                 dm = (0.75 + 0.25 * fp) * dmax_A_nom / fp
-                lag_c = np.interp(d_cand, D_KIN_FR, mp['B_lag'][ifp])
+                lag_c = np.interp(d_cand, D_KIN_FR, B_lag_arr[ifp])
                 tdec_c = np.interp(d_cand, D_KIN_FR, mp['B_tdec'][ifp])
                 cd_c = np.interp(d_cand, D_KIN_FR, mp['B_cd'][ifp])
-                v, db = eval_curve(dm, lag_c, tdec_c, cd_c)
+                v, db, lb = eval_curve(dm, lag_c, tdec_c, cd_c)
                 B_glob_mat[ifl, ifp] = v
                 if v < b_best[0]:
-                    b_best = (v, db, float(fp))
+                    b_best = (v, db, float(fp), lb)
                 if fp == 1.0:
                     a_val, d_best_A = v, db
             assert b_best[0] <= a_val + 1e-9, f"Monotonicity violation on {fl['id']}: B={b_best[0]} > A={a_val}"
@@ -688,50 +892,47 @@ def evaluate_28_flares_mechanism_specific(df_src, flares, base, mech_profs, n_mc
                     best_v = 1e18
                     for ifp, fp in enumerate(F_GRID_B_KIN):
                         dm = (0.75 + 0.25 * fp) * dmax_A_nom / fp
-                        v, _ = eval_curve(dm,
-                                          np.interp(d_cand, D_KIN_FR, mp['B_ablations'][vn]['lag'][ifp]),
-                                          np.interp(d_cand, D_KIN_FR, mp['B_ablations'][vn]['tdec'][ifp]),
-                                          np.interp(d_cand, D_KIN_FR, mp['B_ablations'][vn]['cd'][ifp]))
+                        v, _, _ = eval_curve(dm,
+                                             np.interp(d_cand, D_KIN_FR, B_abl_lag[vn][ifp]),
+                                             np.interp(d_cand, D_KIN_FR, mp['B_ablations'][vn]['tdec'][ifp]),
+                                             np.interp(d_cand, D_KIN_FR, mp['B_ablations'][vn]['cd'][ifp]))
                         B_abl_glob[vn][ifl, ifp] = v
                         if v < best_v:
                             best_v = v
                     b_abl_vals[vn + '_pf'] = best_v
 
-            # Model C variants
-            cf = mp['C']['C_fast_closed']
-            c20 = mp['C']['C_fast_esc20']
-            c3 = mp['C']['C_fast_esc3']
-            cb1 = mp['C']['C_b1_closed']
+            cf = mp['C']['C_fast_closed']; c20 = mp['C']['C_fast_esc20']
+            c3 = mp['C']['C_fast_esc3']; cb1 = mp['C']['C_b1_closed']
             bf = np.interp(d_cand, D_KIN_FR, cf['boost'])
 
-            c_fc, d_best_C = eval_curve(dmax_A_nom * bf / f_p_C,
-                                        np.interp(d_cand, D_KIN_FR, cf['lag']),
-                                        np.interp(d_cand, D_KIN_FR, cf['tdec']),
-                                        np.interp(d_cand, D_KIN_FR, cf['cd']))
-            c_20, _ = eval_curve(dmax_A_nom * bf / f_p_C,
-                                 np.interp(d_cand, D_KIN_FR, c20['lag']),
-                                 np.interp(d_cand, D_KIN_FR, c20['tdec']),
-                                 np.interp(d_cand, D_KIN_FR, c20['cd']))
-            c_3, _ = eval_curve(dmax_A_nom * bf / f_p_C,
-                                np.interp(d_cand, D_KIN_FR, c3['lag']),
-                                np.interp(d_cand, D_KIN_FR, c3['tdec']),
-                                np.interp(d_cand, D_KIN_FR, c3['cd']))
-            c_b1, d_best_Cb1 = eval_curve(dmax_A_nom / f_p_C,
-                                          np.interp(d_cand, D_KIN_FR, cb1['lag']),
-                                          np.interp(d_cand, D_KIN_FR, cb1['tdec']),
-                                          np.interp(d_cand, D_KIN_FR, cb1['cd']))
-            c_nc, _ = eval_curve(dmax_A_nom * bf / f_p_C,
-                                 np.interp(d_cand, D_KIN_FR, cf['lag']),
-                                 np.interp(d_cand, D_KIN_FR, cf['tdec']),
-                                 np.interp(d_cand, D_KIN_FR, cf['cd']), drop_caus=True)
-            c_pgs, _ = eval_curve(dmax_A_nom * bf / (PGS16_GROWTH_FAC * f_p_C),
-                                  np.interp(d_cand, D_KIN_FR, cf['lag']),
-                                  np.interp(d_cand, D_KIN_FR, cf['tdec']),
-                                  np.interp(d_cand, D_KIN_FR, cf['cd']))
-            c_b1_pgs, _ = eval_curve(dmax_A_nom / (PGS16_GROWTH_FAC * f_p_C),
-                                     np.interp(d_cand, D_KIN_FR, cb1['lag']),
-                                     np.interp(d_cand, D_KIN_FR, cb1['tdec']),
-                                     np.interp(d_cand, D_KIN_FR, cb1['cd']))
+            c_fc, d_best_C, lag_C_at_db = eval_curve(dmax_A_nom * bf / f_p_C,
+                                                     np.interp(d_cand, D_KIN_FR, C_lag_dict['C_fast_closed']),
+                                                     np.interp(d_cand, D_KIN_FR, cf['tdec']),
+                                                     np.interp(d_cand, D_KIN_FR, cf['cd']))
+            c_20, _, _ = eval_curve(dmax_A_nom * bf / f_p_C,
+                                    np.interp(d_cand, D_KIN_FR, C_lag_dict['C_fast_esc20']),
+                                    np.interp(d_cand, D_KIN_FR, c20['tdec']),
+                                    np.interp(d_cand, D_KIN_FR, c20['cd']))
+            c_3, _, _ = eval_curve(dmax_A_nom * bf / f_p_C,
+                                   np.interp(d_cand, D_KIN_FR, C_lag_dict['C_fast_esc3']),
+                                   np.interp(d_cand, D_KIN_FR, c3['tdec']),
+                                   np.interp(d_cand, D_KIN_FR, c3['cd']))
+            c_b1, d_best_Cb1, lag_Cb1_at_db = eval_curve(dmax_A_nom / f_p_C,
+                                                         np.interp(d_cand, D_KIN_FR, C_lag_dict['C_b1_closed']),
+                                                         np.interp(d_cand, D_KIN_FR, cb1['tdec']),
+                                                         np.interp(d_cand, D_KIN_FR, cb1['cd']))
+            c_nc, _, _ = eval_curve(dmax_A_nom * bf / f_p_C,
+                                    np.interp(d_cand, D_KIN_FR, C_lag_dict['C_fast_closed']),
+                                    np.interp(d_cand, D_KIN_FR, cf['tdec']),
+                                    np.interp(d_cand, D_KIN_FR, cf['cd']), drop_caus=True)
+            c_pgs, _, _ = eval_curve(dmax_A_nom * bf / (PGS16_GROWTH_FAC * f_p_C),
+                                     np.interp(d_cand, D_KIN_FR, C_lag_dict['C_fast_closed']),
+                                     np.interp(d_cand, D_KIN_FR, cf['tdec']),
+                                     np.interp(d_cand, D_KIN_FR, cf['cd']))
+            c_b1_pgs, _, _ = eval_curve(dmax_A_nom / (PGS16_GROWTH_FAC * f_p_C),
+                                        np.interp(d_cand, D_KIN_FR, C_lag_dict['C_b1_closed']),
+                                        np.interp(d_cand, D_KIN_FR, cb1['tdec']),
+                                        np.interp(d_cand, D_KIN_FR, cb1['cd']))
 
             vals = dict(
                 A_conical=a_val, B_pinch_perflare=b_best[0],
@@ -757,20 +958,22 @@ def evaluate_28_flares_mechanism_specific(df_src, flares, base, mech_profs, n_mc
             flare_rows.append(dict(
                 id=fl['id'], catalog=fl['catalog'], source=src, label=fl['label'],
                 tau_hr=fl['tau_hr'], dmax_A_RBLR=round(dmax_A_nom, 3),
+                has_matched_opacity=bool(fd['has_op']), is_active_constrained=bool(fd['is_active']),
                 p_feas_A=round(fd['p_feas_A'], 4), p_feas_B=round(p_feas_B, 4),
                 p_feas_C=round(fd['p_feas_C'], 4), p_feas_C_pgs16=round(fd['p_feas_C_pgs'], 4),
                 chi2_A=round(a_val, 2), d_best_A=round(d_best_A, 2),
                 chi2_B_perflare=round(b_best[0], 2), d_best_B=round(b_best[1], 2), f_pinch_best=round(b_best[2], 3),
                 chi2_C=round(c_fc, 2), d_best_C=round(d_best_C, 2),
+                pred_lag_C_hr=round(lag_C_at_db, 2) if np.isfinite(fl['lag_hr']) else None,
                 boost_C_at_dbest=round(boost_at_db, 2), CD_C_at_dbest=round(cd_at_db, 2),
                 chi2_C_b1=round(c_b1, 2), d_best_C_b1=round(d_best_Cb1, 2),
-                chi2_C_esc3=round(c_3, 2), chi2_C_pgs16=round(c_pgs, 2),
+                pred_lag_Cb1_hr=round(lag_Cb1_at_db, 2) if np.isfinite(fl['lag_hr']) else None,
+                chi2_C_esc20=round(c_20, 2), chi2_C_esc3=round(c_3, 2), chi2_C_pgs16=round(c_pgs, 2),
                 has_neg_lag=bool(has_neg),
                 Fpeak=None if not np.isfinite(fl['Fpeak']) else fl['Fpeak'],
                 lag_hr=None if not np.isfinite(fl['lag_hr']) else fl['lag_hr'],
             ))
 
-        # Exact global Model B optimization
         Bg28_vec = np.sum(B_glob_mat, axis=0)
         ig28 = int(np.argmin(Bg28_vec))
         tot28['B_pinch_global'] = float(Bg28_vec[ig28])
@@ -790,7 +993,8 @@ def evaluate_28_flares_mechanism_specific(df_src, flares, base, mech_profs, n_mc
 
         n28 = n_obs_28 + (28 if use_cd_prior else 0)
         n26 = n_obs_26 + (26 if use_cd_prior else 0)
-        ln28, ln26 = float(np.log(n28)), float(np.log(n26))
+        n_act26 = n_obs_active_26 + (n_active_26 if use_cd_prior else 0)
+        ln28, ln26, ln_act26 = float(np.log(n28)), float(np.log(n26)), float(np.log(n_act26))
         bic28 = {
             'A_conical': tot28['A_conical'] + 28 * ln28,
             'B_pinch_global': tot28['B_pinch_global'] + 29 * ln28,
@@ -805,35 +1009,43 @@ def evaluate_28_flares_mechanism_specific(df_src, flares, base, mech_profs, n_mc
             'C_fast_closed': tot26['C_fast_closed'] + 29 * ln26,
             'C_b1_closed': tot26['C_b1_closed'] + 27 * ln26,
         }
+        bic26_active = {
+            'A_conical': tot26['A_conical'] + n_active_26 * ln_act26,
+            'B_pinch_global': tot26['B_pinch_global'] + (n_active_26 + 1) * ln_act26,
+            'B_pinch_perflare': tot26['B_pinch_perflare'] + (2 * n_active_26) * ln_act26,
+            'C_fast_closed': tot26['C_fast_closed'] + (n_active_26 + 3) * ln_act26,
+            'C_b1_closed': tot26['C_b1_closed'] + (n_active_26 + 1) * ln_act26,
+        }
         return dict(
             use_cd_prior=use_cd_prior, n_flares=28, n_constraints=n28,
             n_flares_26=26, n_constraints_26=n26,
+            n_active_flares_26=n_active_26, n_constraints_active_26=n_act26,
             f_pinch_global_28=round(f_glob_28, 3), f_pinch_global_26=round(f_glob_26, 3),
             tot_chi2_28={k: round(v, 2) for k, v in tot28.items()},
             tot_chi2_26={k: round(v, 2) for k, v in tot26.items()},
             bic_28={k: round(v, 2) for k, v in bic28.items()},
             bic_26={k: round(v, 2) for k, v in bic26.items()},
+            bic_26_active={k: round(v, 2) for k, v in bic26_active.items()},
             n_pass_5pct_26=n_pass_26,
             flares=flare_rows,
         )
 
     return dict(
-        opening_mode=opening_mode,
-        f_p_C=f_p_C,
-        B_plasmoid_mult=round(B_PLASMOID_MULT, 4),
+        opening_mode=opening_mode, lag_mode=lag_mode, opacity_mode=opacity_mode,
+        f_p_C=f_p_C, B_plasmoid_mult=round(B_PLASMOID_MULT, 4),
         observed_only=run_pass(use_cd_prior=False),
         with_cd_prior=run_pass(use_cd_prior=True),
     )
 
 
-def eval_modelC_sensitivity_point(df_src, flares, base, c_prof, f_p_C, seed=7000):
-    """Evaluate Model C (observed-only & with CD >= 2 prior, light-crossing & PGS16) on VLBA."""
+def eval_modelC_sensitivity_point(df_src, flares, base, c_bundle, f_p_C, seed=7000):
+    """Evaluate Model C (observed-only & CD>=2, strict_matched opacity, 6-hr Welsh LCCF tauobs) on VLBA."""
     rng = np.random.default_rng(seed)
     src_map = {r['source']: r for _, r in df_src.iterrows()}
     d_cand = np.geomspace(0.20, 95.0, 110)
     out = {k: 0.0 for k in ('obs_26', 'obs_28', 'cd_26', 'cd_28', 'pgs_obs_26')}
     for fl in flares:
-        src = fl['source']; sr = src_map[src]; b = base[src]; cp = c_prof[src]
+        src = fl['source']; sr = src_map[src]; b = base[src]; cp = c_bundle['src'][src]
         R_BLR_cm = b['R_BLR_cm']
         Gj0, eGj = float(sr['Gamma_vlba']), float(sr['e_Gamma'])
         dj0, edj = float(sr['delta_vlba']), float(sr['e_delta'])
@@ -845,11 +1057,10 @@ def eval_modelC_sensitivity_point(df_src, flares, base, c_prof, f_p_C, seed=7000
         dmax_A_mc = (C_CGS * dj_mc * (tau_mc * 3600.0)) / (thj_mc * R_BLR_cm * rblr_mc)
         sig_c = float(np.std(np.log10(dmax_A_mc)))
         dmax_A_nom = (C_CGS * dj0 * (fl['tau_hr'] * 3600.0)) / (float(np.median(thj_mc)) * R_BLR_cm)
-        tau_c = np.interp(d_cand, b['d_grid'], b['tau_emax'])
-        chi2_op = np.where(d_cand < fl['rlim_pub_cm'] / R_BLR_cm, ((np.log10((fl['rlim_pub_cm'] / R_BLR_cm) / d_cand)) / 0.12)**2, 0.0) if fl['catalog'] == 'Meyer19' else (
-                  np.where(tau_c > 2.0, ((tau_c - 2.0) / 1.2)**2, 0.0) if fl['vhe_blr'] == 'Incompatible' else np.where(tau_c > 5.0, ((tau_c - 5.0) / 2.0)**2, 0.0))
+        chi2_op = np.where(d_cand < fl['rlim_pub_cm'] / R_BLR_cm, ((np.log10((fl['rlim_pub_cm'] / R_BLR_cm) / d_cand)) / 0.12)**2, 0.0) if fl['catalog'] == 'Meyer19' else np.zeros_like(d_cand)
         has_neg = np.isfinite(fl['lag_hr']) and (fl['lag_hr'] < -3.0)
-        lag_c = np.interp(d_cand, D_KIN_FR, cp['lag'])
+        lag_src = c_bundle['fl_l6'][fl['id']] if fl['id'] in c_bundle['fl_l6'] else cp['l6']
+        lag_c = np.interp(d_cand, D_KIN_FR, lag_src)
         tdec_c = np.interp(d_cand, D_KIN_FR, cp['tdec'])
         cd_c = np.interp(d_cand, D_KIN_FR, cp['cd'])
         bf = np.interp(d_cand, D_KIN_FR, cp['boost'])
@@ -872,7 +1083,7 @@ def eval_modelC_sensitivity_point(df_src, flares, base, c_prof, f_p_C, seed=7000
 
 
 # ---------------------------------------------------------------------------
-# 5. Model B Intra-Source Power-Scaling Test
+# 6. Model B Intra-Source Power-Scaling Test
 # ---------------------------------------------------------------------------
 def test_recollimation_power_scaling(df_a21, df_k25, flare_results):
     a21_map = {(r['source'], r['label']): r for r in flare_results if r['catalog'] == 'Acharyya21'}
@@ -901,12 +1112,12 @@ def test_recollimation_power_scaling(df_a21, df_k25, flare_results):
             ))
     dlogF_all = np.array([p['dlogF'] for p in pairs])
     dlogd_all = np.array([p['dlogd'] for p in pairs])
-    r_all, p_all = stats.pearsonr(dlogF_all, dlogd_all)
+    r_all, p_all = stats.pearsonr(dlogF_all, dlogd_all) if np.std(dlogd_all) > 1e-12 else (0.0, 1.0)
 
     dist_pairs = [p for p in pairs if p['has_distinct_distance']]
     dlogF_dist = np.array([p['dlogF'] for p in dist_pairs])
     dlogd_dist = np.array([p['dlogd'] for p in dist_pairs])
-    r_dist, p_dist = stats.pearsonr(dlogF_dist, dlogd_dist) if len(dist_pairs) >= 3 else (np.nan, np.nan)
+    r_dist, p_dist = stats.pearsonr(dlogF_dist, dlogd_dist) if (len(dist_pairs) >= 3 and np.std(dlogd_dist) > 1e-12) else (0.0, 1.0)
 
     return dict(
         acharyya21_pairs=pairs,
@@ -924,14 +1135,14 @@ def test_recollimation_power_scaling(df_a21, df_k25, flare_results):
 
 
 # ---------------------------------------------------------------------------
-# 6. Exact Beloborodov (2017) Compton-Drag Composition Phase Diagram & 1/30 GeV Map
+# 7. Exact Beloborodov (2017) Compton-Drag Phase Diagram & 1/30 GeV Map (Fixed Jones)
 # ---------------------------------------------------------------------------
 def compute_compton_drag_phase_map():
     """
     Compute exact Beloborodov (2017) drag transition radius, critical composition thresholds
     (mu_crit_BLR, mu_crit_05RDT), and exact 400x400 kinetic Jones-KN 1 GeV & 30 GeV flux
-    dominance map using the SAME stated PIC plasmoid field B''_p = sqrt(2) B'_0(d) and
-    closed magnetic-island confinement (esc_factor = 1e6) as the 28-flare Model C fits.
+    dominance map using the corrected Jones IC kernel (with restored E_dim factor), PIC field
+    B''_p = sqrt(2) B'_0(d), closed-island confinement, and fine Delta theta_align sampling.
     """
     rf_fid = ExternalRadiationField(Ldisk_46=2.0, xi_BLR=0.10, xi_DT=0.30,
                                     geometry='shell', n_mu=128, n_l=256, include_disk=True)
@@ -967,9 +1178,7 @@ def compute_compton_drag_phase_map():
     g2f_blr = float(np.interp(0.8, d_kin_s, g2f_s))
     g2f_dt = float(np.interp(12.5, d_kin_s, g2f_s))
 
-    g2f_cache = {}
-    rf_cache = {2.0: rf_fid}
-    drag_table = []
+    g2f_cache = {}; rf_cache = {2.0: rf_fid}; drag_table = []
     configs = [
         (15.0, 18.0,    1.0, 2.0, 90.0, 'pure_pair_mu1_th90'),
         (15.0, 18.0,   30.0, 2.0, 90.0, 'pair_rich_mu30_th90'),
@@ -1047,19 +1256,14 @@ def compute_compton_drag_phase_map():
                 m_blr_003 = d_fr_grid <= 2.2
                 m_blr_015 = (d_fr_grid >= 0.15) & (d_fr_grid <= 2.2)
                 m_dt = (d_fr_grid >= 3.0) & (d_fr_grid <= 45.0)
-                pk_blr_1 = float(np.max(F1[m_blr_003]))
-                pk_blr_1_015 = float(np.max(F1[m_blr_015]))
+                pk_blr_1 = float(np.max(F1[m_blr_003])); pk_blr_1_015 = float(np.max(F1[m_blr_015]))
                 d_blr_1 = float(d_fr_grid[m_blr_003][np.argmax(F1[m_blr_003])])
-                pk_dt_1 = float(np.max(F1[m_dt]))
-                d_dt_1 = float(d_fr_grid[m_dt][np.argmax(F1[m_dt])])
+                pk_dt_1 = float(np.max(F1[m_dt])); d_dt_1 = float(d_fr_grid[m_dt][np.argmax(F1[m_dt])])
 
-                pk_blr_30 = float(np.max(F30[m_blr_003]))
-                d_blr_30 = float(d_fr_grid[m_blr_003][np.argmax(F30[m_blr_003])])
-                pk_dt_30 = float(np.max(F30[m_dt]))
-                d_dt_30 = float(d_fr_grid[m_dt][np.argmax(F30[m_dt])])
+                pk_blr_30 = float(np.max(F30[m_blr_003])); d_blr_30 = float(d_fr_grid[m_blr_003][np.argmax(F30[m_blr_003])])
+                pk_dt_30 = float(np.max(F30[m_dt])); d_dt_30 = float(d_fr_grid[m_dt][np.argmax(F30[m_dt])])
 
-                pk_blr_30u = float(np.max(F30_unatt[m_blr_003]))
-                pk_dt_30u = float(np.max(F30_unatt[m_dt]))
+                pk_blr_30u = float(np.max(F30_unatt[m_blr_003])); pk_dt_30u = float(np.max(F30_unatt[m_dt]))
 
                 rows_out.append(dict(
                     mu_eff=mu_eff_val, sigma=sig, dtheta_align_deg=dth_deg, theta_rec_deg=th_rec_deg,
@@ -1078,19 +1282,22 @@ def compute_compton_drag_phase_map():
                 ))
         return rows_out
 
-    align_angles_deg = [0.0, 5.0, 10.0, 15.0, 20.0, 30.0, 45.0, 90.0]
+    align_angles_deg = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 7.5, 10.0, 15.0, 20.0, 30.0, 45.0, 90.0]
     sigma_list = [5.0, 10.0, 15.0, 30.0]
     phase_map = run_flux_phase_map(60.0, sigma_list, align_angles_deg)
 
+    # Also compute full alignment cone for pair-rich mu_eff=30 (sigma=15) alongside composition sweep
+    mu30_cone_rows = run_flux_phase_map(30.0, [15.0], [0.0, 2.0, 5.0, 7.5, 10.0, 12.5, 15.0])
     comp_sensitivity = []
     for mu_s in [30.0, 60.0, 100.0, 200.0, 1836.0]:
         comp_sensitivity.extend(run_flux_phase_map(mu_s, [15.0], [0.0, 15.0]))
 
     def extract_crit_cones(pm_rows, sigs):
-        c1, c30, c30u = {}, {}, {}
+        c1, c30, c30u, peak30 = {}, {}, {}, {}
         for sig in sigs:
             rows = [r for r in pm_rows if r['sigma'] == sig]
             dths = np.array([r['dtheta_align_deg'] for r in rows])
+            peak30[str(int(sig))] = round(float(np.max([r['R_DT_over_BLR_30GeV'] for r in rows])), 3)
             for key, out_d in [('R_DT_over_BLR_1GeV', c1), ('R_DT_over_BLR_30GeV', c30),
                                ('R_DT_over_BLR_30GeV_KN_only', c30u)]:
                 rats = np.array([r[key] for r in rows])
@@ -1099,17 +1306,19 @@ def compute_compton_drag_phase_map():
                 elif np.min(rats) >= 1.0:
                     out_d[str(int(sig))] = 90.0
                 else:
-                    idx = np.where((rats[:-1] >= 1.0) & (rats[1:] <= 1.0))[0]
+                    # Find outer falling crossing where rats drops from >=1 to <1
+                    idx = np.where((rats[:-1] >= 1.0) & (rats[1:] < 1.0))[0]
                     if len(idx) > 0:
-                        i0 = int(idx[0])
+                        i0 = int(idx[-1])
                         val = np.interp(0.0, [np.log10(rats[i0 + 1]), np.log10(rats[i0])],
                                         [dths[i0 + 1], dths[i0]])
                         out_d[str(int(sig))] = round(float(val), 2)
                     else:
-                        out_d[str(int(sig))] = round(float(np.interp(0.0, np.log10(rats[::-1]), dths[::-1])), 2)
-        return c1, c30, c30u
+                        out_d[str(int(sig))] = 0.0
+        return c1, c30, c30u, peak30
 
-    crit_1, crit_30, crit_30_kn = extract_crit_cones(phase_map, sigma_list)
+    crit_1, crit_30, crit_30_kn, peak_30 = extract_crit_cones(phase_map, sigma_list)
+    _, crit_30_mu30, _, _ = extract_crit_cones(mu30_cone_rows, [15.0])
     max_bdy_diff = float(max(abs(r['R_DT_over_BLR_1GeV'] - r['R_DT_over_BLR_1GeV_dmin015']) for r in phase_map))
 
     return dict(
@@ -1120,15 +1329,18 @@ def compute_compton_drag_phase_map():
         lower_boundary_invariance_max_diff=round(max_bdy_diff, 6),
         drag_transition_table=drag_table,
         phase_map=phase_map,
+        mu30_sig15_cone_scan=mu30_cone_rows,
         composition_sensitivity=comp_sensitivity,
+        peak_R_DT_over_BLR_30GeV=peak_30,
         critical_dtheta_align_deg_1GeV=crit_1,
         critical_dtheta_align_deg_30GeV=crit_30,
         critical_dtheta_align_deg_30GeV_KN_only=crit_30_kn,
+        critical_dtheta_align_deg_30GeV_mu30_sig15=crit_30_mu30['15'],
     )
 
 
 # ---------------------------------------------------------------------------
-# 7. Kundu+2025 Independent Kinetic Verification (400x400 & 128x256)
+# 8. Kundu+2025 Independent Kinetic Verification (400x400 & 128x256, Fixed Jones)
 # ---------------------------------------------------------------------------
 def verify_kundu25_kinetic():
     check_sources = [
@@ -1166,40 +1378,29 @@ def verify_kundu25_kinetic():
 
 
 # ---------------------------------------------------------------------------
-# 8. Extended Mechanism & Physics Audits (Exact 400x400)
+# 9. Extended Mechanism & Physics Audits (Exact 400x400)
 # ---------------------------------------------------------------------------
 def verify_6hr_lccf_growth_injection(base, n_gamma=400, n_time=400):
     """
-    Compare continuous centroid lag against exact 6-hr boxcar-binned Welsh (1999) LCCF lags
-    (matching Acharyya+2021 Sec. 4.3, median across 6 bin-edge phase offsets in [0, 5] hr)
-    for closed-island plasmoids under impulse (t_inj = r''_p/c) vs physical Petropoulou+16
-    growth-time injection (t_inj = 10 & 25 r''_p/c), contrasted with open shock escape (esc=3).
+    Point 2 audit using exact bin-boundary-integrated bin_average_lightcurve:
+      (1) Variability-bound-consistent injection (sigma_{inj,obs} = tau_obs = tau_int*(1+z)),
+          scaling r''_p = c delta_p tau_int / t_inj_factor across t''_inj in {1, 5.86, 10, 25} r''_p/c
+          for BOTH closed islands (esc=1e6) and open shock escape (esc=3), explicitly reporting
+          ALL 25-crossing cases.
+      (2) Unconstrained fixed-f_p=0.05 diagnostic (t''_inj in {1, 10, 25} r''_p/c at fixed
+          r''_p = 0.05 theta_j d) showing exact bin-boundary-integrated values (including 3C 454.3
+          25-crossing cases!) alongside explicit sigma_{inj,obs} / tau_obs violation ratios.
     """
-    def lccf_6hr_phase_med(k):
-        t_hr = k['t_obs_hr']; ll = k['lc_le']; lh = k['lc_he']
-        t_max = max(float(t_hr[-1]) + 24.0, 120.0)
-        t_ext = np.concatenate([[-48.0, -0.01], t_hr, [float(t_hr[-1]) + 0.01, t_max]])
-        ll_ext = np.concatenate([[0.0, 0.0], ll, [0.0, 0.0]])
-        lh_ext = np.concatenate([[0.0, 0.0], lh, [0.0, 0.0]])
-        lags = []
-        for ph in np.linspace(0.0, 5.0, 6):
-            edges = np.arange(-36.0 + ph, t_max - 6.0, 6.0)
-            bl = bin_average_lightcurve(t_ext, ll_ext, edges)
-            bh = bin_average_lightcurve(t_ext, lh_ext, edges)
-            lg, _ = lccf_welsh_lag(bh, bl, dt_hr=6.0, max_lag_hr=48.0)
-            lags.append(lg)
-        return round(float(np.median(lags)), 2)
-
     out = []
     targets = [
-        ('3C 454.3', 38.0, '+11.5+/-3.3 (Dec 2009)'),
-        ('3C 454.3', 50.0, '+11.5+/-3.3 (Dec 2009)'),
-        ('PKS 1502+106', 38.0, '+10.6+/-4.1 (Feb 2009)'),
-        ('PKS 1502+106', 50.0, '+10.6+/-4.1 (Feb 2009)'),
-        ('PKS 1510-089', 57.0, '+17.5+/-2.4 (Nov 2011)'),
-        ('PKS 1510-089', 64.0, '+25.5+/-8.0 (Feb 2012)'),
+        ('3C 454.3',     38.0, 1.47, '+11.5+/-3.3 (Dec 2009)'),
+        ('3C 454.3',     50.0, 1.47, '+11.5+/-3.3 (Dec 2009)'),
+        ('PKS 1502+106', 38.0, 0.86, '+10.6+/-4.1 (Feb 2009)'),
+        ('PKS 1502+106', 50.0, 0.86, '+10.6+/-4.1 (Feb 2009)'),
+        ('PKS 1510-089', 57.0, 1.79, '+17.5+/-2.4 (Nov 2011)'),
+        ('PKS 1510-089', 64.0, 1.39, '+25.5+/-8.0 (Feb 2012)'),
     ]
-    for src, fr, obs_str in targets:
+    for src, fr, tau_int_hr, obs_str in targets:
         b = base[src]; rf = b['rf']; z = b['z']; Gj = b['Gamma_j']; dj = b['delta_j']
         thj = 0.25 / Gj; th_obs, th_rec = source_viewing_angles(Gj, dj)
         d_cm = fr * rf.R_BLR; B0 = float(b_conical_G(d_cm))
@@ -1212,28 +1413,96 @@ def verify_6hr_lccf_growth_injection(base, n_gamma=400, n_time=400):
                                           f_p=F_P_FIDUCIAL, theta_j_rad=thj, mu_eff=60.0,
                                           g2_fkn_eff=k0['mean_g2_fkn'], cf_precomp=cf_j)
         cf_p = rf.comoving_fields(d_cm, pk['Gamma_lab'])
-        row = dict(source=src, d_over_RBLR=fr, obs_lag=obs_str)
+        tau_obs_hr = tau_int_hr * (1.0 + z)
+        r_p_fix = F_P_FIDUCIAL * thj * d_cm
+        t_lc_fix_hr = r_p_fix * (1.0 + z) / (C_CGS * pk['delta_p'] * 3600.0)
+
+        var_consistent = {}
+        for tag, tinj_f in [('tinj1', 1.0), ('tinj_pgs', PGS16_GROWTH_FAC), ('tinj10', 10.0), ('tinj25', 25.0)]:
+            r_p_cons = C_CGS * pk['delta_p'] * (tau_int_hr * 3600.0) / tinj_f
+            fp_eff = r_p_cons / (thj * d_cm)
+            k_cl = solve_flare_kinetics(rf, d_cm, z, pk['Gamma_lab'], pk['delta_p'], B_PLASMOID_MULT * B0,
+                                        r_p_cons, n_gamma=n_gamma, n_time=n_time,
+                                        t_inj_factor=tinj_f, esc_factor=ESC_CLOSED,
+                                        tau_vec_precomp=tv, cf_precomp=cf_p, compute_lag=False, compute_lccf_6hr=True)
+            k_op = solve_flare_kinetics(rf, d_cm, z, pk['Gamma_lab'], pk['delta_p'], B_PLASMOID_MULT * B0,
+                                        r_p_cons, n_gamma=n_gamma, n_time=n_time,
+                                        t_inj_factor=tinj_f, esc_factor=ESC_SHOCK,
+                                        tau_vec_precomp=tv, cf_precomp=cf_p, compute_lag=False, compute_lccf_6hr=True)
+            var_consistent[tag] = dict(
+                t_inj_crossings=round(tinj_f, 2), fp_eff=round(fp_eff, 4),
+                sig_obs_hr=round(tau_obs_hr, 2),
+                closed_cent_hr=round(k_cl['cent_lag_hr'], 2),
+                closed_lccf_6hr_hr=round(k_cl['lccf_6hr_hr'], 2),
+                open_cent_hr=round(k_op['cent_lag_hr'], 2),
+                open_lccf_6hr_hr=round(k_op['lccf_6hr_hr'], 2),
+            )
+
+        fixed_fp05_diag = {}
         for key, tinj_f, esc_v in [
             ('closed_tinj1', 1.0, ESC_CLOSED),
             ('closed_tinj10', 10.0, ESC_CLOSED),
             ('closed_tinj25', 25.0, ESC_CLOSED),
             ('open_esc3_tinj10', 10.0, ESC_SHOCK),
+            ('open_esc3_tinj25', 25.0, ESC_SHOCK),
         ]:
             k = solve_flare_kinetics(rf, d_cm, z, pk['Gamma_lab'], pk['delta_p'], B_PLASMOID_MULT * B0,
-                                     F_P_FIDUCIAL * thj * d_cm, n_gamma=n_gamma, n_time=n_time,
+                                     r_p_fix, n_gamma=n_gamma, n_time=n_time,
                                      t_inj_factor=tinj_f, esc_factor=esc_v,
-                                     tau_vec_precomp=tv, cf_precomp=cf_p, compute_lag=False, return_lc=True)
-            row[key] = dict(cent_lag_hr=round(k['cent_lag_hr'], 2), lccf_6hr_hr=lccf_6hr_phase_med(k))
-        out.append(row)
+                                     tau_vec_precomp=tv, cf_precomp=cf_p, compute_lag=False, compute_lccf_6hr=True)
+            sig_obs = tinj_f * t_lc_fix_hr
+            fixed_fp05_diag[key] = dict(
+                sig_obs_hr=round(sig_obs, 2),
+                sig_over_tau_obs=round(sig_obs / tau_obs_hr, 2),
+                cent_lag_hr=round(k['cent_lag_hr'], 2),
+                lccf_6hr_hr=round(k['lccf_6hr_hr'], 2),
+            )
+
+        out.append(dict(
+            source=src, d_over_RBLR=fr, tau_int_hr=tau_int_hr, tau_obs_hr=round(tau_obs_hr, 2),
+            t_lc_fp05_obs_hr=round(t_lc_fix_hr, 2), obs_lag=obs_str,
+            variability_bound_consistent=var_consistent,
+            fixed_fp05_unconstrained_diag=fixed_fp05_diag,
+        ))
     return out
 
 
-def run_field_and_slope_robustness(df_src, flares, base, profs_vlba, n_gamma=400, n_time=400):
+def compute_centroid_to_lccf_calibration(flares, tauobs_vlba, profs_vlba):
+    """Explicit calibration table comparing continuous centroid lag vs exact 6-hr Welsh LCCF peak."""
+    rows = []
+    for fl in flares:
+        if not np.isfinite(fl['lag_hr']) or fl['lag_hr'] <= 6.0:
+            continue
+        src = fl['source']; fid = fl['id']
+        tp = tauobs_vlba[fid]; mp = profs_vlba[src]
+        for fr in (12.5, 25.0, 38.0, 58.0, 95.0):
+            idr = int(np.argmin(np.abs(D_KIN_FR - fr)))
+            c_cl = float(tp['C_cent']['C_fast_closed'][idr])
+            l_cl = float(tp['C_l6']['C_fast_closed'][idr])
+            l_cl_tlc = float(mp['C']['C_fast_closed']['l6'][idr])
+            c_op = float(tp['C_cent']['C_fast_esc3'][idr])
+            l_op = float(tp['C_l6']['C_fast_esc3'][idr])
+            c_b20 = float(tp['B_cent'][3, idr])  # f=0.20
+            l_b20 = float(tp['B_l6'][3, idr])
+            rows.append(dict(
+                flare_id=fid, source=src, obs_lag_hr=fl['lag_hr'], tau_obs_hr=tp['tau_obs_hr'],
+                d_over_RBLR=fr,
+                C_closed_cent_hr=round(c_cl, 2), C_closed_lccf6_tauobs_hr=round(l_cl, 2),
+                C_closed_lccf6_tlc_hr=round(l_cl_tlc, 2),
+                ratio_lccf6_over_cent_C=round(l_cl / max(c_cl, 1e-6), 3),
+                C_open_cent_hr=round(c_op, 2), C_open_lccf6_tauobs_hr=round(l_op, 2),
+                B_f020_cent_hr=round(c_b20, 2), B_f020_lccf6_tauobs_hr=round(l_b20, 2),
+            ))
+    return rows
+
+
+def run_field_and_slope_robustness(df_src, flares, base, profs_vlba, tauobs_vlba, n_gamma=400, n_time=400):
     """
-    Test VLBA 26/28-flare observed-only & CD>=2 separation at exact 400x400 across:
-      - Upstream magnetic field normalization B'_0(1 pc) in {0.1, 0.2, 0.8} G (64x span in u'_B)
-      - Internal plasmoid field ratio B''_p/B'_0 in {1.0, 2.0} (full PIC envelope-to-core span)
-      - Electron injection slope p_inj in {2.0, 3.0} (hard & soft spectra)
+    Test VLBA 26-flare observed-only & CD>=2 separation at exact 400x400 (strict flare-matched
+    opacity + exact 6-hr Welsh LCCF with variability-consistent injection) across:
+      - B'_0(1 pc) in {0.1, 0.2, 0.8} G (64x span in u'_B)
+      - B''_p/B'_0 in {1.0, 2.0}
+      - p_inj in {2.0, 3.0}
     """
     global B_1PC_G, B_PLASMOID_MULT, F_GRID_B_KIN
     f_grid_rob = np.array([0.05, 0.13, 0.20, 0.45, 1.00])
@@ -1244,31 +1513,46 @@ def run_field_and_slope_robustness(df_src, flares, base, profs_vlba, n_gamma=400
         global B_1PC_G, B_PLASMOID_MULT, F_GRID_B_KIN
         B_1PC_G = B1pc; B_PLASMOID_MULT = Bmult
         F_GRID_B_KIN = old_fg if reuse_AB else f_grid_rob
-        profs = {}
+        profs = {}; tauobs_p = {}
         nd = len(D_KIN_FR); nf = len(F_GRID_B_KIN)
+        m19_sources = {fl['source'] for fl in flares if fl['catalog'] == 'Meyer19'}
+        lag_sources = {fl['source'] for fl in flares if np.isfinite(fl['lag_hr']) and fl['lag_hr'] >= -3.0}
+        active_sources = m19_sources | lag_sources
         for src, b in base.items():
             rf = b['rf']; z = b['z']; Gj = b['Gamma_j']; dj = b['delta_j']
             thj = 0.25 / Gj; th_obs, th_rec = source_viewing_angles(Gj, dj)
             if reuse_AB:
-                B_lag = profs_vlba[src]['B_lag']; B_tdec = profs_vlba[src]['B_tdec']
-                B_cd = profs_vlba[src]['B_cd']; g2f_A = profs_vlba[src]['g2f_jet']
+                B_l6 = profs_vlba[src]['B_l6']; B_cent = profs_vlba[src]['B_cent']
+                B_tdec = profs_vlba[src]['B_tdec']; B_cd = profs_vlba[src]['B_cd']
+                g2f_A = profs_vlba[src]['g2f_jet']; cf_b_all = profs_vlba[src]['cf_b_all']
             else:
-                B_lag = np.empty((nf, nd)); B_tdec = np.empty((nf, nd)); B_cd = np.empty((nf, nd))
-                g2f_A = np.empty(nd)
-                for idd, fr in enumerate(D_KIN_FR):
-                    d_cm = fr * rf.R_BLR; B0 = float(b_conical_G(d_cm)); tv = b['tau_kin_mat'][idd]
-                    for ifp, fp in enumerate(F_GRID_B_KIN):
-                        dec = 0.75 + 0.25 * fp
-                        k = solve_flare_kinetics(rf, d_cm, z, Gj * dec, dj * dec, B0 / fp, max(fp * thj * d_cm, 1.0e14),
-                                                 p_inj=pinj, n_gamma=n_gamma, n_time=n_time, esc_factor=ESC_SHOCK,
-                                                 tau_vec_precomp=tv, cf_precomp=b['cf_jet_kin'][idd] if fp == 1.0 else None,
-                                                 compute_lag=False)
-                        B_lag[ifp, idd] = k['cent_lag_hr']; B_tdec[ifp, idd] = k['tau_decay_316_hr']
-                        B_cd[ifp, idd] = (k['u_BLR_com'] + k['u_DT_com'] + k['u_AD_com']) / max(k['u_B'], 1e-30)
-                        if fp == 1.0:
-                            g2f_A[idd] = k['mean_g2_fkn']
-            C_d = {v: dict(lag=np.empty(nd), tdec=np.empty(nd), cd=np.empty(nd), boost=np.empty(nd))
+                B_l6 = np.zeros((nf, nd)); B_cent = np.zeros((nf, nd))
+                B_tdec = np.zeros((nf, nd)); B_cd = np.zeros((nf, nd))
+                g2f_A = np.zeros(nd); cf_b_all = []
+                need_pde_src = src in active_sources
+                for ifp, fp in enumerate(F_GRID_B_KIN):
+                    dec = 0.75 + 0.25 * fp
+                    cf_bl = b['cf_jet_kin'] if fp == 1.0 else [rf.comoving_fields(fr * rf.R_BLR, Gj * dec) for fr in D_KIN_FR]
+                    cf_b_all.append(cf_bl)
+                    for idd, fr in enumerate(D_KIN_FR):
+                        d_cm = fr * rf.R_BLR; B0 = float(b_conical_G(d_cm)); tv = b['tau_kin_mat'][idd]
+                        uB_b = ((B0 / fp)**2) / (8.0 * np.pi)
+                        B_cd[ifp, idd] = cf_bl[idd]['u_tot_com'] / max(uB_b, 1e-30)
+                        if need_pde_src and (src in m19_sources or fp == 1.0):
+                            k = solve_flare_kinetics(rf, d_cm, z, Gj * dec, dj * dec, B0 / fp, max(fp * thj * d_cm, 1.0e14),
+                                                     p_inj=pinj, n_gamma=n_gamma, n_time=n_time, esc_factor=ESC_SHOCK,
+                                                     tau_vec_precomp=tv, cf_precomp=cf_bl[idd],
+                                                     compute_lag=False, compute_lccf_6hr=False)
+                            B_cent[ifp, idd] = k['cent_lag_hr']
+                            B_tdec[ifp, idd] = k['tau_decay_316_hr']
+                            if fp == 1.0:
+                                g2f_A[idd] = k['mean_g2_fkn']
+                        elif fp == 1.0:
+                            g2f_A[idd] = profs_vlba[src]['g2f_jet'][idd]
+            C_d = {v: dict(l6=np.zeros(nd), cent=np.zeros(nd), tdec=np.zeros(nd), cd=np.zeros(nd), boost=np.ones(nd))
                    for v in ('C_fast_closed', 'C_fast_esc20', 'C_fast_esc3', 'C_b1_closed')}
+            pk_list = []; cf_c_list = []
+            need_m19_c = src in m19_sources
             for idd, fr in enumerate(D_KIN_FR):
                 d_cm = fr * rf.R_BLR; B0 = float(b_conical_G(d_cm)); tv = b['tau_kin_mat'][idd]
                 r_p = max(F_P_FIDUCIAL * thj * d_cm, 1.0e14); B_p = Bmult * B0
@@ -1276,22 +1560,69 @@ def run_field_and_slope_robustness(df_src, flares, base, profs_vlba, n_gamma=400
                                                   f_p=F_P_FIDUCIAL, theta_j_rad=thj, mu_eff=60.0,
                                                   g2_fkn_eff=float(g2f_A[idd]), cf_precomp=b['cf_jet_kin'][idd])
                 cf_p = rf.comoving_fields(d_cm, pk['Gamma_lab'])
+                pk_list.append(pk); cf_c_list.append(cf_p)
+                uB_p = (B_p * B_p) / (8.0 * np.pi)
                 for vn, esc_v, G_v, d_v, cf_v, b_v in [
                     ('C_fast_closed', ESC_CLOSED, pk['Gamma_lab'], pk['delta_p'], cf_p, pk['minijet_boost']),
                     ('C_fast_esc3', ESC_SHOCK, pk['Gamma_lab'], pk['delta_p'], cf_p, pk['minijet_boost']),
                     ('C_b1_closed', ESC_CLOSED, Gj, dj, b['cf_jet_kin'][idd], 1.0),
                 ]:
-                    k = solve_flare_kinetics(rf, d_cm, z, G_v, d_v, B_p, r_p,
-                                             p_inj=pinj, n_gamma=n_gamma, n_time=n_time, esc_factor=esc_v,
-                                             tau_vec_precomp=tv, cf_precomp=cf_v, compute_lag=False)
-                    C_d[vn]['lag'][idd] = k['cent_lag_hr']; C_d[vn]['tdec'][idd] = k['tau_decay_316_hr']
-                    C_d[vn]['cd'][idd] = (k['u_BLR_com'] + k['u_DT_com'] + k['u_AD_com']) / max(k['u_B'], 1e-30)
+                    C_d[vn]['cd'][idd] = cf_v['u_tot_com'] / max(uB_p, 1e-30)
                     C_d[vn]['boost'][idd] = b_v
-                # Copy closed into unused esc20 placeholder (not reported in sweep)
-                for kk in ('lag', 'tdec', 'cd', 'boost'):
+                    if need_m19_c:
+                        k = solve_flare_kinetics(rf, d_cm, z, G_v, d_v, B_p, r_p,
+                                                 p_inj=pinj, n_gamma=n_gamma, n_time=n_time, esc_factor=esc_v,
+                                                 tau_vec_precomp=tv, cf_precomp=cf_v,
+                                                 compute_lag=False, compute_lccf_6hr=False)
+                        C_d[vn]['cent'][idd] = k['cent_lag_hr']
+                        C_d[vn]['tdec'][idd] = k['tau_decay_316_hr']
+                for kk in ('l6', 'cent', 'tdec', 'cd', 'boost'):
                     C_d['C_fast_esc20'][kk][idd] = C_d['C_fast_closed'][kk][idd]
-            profs[src] = dict(B_lag=B_lag, B_tdec=B_tdec, B_cd=B_cd, C=C_d)
-        ev = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs, n_mc=8000, seed=5791, opening_mode='vlba')
+            profs[src] = dict(thj=thj, cf_b_all=cf_b_all, pk_list=pk_list, cf_c_list=cf_c_list,
+                              B_l6=B_l6, B_cent=B_cent, B_tdec=B_tdec, B_cd=B_cd, C=C_d)
+
+        # Build tau_obs lag profiles for the 8 non-negative-lag flares at this sweep point
+        for fl in flares:
+            if not np.isfinite(fl['lag_hr']) or fl['lag_hr'] < -3.0:
+                continue
+            src = fl['source']; b = base[src]; mp = profs[src]
+            rf = b['rf']; z = b['z']; Gj = b['Gamma_j']; dj = b['delta_j']
+            thj = mp['thj']; tau_obs_hr = fl['tau_hr'] * (1.0 + z)
+            if reuse_AB:
+                Bl6 = tauobs_vlba[fl['id']]['B_l6']
+            else:
+                Bl6 = np.empty((nf, nd))
+                for ifp, fp in enumerate(F_GRID_B_KIN):
+                    dec = 0.75 + 0.25 * fp; Gb = Gj * dec; db = dj * dec
+                    for idd, fr in enumerate(D_KIN_FR):
+                        d_cm = fr * rf.R_BLR; B0 = float(b_conical_G(d_cm)); r_v = max(fp * thj * d_cm, 1.0e14)
+                        tfac = max(tau_obs_hr / max(r_v * (1.0 + z) / (C_CGS * db * 3600.0), 1e-6), 0.05)
+                        k = solve_flare_kinetics(rf, d_cm, z, Gb, db, B0 / fp, r_v,
+                                                 p_inj=pinj, n_gamma=n_gamma, n_time=n_time, t_inj_factor=tfac,
+                                                 esc_factor=ESC_SHOCK, tau_vec_precomp=b['tau_kin_mat'][idd],
+                                                 cf_precomp=mp['cf_b_all'][ifp][idd], compute_lag=False, compute_lccf_6hr=True)
+                        Bl6[ifp, idd] = k['lccf_6hr_hr']
+            Cl6 = {v: np.empty(nd) for v in ('C_fast_closed', 'C_fast_esc20', 'C_fast_esc3', 'C_b1_closed')}
+            for idd, fr in enumerate(D_KIN_FR):
+                d_cm = fr * rf.R_BLR; B_p = Bmult * float(b_conical_G(d_cm)); r_p = max(F_P_FIDUCIAL * thj * d_cm, 1.0e14)
+                pk = mp['pk_list'][idd]; cf_p = mp['cf_c_list'][idd]
+                for vn, esc_v, G_v, d_v, cf_v in [
+                    ('C_fast_closed', ESC_CLOSED, pk['Gamma_lab'], pk['delta_p'], cf_p),
+                    ('C_fast_esc3', ESC_SHOCK, pk['Gamma_lab'], pk['delta_p'], cf_p),
+                    ('C_b1_closed', ESC_CLOSED, Gj, dj, b['cf_jet_kin'][idd]),
+                ]:
+                    tfac = max(tau_obs_hr / max(r_p * (1.0 + z) / (C_CGS * d_v * 3600.0), 1e-6), 0.05)
+                    k = solve_flare_kinetics(rf, d_cm, z, G_v, d_v, B_p, r_p,
+                                             p_inj=pinj, n_gamma=n_gamma, n_time=n_time, t_inj_factor=tfac,
+                                             esc_factor=esc_v, tau_vec_precomp=b['tau_kin_mat'][idd],
+                                             cf_precomp=cf_v, compute_lag=False, compute_lccf_6hr=True)
+                    Cl6[vn][idd] = k['lccf_6hr_hr']
+                Cl6['C_fast_esc20'][idd] = Cl6['C_fast_closed'][idd]
+            tauobs_p[fl['id']] = dict(B_l6=Bl6, B_abl_l6={}, C_l6=Cl6)
+
+        ev = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs, tauobs_profs=tauobs_p,
+                                                   n_mc=8000, seed=5791, opening_mode='vlba',
+                                                   lag_mode='lccf_6hr_tauobs', opacity_mode='strict_matched')
         o = ev['observed_only']['tot_chi2_26']; c = ev['with_cd_prior']['tot_chi2_26']
         row = dict(
             tag=tag, B1pc_G=B1pc, B_plasmoid_mult=round(Bmult, 4), p_inj=pinj,
@@ -1301,7 +1632,7 @@ def run_field_and_slope_robustness(df_src, flares, base, profs_vlba, n_gamma=400
             cd26=dict(Bpf=c['B_pinch_perflare'], C=c['C_fast_closed'], C_b1=c['C_b1_closed']),
         )
         results.append(row)
-        print(f"   [{tag:14s}] OBS-26: A={o['A_conical']:5.2f}, Bg={o['B_pinch_global']:5.2f}, Bpf={o['B_pinch_perflare']:5.2f}, C={o['C_fast_closed']:4.2f}, Cb1={o['C_b1_closed']:4.2f}, Ce3={o['C_fast_esc3']:5.2f} | PGS={o['C_fast_pgs16']:5.2f} vs {o['C_b1_pgs16']:5.2f} | CD2: Bpf={c['B_pinch_perflare']:6.2f}, C={c['C_fast_closed']:5.2f}, Cb1={c['C_b1_closed']:6.2f}", flush=True)
+        print(f"   [{tag:14s}] OBS-26 (6h-LCCF): A={o['A_conical']:5.2f}, Bg={o['B_pinch_global']:5.2f}, Bpf={o['B_pinch_perflare']:5.2f}, C={o['C_fast_closed']:5.2f}, Cb1={o['C_b1_closed']:5.2f}, Ce3={o['C_fast_esc3']:5.2f} | PGS:{o['C_fast_pgs16']:5.2f} vs {o['C_b1_pgs16']:5.2f} | CD2: Bpf={c['B_pinch_perflare']:6.2f}, C={c['C_fast_closed']:5.2f}, Cb1={c['C_b1_closed']:5.2f}", flush=True)
 
     try:
         eval_point('B1pc_0.1G', 0.10, old_Bm, 2.4, reuse_AB=False)
@@ -1351,45 +1682,60 @@ def audit_beta_lp_curvature(df_a21, base, eval_vlba_obs, n_gamma=400, n_time=400
 
 def compute_plasmoid_frame_kn_drag_relief(n_gamma=400, n_time=400):
     """
-    Quantify self-consistent plasmoid-frame Klein-Nishina drag relief (evaluating <gamma^2 f_KN>''
-    at the boosted Gamma_lab(u_p) via fixed-point iteration vs the jet-frame upper bound) AND
-    verify strict monotonicity / root uniqueness (no bistability) across u_p in [0.05, sqrt(sigma)].
-    Evaluated for both f_p = 0.06 (Sec. 4 canonical) and unified f_p = 0.05 (Sec. 3).
+    Quantify self-consistent plasmoid-frame Klein-Nishina drag relief AND explicitly
+    distinguish (Point 1):
+      (a) True free-Alfven drag threshold mu_crit_at_uA where D_drag,pl(u_p = sqrt(sigma)) = 1
+          (evaluated directly at u_A = sqrt(15), Gamma_p = 4.0, Gamma_lab = 72.0:
+           13.955 / 5.672 at f_p = 0.05; 15.256 / 5.981 at f_p = 0.06), verified strictly
+          monotonic across u_p in [0.05, sqrt(sigma)] (unique equilibrium root, no bistability).
+      (b) Linear fixed-spectrum rescaling mu_rescaled_at_mu60 = 60 * D_pl(mu_eff = 60)
+          evaluated at the slightly slower mu_eff = 60 equilibrium speed Gamma_p(60) < 4.0
+          (15.5 / 6.0 at f_p = 0.05; 17.0 / 6.4 at f_p = 0.06).
     """
     rf_fid = ExternalRadiationField(Ldisk_46=2.0, xi_BLR=0.10, xi_DT=0.30,
                                     geometry='shell', n_mu=128, n_l=256, include_disk=True)
     Gj = 18.0; th_obs = 1.0 / Gj; th_rec = 0.5 * np.pi; sig = 15.0; mu_eff = 60.0; z = 0.859
     bj = float(np.sqrt(1.0 - 1.0 / (Gj * Gj)))
-
-    # 1. Exact force-balance curve across u_p in [0.05, sqrt(sigma)] at f_p = 0.05
     u_grid = np.array([0.05, 0.25, 0.50, 1.00, 1.50, 2.00, 2.50, 3.00, 3.50, float(np.sqrt(sig))])
-    root_curves = {}
-    for lbl, fr in [('BLR_08RBLR', 0.8), ('DT_05RDT', 12.5)]:
-        d_cm = fr * rf_fid.R_BLR; B_p = B_PLASMOID_MULT * float(b_conical_G(d_cm))
-        r_p = F_P_FIDUCIAL * (1.0 / Gj) * d_cm; cf_j = rf_fid.comoving_fields(d_cm, Gj)
-        ell_ext = SIGMA_T * cf_j['u_tot_com'] * r_p / ME_C2_ERG
-        mub = cf_j['mu_bar_com']; mu2 = cf_j['mu2_bar_com']
-        p_par = mu2 * (np.cos(th_rec)**2) + 0.5 * (1.0 - mu2) * (np.sin(th_rec)**2)
-        pts = []
-        for up in u_grid:
-            Gp = float(np.sqrt(1.0 + up * up)); bp = up / Gp
-            Glab = Gj * Gp * (1.0 + bj * bp * np.cos(th_rec))
-            dp = Gj * Gp * (1.0 + bp)
-            k = solve_flare_kinetics(rf_fid, d_cm, z=z, Gamma_tot=Glab, delta_tot=dp, B_G=B_p,
-                                     r_com_cm=r_p, p_inj=2.5, gamma_min=20.0, gamma_max=1.0e4,
-                                     n_gamma=n_gamma, n_time=n_time, esc_factor=ESC_CLOSED, compute_lag=False)
-            F_proj = Gp * Gp * (bp * (1.0 + p_par) - (1.0 + bp * bp) * mub * np.cos(th_rec))
-            drag_mu1 = (4.0 * (1.0 + (2.0 / 3.0) * k['mean_g2_fkn']) * ell_ext / (0.10 * sig)) * F_proj
-            pts.append(dict(u_p=round(float(up), 3), Gamma_lab=round(float(Glab), 1),
-                            g2f_pl=round(float(k['mean_g2_fkn']), 1), drag_mu1=round(float(drag_mu1), 3)))
-        vals = [p['drag_mu1'] for p in pts]
-        root_curves[lbl] = dict(strictly_monotonic=bool(all(vals[i] < vals[i + 1] for i in range(len(vals) - 1))),
-                                mu_crit_at_uA=vals[-1], points=pts)
 
-    # 2. Fixed-point iterative plasmoid-frame drag vs jet-frame upper bound for f_p = 0.06 & 0.05
+    def run_u_scan(fp_val):
+        curves = {}
+        for lbl, fr in [('BLR_08RBLR', 0.8), ('DT_05RDT', 12.5)]:
+            d_cm = fr * rf_fid.R_BLR; B_p = B_PLASMOID_MULT * float(b_conical_G(d_cm))
+            r_p = fp_val * (1.0 / Gj) * d_cm; cf_j = rf_fid.comoving_fields(d_cm, Gj)
+            ell_ext = SIGMA_T * cf_j['u_tot_com'] * r_p / ME_C2_ERG
+            mub = cf_j['mu_bar_com']; mu2 = cf_j['mu2_bar_com']
+            p_par = mu2 * (np.cos(th_rec)**2) + 0.5 * (1.0 - mu2) * (np.sin(th_rec)**2)
+            pts = []
+            for up in u_grid:
+                Gp = float(np.sqrt(1.0 + up * up)); bp = up / Gp
+                Glab = Gj * Gp * (1.0 + bj * bp * np.cos(th_rec))
+                dp = Gj * Gp * (1.0 + bp)
+                k = solve_flare_kinetics(rf_fid, d_cm, z=z, Gamma_tot=Glab, delta_tot=dp, B_G=B_p,
+                                         r_com_cm=r_p, p_inj=2.5, gamma_min=20.0, gamma_max=1.0e4,
+                                         n_gamma=n_gamma, n_time=n_time, esc_factor=ESC_CLOSED, compute_lag=False)
+                F_proj = Gp * Gp * (bp * (1.0 + p_par) - (1.0 + bp * bp) * mub * np.cos(th_rec))
+                drag_mu1 = (4.0 * (1.0 + (2.0 / 3.0) * k['mean_g2_fkn']) * ell_ext / (0.10 * sig)) * F_proj
+                drag_mu1_g2m1 = (4.0 * (1.0 + (2.0 / 3.0) * max(k['mean_g2_fkn'] - 1.0, 0.0)) * ell_ext / (0.10 * sig)) * F_proj
+                pts.append(dict(u_p=round(float(up), 3), Gamma_lab=round(float(Glab), 1),
+                                g2f_pl=round(float(k['mean_g2_fkn']), 1),
+                                drag_mu1=round(float(drag_mu1), 3),
+                                drag_mu1_g2m1=round(float(drag_mu1_g2m1), 3)))
+            vals = [p['drag_mu1'] for p in pts]
+            curves[lbl] = dict(strictly_monotonic=bool(all(vals[i] < vals[i + 1] for i in range(len(vals) - 1))),
+                               mu_crit_at_uA=vals[-1],
+                               mu_crit_at_uA_g2m1=pts[-1]['drag_mu1_g2m1'],
+                               points=pts)
+        return curves
+
+    root_curves_fp05 = run_u_scan(0.05)
+    root_curves_fp06 = run_u_scan(0.06)
+
     iterative = {}
-    for fp_val in (0.06, 0.05):
+    for fp_val, rc_map in [(0.06, root_curves_fp06), (0.05, root_curves_fp05)]:
         rows = []
+        uA_lookup = {'0.8 R_BLR': rc_map['BLR_08RBLR']['mu_crit_at_uA'],
+                     '0.5 R_DT': rc_map['DT_05RDT']['mu_crit_at_uA']}
         for lbl, fr in [('0.8 R_BLR', 0.8), ('1.4 R_BLR', 1.4), ('0.5 R_DT', 12.5), ('1.0 R_DT', 25.0)]:
             d_cm = fr * rf_fid.R_BLR; B_p = B_PLASMOID_MULT * float(b_conical_G(d_cm))
             r_p = fp_val * (1.0 / Gj) * d_cm; cf_j = rf_fid.comoving_fields(d_cm, Gj)
@@ -1414,15 +1760,21 @@ def compute_plasmoid_frame_kn_drag_relief(n_gamma=400, n_time=400):
                 pk = pk_new; g2f_cur = g2f_new
             rows.append(dict(
                 location=lbl, d_over_RBLR=fr,
-                g2f_jet=round(k_j['mean_g2_fkn'], 1), g2f_pl=round(g2f_cur, 1),
-                D_jet=round(pk_j['D_drag'], 3), D_pl=round(pk['D_drag'], 3),
-                mu_crit_jet=round(mu_eff * pk_j['D_drag'], 1), mu_crit_pl=round(mu_eff * pk['D_drag'], 1),
-                Gp_jet=round(pk_j['Gamma_p'], 3), Gp_pl=round(pk['Gamma_p'], 3),
-                boost_jet=round(pk_j['minijet_boost'], 3), boost_pl=round(pk['minijet_boost'], 3),
+                g2f_jet=round(k_j['mean_g2_fkn'], 1), g2f_pl_at_mu60=round(g2f_cur, 1),
+                D_jet_at_mu60=round(pk_j['D_drag'], 3), D_pl_at_mu60=round(pk['D_drag'], 3),
+                mu_crit_jet=round(mu_eff * pk_j['D_drag'], 1),
+                mu_rescaled_at_mu60=round(mu_eff * pk['D_drag'], 1),
+                mu_crit_at_uA=uA_lookup.get(lbl, None),
+                Gp_jet_at_mu60=round(pk_j['Gamma_p'], 3), Gp_pl_at_mu60=round(pk['Gamma_p'], 3),
+                boost_jet_at_mu60=round(pk_j['minijet_boost'], 3), boost_pl_at_mu60=round(pk['minijet_boost'], 3),
                 iterations=it + 1,
             ))
         iterative[f"fp_{fp_val:.2f}"] = rows
-    return dict(root_uniqueness_curves_fp05=root_curves, iterative_plasmoid_frame_drag=iterative)
+    return dict(
+        root_uniqueness_curves_fp05=root_curves_fp05,
+        root_uniqueness_curves_fp06=root_curves_fp06,
+        iterative_plasmoid_frame_drag_at_mu60=iterative,
+    )
 
 
 def main():
@@ -1433,68 +1785,106 @@ def main():
     df_m19 = pd.read_csv(os.path.join(data_dir, 'meyer19_flares.csv'))
     df_k25 = pd.read_csv(os.path.join(data_dir, 'kundu25_flare_pairs.csv'))
 
-    print("1. Precomputing exact 128x256 full-angle BLR+DT+AD opacity profiles for 9 FSRQs...", flush=True)
+    print("1. Precomputing exact 128x256 radiation fields & flare-matched opacity profiles...", flush=True)
     d_grid = np.geomspace(0.15, 100.0, 95)
-    base = build_source_base(df_src, d_grid, n_mu=128, n_l=256)
+    base = build_source_base(df_src, df_m19, d_grid, n_mu=128, n_l=256)
     flares = build_flare_list(df_src, df_a21, df_m19, base)
     print(f"   Done ({time.time()-t0:.1f} s).", flush=True)
 
-    print("\n2. Reproducing shared jet-scale baseline & equal-terms ablations (400x400)...", flush=True)
+    print("\n2. Reproducing legacy shared jet-scale baseline (with fixed Jones kernel, 400x400)...", flush=True)
     jet_profs = build_shared_jetscale_profiles(base, n_gamma=400, n_time=400)
     jetscale_ablation = evaluate_shared_jetscale_baseline(df_src, flares, base, jet_profs, n_mc=8000, seed=5791)
-    print(f"   Shared jet-scale VLBA ablations: {jetscale_ablation}", flush=True)
+    print(f"   Legacy shared jet-scale VLBA ablations: {jetscale_ablation}", flush=True)
 
-    print("\n3. Building true mechanism-specific 400x400 kinetic profiles across all 3 opening brackets...", flush=True)
+    print("\n3. Building mechanism-specific 400x400 profiles (native t_inj=r/c & variability-consistent tau_obs)...", flush=True)
     t_m = time.time()
     profs_vlba = build_mechanism_profiles(base, 'vlba', include_B_ablations=True, n_gamma=400, n_time=400)
-    print(f"   VLBA (+ Model B ablations) built in {time.time()-t_m:.1f} s", flush=True)
+    tauobs_vlba = build_flare_tauobs_lag_profiles(base, flares, profs_vlba, include_B_ablations=True, n_gamma=400, n_time=400)
+    print(f"   VLBA (+ Model B ablations + tau_obs lags) built in {time.time()-t_m:.1f} s", flush=True)
     t_m2 = time.time()
     profs_invG = build_mechanism_profiles(base, 'invG', include_B_ablations=False, n_gamma=400, n_time=400)
+    tauobs_invG = build_flare_tauobs_lag_profiles(base, flares, profs_invG, include_B_ablations=False, n_gamma=400, n_time=400)
     profs_canon = build_mechanism_profiles(base, 'canon', include_B_ablations=False, n_gamma=400, n_time=400)
-    print(f"   invG & canon built in {time.time()-t_m2:.1f} s", flush=True)
+    tauobs_canon = build_flare_tauobs_lag_profiles(base, flares, profs_canon, include_B_ablations=False, n_gamma=400, n_time=400)
+    print(f"   invG & canon (+ tau_obs lags) built in {time.time()-t_m2:.1f} s", flush=True)
 
-    print("\n4. Equal-terms mechanism-specific evaluation across 28 & 26 flares (N_MC = 8,000)...", flush=True)
-    ev_vlba = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_vlba, n_mc=8000, seed=5791,
-                                                    opening_mode='vlba', include_B_ablations=True)
-    ev_invG = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_invG, n_mc=8000, seed=5793,
-                                                    opening_mode='invG', include_B_ablations=False)
-    ev_canon = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_canon, n_mc=8000, seed=5792,
-                                                     opening_mode='canon', include_B_ablations=False)
+    print("\n4. Primary & companion equal-terms evaluations (strict flare-matched opacity + 6-hr Welsh LCCF, N_MC=8,000)...", flush=True)
+    # Primary: strict flare-matched opacity + exact 6-hr Welsh LCCF with variability-consistent injection
+    ev_vlba = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_vlba, tauobs_profs=tauobs_vlba,
+                                                    n_mc=8000, seed=5791, opening_mode='vlba', include_B_ablations=True,
+                                                    lag_mode='lccf_6hr_tauobs', opacity_mode='strict_matched')
+    ev_invG = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_invG, tauobs_profs=tauobs_invG,
+                                                    n_mc=8000, seed=5793, opening_mode='invG', include_B_ablations=False,
+                                                    lag_mode='lccf_6hr_tauobs', opacity_mode='strict_matched')
+    ev_canon = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_canon, tauobs_profs=tauobs_canon,
+                                                     n_mc=8000, seed=5792, opening_mode='canon', include_B_ablations=False,
+                                                     lag_mode='lccf_6hr_tauobs', opacity_mode='strict_matched')
 
-    for tag, ev in [('VLBA theta_j*Gamma_j ~ U[0.15,0.35]', ev_vlba),
-                    ('Causal theta_j = 1/Gamma_j', ev_invG),
-                    ('Canonical theta_j ~ U[0.10,0.20] rad', ev_canon)]:
+    # Companion 1: native light-crossing injection (t'_inj = r'/c) on exact 6-hr Welsh LCCF (strict_matched opacity)
+    ev_vlba_tlc = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_vlba, tauobs_profs=None,
+                                                        n_mc=8000, seed=5791, opening_mode='vlba', include_B_ablations=True,
+                                                        lag_mode='lccf_6hr_tlc', opacity_mode='strict_matched')
+    ev_invG_tlc = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_invG, tauobs_profs=None,
+                                                        n_mc=8000, seed=5793, opening_mode='invG', include_B_ablations=False,
+                                                        lag_mode='lccf_6hr_tlc', opacity_mode='strict_matched')
+    ev_canon_tlc = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_canon, tauobs_profs=None,
+                                                         n_mc=8000, seed=5792, opening_mode='canon', include_B_ablations=False,
+                                                         lag_mode='lccf_6hr_tlc', opacity_mode='strict_matched')
+
+    # Companion 2: window-matched opacity sensitivity (10 M19 + 3 A21 multi-month-window photons)
+    ev_vlba_win = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_vlba, tauobs_profs=tauobs_vlba,
+                                                        n_mc=8000, seed=5791, opening_mode='vlba', include_B_ablations=False,
+                                                        lag_mode='lccf_6hr_tauobs', opacity_mode='window_matched')
+    ev_invG_win = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_invG, tauobs_profs=tauobs_invG,
+                                                        n_mc=8000, seed=5793, opening_mode='invG', include_B_ablations=False,
+                                                        lag_mode='lccf_6hr_tauobs', opacity_mode='window_matched')
+    ev_canon_win = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_canon, tauobs_profs=tauobs_canon,
+                                                         n_mc=8000, seed=5792, opening_mode='canon', include_B_ablations=False,
+                                                         lag_mode='lccf_6hr_tauobs', opacity_mode='window_matched')
+
+    # Companion 3: uncalibrated centroid proxy diagnostic (strict_matched opacity)
+    ev_vlba_cent = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_vlba, tauobs_profs=None,
+                                                         n_mc=8000, seed=5791, opening_mode='vlba', include_B_ablations=False,
+                                                         lag_mode='cent_proxy_uncalibrated', opacity_mode='strict_matched')
+    ev_invG_cent = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_invG, tauobs_profs=None,
+                                                         n_mc=8000, seed=5793, opening_mode='invG', include_B_ablations=False,
+                                                         lag_mode='cent_proxy_uncalibrated', opacity_mode='strict_matched')
+    ev_canon_cent = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_canon, tauobs_profs=None,
+                                                          n_mc=8000, seed=5792, opening_mode='canon', include_B_ablations=False,
+                                                          lag_mode='cent_proxy_uncalibrated', opacity_mode='strict_matched')
+
+    for tag, ev in [('VLBA (6h-LCCF tau_obs, strict op)', ev_vlba),
+                    ('invG (6h-LCCF tau_obs, strict op)', ev_invG),
+                    ('Canon (6h-LCCF tau_obs, strict op)', ev_canon),
+                    ('VLBA (6h-LCCF t_lc, strict op)', ev_vlba_tlc)]:
         o = ev['observed_only']; c = ev['with_cd_prior']
         print(f"   [{tag}]:")
-        print(f"     OBS-ONLY (N={o['n_constraints']}/{o['n_constraints_26']}) 26-fl: A={o['tot_chi2_26']['A_conical']:.2f}, Bg={o['tot_chi2_26']['B_pinch_global']:.2f}, Bpf={o['tot_chi2_26']['B_pinch_perflare']:.2f}, C={o['tot_chi2_26']['C_fast_closed']:.2f}, C_b1={o['tot_chi2_26']['C_b1_closed']:.2f}, C_esc3={o['tot_chi2_26']['C_fast_esc3']:.2f}, C_nc={o['tot_chi2_26']['C_fast_nocaus']:.2f} | PGS16: C={o['tot_chi2_26']['C_fast_pgs16']:.2f} vs C_b1={o['tot_chi2_26']['C_b1_pgs16']:.2f}")
-        print(f"     OBS-ONLY 28-fl (equal neg-lag): A={o['tot_chi2_28']['A_conical']:.2f}, Bg={o['tot_chi2_28']['B_pinch_global']:.2f}, Bpf={o['tot_chi2_28']['B_pinch_perflare']:.2f}, C={o['tot_chi2_28']['C_fast_closed']:.2f}, C_b1={o['tot_chi2_28']['C_b1_closed']:.2f}")
-        print(f"     WITH CD>=2 (N={c['n_constraints']}/{c['n_constraints_26']}) 26-fl: A={c['tot_chi2_26']['A_conical']:.2f}, Bg={c['tot_chi2_26']['B_pinch_global']:.2f}, Bpf={c['tot_chi2_26']['B_pinch_perflare']:.2f}, C={c['tot_chi2_26']['C_fast_closed']:.2f}, C_b1={c['tot_chi2_26']['C_b1_closed']:.2f}")
+        print(f"     OBS (N={o['n_constraints']}/{o['n_constraints_26']}) 26-fl: A={o['tot_chi2_26']['A_conical']:.2f}, Bg={o['tot_chi2_26']['B_pinch_global']:.2f}, Bpf={o['tot_chi2_26']['B_pinch_perflare']:.2f}, C={o['tot_chi2_26']['C_fast_closed']:.2f}, C_b1={o['tot_chi2_26']['C_b1_closed']:.2f}, C_e20={o['tot_chi2_26']['C_fast_esc20']:.2f}, C_e3={o['tot_chi2_26']['C_fast_esc3']:.2f}, C_nc={o['tot_chi2_26']['C_fast_nocaus']:.2f} | PGS16: C={o['tot_chi2_26']['C_fast_pgs16']:.2f} vs C_b1={o['tot_chi2_26']['C_b1_pgs16']:.2f}")
+        print(f"     CD2 (N={c['n_constraints']}/{c['n_constraints_26']}) 26-fl: A={c['tot_chi2_26']['A_conical']:.2f}, Bg={c['tot_chi2_26']['B_pinch_global']:.2f}, Bpf={c['tot_chi2_26']['B_pinch_perflare']:.2f}, C={c['tot_chi2_26']['C_fast_closed']:.2f}, C_b1={c['tot_chi2_26']['C_b1_closed']:.2f}")
 
-    # Model C sensitivity in (mu_eff, f_p) on VLBA at 400x400
-    print("\n5. Model C sensitivity in mu_eff and f_p (VLBA, 400x400)...", flush=True)
+    print("\n5. Model C sensitivity in mu_eff and f_p (VLBA, 400x400, 6h-LCCF tau_obs, strict op)...", flush=True)
+    vlba_C_fid = dict(
+        src={s: profs_vlba[s]['C']['C_fast_closed'] for s in profs_vlba},
+        fl_l6={fid: tauobs_vlba[fid]['C_l6']['C_fast_closed'] for fid in tauobs_vlba},
+    )
     modelC_mu_sens = {}
     for mu_s in [30.0, 60.0, 100.0, 200.0, 1836.0]:
-        if mu_s == 60.0:
-            cp_use = {s: profs_vlba[s]['C']['C_fast_closed'] for s in profs_vlba}
-        else:
-            cp_use = build_modelC_only_profile(base, profs_vlba, f_p_C=F_P_FIDUCIAL, mu_eff_C=mu_s, n_gamma=400, n_time=400)
-        modelC_mu_sens[str(int(mu_s))] = eval_modelC_sensitivity_point(df_src, flares, base, cp_use, F_P_FIDUCIAL, seed=7000 + int(mu_s))
+        cb_use = vlba_C_fid if mu_s == 60.0 else build_modelC_only_profile(base, flares, profs_vlba, f_p_C=F_P_FIDUCIAL, mu_eff_C=mu_s, n_gamma=400, n_time=400)
+        modelC_mu_sens[str(int(mu_s))] = eval_modelC_sensitivity_point(df_src, flares, base, cb_use, F_P_FIDUCIAL, seed=7000 + int(mu_s))
     modelC_fp_sens = {}
     for fp_s in [0.025, 0.05, 0.10]:
-        if abs(fp_s - F_P_FIDUCIAL) < 1e-9:
-            cp_use = {s: profs_vlba[s]['C']['C_fast_closed'] for s in profs_vlba}
-        else:
-            cp_use = build_modelC_only_profile(base, profs_vlba, f_p_C=fp_s, mu_eff_C=60.0, n_gamma=400, n_time=400)
-        modelC_fp_sens[f"{fp_s:.3f}"] = eval_modelC_sensitivity_point(df_src, flares, base, cp_use, fp_s, seed=7500 + int(fp_s * 1000))
+        cb_use = vlba_C_fid if abs(fp_s - F_P_FIDUCIAL) < 1e-9 else build_modelC_only_profile(base, flares, profs_vlba, f_p_C=fp_s, mu_eff_C=60.0, n_gamma=400, n_time=400)
+        modelC_fp_sens[f"{fp_s:.3f}"] = eval_modelC_sensitivity_point(df_src, flares, base, cb_use, fp_s, seed=7500 + int(fp_s * 1000))
     print(f"   Model C mu_eff sensitivity: {modelC_mu_sens}", flush=True)
     print(f"   Model C f_p sensitivity   : {modelC_fp_sens}", flush=True)
 
-    # 4-level MC convergence ladder (500 -> 2000 -> 8000 -> 16000)
-    print("\n6. 4-level MC convergence ladder (VLBA, mechanism-specific)...", flush=True)
+    print("\n6. 4-level MC convergence ladder (VLBA, 6h-LCCF tau_obs, strict op)...", flush=True)
     mc_conv = []
     for n_c in [500, 2000, 8000, 16000]:
-        ec = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_vlba, n_mc=n_c,
-                                                   seed=6000 + n_c, opening_mode='vlba', include_B_ablations=False)
+        ec = evaluate_28_flares_mechanism_specific(df_src, flares, base, profs_vlba, tauobs_profs=tauobs_vlba,
+                                                   n_mc=n_c, seed=6000 + n_c, opening_mode='vlba',
+                                                   include_B_ablations=False, lag_mode='lccf_6hr_tauobs',
+                                                   opacity_mode='strict_matched')
         eo = ec['observed_only']
         fl26 = [f for f in eo['flares'] if not f['has_neg_lag']]
         mc_conv.append(dict(
@@ -1507,58 +1897,61 @@ def main():
             tot_chi2_28_obs=dict(A=eo['tot_chi2_28']['A_conical'], Bg=eo['tot_chi2_28']['B_pinch_global'],
                                  Bpf=eo['tot_chi2_28']['B_pinch_perflare'], C=eo['tot_chi2_28']['C_fast_closed']),
         ))
-        print(f"   N_MC={n_c:5d}: mean P_feas(26) (A, B, C) = ({mc_conv[-1]['mean_p_feas_A']:.4f}, {mc_conv[-1]['mean_p_feas_B']:.4f}, {mc_conv[-1]['mean_p_feas_C']:.4f}) | chi2_26={mc_conv[-1]['tot_chi2_26_obs']}", flush=True)
+        print(f"   N_MC={n_c:5d}: mean P_feas(26) (A,B,C)=({mc_conv[-1]['mean_p_feas_A']:.4f}, {mc_conv[-1]['mean_p_feas_B']:.4f}, {mc_conv[-1]['mean_p_feas_C']:.4f}) | chi2_26={mc_conv[-1]['tot_chi2_26_obs']}", flush=True)
 
-    # Multi-plasmoid chain 6-hr LCCF negative-lag audit (400x400)
-    print("\n7. Computed multi-plasmoid chain 6-hr LCCF negative-lag audit (400x400)...", flush=True)
+    print("\n7. Computed multi-plasmoid chain 6-hr LCCF negative-lag audit (400x400, fixed Jones + exact binning)...", flush=True)
     multi_plasmoid_neg_lag = {}
     for src, d_fr, obs_lag in [('4C 21.35', 8.0, -5.8), ('CTA 102', 10.0, -13.9)]:
-        b = base[src]
-        d_cm = d_fr * b['R_BLR_cm']
+        b = base[src]; d_cm = d_fr * b['R_BLR_cm']
         mp_res = simulate_multi_plasmoid_lccf(
             b['rf'], d_cm, b['z'], b['Gamma_j'], b['delta_j'], float(b_conical_G(d_cm)),
             0.25 / b['Gamma_j'], obs_lag, sigma=15.0, mu_eff=60.0, n_realizations=500,
             n_gamma=400, n_time=400, seed=5791 if src == '4C 21.35' else 5792
         )
         multi_plasmoid_neg_lag[src] = mp_res
-        print(f"   {src:8s} (obs={obs_lag:+.1f} hr): same-site common-inj P(<-2h)={mp_res['same_site_common_inj']['frac_neg_below_minus2hr']:.3f}, P(+-3h obs)={mp_res['same_site_common_inj']['frac_within_3hr_of_obs']:.3f}, [p10,p50,p90]=[{mp_res['same_site_common_inj']['lag_p10_hr']:+.1f},{mp_res['same_site_common_inj']['lag_p50_hr']:+.1f},{mp_res['same_site_common_inj']['lag_p90_hr']:+.1f}] hr | two-comp lag={mp_res['two_component_spectral_contrast']['lccf_lag_hr']:+.2f} hr (r={mp_res['two_component_spectral_contrast']['r_peak']:.3f})", flush=True)
+        print(f"   {src:8s} (obs={obs_lag:+.1f} hr): common P(<-2h)={mp_res['same_site_common_inj']['frac_neg_below_minus2hr']:.3f}, scatter P(<-2h)={mp_res['same_site_random_spectral_scatter']['frac_neg_below_minus2hr']:.3f}, two-comp={mp_res['two_component_spectral_contrast']['lccf_lag_hr']:+.2f} hr", flush=True)
 
     print("\n8. Testing Model B intra-source power scaling (Acharyya+21 & Kundu+25)...", flush=True)
     recoll_test = test_recollimation_power_scaling(df_a21, df_k25, ev_vlba['observed_only']['flares'])
-    print(f"   All 9 pairs: r={recoll_test['intra_source_corr_all9']['r']:+.3f} (p={recoll_test['intra_source_corr_all9']['p']:.3f}); distinct ({recoll_test['intra_source_corr_distinct']['n']}): r={recoll_test['intra_source_corr_distinct']['r']:+.3f} (p={recoll_test['intra_source_corr_distinct']['p']:.3f}), brighter-is-closer={recoll_test['intra_source_corr_distinct']['n_brighter_closer']}/{recoll_test['intra_source_corr_distinct']['n']}", flush=True)
+    print(f"   All 9 pairs: r={recoll_test['intra_source_corr_all9']['r']:+.3f} (p={recoll_test['intra_source_corr_all9']['p']:.3f}); distinct ({recoll_test['intra_source_corr_distinct']['n']}): r={recoll_test['intra_source_corr_distinct']['r']:+.3f}", flush=True)
 
-    print("\n9. Computing Beloborodov (2017) drag phase diagram & 1/30 GeV dominance map (B''_p=sqrt(2)B'_0, closed island)...", flush=True)
+    print("\n9. Computing Beloborodov (2017) drag phase diagram & 1/30 GeV dominance map (fixed Jones, 400x400)...", flush=True)
     drag_map = compute_compton_drag_phase_map()
-    print(f"   Self-consistent local <g^2 f_KN> (400x400): BLR(0.8)={drag_map['self_consistent_g2fkn']['BLR_08RBLR']}, DT(0.5 R_DT)={drag_map['self_consistent_g2fkn']['DT_05RDT']}", flush=True)
-    print(f"   Critical alignment cone (mu=60, DT wins): 1 GeV={drag_map['critical_dtheta_align_deg_1GeV']}, 30 GeV={drag_map['critical_dtheta_align_deg_30GeV']}", flush=True)
+    print(f"   Critical alignment cone (mu=60, DT wins): 1 GeV={drag_map['critical_dtheta_align_deg_1GeV']}, 30 GeV={drag_map['critical_dtheta_align_deg_30GeV']} (peak R30={drag_map['peak_R_DT_over_BLR_30GeV']}); mu=30 sig=15 cone={drag_map['critical_dtheta_align_deg_30GeV_mu30_sig15']} deg", flush=True)
 
-    print("\n10. Kundu+2025 independent kinetic verification (400x400, 128x256)...", flush=True)
+    print("\n10. Kundu+2025 independent kinetic verification (400x400, 128x256, fixed Jones)...", flush=True)
     k25_kin = verify_kundu25_kinetic()
 
-    print("\n11. Extended audits: 6-hr Welsh LCCF growth-injection check, B/p_inj robustness, beta_LP & plasmoid-frame KN drag (400x400)...", flush=True)
+    print("\n11. Extended audits: 6-hr Welsh LCCF growth-injection check, centroid calibration, B/p_inj robustness, beta_LP & plasmoid-frame KN drag (400x400)...", flush=True)
     lccf_growth = verify_6hr_lccf_growth_injection(base, n_gamma=400, n_time=400)
-    field_slope_rob = run_field_and_slope_robustness(df_src, flares, base, profs_vlba, n_gamma=400, n_time=400)
+    cent_calib = compute_centroid_to_lccf_calibration(flares, tauobs_vlba, profs_vlba)
+    field_slope_rob = run_field_and_slope_robustness(df_src, flares, base, profs_vlba, tauobs_vlba, n_gamma=400, n_time=400)
     beta_lp_audit = audit_beta_lp_curvature(df_a21, base, ev_vlba['observed_only'], n_gamma=400, n_time=400)
     pl_kn_drag = compute_plasmoid_frame_kn_drag_relief(n_gamma=400, n_time=400)
     print(f"   beta_LP summary: {beta_lp_audit['summary']}", flush=True)
-    print(f"   Plasmoid-frame KN drag root uniqueness: BLR={pl_kn_drag['root_uniqueness_curves_fp05']['BLR_08RBLR']['strictly_monotonic']} (mu_crit={pl_kn_drag['root_uniqueness_curves_fp05']['BLR_08RBLR']['mu_crit_at_uA']}), DT={pl_kn_drag['root_uniqueness_curves_fp05']['DT_05RDT']['strictly_monotonic']} (mu_crit={pl_kn_drag['root_uniqueness_curves_fp05']['DT_05RDT']['mu_crit_at_uA']})", flush=True)
+    print(f"   Plasmoid-frame KN drag u_A thresholds: fp=0.05 BLR={pl_kn_drag['root_uniqueness_curves_fp05']['BLR_08RBLR']['mu_crit_at_uA']}/DT={pl_kn_drag['root_uniqueness_curves_fp05']['DT_05RDT']['mu_crit_at_uA']} | fp=0.06 BLR={pl_kn_drag['root_uniqueness_curves_fp06']['BLR_08RBLR']['mu_crit_at_uA']}/DT={pl_kn_drag['root_uniqueness_curves_fp06']['DT_05RDT']['mu_crit_at_uA']}", flush=True)
 
-    # Build per-source mechanism-specific lag summary (Model A vs Model C_fast_closed vs Model C_b1_closed)
+    # Per-source mechanism-specific lag summary (BOTH 6-hr Welsh LCCF and centroid!)
     source_summary = {}
     for s, b in base.items():
         mp = profs_vlba[s]
         source_summary[s] = dict(
             R_BLR_pc=round(b['R_BLR_pc'], 3), R_DT_pc=round(b['R_DT_pc'], 3),
-            Emax_GeV=b['Emax_GeV'],
-            dmin_tau2_RBLR=round(d_min_opacity(b['d_grid'], b['tau_emax'], 2.0), 3),
-            lag_A_BLR_hr=round(float(np.interp(0.8, D_KIN_FR, mp['B_lag'][-1])), 3),
-            lag_A_DT_hr=round(float(np.interp(12.5, D_KIN_FR, mp['B_lag'][-1])), 3),
-            lag_B10_DT_hr=round(float(np.interp(12.5, D_KIN_FR, mp['B_lag'][1])), 3),   # f=0.08
-            lag_C_fast_BLR_hr=round(float(np.interp(0.8, D_KIN_FR, mp['C']['C_fast_closed']['lag'])), 3),
-            lag_C_fast_DT_hr=round(float(np.interp(12.5, D_KIN_FR, mp['C']['C_fast_closed']['lag'])), 3),
-            lag_C_fast_2RDT_hr=round(float(np.interp(50.0, D_KIN_FR, mp['C']['C_fast_closed']['lag'])), 3),
-            lag_C_b1_DT_hr=round(float(np.interp(12.5, D_KIN_FR, mp['C']['C_b1_closed']['lag'])), 3),
-            lag_C_esc3_2RDT_hr=round(float(np.interp(50.0, D_KIN_FR, mp['C']['C_fast_esc3']['lag'])), 3),
+            Emax_GeV_8yr=b['Emax_GeV_8yr'], Emax_MJD_8yr=b['Emax_MJD_8yr'],
+            lccf6_A_DT_hr=round(float(np.interp(12.5, D_KIN_FR, mp['B_l6'][-1])), 2),
+            lccf6_B08_DT_hr=round(float(np.interp(12.5, D_KIN_FR, mp['B_l6'][1])), 2),
+            lccf6_C_fast_DT_hr=round(float(np.interp(12.5, D_KIN_FR, mp['C']['C_fast_closed']['l6'])), 2),
+            lccf6_C_fast_2RDT_hr=round(float(np.interp(50.0, D_KIN_FR, mp['C']['C_fast_closed']['l6'])), 2),
+            lccf6_C_b1_DT_hr=round(float(np.interp(12.5, D_KIN_FR, mp['C']['C_b1_closed']['l6'])), 2),
+            lccf6_C_esc3_2RDT_hr=round(float(np.interp(50.0, D_KIN_FR, mp['C']['C_fast_esc3']['l6'])), 2),
+            cent_A_BLR_hr=round(float(np.interp(0.8, D_KIN_FR, mp['B_cent'][-1])), 2),
+            cent_A_DT_hr=round(float(np.interp(12.5, D_KIN_FR, mp['B_cent'][-1])), 2),
+            cent_B08_DT_hr=round(float(np.interp(12.5, D_KIN_FR, mp['B_cent'][1])), 2),
+            cent_C_fast_BLR_hr=round(float(np.interp(0.8, D_KIN_FR, mp['C']['C_fast_closed']['cent'])), 2),
+            cent_C_fast_DT_hr=round(float(np.interp(12.5, D_KIN_FR, mp['C']['C_fast_closed']['cent'])), 2),
+            cent_C_fast_2RDT_hr=round(float(np.interp(50.0, D_KIN_FR, mp['C']['C_fast_closed']['cent'])), 2),
+            cent_C_b1_DT_hr=round(float(np.interp(12.5, D_KIN_FR, mp['C']['C_b1_closed']['cent'])), 2),
+            cent_C_esc3_2RDT_hr=round(float(np.interp(50.0, D_KIN_FR, mp['C']['C_fast_esc3']['cent'])), 2),
         )
 
     out = dict(
@@ -1568,12 +1961,24 @@ def main():
             f_p_C=F_P_FIDUCIAL, esc_shock=ESC_SHOCK, esc_closed=ESC_CLOSED,
             pgs16_growth_factor=round(PGS16_GROWTH_FAC, 4),
             f_grid_B=[float(x) for x in F_GRID_B_KIN],
+            primary_lag_estimator='lccf_6hr_tauobs',
+            primary_opacity_matching='strict_matched_M19_only',
         ),
         source_mechanism_summary=source_summary,
         shared_jetscale_baseline_vlba=jetscale_ablation,
         eval_vlba=ev_vlba,
         eval_invG=ev_invG,
         eval_canon=ev_canon,
+        eval_vlba_tlc=ev_vlba_tlc,
+        eval_invG_tlc=ev_invG_tlc,
+        eval_canon_tlc=ev_canon_tlc,
+        eval_vlba_window_matched=ev_vlba_win,
+        eval_invG_window_matched=ev_invG_win,
+        eval_canon_window_matched=ev_canon_win,
+        eval_vlba_cent_proxy=ev_vlba_cent,
+        eval_invG_cent_proxy=ev_invG_cent,
+        eval_canon_cent_proxy=ev_canon_cent,
+        centroid_to_lccf6_calibration=cent_calib,
         modelC_mu_eff_sensitivity=modelC_mu_sens,
         modelC_fp_sensitivity=modelC_fp_sens,
         mc_convergence=mc_conv,

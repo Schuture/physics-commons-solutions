@@ -349,9 +349,10 @@ def f_kn_exact(b):
 
 def jones_ic_kernel(gamma_arr, eps_com_eV, E_com_eV):
     """
-    Exact Jones (1968) isotropic inverse-Compton emissivity kernel (power per unit E_com_eV
-    per electron per unit photon energy density u'_i [erg/cm^3]):
-      dP / dE_com [s^-1] * (1 / u'_i) -> returns array (n_E, n_gamma) in cm^3/s.
+    Exact Jones (1968) isotropic inverse-Compton emissivity kernel for power per
+    logarithmic energy nu*L_nu = E_com * (dP / dE_com) per electron per unit photon
+    energy density u'_i [erg/cm^3] -> returns array (n_E, n_gamma) in cm^3/s.
+    Exact bolometric identity: integral K_IC(E) d(ln E) = (4/3) sigma_T c gamma^2 f_KN(b).
     """
     # Dimensionless: x0 = eps_com / mc^2, E_dim = E_com / mc^2
     x0 = eps_com_eV / ME_C2_EV
@@ -368,19 +369,19 @@ def jones_ic_kernel(gamma_arr, eps_com_eV, E_com_eV):
         bv = np.broadcast_to(b, q.shape)[valid]
         gv = np.broadcast_to(g, q.shape)[valid]
         Ev = np.broadcast_to(E_dim, q.shape)[valid]
-        # Jones (1968) / Blumenthal & Gould (1970) Eq. (2.48)
+        # Jones (1968) / Blumenthal & Gould (1970) Eq. (2.48):
+        #   dN/(dt dE_dim) = (3 sigma_T c / (4 gamma^2 x0)) * G(q) * (u' / (x0 mc^2))
+        #   dP/dE_dim = (E_dim mc^2) * dN/(dt dE_dim) = (3 sigma_T c / (4 gamma^2 x0^2)) * E_dim * G(q) * u'
+        #   nu*L_nu = E_dim * (dP/dE_dim) = (3 sigma_T c / (4 gamma^2 x0^2)) * E_dim^2 * G(q) * u'
         G_q = 2.0 * qv * np.log(qv) + (1.0 + 2.0 * qv) * (1.0 - qv) + 0.5 * ((bv * qv)**2 / (1.0 + bv * qv)) * (1.0 - qv)
-        # dN / (dt dE_dim) per photon density n0 = u' / eps_erg:
-        # dN/(dt dE_dim) = (3 sigma_T c / (4 gamma^2 x0)) * G(q) * n0
-        # Energy power per d(ln E): E_dim * dN/(dt dE_dim) * mc^2 = (3 sigma_T c / (4 gamma^2 x0^2)) * E_dim * G(q) * u'
-        out[valid] = (3.0 * SIGMA_T * C_CGS / (4.0 * gv * gv * x0 * x0)) * Ev * np.maximum(G_q, 0.0)
+        out[valid] = (3.0 * SIGMA_T * C_CGS / (4.0 * gv * gv * x0 * x0)) * (Ev * Ev) * np.maximum(G_q, 0.0)
     return out  # Multiply by u'_i [erg/cm^3] and N(gamma) dgamma -> gives nu*L_nu (erg/s) in comoving frame!
 
 def solve_flare_kinetics(rad_field, d_cm, z, Gamma_tot, delta_tot, B_G, r_com_cm,
                          p_inj=2.4, gamma_min=50.0, gamma_max=3.0e4,
                          n_gamma=400, n_time=400, t_inj_factor=1.0, esc_factor=20.0,
                          tau_vec_precomp=None, compute_lag=True, cf_precomp=None,
-                         return_lc=False):
+                         return_lc=False, compute_lccf_6hr=False):
     """
     Solve the exact implicit upwind finite-volume kinetic continuity equation:
       dN/dt' - d/dgamma(|gamma_dot| N) + N / t'_esc = Q(gamma, t')
@@ -443,8 +444,16 @@ def solve_flare_kinetics(rad_field, d_cm, z, Gamma_tot, delta_tot, B_G, r_com_cm
     # Normalized injection spectrum q_g (unit integral sum(q_g * dg) = 1)
     q_raw = np.where(g_mid >= gamma_min, (g_mid**(-p_inj)) * np.exp(-g_mid / gamma_max), 0.0)
     q_g = q_raw / max(np.sum(q_raw * dg), 1e-30)
-    q_t = np.exp(-0.5 * ((t_grid - t_peak) / sig_inj)**2)
-    q_t = q_t / (np.sum(q_t) * dt)  # Total injected electrons = 1.0 exactly!
+    # Exact cell-averaged Gaussian pulse over [t_lo, t_hi] via erf (immune to underflow when dt >> sig_inj)
+    t_edges_t = np.arange(n_time + 1, dtype=float) * dt
+    inv_s2 = 1.0 / (np.sqrt(2.0) * sig_inj)
+    q_cell = 0.5 * (special.erf((t_edges_t[1:] - t_peak) * inv_s2) - special.erf((t_edges_t[:-1] - t_peak) * inv_s2))
+    q_sum = float(np.sum(q_cell))
+    if q_sum > 0.0:
+        q_t = q_cell / (q_sum * dt)  # Total injected electrons = 1.0 exactly!
+    else:
+        q_t = np.zeros(n_time, dtype=float)
+        q_t[int(np.clip(t_peak / dt, 0, n_time - 1))] = 1.0 / dt
 
     # Implicit backward-Euler upwind finite-volume solve via upper-bidiagonal LAPACK solve_banded((0, 1))
     a_diag = 1.0 + dt / t_esc + dt * gdot_face[:-1] / dg
@@ -481,6 +490,10 @@ def solve_flare_kinetics(rad_field, d_cm, z, Gamma_tot, delta_tot, B_G, r_com_cm
     for eps_com, u_com in zip(cf['comp_eps_com'], cf['comp_u_com']):
         if u_com > 0.0:
             K_ic += jones_ic_kernel(g_mid, eps_com, E_com_eV) * u_com
+    # Cell 0 is the closed-boundary thermalized pile-up sink (a_diag[0] has no cooling outflow);
+    # exclude cooled thermal sink electrons from non-thermal GeV IC emission (prevents spurious
+    # step-function LE tail on 2 keV corona photons deep inside BLR at extreme delta_p > 220).
+    K_ic[:, 0] = 0.0
     # Multiply by internal gamma-gamma absorption exp(-tau_gg(E_rest, d))
     tau_vec = rad_field.tau_gg(E_obs_GeV * (1.0 + z), d_cm, include_dt=True) if tau_vec_precomp is None else tau_vec_precomp
     atten = np.exp(-tau_vec)
@@ -594,6 +607,8 @@ def solve_flare_kinetics(rad_field, d_cm, z, Gamma_tot, delta_tot, B_G, r_com_cm
         tau_25GeV=float(rad_field.tau_gg(25.0 * (1.0 + z), d_cm)) if tau_vec_precomp is None else float(np.interp(25.0, E_obs_GeV, tau_vec)),
         E_obs_GeV=E_obs_GeV,
     )
+    if compute_lccf_6hr:
+        out_dict['lccf_6hr_hr'] = lccf_6hr_phase_median(t_obs_hr, lc_le, lc_he)
     if return_lc:
         out_dict['t_obs_hr'] = t_obs_hr
         out_dict['lc_le'] = lc_le
@@ -744,19 +759,50 @@ def find_drag_transition_radius(rad_field, Gamma_j, sigma=15.0, f_p=0.06, mu_eff
 # 4b. Multi-Plasmoid Chain 6-hr Binned LCCF Lag Synthesis (Negative-Lag Audit)
 # ---------------------------------------------------------------------------
 def bin_average_lightcurve(t_fine, y_fine, t_edges):
-    """Exact boxcar bin average of a fine time-series onto observational bin edges."""
-    out = np.zeros(len(t_edges) - 1, dtype=float)
-    if len(t_fine) < 2:
-        return out
-    dt_f = float(t_fine[1] - t_fine[0])
-    for i in range(len(out)):
-        m = (t_fine >= t_edges[i]) & (t_fine < t_edges[i + 1])
-        cnt = int(np.sum(m))
-        if cnt >= 2:
-            out[i] = float(np.trapezoid(y_fine[m], t_fine[m]) / (t_edges[i + 1] - t_edges[i]))
-        elif cnt == 1:
-            out[i] = float(y_fine[m][0] * dt_f / (t_edges[i + 1] - t_edges[i]))
-    return out
+    """
+    Exact piecewise-linear boxcar bin average of (t_fine, y_fine) onto observational
+    bin edges t_edges, integrating continuously through every bin boundary [a, b]
+    (zero outside [t_fine[0], t_fine[-1]]). Exact even when dt_fine >= dt_bin.
+    """
+    t_f = np.asarray(t_fine, dtype=float)
+    y_f = np.asarray(y_fine, dtype=float)
+    t_e = np.asarray(t_edges, dtype=float)
+    if len(t_f) < 2 or len(t_e) < 2:
+        return np.zeros(max(len(t_e) - 1, 0), dtype=float)
+    dt_seg = np.diff(t_f)
+    cum = np.concatenate([[0.0], np.cumsum(0.5 * (y_f[:-1] + y_f[1:]) * dt_seg)])
+
+    def cum_int(t_q):
+        res = np.zeros_like(t_q, dtype=float)
+        res[t_q >= t_f[-1]] = cum[-1]
+        mid = (t_q > t_f[0]) & (t_q < t_f[-1])
+        if np.any(mid):
+            tm = t_q[mid]
+            idx = np.clip(np.searchsorted(t_f, tm, side='right') - 1, 0, len(t_f) - 2)
+            dx = tm - t_f[idx]
+            ym = y_f[idx] + (dx / dt_seg[idx]) * (y_f[idx + 1] - y_f[idx])
+            res[mid] = cum[idx] + 0.5 * (y_f[idx] + ym) * dx
+        return res
+
+    F_e = cum_int(t_e)
+    return (F_e[1:] - F_e[:-1]) / np.diff(t_e)
+
+def lccf_6hr_phase_median(t_obs_hr, lc_le, lc_he, dt_hr=6.0, max_lag_hr=48.0, n_phases=6):
+    """
+    Exact 6-hr boxcar-binned Welsh (1999) LCCF peak lag (matching Acharyya+2021 Sec. 4.3),
+    taken as the median across n_phases uniform bin-edge offsets in [0, dt_hr).
+    """
+    if len(t_obs_hr) < 2 or np.max(lc_le) <= 0.0 or np.max(lc_he) <= 0.0:
+        return 0.0
+    t_max = max(float(t_obs_hr[-1]) + 24.0, 120.0)
+    lags = []
+    for ph in np.linspace(0.0, dt_hr * (n_phases - 1) / n_phases, n_phases):
+        edges = np.arange(-36.0 + ph, t_max - dt_hr, dt_hr)
+        bl = bin_average_lightcurve(t_obs_hr, lc_le, edges)
+        bh = bin_average_lightcurve(t_obs_hr, lc_he, edges)
+        lg, _ = lccf_welsh_lag(bh, bl, dt_hr=dt_hr, max_lag_hr=max_lag_hr)
+        lags.append(lg)
+    return float(np.median(lags))
 
 def lccf_welsh_lag(he, le, dt_hr=6.0, max_lag_hr=48.0):
     """
@@ -961,10 +1007,36 @@ def run_verification_suite():
     res['gould_schreder'] = dict(s_peak=s_pk, sigma_peak_over_sigmaT=sig_pk, E_th_Lya_z0_GeV=E_th_Lya_z0)
     print(f"[Limiting Case 1] Gould & Schreder (1967): s_pk={s_pk:.4f} (exact 1.9679), sigma_pk/sigma_T={sig_pk:.5f} (exact 0.25564), E_th(LyA,z=0)={E_th_Lya_z0:.4f} GeV")
     assert abs(sig_pk - 0.25564) < 1e-4 and abs(E_th_Lya_z0 - 25.60) < 0.01
-    # Also verify exact Jones/Moderski f_KN(b) continuity at b=1e-3 and Thomson limit f_KN(0)=1
+    # Also verify exact Jones/Moderski f_KN(b) continuity at b=0.1 and exact bolometric IC conservation
     fkn_cont = abs(float(f_kn_exact(0.0999999)) - float(f_kn_exact(0.1000001)))
-    print(f"                  Jones-KN f_KN continuity at b=0.1: {fkn_cont:.2e}, f_KN(1.0)={float(f_kn_exact(1.0)):.6f}")
-    assert fkn_cont < 1e-6
+    g_chk = np.array([100.0, 500.0, 2000.0, 10000.0])
+    eps_chk = 204.0  # ~10.2 eV * Gamma_j=20
+    E_chk = np.geomspace(1e2, 1e11, 2000)
+    dlnE_chk = np.gradient(np.log(E_chk))
+    K_chk = jones_ic_kernel(g_chk, eps_chk, E_chk)
+    bol_errs = {}
+    for ig, gv in enumerate(g_chk):
+        bv = 4.0 * gv * eps_chk / ME_C2_EV
+        P_ex = (4.0 / 3.0) * SIGMA_T * C_CGS * (gv**2) * float(f_kn_exact(bv))
+        P_num = float(np.sum(K_chk[:, ig] * dlnE_chk))
+        bol_errs[f"g{int(gv)}"] = abs(P_num - P_ex) / P_ex
+    max_bol_err = float(max(bol_errs.values()))
+    res['jones_bolometric_conservation'] = dict(rel_errs=bol_errs, max_rel_err=max_bol_err)
+    print(f"                  Jones-KN f_KN continuity at b=0.1: {fkn_cont:.2e}, bolometric IC integral max rel err={max_bol_err:.2e}")
+    assert fkn_cont < 1e-6 and max_bol_err < 1e-3
+
+    # Verify exact bin-boundary integration in bin_average_lightcurve (flux conservation & coarse grid dt_fine > dt_bin)
+    t_coarse = np.arange(0.0, 77.0, 7.0)  # dt_fine = 7 hr > dt_bin = 6 hr!
+    y_coarse = np.exp(-0.5 * ((t_coarse - 35.0) / 12.0)**2)
+    edges_6 = np.arange(-6.0, 90.0, 6.0)
+    b_coarse = bin_average_lightcurve(t_coarse, y_coarse, edges_6)
+    flux_cons_err = abs(float(np.sum(b_coarse * 6.0)) - float(np.trapezoid(y_coarse, t_coarse))) / float(np.trapezoid(y_coarse, t_coarse))
+    y_const = np.ones_like(t_coarse)
+    b_const = bin_average_lightcurve(t_coarse, y_const, np.arange(6.0, 66.0, 6.0))
+    const_err = float(np.max(np.abs(b_const - 1.0)))
+    res['bin_average_boundary_check'] = dict(flux_cons_rel_err=flux_cons_err, coarse_const_err=const_err)
+    print(f"                  bin_average_lightcurve boundary check (dt_f=7h > dt_b=6h): flux_err={flux_cons_err:.2e}, const_err={const_err:.2e}")
+    assert flux_cons_err < 1e-12 and const_err < 1e-12
 
     # --- Limiting Case 2: Exact radiation density u(0), u(l>>R), and comoving (4/3) Gamma^2 boost ---
     rf_thin = ExternalRadiationField(Ldisk_46=1.0, xi_BLR=0.10, xi_DT=0.0, geometry='shell', shell_half_width=0.0, n_mu=128, n_l=256)
@@ -1062,17 +1134,17 @@ def run_verification_suite():
     conv_kin_shock = []
     print("\n[Convergence 2] Kinetic PDE Solver (d=0.5 R_DT, L_D=2e46, B=0.15 G):")
     for ng, nt in [(100, 100), (200, 200), (400, 400), (800, 800)]:
-        kc = solve_flare_kinetics(rf_std, 0.5 * rf_std.R_DT, z=0.859, Gamma_tot=15.0, delta_tot=24.0, B_G=0.15, r_com_cm=3e15, n_gamma=ng, n_time=nt, esc_factor=20.0)
-        conv_kin.append(dict(n_gamma=ng, n_time=nt, lag_hr=kc['lccf_lag_hr'], cent_lag_hr=kc['cent_lag_hr'],
+        kc = solve_flare_kinetics(rf_std, 0.5 * rf_std.R_DT, z=0.859, Gamma_tot=15.0, delta_tot=24.0, B_G=0.15, r_com_cm=3e15, n_gamma=ng, n_time=nt, esc_factor=20.0, compute_lccf_6hr=True)
+        conv_kin.append(dict(n_gamma=ng, n_time=nt, lag_hr=kc['lccf_lag_hr'], lccf_6hr_hr=kc['lccf_6hr_hr'], cent_lag_hr=kc['cent_lag_hr'],
                              tau_decay_hr=kc['tau_decay_316_hr'], beta_LP=kc['beta_LP'], R_gam_opt=kc['R_gam_opt_ene'],
                              mean_g2_fkn=kc['mean_g2_fkn'], cons_err=kc['cons_err']))
-        kcl = solve_flare_kinetics(rf_std, 0.5 * rf_std.R_DT, z=0.859, Gamma_tot=15.0, delta_tot=24.0, B_G=0.15, r_com_cm=3e15, n_gamma=ng, n_time=nt, esc_factor=1e6, compute_lag=False)
-        conv_kin_closed.append(dict(n_gamma=ng, n_time=nt, cent_lag_hr=kcl['cent_lag_hr'], tau_decay_hr=kcl['tau_decay_316_hr'],
+        kcl = solve_flare_kinetics(rf_std, 0.5 * rf_std.R_DT, z=0.859, Gamma_tot=15.0, delta_tot=24.0, B_G=0.15, r_com_cm=3e15, n_gamma=ng, n_time=nt, esc_factor=1e6, compute_lag=False, compute_lccf_6hr=True)
+        conv_kin_closed.append(dict(n_gamma=ng, n_time=nt, lccf_6hr_hr=kcl['lccf_6hr_hr'], cent_lag_hr=kcl['cent_lag_hr'], tau_decay_hr=kcl['tau_decay_316_hr'],
                                     beta_LP=kcl['beta_LP'], R_gam_opt=kcl['R_gam_opt_ene'], mean_g2_fkn=kcl['mean_g2_fkn'], cons_err=kcl['cons_err']))
-        ksh = solve_flare_kinetics(rf_std, 0.5 * rf_std.R_DT, z=0.859, Gamma_tot=15.0, delta_tot=24.0, B_G=0.15, r_com_cm=3e15, n_gamma=ng, n_time=nt, esc_factor=3.0, compute_lag=False)
-        conv_kin_shock.append(dict(n_gamma=ng, n_time=nt, cent_lag_hr=ksh['cent_lag_hr'], tau_decay_hr=ksh['tau_decay_316_hr'],
+        ksh = solve_flare_kinetics(rf_std, 0.5 * rf_std.R_DT, z=0.859, Gamma_tot=15.0, delta_tot=24.0, B_G=0.15, r_com_cm=3e15, n_gamma=ng, n_time=nt, esc_factor=3.0, compute_lag=False, compute_lccf_6hr=True)
+        conv_kin_shock.append(dict(n_gamma=ng, n_time=nt, lccf_6hr_hr=ksh['lccf_6hr_hr'], cent_lag_hr=ksh['cent_lag_hr'], tau_decay_hr=ksh['tau_decay_316_hr'],
                                    beta_LP=ksh['beta_LP'], R_gam_opt=ksh['R_gam_opt_ene'], mean_g2_fkn=ksh['mean_g2_fkn'], cons_err=ksh['cons_err']))
-        print(f"  ({ng:3d} x {nt:3d}): esc20(lag={kc['lccf_lag_hr']:+.4f}, tdec={kc['tau_decay_316_hr']:.4f}, bLP={kc['beta_LP']:.5f}) | closed(clag={kcl['cent_lag_hr']:+.4f}, tdec={kcl['tau_decay_316_hr']:.4f}) | shock(clag={ksh['cent_lag_hr']:+.4f}, tdec={ksh['tau_decay_316_hr']:.4f})")
+        print(f"  ({ng:3d} x {nt:3d}): esc20(lccf6={kc['lccf_6hr_hr']:+.4f}, clag={kc['cent_lag_hr']:+.4f}, tdec={kc['tau_decay_316_hr']:.4f}, bLP={kc['beta_LP']:.5f}) | closed(lccf6={kcl['lccf_6hr_hr']:+.4f}, clag={kcl['cent_lag_hr']:+.4f}, tdec={kcl['tau_decay_316_hr']:.4f}) | shock(lccf6={ksh['lccf_6hr_hr']:+.4f}, clag={ksh['cent_lag_hr']:+.4f}, tdec={ksh['tau_decay_316_hr']:.4f})")
     res['conv_kin'] = conv_kin
     res['conv_kin_closed'] = conv_kin_closed
     res['conv_kin_shock'] = conv_kin_shock

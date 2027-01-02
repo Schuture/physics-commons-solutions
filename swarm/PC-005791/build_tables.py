@@ -29,15 +29,20 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
 
     # 1. Clean Costamante+2018 (N=106) and Jorstad+2017 Table 7 (N=120 knots)
-    c18 = read_tsv('.tmp/PC-005791/costamante18.tsv')
+    #    Use raw VizieR TSV exports when present, otherwise fall back to shipped data/*.csv.
+    c18_tsv = '.tmp/PC-005791/costamante18.tsv'
+    c18_csv = os.path.join(out_dir, 'costamante18.csv')
+    c18 = read_tsv(c18_tsv) if os.path.isfile(c18_tsv) else pd.read_csv(c18_csv)
     for col in ['z', 'sigma', 'LBLR', 'RBLR', 'taumaxBLR']:
         c18[col] = pd.to_numeric(c18[col], errors='coerce')
-    c18.to_csv(os.path.join(out_dir, 'costamante18.csv'), index=False)
+    c18.to_csv(c18_csv, index=False)
 
-    j7 = read_tsv('.tmp/PC-005791/jorstad17_t7.tsv')
+    j7_tsv = '.tmp/PC-005791/jorstad17_t7.tsv'
+    j7_csv = os.path.join(out_dir, 'jorstad17_knots.csv')
+    j7 = read_tsv(j7_tsv) if os.path.isfile(j7_tsv) else pd.read_csv(j7_csv)
     for col in ['tau', 'e_tau', 'aavg', 'e_aavg', 'delta', 'e_delta', 'Gamma', 'e_Gamma', 'theta', 'e_theta']:
         j7[col] = pd.to_numeric(j7[col], errors='coerce')
-    j7.to_csv(os.path.join(out_dir, 'jorstad17_knots.csv'), index=False)
+    j7.to_csv(j7_csv, index=False)
 
     # Compute per-source VLBA knot stats from Jorstad+2017 Table 7 (for uncertainty propagation!)
     j_stats = {}
@@ -54,21 +59,21 @@ def main():
     # and Costamante+18 (L_BLR = 0.1 L_disk -> L_disk = 10 L_BLR, R_BLR = 1e17 * (L_disk/1e45)^0.5 cm = 0.1 * L_d46^0.5 pc).
     # VLBA (delta, Gamma, theta) from Jorstad+17 (Meyer+19 Table 1 weighted means + uncertainties) and Homan+21 where absent.
     fsrq_rows = [
-        # name, j17_id, z, logMBH, Ldisk_46, LBLR_44_c18, RBLR_cm_c18, delta_a21, delta_vlba, e_delta, Gamma_vlba, e_Gamma, theta_deg, e_theta, kin_ref, Emax_GeV_a21, e_Emax, Ecut_GeV_a21, e_Ecut, vhe_blr_a21
-        ('3C 454.3',     '2251+158', 0.8590, 8.83, 7.19, 33.3, 5.8e17, 24.4, 24.4,  3.7, 13.8, 1.4, 0.7, 0.4, 'J17/M19',  95.1,  6.1, 13.0, 1.2, 'Compatible'),
-        ('CTA 102',      '2230+114', 1.0320, 8.93, 4.00, 41.4, 6.4e17, 30.5, 30.5,  3.3, 21.7, 1.3, 1.6, 0.4, 'J17/M19',  46.5,  2.9,  5.5, 0.6, 'Incompatible_lowEcut'),
-        ('B2 1520+31',   '1520+319', 1.4886, 9.10, 0.45,  4.5, 2.1e17, 10.0, 10.0,  4.0, 10.0, 4.0, 4.0, 2.0, 'A21_def', 126.0,  8.7, 17.1, 1.6, 'Incompatible'),
-        ('PKS 1510-089', '1510-089', 0.3600, 8.20, 1.13,  7.4, 2.7e17, 35.3, 35.3,  4.6, 22.5, 3.3, 1.2, 0.3, 'J17/M19', 107.6,  7.4, 21.2, 1.7, 'Incompatible'),
-        ('PKS 1502+106', '1502+106', 1.8381, 9.18, 1.98, 19.8, 4.4e17, 10.0, 25.0, 10.0, 20.0, 8.0, 2.0, 1.0, 'H21/A21', 145.1, 11.1, 14.7, 1.5, 'Incompatible'),
-        ('PKS 1424-41',  '1424-418', 1.5220, 8.83, 1.00, 10.0, 3.2e17, 10.0, 18.0,  6.0, 15.0, 5.0, 2.5, 1.0, 'C18/A21', 140.5, 10.7, 12.3, 1.2, 'Incompatible'),
-        ('3C 279',       '1253-055', 0.5362, 8.28, 1.11,  2.4, 1.5e17, 18.3, 18.3,  1.9, 13.3, 0.6, 1.9, 0.6, 'J17/M19',  88.6,  6.5, 16.5, 1.5, 'Compatible'),
-        ('4C 21.35',     '1222+216', 0.4320, 8.87, 1.61, 16.2, 4.0e17,  7.4,  7.4,  2.1, 13.9, 2.1, 5.6, 1.0, 'J17/M19',  84.1,  6.2, 15.6, 1.4, 'Compatible'),
-        ('PKS 0454-234', '0454-234', 1.0030, 9.10, 1.88, 18.8, 4.3e17, 26.0, 25.6,  6.0, 17.1, 4.5, 1.9, 0.8, 'H21/A21', 185.9, 14.2, 27.5, 2.4, 'Incompatible'),
-        ('3C 273',       '1226+023', 0.1580, 8.92, 6.11, 33.8, 5.8e17,  4.3,  4.3,  1.3,  8.5, 2.2, 6.4, 2.4, 'J17/M19', np.nan, np.nan, np.nan, np.nan, 'N/A'),
+        # name, j17_id, z, logMBH, Ldisk_46, LBLR_44_c18, RBLR_cm_c18, delta_a21, delta_vlba, e_delta, Gamma_vlba, e_Gamma, theta_deg, e_theta, kin_ref, Emax_GeV_a21, e_Emax, Emax_MJD_a21, Ecut_GeV_a21, e_Ecut, vhe_blr_a21
+        ('3C 454.3',     '2251+158', 0.8590, 8.83, 7.19, 33.3, 5.8e17, 24.4, 24.4,  3.7, 13.8, 1.4, 0.7, 0.4, 'J17/M19',  95.1,  6.1, 56076.89, 13.0, 1.2, 'Compatible'),
+        ('CTA 102',      '2230+114', 1.0320, 8.93, 4.00, 41.4, 6.4e17, 30.5, 30.5,  3.3, 21.7, 1.3, 1.6, 0.4, 'J17/M19',  46.5,  2.9, 57404.15,  5.5, 0.6, 'Incompatible_lowEcut'),
+        ('B2 1520+31',   '1520+319', 1.4886, 9.10, 0.45,  4.5, 2.1e17, 10.0, 10.0,  4.0, 10.0, 4.0, 4.0, 2.0, 'A21_def', 126.0,  8.7, 57095.99, 17.1, 1.6, 'Incompatible'),
+        ('PKS 1510-089', '1510-089', 0.3600, 8.20, 1.13,  7.4, 2.7e17, 35.3, 35.3,  4.6, 22.5, 3.3, 1.2, 0.3, 'J17/M19', 107.6,  7.4, 55687.83, 21.2, 1.7, 'Incompatible'),
+        ('PKS 1502+106', '1502+106', 1.8381, 9.18, 1.98, 19.8, 4.4e17, 10.0, 25.0, 10.0, 20.0, 8.0, 2.0, 1.0, 'H21/A21', 145.1, 11.1, 57283.92, 14.7, 1.5, 'Incompatible'),
+        ('PKS 1424-41',  '1424-418', 1.5220, 8.83, 1.00, 10.0, 3.2e17, 10.0, 18.0,  6.0, 15.0, 5.0, 2.5, 1.0, 'C18/A21', 140.5, 10.7, 56970.42, 12.3, 1.2, 'Incompatible'),
+        ('3C 279',       '1253-055', 0.5362, 8.28, 1.11,  2.4, 1.5e17, 18.3, 18.3,  1.9, 13.3, 0.6, 1.9, 0.6, 'J17/M19',  88.6,  6.5, 56785.70, 16.5, 1.5, 'Compatible'),
+        ('4C 21.35',     '1222+216', 0.4320, 8.87, 1.61, 16.2, 4.0e17,  7.4,  7.4,  2.1, 13.9, 2.1, 5.6, 1.0, 'J17/M19',  84.1,  6.2, 55317.89, 15.6, 1.4, 'Compatible'),
+        ('PKS 0454-234', '0454-234', 1.0030, 9.10, 1.88, 18.8, 4.3e17, 26.0, 25.6,  6.0, 17.1, 4.5, 1.9, 0.8, 'H21/A21', 185.9, 14.2, 57486.05, 27.5, 2.4, 'Incompatible'),
+        ('3C 273',       '1226+023', 0.1580, 8.92, 6.11, 33.8, 5.8e17,  4.3,  4.3,  1.3,  8.5, 2.2, 6.4, 2.4, 'J17/M19', np.nan, np.nan, np.nan, np.nan, np.nan, 'N/A'),
     ]
     fsrq_cols = ['source', 'j17_id', 'z', 'logMBH', 'Ldisk_46', 'LBLR_44_c18', 'RBLR_cm_c18',
                  'delta_a21', 'delta_vlba', 'e_delta', 'Gamma_vlba', 'e_Gamma', 'theta_deg', 'e_theta',
-                 'kin_ref', 'Emax_GeV_a21', 'e_Emax', 'Ecut_GeV_a21', 'e_Ecut', 'vhe_blr_a21']
+                 'kin_ref', 'Emax_GeV_a21', 'e_Emax', 'Emax_MJD_a21', 'Ecut_GeV_a21', 'e_Ecut', 'vhe_blr_a21']
     df_src = pd.DataFrame(fsrq_rows, columns=fsrq_cols)
     # Standard Ghisellini & Tavecchio (2009) / Dmytriiev+25 scaling from Ldisk_46:
     # R_BLR = 0.1 * Ldisk_46^0.5 pc, R_DT = 2.5 * Ldisk_46^0.5 pc
@@ -112,6 +117,10 @@ def main():
     max_diff = np.max(np.abs(rem_calc - df_a21['rem_1e13m']))
     assert max_diff < 0.03, f"Acharyya+21 causal r_em check failed: max_diff={max_diff}"
     df_a21['Fpeak_1e6'] = np.maximum(df_a21['Fstart_1e6'], df_a21['Fstop_1e6'])
+    emax_mjd_map = dict(zip(df_src['source'], df_src['Emax_MJD_a21']))
+    in_window = {('CTA 102', 'Feb 2016'), ('PKS 1502+106', 'July 2015'), ('4C 21.35', 'June 2010')}
+    df_a21['emax_mjd_a21'] = df_a21['source'].map(emax_mjd_map)
+    df_a21['emax_in_flare_window'] = [(r['source'], r['flare_label']) in in_window for _, r in df_a21.iterrows()]
     df_a21.to_csv(os.path.join(out_dir, 'acharyya21_flares.csv'), index=False)
 
     # 4. Meyer, Scargle & Blandford (2019, Table 5 verbatim!) — ALL 10 bright flares across 5 FSRQs
