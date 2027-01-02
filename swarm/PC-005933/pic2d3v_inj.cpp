@@ -41,6 +41,7 @@
 
 static constexpr double PI = 3.14159265358979323846;
 static constexpr int N_THRESH = 24; // Fine 24-point log-spaced + benchmark threshold ladder per species
+static constexpr int N_EDGE = 3;    // [0.90, 1.00, 1.10] * exact fitted lower spectral edge
 
 // Exact Maxwell-Juttner 3-momentum u = p / (m_s c) at dimensionless temperature theta_s = kT / (m_s c^2)
 inline void sample_maxwell_juttner(double theta, std::mt19937_64 &rng, double &ux, double &uy, double &uz) {
@@ -106,16 +107,58 @@ inline void sample_drifting_mj_vec(double theta_prime, double bdx, double bdy,
 struct InjSnapshot {
     uint8_t crossed = 0;
     uint8_t ever_EgtB = 0;
+    uint8_t in_sep_at_inj = 0;
+    uint8_t ever_in_sep = 0;
     float t_inj = 0.0f;
     float W_tot = 0.0f;
     float W_direct = 0.0f;  // Exact field-line-frame direct work: W_par(B>=E) + W_tot(E>B)
     float W_ni_s = 0.0f;    // Species-fluid nonideal work E + V_s x B
     float W_ni_mhd = 0.0f;  // Single-fluid MHD nonideal work E + V_m x B
     float W_par = 0.0f;     // Total E_parallel work
-    float W_fermi = 0.0f;   // Guiding-center curvature-drift Fermi work (B>=E)
-    float W_gradB = 0.0f;   // Guiding-center grad-B betatron work (B>=E)
+    float W_fermi = 0.0f;   // Guiding-center curvature-drift proxy work (B>E)
+    float W_gradB = 0.0f;   // Guiding-center grad-B betatron work (B>E)
     float W_unmag = 0.0f;   // Work inside E>B regions (French+2026 Eq. 2)
     float W_remag = 0.0f;   // Work within 2*pi gyrophase post E>B exit (French+2026 Eq. 3)
+};
+
+struct KinSnapshot {
+    uint8_t crossed = 0;
+    uint8_t ever_EgtB = 0;
+    uint8_t in_sep_at_inj = 0;
+    uint8_t ever_in_sep = 0;
+    uint8_t had_slingshot = 0;
+    uint16_t n_Bx_flip_insep = 0;
+    uint16_t n_vx_rev_insep = 0;
+    uint16_t n_vpar_rev_insep = 0;
+    float t_inj = 0.0f;
+    float t_sep_entry = -1.0f;
+    float n_gyro_since_sep = 0.0f;
+    float W_tot = 0.0f;
+    float W_direct = 0.0f;
+    float W_ni_s = 0.0f;
+    float W_ni_mhd = 0.0f;
+    float W_par = 0.0f;
+    float W_fermi = 0.0f;
+    float W_gradB = 0.0f;
+    float W_unmag = 0.0f;
+    float W_remag = 0.0f;
+    float W_tot_insep = 0.0f;
+    float W_perp_insep = 0.0f;
+    float W_perp_entry1g = 0.0f;
+    float W_perp_entry_halfg = 0.0f;
+    float W_curv_insep = 0.0f;
+    float W_curv_adiab = 0.0f;
+    float W_curv_pos = 0.0f;
+    float rhoL_kappa_w = 0.0f;
+    float rhotot_kappa_w = 0.0f;
+    float vperp2_frac_inj = 0.0f;
+    float v_outflow_align = 0.0f;
+    float abs_z_rel_inj = 0.0f;
+};
+
+struct TrajSample {
+    float t_lc, x, z, vx, vy, vz, ek, bx, by, bz, vEx, vEz, ay_rel, rho_k, W_tot, W_dir, W_curv, W_gb;
+    uint8_t in_sep;
 };
 
 struct TracerState {
@@ -125,8 +168,23 @@ struct TracerState {
     uint8_t in_remag = 0;
     uint8_t in_EgtB_prev = 0;
     uint8_t next_k = 0;     // next uncrossed threshold index (thresholds strictly sorted)
+    uint8_t next_edge = 0;       // next uncrossed [0.9, 1.0, 1.1]*edge threshold (anywhere)
+    uint8_t next_edge_insep = 0; // next uncrossed [0.9, 1.0, 1.1]*edge threshold (while inside A_y > A_{y,sep})
+    uint8_t ever_in_sep = 0;
+    uint8_t had_slingshot = 0;
+    uint8_t saw_moving_bend = 0;
+    int8_t last_Bx_sgn = 0;
+    int8_t last_vx_sgn = 0;
+    int8_t last_vpar_sgn = 0;
+    int8_t sgn_vEx_bend = 0;
+    uint16_t n_Bx_flip_insep = 0;
+    uint16_t n_vx_rev_insep = 0;
+    uint16_t n_vpar_rev_insep = 0;
     double g_init = 1.0;
     double phi_remag = 0.0; // accumulated gyrophase since last E>B exit
+    double t_sep_entry = -1.0;
+    double phi_since_sep = 0.0;
+    double vx_branch_prev = 0.0;
     double W_tot = 0.0;
     double W_direct = 0.0;
     double W_ni_s = 0.0;
@@ -136,7 +194,20 @@ struct TracerState {
     double W_gradB = 0.0;
     double W_unmag = 0.0;
     double W_remag = 0.0;
+    double W_tot_insep = 0.0;
+    double W_perp_insep = 0.0;
+    double W_perp_entry1g = 0.0;
+    double W_perp_entry_halfg = 0.0;
+    double W_curv_insep = 0.0;
+    double W_curv_adiab = 0.0;
+    double W_curv_pos = 0.0;
+    double sum_abs_dWcurv = 0.0;
+    double sum_abs_dWcurv_rhoLK = 0.0;
+    double sum_abs_dWcurv_rhototK = 0.0;
     std::array<InjSnapshot, N_THRESH> snaps;
+    std::array<KinSnapshot, N_EDGE> edge_snaps;
+    std::array<KinSnapshot, N_EDGE> edge_snaps_insep;
+    KinSnapshot bench_kin;
 };
 
 struct TailResult {
@@ -176,6 +247,9 @@ struct PICParams {
     int share_J = 0;          // 0 = electrons carry all ff current for mu>1; 1 = split 50/50 for high-sigma_e ff
     std::string sheet = "ff"; // "ff" (force-free) or "harris" (relativistic Harris)
     uint64_t seed = 42;
+    double edge_e = 0.0;      // optional exact fitted lower spectral edge for electrons (m_e c^2)
+    double edge_i = 0.0;      // optional exact fitted lower spectral edge for ions/positrons (m_e c^2)
+    int dump_traj = 0;        // optional number of random tracers/species to buffer for sample trajectory CSV
     std::string out_prefix = "inj_run";
 };
 
@@ -197,6 +271,14 @@ struct PIC2D3VInj {
     std::vector<double> vmx_g, vmy_g, vmz_g;
     // Curvature kappa = (bhat . grad) bhat and grad(|B|) on nodes (i, j)
     std::vector<double> kx_g, ky_g, kz_g, gBx_g, gBz_g;
+    // Instantaneous 2D flux function A_y(i, j) and global separatrix value A_{y,sep}
+    std::vector<double> Ay_cur;
+    double Ay_sep_cur = 0.0, Ay_max_cur = 0.0;
+    double vA_ref = 0.5;
+    std::vector<double> min_By_post_onset;
+    // Optional sample trajectory buffers (indices into tracers)
+    std::vector<uint32_t> traj_tidx;
+    std::vector<std::vector<TrajSample>> traj_hist;
     // Thread-local fluid moment buffers
     std::vector<std::vector<double>> ne_t, vex_t, vey_t, vez_t, ni_t, vix_t, viy_t, viz_t;
     // Per-tracer step cache (exact time-centered fields & midpoint velocity from Boris push)
@@ -212,6 +294,8 @@ struct PIC2D3VInj {
     std::vector<TracerState> tracers;
     std::vector<int32_t> pid_to_tracer; // -1 if not tracked
     std::array<double, N_THRESH> thresh_e, thresh_i;
+    std::array<double, N_EDGE> edge_arr_e, edge_arr_i;
+    bool has_edge_e = false, has_edge_i = false;
     int k_bench_e = 0, k_bench_i = 0;
     double E_tot_init = 0.0;
     double t_onset = 0.0;
@@ -226,6 +310,13 @@ struct PIC2D3VInj {
         B0 = std::sqrt(P.sigma_e);
         sigma_i = P.sigma_e / P.mu;
         sigma_tot = P.sigma_e / (1.0 + P.mu);
+        vA_ref = std::sqrt(sigma_tot / (1.0 + sigma_tot));
+        has_edge_e = (P.edge_e > 0.0);
+        has_edge_i = (P.edge_i > 0.0);
+        if (has_edge_e) edge_arr_e = {0.90 * P.edge_e, P.edge_e, 1.10 * P.edge_e};
+        else            edge_arr_e = {1e30, 1e30, 1e30};
+        if (has_edge_i) edge_arr_i = {0.90 * P.edge_i, P.edge_i, 1.10 * P.edge_i};
+        else            edge_arr_i = {1e30, 1e30, 1e30};
         if (P.sheet == "harris") {
             delta0_eff = (P.delta0 > 0.0) ? P.delta0 : std::max(2.0, 0.5 * std::sqrt(P.mu));
             delta0_eff = std::min(delta0_eff, 0.06 * Lz);
@@ -246,6 +337,7 @@ struct PIC2D3VInj {
         vmx_g.assign(ng, 0.0); vmy_g.assign(ng, 0.0); vmz_g.assign(ng, 0.0);
         kx_g.assign(ng, 0.0); ky_g.assign(ng, 0.0); kz_g.assign(ng, 0.0);
         gBx_g.assign(ng, 0.0); gBz_g.assign(ng, 0.0);
+        Ay_cur.assign(ng, 0.0);
 
         int nt = std::max(1, omp_get_max_threads());
         Jx_t.assign(nt, std::vector<double>(ng, 0.0));
@@ -429,11 +521,34 @@ struct PIC2D3VInj {
                 tr.snaps[tr.next_k].t_inj = 0.0f;
                 tr.next_k++;
             }
+            const bool has_e = (sp == 0) ? has_edge_e : has_edge_i;
+            const auto &e_arr = (sp == 0) ? edge_arr_e : edge_arr_i;
+            if (has_e) {
+                while (tr.next_edge < N_EDGE && ek0 >= e_arr[tr.next_edge]) {
+                    tr.edge_snaps[tr.next_edge].crossed = 1;
+                    tr.edge_snaps[tr.next_edge].t_inj = 0.0f;
+                    tr.edge_snaps_insep[tr.next_edge].crossed = 1;
+                    tr.edge_snaps_insep[tr.next_edge].t_inj = 0.0f;
+                    tr.next_edge++;
+                    tr.next_edge_insep++;
+                }
+            } else {
+                tr.next_edge = N_EDGE;
+                tr.next_edge_insep = N_EDGE;
+            }
             pid_to_tracer[pid] = static_cast<int32_t>(tracers.size());
             tracers.push_back(tr);
         };
         for (size_t k = 0; k < ne_tr; ++k) add_tr(up_e[k], 0);
         for (size_t k = 0; k < ni_tr; ++k) add_tr(up_i[k], 1);
+        if (P.dump_traj > 0) {
+            size_t n_de = std::min(ne_tr, static_cast<size_t>(P.dump_traj));
+            size_t n_di = std::min(ni_tr, static_cast<size_t>(P.dump_traj));
+            traj_tidx.reserve(n_de + n_di);
+            for (size_t k = 0; k < n_de; ++k) traj_tidx.push_back(static_cast<uint32_t>(k));
+            for (size_t k = 0; k < n_di; ++k) traj_tidx.push_back(static_cast<uint32_t>(ne_tr + k));
+            traj_hist.assign(traj_tidx.size(), {});
+        }
         size_t ntr = tracers.size();
         tr_x0.resize(ntr); tr_z0.resize(ntr); tr_vxm.resize(ntr); tr_vym.resize(ntr); tr_vzm.resize(ntr);
         tr_gm.resize(ntr); tr_dW.resize(ntr); tr_gnew.resize(ntr);
@@ -676,8 +791,9 @@ struct PIC2D3VInj {
         }
     }
 
-    void step(double t_now, bool update_curv) {
+    void step(double t_now, bool update_curv, bool sample_traj = false) {
         advance_B(0.5 * dt);
+        compute_Ay_separatrix(Ay_cur, Ay_sep_cur, Ay_max_cur);
         if (update_curv) compute_curvature();
 
         size_t ng = static_cast<size_t>(P.Nx) * Nz1;
@@ -890,15 +1006,19 @@ struct PIC2D3VInj {
             double dW_ni_mhd = q_sign * (vx_m*emx + vy_m*emy + vz_m*emz) * dt * corr;
 
             double dW_fermi = 0.0, dW_gradB = 0.0;
+            double vex_E = 0.0, vey_E = 0.0, vez_E = 0.0;
+            double vE_dot_k = 0.0;
+            double rhoL_k_step = 0.0, rhotot_k_step = 0.0;
             if (B2 > E2 && B2 > 1e-12) {
                 double invB2 = 1.0 / B2;
-                double vex_E = (ey*bz - ez*by) * invB2;
-                double vey_E = (ez*bx - ex*bz) * invB2;
-                double vez_E = (ex*by - ey*bx) * invB2;
+                vex_E = (ey*bz - ez*by) * invB2;
+                vey_E = (ez*bx - ex*bz) * invB2;
+                vez_E = (ex*by - ey*bx) * invB2;
                 double kx = g_fast(kx_g);
                 double ky = g_fast(ky_g);
                 double kz = g_fast(kz_g);
-                dW_fermi = g_m * m_s * vpar * vpar * (vex_E*kx + vey_E*ky + vez_E*kz) * dt;
+                vE_dot_k = vex_E*kx + vey_E*ky + vez_E*kz;
+                dW_fermi = g_m * m_s * vpar * vpar * vE_dot_k * dt;
                 double vpx = (vx_m - vpar*bhx) - vex_E;
                 double vpy = (vy_m - vpar*bhy) - vey_E;
                 double vpz = (vz_m - vpar*bhz) - vez_E;
@@ -906,10 +1026,21 @@ struct PIC2D3VInj {
                 double gbx = g_fast(gBx_g);
                 double gbz = g_fast(gBz_g);
                 dW_gradB = (0.5 * g_m * m_s * vperp2 / Bmag) * (vex_E*gbx + vez_E*gbz) * dt;
+                double kmag = std::sqrt(kx*kx + ky*ky + kz*kz);
+                double vtot = std::sqrt(vx_m*vx_m + vy_m*vy_m + vz_m*vz_m);
+                rhoL_k_step = (g_m * m_s * std::sqrt(vperp2) / Bmag) * kmag;
+                rhotot_k_step = (g_m * m_s * vtot / Bmag) * kmag;
+                double aw = std::abs(dW_fermi);
+                tr.sum_abs_dWcurv += aw;
+                tr.sum_abs_dWcurv_rhoLK += aw * rhoL_k_step;
+                tr.sum_abs_dWcurv_rhototK += aw * rhotot_k_step;
+                if (rhotot_k_step < 0.5) tr.W_curv_adiab += dW_fermi;
+                if (dW_fermi > 0.0) tr.W_curv_pos += dW_fermi;
             }
 
             bool in_EgtB = (E2 > B2);
             double dW_direct = in_EgtB ? dW_exact : dW_par;
+            double dW_perp_mag = in_EgtB ? 0.0 : (dW_exact - dW_par);
             double dW_unmag = 0.0, dW_remag = 0.0;
             if (in_EgtB) {
                 any_EB_this_step |= 1;
@@ -925,6 +1056,54 @@ struct PIC2D3VInj {
             }
             tr.in_EgtB_prev = in_EgtB ? 1 : 0;
 
+            double ay_p = g_fast(Ay_cur);
+            bool in_sep_now = (ay_p > Ay_sep_cur);
+            if (in_sep_now && !tr.ever_in_sep) {
+                tr.ever_in_sep = 1;
+                tr.t_sep_entry = t_now;
+                tr.phi_since_sep = 0.0;
+            }
+            if (tr.ever_in_sep) {
+                if (tr.phi_since_sep <= 2.0 * PI) tr.W_perp_entry1g += dW_perp_mag;
+                if (tr.phi_since_sep <= PI)       tr.W_perp_entry_halfg += dW_perp_mag;
+                tr.phi_since_sep += (Bmag / (g_m * m_s)) * dt;
+            }
+            if (in_sep_now) {
+                tr.W_tot_insep += dW_exact;
+                tr.W_perp_insep += dW_perp_mag;
+                tr.W_curv_insep += dW_fermi;
+                if (std::abs(bx) < 0.30 * B0 && std::abs(vex_E) > 0.10 * vA_ref && vE_dot_k > 0.0) {
+                    tr.saw_moving_bend = 1;
+                    tr.sgn_vEx_bend = (vex_E > 0.0) ? +1 : -1;
+                }
+                if (std::abs(bx) > 0.10 * B0) {
+                    int8_t bs = (bx > 0.0) ? +1 : -1;
+                    if (tr.last_Bx_sgn == 0) {
+                        tr.last_Bx_sgn = bs;
+                        tr.vx_branch_prev = vx_m;
+                    } else if (bs != tr.last_Bx_sgn) {
+                        tr.n_Bx_flip_insep++;
+                        if (tr.saw_moving_bend && ((vx_m - tr.vx_branch_prev) * tr.sgn_vEx_bend > 0.10 * vA_ref))
+                            tr.had_slingshot = 1;
+                        tr.last_Bx_sgn = bs;
+                        tr.vx_branch_prev = vx_m;
+                        tr.saw_moving_bend = 0;
+                    } else {
+                        tr.vx_branch_prev = vx_m;
+                    }
+                }
+                if (std::abs(vx_m) > 0.05) {
+                    int8_t vs = (vx_m > 0.0) ? +1 : -1;
+                    if (tr.last_vx_sgn != 0 && vs != tr.last_vx_sgn) tr.n_vx_rev_insep++;
+                    tr.last_vx_sgn = vs;
+                }
+                if (std::abs(vpar) > 0.05) {
+                    int8_t ps = (vpar > 0.0) ? +1 : -1;
+                    if (tr.last_vpar_sgn != 0 && ps != tr.last_vpar_sgn) tr.n_vpar_rev_insep++;
+                    tr.last_vpar_sgn = ps;
+                }
+            }
+
             tr.W_tot    += dW_exact;
             tr.W_direct += dW_direct;
             tr.W_ni_s   += dW_ni_s;
@@ -935,12 +1114,57 @@ struct PIC2D3VInj {
             tr.W_unmag  += dW_unmag;
             tr.W_remag  += dW_remag;
 
+            double v2_tot = vx_m*vx_m + vy_m*vy_m + vz_m*vz_m;
+            double vperp2_frac = (v2_tot > 1e-12) ? (std::max(0.0, v2_tot - vpar*vpar) / v2_tot) : 0.0;
+            double sgn_vEx = (vex_E > 0.0) ? 1.0 : ((vex_E < 0.0) ? -1.0 : 0.0);
+            double v_out_align = vx_m * sgn_vEx;
+            double z_rel_norm = std::abs(z0 - 0.5 * Lz) / std::max(1e-6, delta0_eff);
+
+            auto fill_kin = [&](KinSnapshot &ks) {
+                ks.crossed = 1;
+                ks.ever_EgtB = tr.ever_EgtB;
+                ks.in_sep_at_inj = in_sep_now ? 1 : 0;
+                ks.ever_in_sep = tr.ever_in_sep;
+                ks.had_slingshot = tr.had_slingshot;
+                ks.n_Bx_flip_insep = tr.n_Bx_flip_insep;
+                ks.n_vx_rev_insep = tr.n_vx_rev_insep;
+                ks.n_vpar_rev_insep = tr.n_vpar_rev_insep;
+                ks.t_inj = static_cast<float>(t_now);
+                ks.t_sep_entry = static_cast<float>(tr.t_sep_entry);
+                ks.n_gyro_since_sep = static_cast<float>(tr.phi_since_sep / (2.0 * PI));
+                ks.W_tot = static_cast<float>(tr.W_tot);
+                ks.W_direct = static_cast<float>(tr.W_direct);
+                ks.W_ni_s = static_cast<float>(tr.W_ni_s);
+                ks.W_ni_mhd = static_cast<float>(tr.W_ni_mhd);
+                ks.W_par = static_cast<float>(tr.W_par);
+                ks.W_fermi = static_cast<float>(tr.W_fermi);
+                ks.W_gradB = static_cast<float>(tr.W_gradB);
+                ks.W_unmag = static_cast<float>(tr.W_unmag);
+                ks.W_remag = static_cast<float>(tr.W_remag);
+                ks.W_tot_insep = static_cast<float>(tr.W_tot_insep);
+                ks.W_perp_insep = static_cast<float>(tr.W_perp_insep);
+                ks.W_perp_entry1g = static_cast<float>(tr.W_perp_entry1g);
+                ks.W_perp_entry_halfg = static_cast<float>(tr.W_perp_entry_halfg);
+                ks.W_curv_insep = static_cast<float>(tr.W_curv_insep);
+                ks.W_curv_adiab = static_cast<float>(tr.W_curv_adiab);
+                ks.W_curv_pos = static_cast<float>(tr.W_curv_pos);
+                double denom_c = std::max(1e-12, tr.sum_abs_dWcurv);
+                ks.rhoL_kappa_w = static_cast<float>(tr.sum_abs_dWcurv_rhoLK / denom_c);
+                ks.rhotot_kappa_w = static_cast<float>(tr.sum_abs_dWcurv_rhototK / denom_c);
+                ks.vperp2_frac_inj = static_cast<float>(vperp2_frac);
+                ks.v_outflow_align = static_cast<float>(v_out_align);
+                ks.abs_z_rel_inj = static_cast<float>(z_rel_norm);
+            };
+
             double ek_me = (g_new - 1.0) * m_s;
             const auto &th_arr = (tr.species == 0) ? thresh_e : thresh_i;
+            const int kb_sp = (tr.species == 0) ? k_bench_e : k_bench_i;
             while (tr.next_k < N_THRESH && ek_me >= th_arr[tr.next_k]) {
                 auto &sn = tr.snaps[tr.next_k];
                 sn.crossed = 1;
                 sn.ever_EgtB = tr.ever_EgtB;
+                sn.in_sep_at_inj = in_sep_now ? 1 : 0;
+                sn.ever_in_sep = tr.ever_in_sep;
                 sn.t_inj = static_cast<float>(t_now);
                 sn.W_tot = static_cast<float>(tr.W_tot);
                 sn.W_direct = static_cast<float>(tr.W_direct);
@@ -951,10 +1175,57 @@ struct PIC2D3VInj {
                 sn.W_gradB = static_cast<float>(tr.W_gradB);
                 sn.W_unmag = static_cast<float>(tr.W_unmag);
                 sn.W_remag = static_cast<float>(tr.W_remag);
+                if (tr.next_k == kb_sp) fill_kin(tr.bench_kin);
                 tr.next_k++;
+            }
+            const auto &e_arr = (tr.species == 0) ? edge_arr_e : edge_arr_i;
+            while (tr.next_edge < N_EDGE && ek_me >= e_arr[tr.next_edge]) {
+                fill_kin(tr.edge_snaps[tr.next_edge]);
+                tr.next_edge++;
+            }
+            if (in_sep_now) {
+                while (tr.next_edge_insep < N_EDGE && ek_me >= e_arr[tr.next_edge_insep]) {
+                    fill_kin(tr.edge_snaps_insep[tr.next_edge_insep]);
+                    tr.next_edge_insep++;
+                }
             }
         }
         if (any_EB_this_step && t_onset_EB < 0.0) t_onset_EB = t_now;
+
+        if (sample_traj && !traj_tidx.empty()) {
+            for (size_t sidx = 0; sidx < traj_tidx.size(); ++sidx) {
+                uint32_t tidx = traj_tidx[sidx];
+                const TracerState &tr = tracers[tidx];
+                double m_s = (tr.species == 0) ? 1.0 : P.mu;
+                double x0 = tr_x0[tidx], z0 = tr_z0[tidx];
+                double ex = tr_ex[tidx], ey = tr_ey[tidx], ez = tr_ez[tidx];
+                double bx = tr_bx[tidx], by = tr_by[tidx], bz = tr_bz[tidx];
+                double B2 = bx*bx + by*by + bz*bz;
+                double invB2 = (B2 > 1e-12) ? (1.0 / B2) : 0.0;
+                double vEx = (ey*bz - ez*by) * invB2;
+                double vEz = (ex*by - ey*bx) * invB2;
+                double ay_p = gather_node(Ay_cur, x0, z0);
+                double kx = gather_node(kx_g, x0, z0), ky = gather_node(ky_g, x0, z0), kz = gather_node(kz_g, x0, z0);
+                double kmag = std::sqrt(kx*kx + ky*ky + kz*kz);
+                double vtot = std::sqrt(tr_vxm[tidx]*tr_vxm[tidx] + tr_vym[tidx]*tr_vym[tidx] + tr_vzm[tidx]*tr_vzm[tidx]);
+                double rho_k = (B2 > 1e-12) ? (tr_gm[tidx] * m_s * vtot / std::sqrt(B2)) * kmag : 0.0;
+                TrajSample ts;
+                ts.t_lc = static_cast<float>(t_now / Lx);
+                ts.x = static_cast<float>(x0); ts.z = static_cast<float>(z0);
+                ts.vx = static_cast<float>(tr_vxm[tidx]); ts.vy = static_cast<float>(tr_vym[tidx]); ts.vz = static_cast<float>(tr_vzm[tidx]);
+                ts.ek = static_cast<float>((tr_gnew[tidx] - 1.0) * m_s);
+                ts.bx = static_cast<float>(bx); ts.by = static_cast<float>(by); ts.bz = static_cast<float>(bz);
+                ts.vEx = static_cast<float>(vEx); ts.vEz = static_cast<float>(vEz);
+                ts.ay_rel = static_cast<float>(ay_p - Ay_sep_cur);
+                ts.rho_k = static_cast<float>(rho_k);
+                ts.W_tot = static_cast<float>(tr.W_tot);
+                ts.W_dir = static_cast<float>(tr.W_direct);
+                ts.W_curv = static_cast<float>(tr.W_fermi);
+                ts.W_gb = static_cast<float>(tr.W_gradB);
+                ts.in_sep = (ay_p > Ay_sep_cur) ? 1 : 0;
+                traj_hist[sidx].push_back(ts);
+            }
+        }
 
         for (int pass = 0; pass < P.smooth_J; ++pass) {
             binomial_filter_2d(Jx, true);
@@ -1216,11 +1487,28 @@ struct PIC2D3VInj {
         return out;
     }
 
-    void write_spectra_and_summary(double wall_s, double max_abs_e_err, double eta_peak, double eta_mean, double psi_max) {
+    void write_spectra_and_summary(double wall_s, double max_abs_e_err, double eta_peak, double eta_mean, double psi_max, double t_end_actual) {
         // Compute exact 2D magnetic-separatrix flux function A_y(x, z)
         std::vector<double> Ay;
         double Ay_sep = 0.0, Ay_max = 0.0;
         compute_Ay_separatrix(Ay, Ay_sep, Ay_max);
+
+        // Precompute final-time separatrix membership for every tracer
+        std::vector<uint8_t> tr_in_sep_end(tracers.size(), 0);
+        for (size_t tidx = 0; tidx < tracers.size(); ++tidx) {
+            uint32_t pid = tracers[tidx].pid;
+            double ay_p = gather_node(Ay, px[pid], pz[pid]);
+            tr_in_sep_end[tidx] = (ay_p > Ay_sep) ? 1 : 0;
+        }
+
+        // Compute median post-onset min|B_y|/B_0 on sheet midplane
+        double median_min_by = -1.0;
+        if (!min_By_post_onset.empty()) {
+            std::vector<double> tmp_by = min_By_post_onset;
+            std::sort(tmp_by.begin(), tmp_by.end());
+            size_t m = tmp_by.size();
+            median_min_by = (m % 2 == 1) ? tmp_by[m / 2] : 0.5 * (tmp_by[m / 2 - 1] + tmp_by[m / 2]);
+        }
 
         const int NB = 80;
         double log_emin = std::log(0.05);
@@ -1284,6 +1572,11 @@ struct PIC2D3VInj {
             return std::string(buf);
         };
 
+        double t_w1_lo = (t_onset_EB >= 0.0) ? t_onset_EB : t_onset;
+        double t_w1_hi = t_w1_lo + Lx;
+        double t_end_lc = t_end_actual / Lx;
+        double win1lc_span_lc = std::max(0.0, std::min(1.0, (t_end_actual - t_w1_lo) / Lx));
+
         std::ofstream fjs(P.out_prefix + "_summary.json");
         fjs << std::setprecision(7) << "{\n"
             << "  \"Nx\": " << P.Nx << ", \"Nz\": " << P.Nz << ", \"dx\": " << P.dx << ", \"dt\": " << dt << ",\n"
@@ -1293,9 +1586,12 @@ struct PIC2D3VInj {
             << "  \"sigma_pair\": " << 0.5 * P.sigma_e << ", \"theta_e\": " << P.theta_e << ", \"bg\": " << P.bg << ",\n"
             << "  \"delta0\": " << delta0_eff << ", \"smooth_J\": " << P.smooth_J << ", \"smooth_V\": " << P.smooth_V << ",\n"
             << "  \"k_bench_e\": " << k_bench_e << ", \"k_bench_i\": " << k_bench_i << ",\n"
+            << "  \"edge_e_arg\": " << opt_num(has_edge_e, P.edge_e) << ", \"edge_i_arg\": " << opt_num(has_edge_i, P.edge_i) << ",\n"
             << "  \"wall_s\": " << wall_s << ", \"gauss_max_err\": " << gauss_err << ",\n"
             << "  \"energy_rel_err\": " << e_err_fin << ", \"max_abs_energy_err\": " << max_abs_e_err << ",\n"
+            << "  \"t_end_lc\": " << t_end_lc << ", \"win1lc_span_lc\": " << win1lc_span_lc << ",\n"
             << "  \"t_onset_lc\": " << t_onset / Lx << ", \"t_onset_EB_lc\": " << (t_onset_EB >= 0.0 ? t_onset_EB / Lx : -1.0) << ",\n"
+            << "  \"median_min_By_B0\": " << opt_num(median_min_by >= 0.0, median_min_by) << ",\n"
             << "  \"psi_max\": " << psi_max << ", \"eta_rec_peak\": " << eta_peak << ", \"eta_rec_mean\": " << eta_mean << ",\n"
             << "  \"frac_reconn_e\": " << (n_up_e > 0 ? static_cast<double>(n_rec_e) / n_up_e : 0.0)
             << ", \"frac_reconn_i\": " << (n_up_i > 0 ? static_cast<double>(n_rec_i) / n_up_i : 0.0) << ",\n"
@@ -1315,10 +1611,10 @@ struct PIC2D3VInj {
             << ", \"rms_dex_i\": " << opt_num(tail_i.has_tail, tail_i.rms_dex) << ",\n";
 
         auto write_species_stats = [&](uint8_t sp, const char *key, const std::array<double, N_THRESH> &th_arr,
-                                       double t_win_lo, double t_win_hi, bool comma) {
+                                       double t_win_lo, double t_win_hi, bool require_reconn_end, bool comma) {
             fjs << "  \"" << key << "\": [\n";
             for (int k = 0; k < N_THRESH; ++k) {
-                int n_inj = 0, n_pre_onset = 0;
+                int n_inj = 0, n_pre_onset = 0, c_in_sep_inj = 0, c_ever_sep = 0, c_in_sep_end = 0;
                 int c_no_EgtB = 0;
                 int c_unmag = 0, c_remag = 0, c_mag = 0;
                 int c_direct = 0, c_fermi = 0, c_pickup = 0;
@@ -1330,14 +1626,19 @@ struct PIC2D3VInj {
                 double sum_Wpik = 0, sum_Wpik_mhd = 0, sum_Wgb = 0;
                 double sum_Wunm = 0, sum_Wrem = 0, sum_Wmag = 0;
 
-                for (const auto &tr : tracers) {
+                for (size_t tidx = 0; tidx < tracers.size(); ++tidx) {
+                    const auto &tr = tracers[tidx];
                     if (tr.species != sp) continue;
+                    if (require_reconn_end && !tr_in_sep_end[tidx]) continue;
                     const auto &sn = tr.snaps[k];
                     if (!sn.crossed) continue;
                     if (sn.t_inj < t_win_lo) { n_pre_onset++; continue; }
                     if (sn.t_inj > t_win_hi) continue;
                     if (sn.W_tot <= 1e-6f) continue;
                     n_inj++;
+                    if (sn.in_sep_at_inj) c_in_sep_inj++;
+                    if (sn.ever_in_sep) c_ever_sep++;
+                    if (tr_in_sep_end[tidx]) c_in_sep_end++;
                     double wt = sn.W_tot;
                     double w_dir = sn.W_direct;
                     double w_nis = sn.W_ni_s;
@@ -1384,6 +1685,9 @@ struct PIC2D3VInj {
                 int n_EB = n_inj - c_no_EgtB;
                 fjs << "    {\"k\": " << k << ", \"ek_thresh_me\": " << th_arr[k]
                     << ", \"n_inj\": " << n_inj << ", \"n_pre_onset\": " << n_pre_onset
+                    << ", \"frac_in_sep_at_inj\": " << c_in_sep_inj / dn
+                    << ", \"frac_ever_in_sep\": " << c_ever_sep / dn
+                    << ", \"frac_in_sep_end\": " << c_in_sep_end / dn
                     << ", \"frac_no_EgtB\": " << c_no_EgtB / dn
                     << ", \"sh_unmag\": " << c_unmag / dn << ", \"sh_remag\": " << c_remag / dn << ", \"sh_mag\": " << c_mag / dn
                     << ", \"sh_direct\": " << c_direct / dn << ", \"sh_fermi\": " << c_fermi / dn << ", \"sh_pickup\": " << c_pickup / dn
@@ -1403,14 +1707,217 @@ struct PIC2D3VInj {
             }
             fjs << "  ]" << (comma ? "," : "") << "\n";
         };
-        double t_w1_lo = (t_onset_EB >= 0.0) ? t_onset_EB : t_onset;
-        double t_w1_hi = t_w1_lo + Lx;
-        write_species_stats(0, "electrons", thresh_e, t_onset, 1e30, true);
-        write_species_stats(1, "ions", thresh_i, t_onset, 1e30, true);
-        write_species_stats(0, "electrons_win1lc", thresh_e, t_w1_lo, t_w1_hi, true);
-        write_species_stats(1, "ions_win1lc", thresh_i, t_w1_lo, t_w1_hi, false);
-        fjs << "}\n";
+
+        // Helper to write comprehensive work + kinematic trajectory validation summary for a KinSnapshot selector
+        auto write_kin_summary = [&](uint8_t sp, double ek_thresh,
+                                     auto get_snap_fn, int pop_mode) {
+            // pop_mode: 0=all_post_onset, 1=reconn_end, 2=reconn_inj_and_end, 3=reconn_insep_cross (snap already insep, also filter reconn_end), 4=insep_cross_all
+            struct CatAcc {
+                int n = 0, c_in_sep_inj = 0, c_ever_sep = 0, c_in_sep_end = 0;
+                int c_bx1 = 0, c_bx2 = 0, c_vx1 = 0, c_vpar1 = 0, c_sling = 0, c_any_refl = 0;
+                int c_w1g = 0, c_whg = 0, c_rk_lt05 = 0, c_rk_ge10 = 0, c_out_al = 0;
+                double s_wt = 0, s_wt_in = 0, s_wp_in = 0, s_wp_1g = 0, s_wp_hg = 0;
+                double s_wc = 0, s_wc_in = 0, s_wc_ad = 0, s_wgb = 0, s_vp2 = 0;
+                std::vector<double> v_ngyro, v_rholk, v_rhotk, v_zrel;
+            };
+            CatAcc cat[4]; // 0=all, 1=direct, 2=curv, 3=res
+            int n_inj = 0, n_pre = 0, c_noEB = 0, c_unm = 0, c_rem = 0, c_mag = 0;
+            int c_dir = 0, c_curv = 0, c_res = 0, c_dmhd = 0, c_cmhd = 0, c_rmhd = 0;
+            double sWt = 0, sWdir = 0, sWnim = 0, sWpar = 0, sWcurv = 0, sWres = 0, sWgb = 0, sWunm = 0, sWrem = 0, sWmag = 0;
+
+            for (size_t tidx = 0; tidx < tracers.size(); ++tidx) {
+                const auto &tr = tracers[tidx];
+                if (tr.species != sp) continue;
+                const KinSnapshot &ks = get_snap_fn(tr);
+                if (!ks.crossed) continue;
+                if (ks.t_inj < t_onset) { n_pre++; continue; }
+                if (ks.W_tot <= 1e-6f) continue;
+                bool in_end = (tr_in_sep_end[tidx] != 0);
+                if (pop_mode == 1 && !in_end) continue;
+                if (pop_mode == 2 && (!in_end || !ks.in_sep_at_inj)) continue;
+                if (pop_mode == 3 && !in_end) continue;
+
+                n_inj++;
+                double wt = ks.W_tot, wd = ks.W_direct, wnim = ks.W_ni_mhd, wpar = ks.W_par;
+                double wc = ks.W_fermi, wr = (wt - wd) - wc, wrm = (wt - wnim) - wc, wgb = ks.W_gradB;
+                double wu = ks.W_unmag, wrem = ks.W_remag, wmag = wt - wu - wrem;
+                sWt += wt; sWdir += wd; sWnim += wnim; sWpar += wpar; sWcurv += wc; sWres += wr; sWgb += wgb;
+                sWunm += wu; sWrem += wrem; sWmag += wmag;
+                if (!ks.ever_EgtB) c_noEB++;
+                if (wu >= wrem && wu >= wmag) c_unm++; else if (wrem >= wu && wrem >= wmag) c_rem++; else c_mag++;
+
+                int mcat = 1;
+                if (wd >= wc && wd >= wr) { c_dir++; mcat = 1; }
+                else if (wc >= wd && wc >= wr) { c_curv++; mcat = 2; }
+                else { c_res++; mcat = 3; }
+
+                if (wnim >= wc && wnim >= wrm) c_dmhd++; else if (wc >= wnim && wc >= wrm) c_cmhd++; else c_rmhd++;
+
+                bool any_refl = (ks.had_slingshot != 0) || (ks.n_Bx_flip_insep >= 2) ||
+                                (ks.n_Bx_flip_insep >= 1 && (ks.n_vx_rev_insep >= 1 || ks.n_vpar_rev_insep >= 1));
+
+                for (int ci : {0, mcat}) {
+                    auto &C = cat[ci];
+                    C.n++;
+                    if (ks.in_sep_at_inj) C.c_in_sep_inj++;
+                    if (ks.ever_in_sep) {
+                        C.c_ever_sep++;
+                        C.v_ngyro.push_back(ks.n_gyro_since_sep);
+                        if (ks.n_gyro_since_sep <= 1.0f) C.c_w1g++;
+                        if (ks.n_gyro_since_sep <= 0.5f) C.c_whg++;
+                    }
+                    if (in_end) C.c_in_sep_end++;
+                    if (ks.n_Bx_flip_insep >= 1) C.c_bx1++;
+                    if (ks.n_Bx_flip_insep >= 2) C.c_bx2++;
+                    if (ks.n_vx_rev_insep >= 1) C.c_vx1++;
+                    if (ks.n_vpar_rev_insep >= 1) C.c_vpar1++;
+                    if (ks.had_slingshot) C.c_sling++;
+                    if (any_refl) C.c_any_refl++;
+                    if (ks.rhotot_kappa_w < 0.5f) C.c_rk_lt05++;
+                    if (ks.rhotot_kappa_w >= 1.0f) C.c_rk_ge10++;
+                    if (ks.v_outflow_align > 0.0f) C.c_out_al++;
+                    C.s_wt += wt; C.s_wt_in += ks.W_tot_insep; C.s_wp_in += ks.W_perp_insep;
+                    C.s_wp_1g += ks.W_perp_entry1g; C.s_wp_hg += ks.W_perp_entry_halfg;
+                    C.s_wc += wc; C.s_wc_in += ks.W_curv_insep; C.s_wc_ad += ks.W_curv_adiab;
+                    C.s_wgb += wgb; C.s_vp2 += ks.vperp2_frac_inj;
+                    C.v_rholk.push_back(ks.rhoL_kappa_w);
+                    C.v_rhotk.push_back(ks.rhotot_kappa_w);
+                    C.v_zrel.push_back(ks.abs_z_rel_inj);
+                }
+            }
+            auto med_of = [](std::vector<double> &v) -> double {
+                if (v.empty()) return 0.0;
+                std::sort(v.begin(), v.end());
+                size_t m = v.size();
+                return (m % 2 == 1) ? v[m / 2] : 0.5 * (v[m / 2 - 1] + v[m / 2]);
+            };
+            double dn = std::max(1, n_inj);
+            double dw = std::max(1e-12, sWt);
+            fjs << "{\"ek_thresh_me\": " << ek_thresh
+                << ", \"n_inj\": " << n_inj << ", \"n_pre_onset\": " << n_pre
+                << ", \"frac_no_EgtB\": " << c_noEB / dn
+                << ", \"sh_unmag\": " << c_unm / dn << ", \"sh_remag\": " << c_rem / dn << ", \"sh_mag\": " << c_mag / dn
+                << ", \"sh_direct\": " << c_dir / dn << ", \"sh_fermi\": " << c_curv / dn << ", \"sh_pickup\": " << c_res / dn
+                << ", \"sh_dir_mhd\": " << c_dmhd / dn << ", \"sh_fer_mhd\": " << c_cmhd / dn << ", \"sh_pik_mhd\": " << c_rmhd / dn
+                << ", \"w_direct\": " << sWdir / dw << ", \"w_ni_mhd\": " << sWnim / dw << ", \"w_par\": " << sWpar / dw
+                << ", \"w_fermi\": " << sWcurv / dw << ", \"w_pickup\": " << sWres / dw << ", \"w_gradB\": " << sWgb / dw
+                << ", \"w_unmag\": " << sWunm / dw << ", \"w_remag\": " << sWrem / dw << ", \"w_mag\": " << sWmag / dw
+                << ", \"by_cat\": {";
+            const char *cnames[4] = {"all", "direct", "curv", "res"};
+            for (int ci = 0; ci < 4; ++ci) {
+                auto &C = cat[ci];
+                double cn = std::max(1, C.n);
+                double cw = std::max(1e-12, C.s_wt);
+                double c_ad_ratio = (std::abs(C.s_wc) > 1e-6) ? (C.s_wc_ad / C.s_wc) : 0.0;
+                double c_in_ratio = (std::abs(C.s_wc) > 1e-6) ? (C.s_wc_in / C.s_wc) : 0.0;
+                fjs << "\"" << cnames[ci] << "\": {\"n\": " << C.n
+                    << ", \"frac_in_sep_inj\": " << C.c_in_sep_inj / cn
+                    << ", \"frac_ever_sep\": " << C.c_ever_sep / cn
+                    << ", \"frac_in_sep_end\": " << C.c_in_sep_end / cn
+                    << ", \"frac_Bx_flip_ge1\": " << C.c_bx1 / cn
+                    << ", \"frac_Bx_flip_ge2\": " << C.c_bx2 / cn
+                    << ", \"frac_vx_rev_ge1\": " << C.c_vx1 / cn
+                    << ", \"frac_vpar_rev_ge1\": " << C.c_vpar1 / cn
+                    << ", \"frac_slingshot\": " << C.c_sling / cn
+                    << ", \"frac_any_reflect\": " << C.c_any_refl / cn
+                    << ", \"med_n_gyro_sep\": " << med_of(C.v_ngyro)
+                    << ", \"frac_within_1gyro\": " << C.c_w1g / cn
+                    << ", \"frac_within_halfgyro\": " << C.c_whg / cn
+                    << ", \"w_tot_insep_frac\": " << C.s_wt_in / cw
+                    << ", \"w_perp_insep_frac\": " << C.s_wp_in / cw
+                    << ", \"w_perp_entry1g_frac\": " << C.s_wp_1g / cw
+                    << ", \"w_perp_entry_halfg_frac\": " << C.s_wp_hg / cw
+                    << ", \"w_curv_insep_ratio\": " << c_in_ratio
+                    << ", \"w_curv_adiab_ratio\": " << c_ad_ratio
+                    << ", \"med_rhoL_kappa\": " << med_of(C.v_rholk)
+                    << ", \"med_rhotot_kappa\": " << med_of(C.v_rhotk)
+                    << ", \"frac_rhotot_k_lt05\": " << C.c_rk_lt05 / cn
+                    << ", \"frac_rhotot_k_ge10\": " << C.c_rk_ge10 / cn
+                    << ", \"mean_vperp2_frac\": " << C.s_vp2 / cn
+                    << ", \"frac_outflow_aligned\": " << C.c_out_al / cn
+                    << ", \"w_gradB_frac\": " << C.s_wgb / cw
+                    << ", \"med_abs_z_rel\": " << med_of(C.v_zrel)
+                    << "}" << (ci < 3 ? ", " : "");
+            }
+            fjs << "}}";
+        };
+
+        auto write_exact_edge_block = [&](uint8_t sp, const char *key, bool has_e,
+                                          const std::array<double, N_EDGE> &e_arr, bool comma) {
+            fjs << "  \"" << key << "\": ";
+            if (!has_e) {
+                fjs << "null" << (comma ? "," : "") << "\n";
+                return;
+            }
+            fjs << "{\n";
+            const char *pnames[5] = {"all_post_onset", "reconn_end", "reconn_inj_and_end", "reconn_insep_cross", "insep_cross_all"};
+            for (int pm = 0; pm < 5; ++pm) {
+                fjs << "    \"" << pnames[pm] << "\": [\n";
+                for (int m = 0; m < N_EDGE; ++m) {
+                    fjs << "      ";
+                    if (pm <= 2) {
+                        write_kin_summary(sp, e_arr[m], [m](const TracerState &t) -> const KinSnapshot& { return t.edge_snaps[m]; }, pm);
+                    } else {
+                        write_kin_summary(sp, e_arr[m], [m](const TracerState &t) -> const KinSnapshot& { return t.edge_snaps_insep[m]; }, pm);
+                    }
+                    fjs << (m + 1 < N_EDGE ? "," : "") << "\n";
+                }
+                fjs << "    ]" << (pm < 4 ? "," : "") << "\n";
+            }
+            fjs << "  }" << (comma ? "," : "") << "\n";
+        };
+
+        write_species_stats(0, "electrons", thresh_e, t_onset, 1e30, false, true);
+        write_species_stats(1, "ions", thresh_i, t_onset, 1e30, false, true);
+        write_species_stats(0, "electrons_reconn", thresh_e, t_onset, 1e30, true, true);
+        write_species_stats(1, "ions_reconn", thresh_i, t_onset, 1e30, true, true);
+        write_species_stats(0, "electrons_win1lc", thresh_e, t_w1_lo, t_w1_hi, false, true);
+        write_species_stats(1, "ions_win1lc", thresh_i, t_w1_lo, t_w1_hi, false, true);
+        write_exact_edge_block(0, "exact_edge_e", has_edge_e, edge_arr_e, true);
+        write_exact_edge_block(1, "exact_edge_i", has_edge_i, edge_arr_i, true);
+        fjs << "  \"bench_kin_e\": {\"all_post_onset\": ";
+        write_kin_summary(0, thresh_e[k_bench_e], [](const TracerState &t) -> const KinSnapshot& { return t.bench_kin; }, 0);
+        fjs << ", \"reconn_end\": ";
+        write_kin_summary(0, thresh_e[k_bench_e], [](const TracerState &t) -> const KinSnapshot& { return t.bench_kin; }, 1);
+        fjs << "},\n  \"bench_kin_i\": {\"all_post_onset\": ";
+        write_kin_summary(1, thresh_i[k_bench_i], [](const TracerState &t) -> const KinSnapshot& { return t.bench_kin; }, 0);
+        fjs << ", \"reconn_end\": ";
+        write_kin_summary(1, thresh_i[k_bench_i], [](const TracerState &t) -> const KinSnapshot& { return t.bench_kin; }, 1);
+        fjs << "}\n}\n";
         fjs.close();
+
+        // Optional: dump stratified sample of time-resolved trajectories for direct visual/kinematic audit
+        if (!traj_tidx.empty()) {
+            std::ofstream ftr(P.out_prefix + "_traj.csv");
+            ftr << "species,cat,tidx,t_inj_lc,in_sep_end,t_lc,x,z,vx,vy,vz,ek,bx,by,bz,vEx,vEz,ay_rel,in_sep,rho_k,W_tot,W_dir,W_curv,W_gb\n";
+            int dumped[2][3] = {{0,0,0},{0,0,0}};
+            for (size_t sidx = 0; sidx < traj_tidx.size(); ++sidx) {
+                uint32_t tidx = traj_tidx[sidx];
+                const auto &tr = tracers[tidx];
+                int sp = tr.species;
+                if (!tr_in_sep_end[tidx]) continue;
+                bool use_e = (sp == 0) ? has_edge_e : has_edge_i;
+                const KinSnapshot &ks = use_e ? tr.edge_snaps[1] : tr.bench_kin;
+                if (!ks.crossed || ks.t_inj < t_onset || ks.W_tot <= 1e-6f) continue;
+                double wt = ks.W_tot, wd = ks.W_direct, wc = ks.W_fermi, wr = (wt - wd) - wc;
+                int mc = (wd >= wc && wd >= wr) ? 0 : ((wc >= wd && wc >= wr) ? 1 : 2);
+                if (dumped[sp][mc] >= 20) continue;
+                dumped[sp][mc]++;
+                const char *sp_s = (sp == 0) ? "e" : "i";
+                const char *cat_s = (mc == 0) ? "direct" : ((mc == 1) ? "curv" : "res");
+                double t_inj_lc = ks.t_inj / Lx;
+                for (const auto &pt : traj_hist[sidx]) {
+                    if (pt.t_lc > t_inj_lc + 0.08) break;
+                    ftr << sp_s << "," << cat_s << "," << tidx << "," << std::setprecision(5) << t_inj_lc << ","
+                        << static_cast<int>(tr_in_sep_end[tidx]) << "," << pt.t_lc << ","
+                        << pt.x << "," << pt.z << "," << pt.vx << "," << pt.vy << "," << pt.vz << ","
+                        << pt.ek << "," << pt.bx << "," << pt.by << "," << pt.bz << ","
+                        << pt.vEx << "," << pt.vEz << "," << pt.ay_rel << "," << static_cast<int>(pt.in_sep) << ","
+                        << pt.rho_k << "," << pt.W_tot << "," << pt.W_dir << "," << pt.W_curv << "," << pt.W_gb << "\n";
+                }
+            }
+            ftr.close();
+        }
 
         // Print concise summary at benchmark threshold k_bench_e
         int kb = k_bench_e;
@@ -1461,7 +1968,7 @@ struct PIC2D3VInj {
 
         for (int s = 1; s <= nsteps; ++s) {
             double t_now = s * dt;
-            step(t_now, (s == 1 || s % 4 == 0));
+            step(t_now, (s == 1 || s % 4 == 0), (P.dump_traj > 0 && (s == 1 || s % 8 == 0)));
 
             if (s % P.diag_every == 0 || s == nsteps) {
                 double u_em = compute_em_energy();
@@ -1483,6 +1990,7 @@ struct PIC2D3VInj {
                 }
                 double frac_eb = 0.0, min_by = 0.0;
                 measure_EB_and_By(frac_eb, min_by);
+                if (onset_detected) min_By_post_onset.push_back(min_by);
                 fts << s << "," << std::setprecision(6) << t_now / Lx << ","
                     << u_em << "," << u_p << "," << e_err << ","
                     << psi / (B0 * Lx) << "," << eta_norm << ","
@@ -1492,7 +2000,7 @@ struct PIC2D3VInj {
         }
         fts.close();
         double wall_s = omp_get_wtime() - t0_wall;
-        write_spectra_and_summary(wall_s, max_abs_e_err, eta_peak, eta_cnt > 0 ? eta_sum / eta_cnt : 0.0, psi_max);
+        write_spectra_and_summary(wall_s, max_abs_e_err, eta_peak, eta_cnt > 0 ? eta_sum / eta_cnt : 0.0, psi_max, nsteps * dt);
     }
 };
 
@@ -1652,6 +2160,9 @@ int main(int argc, char **argv) {
         else if (arg == "--share_J") P.share_J = next_i();
         else if (arg == "--sheet") P.sheet = argv[++a];
         else if (arg == "--seed") P.seed = static_cast<uint64_t>(std::stoull(argv[++a]));
+        else if (arg == "--edge_e") P.edge_e = next_d();
+        else if (arg == "--edge_i") P.edge_i = next_d();
+        else if (arg == "--dump_traj") P.dump_traj = next_i();
         else if (arg == "--out") P.out_prefix = argv[++a];
         else { std::cerr << "Unknown arg: " << arg << "\n"; return 1; }
     }

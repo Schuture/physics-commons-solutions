@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
 run_inj_suite.py
-Reproducible driver for PC-005933 (36-run 2D3V relativistic multi-species PIC suite, <=2 CPU cores):
+Reproducible driver for PC-005933 (39-run 2D3V relativistic multi-species PIC suite, <=2 CPU cores):
   - Suite A (8 runs): Pair plasma (mu=1, theta_e=0.36, Lx=100 d_e) magnetization scan
-                      sigma_pair in {12, 25, 50} at bg=0 and guide-field scan bg in {0.2, 0.5, 1.0}.
+                      sigma_pair in {12, 25, 50} at bg=0 (sigma_pair=50 extended to tmax=2.35 Lx/c
+                      to cover a full 1.000-Lx/c window after first E>B) and guide-field scan bg in {0.2, 0.5, 1.0}.
   - Suite B (7 runs): Electron-proton (e-p) fixed-sigma_e=50 mass-ratio scan mu in {4, 16, 25, 64}
                       (note: mu=64 has sigma_i=0.78 < 1, outside magnetically dominated regime)
                       and guide-field scan bg in {0.2, 0.5, 1.0} at mu=25 (sigma_i=2.0).
@@ -12,10 +13,13 @@ Reproducible driver for PC-005933 (36-run 2D3V relativistic multi-species PIC su
   - Suite D (8 runs): Numerical convergence table (Lx=60 d_e, dx in {0.50, 0.375, 0.25},
                       cfl in {0.65, 0.40}, nppc in {16, 32, 64}, smooth_V in {2, 4, 8}).
   - Suite E (6 runs): Magnetically dominated high-sigma_i e-p suite (sigma_i in [4.0, 6.25],
-                      sigma_tot in [3.94, 5.88] >> 1): mu=16 (sigma_i=6.25), mu=25 (sigma_i=6.00,
-                      bg in {0, 0.5}, plus independent seed=137), and mu=64 (sigma_i=4.00, ff and Harris).
+                      sigma_tot in [3.94, 5.88] > 1) evaluated at exact fitted lower spectral edges
+                      in defined separatrix-reconnected populations with trajectory kinematic audits:
+                      mu=16 (sigma_i=6.25), mu=25 (sigma_i=6.00, bg in {0, 0.5}, plus seed=137),
+                      and mu=64 (sigma_i=4.00, ff and Harris).
   - Suite F (5 runs): Pair benchmark reconciliation vs arXiv:2610.22118 (sigma_pair=50 force-free
-                      Lx in {140, 200} d_e and Harris Lx in {100, 200} d_e; sigma_pair=12 Harris Lx=100 d_e).
+                      Lx in {140, 200} d_e extended to tmax in {2.25, 2.30} for full 1.000-Lx/c
+                      post-E>B windows, Harris Lx in {100, 200} d_e, and sigma_pair=12 Harris Lx=100 d_e).
 """
 
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -86,10 +90,13 @@ def get_ordered_specs():
 
     # ---- SUITE A: Pair Plasma (mu=1) Magnetization & Guide-Field Scan ----
     for spair in [12.0, 25.0, 50.0]:
-        p = dict(base100, mu=1.0, sigma_e=2.0 * spair, bg=0.0, tmax=2.0)
+        tmax_a = 2.35 if spair == 50.0 else 2.0
+        extra = dict(edge_e=2.32566, edge_i=4.12513) if spair == 12.0 else {}
+        p = dict(base100, mu=1.0, sigma_e=2.0 * spair, bg=0.0, tmax=tmax_a, **extra)
         ordered_specs.append((f"SA_pair_s{int(spair)}_bg00", "SuiteA_pair", p))
     for bg in [0.2, 0.5, 1.0]:
-        p = dict(base100, mu=1.0, sigma_e=24.0, bg=bg, tmax=2.2)
+        extra = dict(edge_e=2.0738) if abs(bg - 1.0) < 1e-6 else {}
+        p = dict(base100, mu=1.0, sigma_e=24.0, bg=bg, tmax=2.2, **extra)
         ordered_specs.append((f"SA_pair_s12_bg{int(round(bg*10)):02d}", "SuiteA_pair", p))
     for bg in [0.5, 1.0]:
         p = dict(base100, mu=1.0, sigma_e=50.0, bg=bg, tmax=2.2)
@@ -98,7 +105,12 @@ def get_ordered_specs():
     # ---- SUITE B: Electron-Proton (e-p) Fixed sigma_e=50 Scan ----
     for mu in [4.0, 16.0, 25.0, 64.0]:
         tmax_u = 2.2 if mu <= 25.0 else 2.5
-        p = dict(base100, mu=mu, sigma_e=50.0, bg=0.0, tmax=tmax_u)
+        extra = {}
+        if mu == 25.0:
+            extra = dict(edge_e=2.79424)
+        elif mu == 64.0:
+            extra = dict(edge_e=4.05091, edge_i=2.79424)
+        p = dict(base100, mu=mu, sigma_e=50.0, bg=0.0, tmax=tmax_u, **extra)
         ordered_specs.append((f"SB_ep_mu{int(mu)}_bg00", "SuiteB_ep", p))
     for bg in [0.2, 0.5, 1.0]:
         p = dict(base100, mu=25.0, sigma_e=50.0, bg=bg, tmax=2.3)
@@ -135,29 +147,37 @@ def get_ordered_specs():
     baseE = dict(dx=0.5, nppc=12, theta_e=0.36, eps_pert=0.25, smooth_J=2, smooth_V=4,
                  tracers=15000, diag=25, seed=42)
     ordered_specs.append(("SE_ep_mu16_si6_Lx140", "SuiteE_high_sigma_i",
-                          dict(baseE, sheet="ff", share_J=0, Nx=280, Nz=176, cfl=0.55, mu=16.0, sigma_e=100.0, bg=0.0, tmax=2.2)))
+                          dict(baseE, sheet="ff", share_J=0, Nx=280, Nz=176, cfl=0.55, mu=16.0, sigma_e=100.0, bg=0.0, tmax=2.2,
+                               edge_e=3.24363, edge_i=2.17999)))
     ordered_specs.append(("SE_ep_mu25_si6_Lx140", "SuiteE_high_sigma_i",
-                          dict(baseE, sheet="ff", share_J=0, Nx=280, Nz=176, cfl=0.50, mu=25.0, sigma_e=150.0, bg=0.0, tmax=2.2)))
+                          dict(baseE, sheet="ff", share_J=0, Nx=280, Nz=176, cfl=0.50, mu=25.0, sigma_e=150.0, bg=0.0, tmax=2.2,
+                               edge_e=3.80511, edge_i=13.1193)))
     ordered_specs.append(("SE_ep_mu25_si6_seed137_Lx140", "SuiteE_high_sigma_i",
-                          dict(baseE, sheet="ff", share_J=0, Nx=280, Nz=176, cfl=0.50, mu=25.0, sigma_e=150.0, bg=0.0, tmax=2.2, seed=137)))
+                          dict(baseE, sheet="ff", share_J=0, Nx=280, Nz=176, cfl=0.50, mu=25.0, sigma_e=150.0, bg=0.0, tmax=2.2, seed=137,
+                               edge_e=3.805109, edge_i=8.684172)))
     ordered_specs.append(("SE_ep_mu25_si6_bg05_Lx140", "SuiteE_high_sigma_i",
-                          dict(baseE, sheet="ff", share_J=0, Nx=280, Nz=176, cfl=0.50, mu=25.0, sigma_e=150.0, bg=0.5, tmax=2.2)))
+                          dict(baseE, sheet="ff", share_J=0, Nx=280, Nz=176, cfl=0.50, mu=25.0, sigma_e=150.0, bg=0.5, tmax=2.2,
+                               edge_e=2.8901, edge_i=2.19513)))
     ordered_specs.append(("SE_ep_mu64_si4_ff_Lx160", "SuiteE_high_sigma_i",
-                          dict(baseE, sheet="ff", share_J=0, delta0=6.0, Nx=320, Nz=200, cfl=0.45, mu=64.0, sigma_e=256.0, bg=0.0, tmax=2.4)))
+                          dict(baseE, sheet="ff", share_J=0, delta0=6.0, Nx=320, Nz=200, cfl=0.45, mu=64.0, sigma_e=256.0, bg=0.0, tmax=2.4,
+                               edge_e=54.5085)))
     ordered_specs.append(("SE_ep_mu64_si4_harris_Lx140", "SuiteE_high_sigma_i",
-                          dict(baseE, sheet="harris", delta0=3.0, Nx=280, Nz=176, cfl=0.45, mu=64.0, sigma_e=256.0, bg=0.0, tmax=2.2)))
+                          dict(baseE, sheet="harris", delta0=3.0, Nx=280, Nz=176, cfl=0.45, mu=64.0, sigma_e=256.0, bg=0.0, tmax=2.2,
+                               edge_e=8.36162, edge_i=54.5085)))
 
-    # ---- SUITE F: Pair Benchmark Reconciliation (Force-Free Lx=140,200 & Harris Lx=100,200) ----
+    # ---- SUITE F: Pair Benchmark Reconciliation (Force-Free Lx=140,200 extended & Harris Lx=100,200) ----
     ordered_specs.append(("SF_pair_s50_ff_Lx140", "SuiteF_benchmark_s50",
-                          dict(baseE, sheet="ff", Nx=280, Nz=176, cfl=0.65, mu=1.0, sigma_e=100.0, bg=0.0, tmax=2.0)))
+                          dict(baseE, sheet="ff", Nx=280, Nz=176, cfl=0.65, mu=1.0, sigma_e=100.0, bg=0.0, tmax=2.25)))
     ordered_specs.append(("SF_pair_s50_ff_Lx200", "SuiteF_benchmark_s50",
-                          dict(baseE, sheet="ff", Nx=400, Nz=250, cfl=0.65, mu=1.0, sigma_e=100.0, bg=0.0, tmax=2.0)))
+                          dict(baseE, sheet="ff", Nx=400, Nz=250, cfl=0.65, mu=1.0, sigma_e=100.0, bg=0.0, tmax=2.30)))
     ordered_specs.append(("SF_pair_s50_harris_Lx100", "SuiteF_benchmark_s50",
-                          dict(base100, sheet="harris", delta0=2.5, mu=1.0, sigma_e=100.0, bg=0.0, tmax=2.2)))
+                          dict(base100, sheet="harris", delta0=2.5, mu=1.0, sigma_e=100.0, bg=0.0, tmax=2.2,
+                               edge_e=1.90954, edge_i=1.67264)))
     ordered_specs.append(("SF_pair_s50_harris_Lx200", "SuiteF_benchmark_s50",
                           dict(baseE, sheet="harris", delta0=2.5, Nx=400, Nz=250, cfl=0.65, mu=1.0, sigma_e=100.0, bg=0.0, tmax=2.2)))
     ordered_specs.append(("SF_pair_s12_harris_Lx100", "SuiteF_benchmark_s50",
-                          dict(base100, sheet="harris", delta0=2.0, mu=1.0, sigma_e=24.0, bg=0.0, tmax=2.0)))
+                          dict(base100, sheet="harris", delta0=2.0, mu=1.0, sigma_e=24.0, bg=0.0, tmax=2.0,
+                               edge_e=2.32566, edge_i=2.6081)))
 
     return ordered_specs
 
@@ -167,6 +187,7 @@ def write_summary_csv(runs, out_csv):
         "name", "suite", "sheet", "species", "thresh_mode", "k", "ek_thresh_me",
         "has_tail", "ek_inj_spec", "ek_hi_spec", "tail_decades", "p_spec",
         "Lx", "dx", "nppc", "mu", "sigma_e", "sigma_i", "sigma_tot", "sigma_pair", "bg", "smooth_V",
+        "delta0", "t_end_lc", "t_onset_EB_lc", "win1lc_span_lc", "median_min_By_B0",
         "gauss_max_err", "max_abs_energy_err", "psi_max", "eta_rec_peak", "n_inj",
         "frac_no_EgtB", "sh_unmag", "sh_remag", "sh_mag",
         "sh_direct", "sh_fermi", "sh_pickup", "sh_dir_mhd", "sh_fer_mhd", "sh_pik_mhd",
@@ -179,24 +200,27 @@ def write_summary_csv(runs, out_csv):
         w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         w.writeheader()
         for r in runs:
+            base_meta = {k: r.get(k) for k in ["name", "suite", "Lx", "dx", "nppc", "mu", "sigma_e", "sigma_i",
+                                               "sigma_tot", "sigma_pair", "bg", "smooth_V", "delta0",
+                                               "t_end_lc", "t_onset_EB_lc", "win1lc_span_lc", "median_min_By_B0",
+                                               "gauss_max_err", "max_abs_energy_err", "psi_max", "eta_rec_peak"]}
+            base_meta["sheet"] = r.get("sheet", "ff")
             for sp_key, sp_label, ch in [("electrons", "e", "e"), ("ions", "i", "i")]:
                 arr = r[sp_key]
                 kb = r.get(f"k_bench_{ch}", 2)
                 ht = r.get(f"has_tail_{ch}", None)
                 ek_sp = r.get(f"ek_inj_spec_{ch}", None)
-                modes = [("bench_k", kb)]
+                modes = [("bench_k", kb, arr)]
+                if sp_key + "_reconn" in r:
+                    modes.append(("bench_reconn_end", kb, r[sp_key + "_reconn"]))
                 if ht is True and ek_sp is not None and ek_sp > 0:
                     k_spec = min(range(len(arr)),
                                  key=lambda idx: abs(math.log(arr[idx]["ek_thresh_me"] / ek_sp)) if arr[idx]["n_inj"] >= 50 else 1e9)
-                    modes.append(("spectral_edge", k_spec))
+                    modes.append(("spectral_edge", k_spec, arr))
                 if sp_key + "_win1lc" in r:
-                    modes.append(("bench_win1lc", kb))
-                for mode, k_use in modes:
-                    src_arr = r[sp_key + "_win1lc"] if mode == "bench_win1lc" else arr
-                    row = {k: r.get(k) for k in ["name", "suite", "Lx", "dx", "nppc", "mu", "sigma_e", "sigma_i",
-                                                  "sigma_tot", "sigma_pair", "bg", "smooth_V",
-                                                  "gauss_max_err", "max_abs_energy_err", "psi_max", "eta_rec_peak"]}
-                    row["sheet"] = r.get("sheet", "ff")
+                    modes.append(("bench_win1lc", kb, r[sp_key + "_win1lc"]))
+                for mode, k_use, src_arr in modes:
+                    row = dict(base_meta)
                     row.update(src_arr[k_use])
                     row["species"] = sp_label
                     row["thresh_mode"] = mode
@@ -206,6 +230,21 @@ def write_summary_csv(runs, out_csv):
                     row["tail_decades"] = r.get(f"tail_decades_{ch}")
                     row["p_spec"] = r.get(f"p_spec_{ch}")
                     w.writerow(row)
+                ee = r.get(f"exact_edge_{ch}")
+                if isinstance(ee, dict):
+                    for pop_k in ["reconn_end", "reconn_insep_cross", "reconn_inj_and_end", "all_post_onset"]:
+                        if pop_k in ee and len(ee[pop_k]) >= 2:
+                            row = dict(base_meta)
+                            row.update(ee[pop_k][1])
+                            row["k"] = -1
+                            row["species"] = sp_label
+                            row["thresh_mode"] = f"exact_edge_{pop_k}"
+                            row["has_tail"] = ht
+                            row["ek_inj_spec"] = ek_sp
+                            row["ek_hi_spec"] = r.get(f"ek_hi_spec_{ch}")
+                            row["tail_decades"] = r.get(f"tail_decades_{ch}")
+                            row["p_spec"] = r.get(f"p_spec_{ch}")
+                            w.writerow(row)
 
 
 def main():
