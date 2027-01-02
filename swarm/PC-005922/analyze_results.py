@@ -4,7 +4,7 @@ Standalone analysis & summary builder for PC-005922 3D KREHM production runs.
 Computes steady-state means, time-series standard errors (from snap_trace.csv and
 surrogate_snap_trace.csv), analytical jointly Gaussian baselines (Theorem 4),
 online phase-randomized surrogate baselines (S2) and excesses Delta_F = F_true - F_surr,
-current-sheet concentration & enrichment factors, Lorenz curves, echo-cancellation
+current-sheet concentration & enrichment factors, Lorenz curves, local sign-reversal
 ratios, 3-factor mechanism tables, spatial transport budgets, and convergence tables.
 """
 import os, json, glob

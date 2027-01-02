@@ -3,8 +3,8 @@
 Generate publication-quality figures for PC-005922 directly from submission/data/.
 Produces 4 multi-panel PNG figures in submission/figures/:
   - fig1_spatial_delocalization.png    (Structureless Gaussian/surrogate baseline vs intermittent current-sheet excess)
-  - fig2_echo_and_mechanism.png        (Local echo cancellation, advection weakening in intermittent sheets, & resolution scaling)
-  - fig3_adkins_M_limit_and_beta.png   (Adkins+2025 M->infty caveat resolution via 2D (k_perp, m) cascade & beta scan)
+  - fig2_echo_and_mechanism.png        (Local flux sign-reversal ratio, advection weakening in intermittent sheets, & resolution scaling)
+  - fig3_adkins_M_limit_and_beta.png   (Finite-M net Hermite fluxes and dissipation shares at beta=1 vs beta=25 & beta scan)
   - fig4_validation_and_convergence.png (Faddeeva linear KAW validation, sub-ion vs trans-ion E_B/E_J spectra, & excess vs kurtosis)
 """
 import os
@@ -162,7 +162,7 @@ def make_fig1(data_dir, fig_dir):
 
 
 def make_fig2(data_dir, fig_dir):
-    """Fig 2: Weak local echo cancellation, advection weakening in intermittent sheets, & resolution scaling."""
+    """Fig 2: Local flux sign-reversal ratio, advection weakening in intermittent sheets, & resolution scaling."""
     fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.4), dpi=160)
 
     # Panel (a): R_loc_in vs R_loc_out vs m (low-K sub-ion AND intermittent trans-ion)
@@ -183,10 +183,10 @@ def make_fig2(data_dir, fig_dir):
         ax.plot(ms, cs["R_loc_out"][sel], "--s", ms=3.2, lw=1.3, color=col, alpha=0.8, label=f"{label} bulk")
     ax.set_xscale("log")
     ax.set_xlim(0.9, 48)
-    ax.set_ylim(0.0, 0.44)
+    ax.set_ylim(0.0, 0.47)
     ax.set_xlabel("Hermite order $m$", fontsize=10.5)
-    ax.set_ylabel(r"Local echo ratio $R_{\rm loc} = |\Gamma^-|/\Gamma^+$", fontsize=10.5)
-    ax.set_title("(a) Weak Echo Cancellation in Bulk & Sheets", fontsize=10.8, fontweight="bold")
+    ax.set_ylabel(r"Local sign-reversal ratio $R_{\rm loc} = |\Gamma^-|/\Gamma^+$", fontsize=10.2)
+    ax.set_title(r"(a) Local Sign-Reversal Ratio $R_{\rm loc}$ in Bulk & Sheets", fontsize=10.3, fontweight="bold")
     ax.legend(fontsize=6.6, ncol=2, loc="upper right", frameon=True, framealpha=0.92)
     style_axes(ax)
 
@@ -268,7 +268,7 @@ def make_fig2(data_dir, fig_dir):
 
 
 def make_fig3(data_dir, fig_dir):
-    """Fig 3: Resolution of Adkins+2025 M->infty caveat (beta=1 vs beta=25) & full beta/imbalance scan."""
+    """Fig 3: Finite-M net Hermite fluxes and dissipation shares at beta=1 vs beta=25, & beta/imbalance scan."""
     fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3), dpi=160)
 
     ax = axes[0]
@@ -322,15 +322,15 @@ def make_fig3(data_dir, fig_dir):
     if d96 is not None:
         s = d96["summary"]
         Dtot = s["avg_Dfl_perp"] + s["avg_Dkin_perp"] + s["avg_Dcoll"]
-        ax.scatter([32], [s["avg_Dcoll"] / Dtot], marker="*", s=130, color="k", zorder=5, label=r"$\beta=1, 96^2\times 24$ ($22.7\times$ less $\nu_\perp$)")
+        ax.scatter([32], [s["avg_Dcoll"] / Dtot], marker="*", s=130, color="k", zorder=5, label=r"$\beta=1, 96^2\times 24, M=32$ ($\nu_\perp=2.2\times 10^{-11}$)")
     ax.set_xscale("log", base=2)
     ax.set_xticks([16, 32, 64, 128])
     ax.set_xticklabels(["16", "32", "64", "128"])
-    ax.set_ylim(0, 0.85)
+    ax.set_ylim(0, 0.95)
     ax.set_xlabel("Hermite truncation $M$", fontsize=10.5)
     ax.set_ylabel("Dissipation fraction of $D_{\\rm tot}$", fontsize=10.5)
-    ax.set_title(r"(b) Perpendicular Drainage Explains $D_{\rm coll}\to 0$", fontsize=10.5, fontweight="bold")
-    ax.legend(fontsize=7.3, loc="center right", frameon=True, framealpha=0.9)
+    ax.set_title(r"(b) Measured Finite-$M$ Dissipation Shares", fontsize=10.5, fontweight="bold")
+    ax.legend(fontsize=6.8, loc="upper right", frameon=True, framealpha=0.92)
     style_axes(ax)
 
     ax = axes[2]
