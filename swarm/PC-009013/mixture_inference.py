@@ -5,7 +5,7 @@ mixture_inference.py — Main computational engine for PC-009013:
   Result 2: Joint Two-Component Mixture Likelihood on ASPIRE (24/25 fields), EIGER (4 fields),
             and SHELLQs (147 quasars) — covering both unclustered (Poisson/PHANES) and
             initially clustered (top-hat / vacuum-bubble) PBH populations.
-  Result 3: Channel P2 Closure Theorem (Embedded PBH Capture + Dynamical Friction + CMB Ceilings).
+  Result 3: Channel P2 Model-Dependent Capture Bounds (Embedded PBH Capture + Dynamical Friction + CMB Ceilings).
   Result 4: Censored Two-Component Host Dynamical & Stellar Mass Likelihood (ALMA + JWST).
   Result 5: Multi-Observable Information-Theoretic Discriminant Matrix (PBH vs DCBH vs Pop III).
   Result 6: Explicit Multi-Resolution Convergence Table (running one refinement beyond reported).
@@ -317,13 +317,14 @@ def run_result2_joint_mixture(lps, n_gh=80, n_r_proj=120, n_f_grid=101):
             # 68% CL: Delta(-2 ln L) = 1.0 -> dll = -0.5
             # 95% CL (2-sided): Delta(-2 ln L) = 3.841 -> dll = -1.9207
             # 95% CL (1-sided upper, Feldman-Cousins / Wilks boundary at f=0): Delta(-2 ln L) = 2.706 -> dll = -1.353
-            # Also compute exact Bayesian posterior mean & 95% credible upper bound under flat prior f in [0,1]
-            post = np.exp(dll)
-            post /= np.trapezoid(post, f_grid)
-            cdf = np.concatenate([[0.0], integrate.cumulative_trapezoid(post, f_grid)])
-            f95_bayes = float(np.interp(0.95, cdf, f_grid))
-            f68_bayes = float(np.interp(0.68, cdf, f_grid))
-            # Profile 95% upper bound (Delta(-2 ln L) = 3.841 above max, searching right of peak)
+            # 95% and 68% upper quantiles of the normalized profile likelihood over f in [0, 0.98]
+            # (nuisance parameters maximized at each f, not marginalized over nuisance priors)
+            prof_pdf = np.exp(dll)
+            prof_pdf /= np.trapezoid(prof_pdf, f_grid)
+            cdf = np.concatenate([[0.0], integrate.cumulative_trapezoid(prof_pdf, f_grid)])
+            f95_norm_prof = float(np.interp(0.95, cdf, f_grid))
+            f68_norm_prof = float(np.interp(0.68, cdf, f_grid))
+            # Profile-likelihood-ratio 95% upper bound (Delta(-2 ln L) = 3.841 above max, searching right of peak)
             f95_prof = 1.0
             for j in range(i_max, len(f_grid) - 1):
                 if dll[j] >= -1.9207 and dll[j + 1] < -1.9207:
@@ -335,8 +336,8 @@ def run_result2_joint_mixture(lps, n_gh=80, n_r_proj=120, n_f_grid=101):
                 "ll_at_f0": float(ll_arr[0]),
                 "ll_max": ll_max,
                 "delta_2lnL_best_vs_f0": float(2.0 * (ll_max - ll_arr[0])),
-                "f95_upper_bayes_flat": f95_bayes,
-                "f68_upper_bayes_flat": f68_bayes,
+                "f95_norm_profile_quantile_0_0.98": f95_norm_prof,
+                "f68_norm_profile_quantile_0_0.98": f68_norm_prof,
                 "f95_upper_profile_3.84": f95_prof,
             }
 
@@ -438,11 +439,18 @@ def run_result2_joint_mixture(lps, n_gh=80, n_r_proj=120, n_f_grid=101):
         "f_upper_from_SHELLQs_if_xieff_10_r76": math.sqrt(min(1.0, hi76 / 10.0)),
         "f_upper_from_SHELLQs_if_xieff_50_r76": math.sqrt(min(1.0, hi76 / 50.0)),
         "f_upper_from_SHELLQs_if_xieff_100_r76": math.sqrt(min(1.0, hi76 / 100.0)),
-        "note": "For non-adiabatic clustered PBHs (xi_eff > 0, b_P = 1), cross-correlation bounds f directly "
-                "while SHELLQs auto-correlation independently bounds f^2 * xi_eff <= 5.0 (r_cl=76 Mpc, 95% CL).",
+        "note": f"For non-adiabatic clustered PBHs (xi_eff > 0, b_P = 1), cross-correlation bounds f directly "
+                f"while SHELLQs auto-correlation independently bounds f^2 * xi_eff <= {hi76:.2f} (r_cl=76 Mpc, 95% CL).",
     }
 
     return {
+        "profile_quantile_definition": (
+            "f95_norm_profile_quantile_0_0.98 and f68_norm_profile_quantile_0_0.98 are the 95% and 68% "
+            "upper quantiles of the normalized profile likelihood L_prof(f) / integral_0^0.98 L_prof(f') df' "
+            "over 0 <= f <= 0.98 (nuisance parameters maximized at each f, not marginalized over priors); "
+            "f95_upper_profile_3.84 is the profile-likelihood-ratio bound at Delta(-2 ln L) = 3.841 on 0 <= f <= 0.98."
+        ),
+        "f_grid_range": [float(f_grid[0]), float(f_grid[-1])],
         "ASPIRE_24_stats": {
             "N_fields": int(len(N_aspire_24)),
             "mean_N": float(np.mean(N_aspire_24)),
@@ -774,10 +782,11 @@ def summarize_host_profile(f_grid, ll_prof, mu_P_arr):
     ll_max = float(np.max(ll_prof))
     imax = int(np.argmax(ll_prof))
     dll = ll_prof - ll_max
-    post = np.exp(dll)
-    post /= np.trapezoid(post, f_grid)
-    cdf = np.concatenate([[0.0], integrate.cumulative_trapezoid(post, f_grid)])
-    f95_bayes = float(np.interp(0.95, cdf, f_grid))
+    # 95% upper quantile of the normalized profile likelihood over f in [0, 0.98]
+    prof_pdf = np.exp(dll)
+    prof_pdf /= np.trapezoid(prof_pdf, f_grid)
+    cdf = np.concatenate([[0.0], integrate.cumulative_trapezoid(prof_pdf, f_grid)])
+    f95_norm_prof = float(np.interp(0.95, cdf, f_grid))
     f95_prof = 1.0
     for j in range(imax, len(f_grid) - 1):
         if dll[j] >= -1.9207 and dll[j + 1] < -1.9207:
@@ -790,7 +799,7 @@ def summarize_host_profile(f_grid, ll_prof, mu_P_arr):
         "max_mu_P": float(np.max(mu_P_arr)),
         "f_best": float(f_grid[imax]),
         "delta_2lnL_best_vs_f0": float(2.0 * (ll_max - ll_prof[0])),
-        "f95_upper_bayes_flat": f95_bayes,
+        "f95_norm_profile_quantile_0_0.98": f95_norm_prof,
         "f95_upper_profile_3.84": f95_prof,
     }
 
@@ -830,6 +839,13 @@ def run_result4_host_masses():
         return summarize_host_profile(fg, ll, mu_P)
 
     out = {
+        "profile_quantile_definition": (
+            "f95_norm_profile_quantile_0_0.98 is the 95% upper quantile of the normalized profile likelihood "
+            "L_prof(f) / integral_0^0.98 L_prof(f') df' over 0 <= f <= 0.98 (nuisance parameters maximized at "
+            "each f, not marginalized over priors); f95_upper_profile_3.84 is the profile-likelihood-ratio "
+            "bound at Delta(-2 ln L) = 3.841 on 0 <= f <= 0.98."
+        ),
+        "f_grid_range": [0.0, 0.98],
         "ALMA_summary": {
             "N_total": int(len(df_alma)),
             "N_det": int(len(alma_det)),
@@ -886,9 +902,12 @@ def run_result5_discriminant_matrix(lps):
         M_h(z=6.6) ~ 10^{12.2} Msun, b_PopIII ~ 14.5, log(M_BH/M_*) ~ -1.3 +/- 0.4,
         d ln(M_BH/M_*)/d ln M_h ~ +0.3, log(Z/Zsun) ~ -0.3 +/- 0.35 at z=6,
         sharply suppressed active BHMF at z>10 [Dayal 2026 arXiv:2604.20966])
-      - Primordial Black Holes (Channel P1 isolated/PHANES: b_PBH = 1.0 [or 4.0 at 10^10 Msun],
-        log(M_BH/M_*) ~ -0.4 +/- 0.35, d ln(M_BH/M_*)/d ln M_h ~ -0.4 [PHANES 2604.20966],
-        log(Z/Zsun) ~ -2.1 +/- 0.4 at z=6-7 [PHANES 2506.08116 & Zhang+2512.14066],
+      - Primordial Black Holes (Channel P1 isolated/PHANES: b_PBH = 1.0 [or 4.35 at 10^10 Msun],
+        PHANES Table 2 mass-/redshift-dependent log(M_BH/M_*) = -1.330 (s=0) or -0.052 (s=-1)
+        at luminous quasar host mass log10(M_*/Msun)=10.4, z=6.5 [Dayal & Maiolino 2026],
+        d ln(M_BH/M_*)/d ln M_h ~ -0.4 [PHANES 2604.20966],
+        log(Z/Zsun) ~ -1.0 at M_BH~10^9 Msun [Dayal 2026 Sec. 4.2] or -2.1 in the ultra-metal-poor
+        limit [PHANES 2506.08116 & Zhang+2512.14066],
         and Channel P1-cl initially clustered xi_eff = 2.1, r_cl = 76 Mpc).
     """
     def kl_gauss(mu1, sig1, mu2, sig2):

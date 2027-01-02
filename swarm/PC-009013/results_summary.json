@@ -384,6 +384,11 @@
     }
   },
   "result2_joint_mixture_clustering": {
+    "profile_quantile_definition": "f95_norm_profile_quantile_0_0.98 and f68_norm_profile_quantile_0_0.98 are the 95% and 68% upper quantiles of the normalized profile likelihood L_prof(f) / integral_0^0.98 L_prof(f') df' over 0 <= f <= 0.98 (nuisance parameters maximized at each f, not marginalized over priors); f95_upper_profile_3.84 is the profile-likelihood-ratio bound at Delta(-2 ln L) = 3.841 on 0 <= f <= 0.98.",
+    "f_grid_range": [
+      0.0,
+      0.98
+    ],
     "ASPIRE_24_stats": {
       "N_fields": 24,
       "mean_N": 4.916666666666667,
@@ -403,8 +408,8 @@
           "ll_at_f0": -64.02174933571241,
           "ll_max": -64.02174933571241,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.38774613715787726,
-          "f68_upper_bayes_flat": 0.19457001977740496,
+          "f95_norm_profile_quantile_0_0.98": 0.38774613715787726,
+          "f68_norm_profile_quantile_0_0.98": 0.19457001977740496,
           "f95_upper_profile_3.84": 0.3802815661119093
         },
         "bias_ceiling_only": {
@@ -412,8 +417,8 @@
           "ll_at_f0": -0.0,
           "ll_max": -0.0,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.41575337760611597,
-          "f68_upper_bayes_flat": 0.28586950233304587,
+          "f95_norm_profile_quantile_0_0.98": 0.41575337760611597,
+          "f68_norm_profile_quantile_0_0.98": 0.28586950233304587,
           "f95_upper_profile_3.84": 0.47045324302871094
         },
         "joint_ASPIREcnt_EIGERbias": {
@@ -421,8 +426,8 @@
           "ll_at_f0": -64.02174933597529,
           "ll_max": -64.02174933597529,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.34371258081664285,
-          "f68_upper_bayes_flat": 0.18514085884697953,
+          "f95_norm_profile_quantile_0_0.98": 0.34371258081664285,
+          "f68_norm_profile_quantile_0_0.98": 0.18514085884697953,
           "f95_upper_profile_3.84": 0.3687744865650432
         },
         "best_joint_at_f0_params": [
@@ -452,8 +457,8 @@
           "ll_at_f0": -64.02174933571241,
           "ll_max": -64.02174933571241,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.38774613715787726,
-          "f68_upper_bayes_flat": 0.19457001977740496,
+          "f95_norm_profile_quantile_0_0.98": 0.38774613715787726,
+          "f68_norm_profile_quantile_0_0.98": 0.19457001977740496,
           "f95_upper_profile_3.84": 0.3802815661119093
         },
         "bias_ceiling_only": {
@@ -461,8 +466,8 @@
           "ll_at_f0": -0.0,
           "ll_max": -0.0,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.33446951977526596,
-          "f68_upper_bayes_flat": 0.2169415237066285,
+          "f95_norm_profile_quantile_0_0.98": 0.33446951977526596,
+          "f68_norm_profile_quantile_0_0.98": 0.2169415237066285,
           "f95_upper_profile_3.84": 0.3784176311662547
         },
         "joint_ASPIREcnt_EIGERbias": {
@@ -470,8 +475,8 @@
           "ll_at_f0": -64.02174933597529,
           "ll_max": -64.02174933597529,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.29185431100615533,
-          "f68_upper_bayes_flat": 0.16657398349708538,
+          "f95_norm_profile_quantile_0_0.98": 0.29185431100615533,
+          "f68_norm_profile_quantile_0_0.98": 0.16657398349708538,
           "f95_upper_profile_3.84": 0.3149742104259581
         },
         "best_joint_at_f0_params": [
@@ -501,8 +506,8 @@
           "ll_at_f0": -64.02174933571241,
           "ll_max": -64.02174933571241,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.38774613715787726,
-          "f68_upper_bayes_flat": 0.19457001977740496,
+          "f95_norm_profile_quantile_0_0.98": 0.38774613715787726,
+          "f68_norm_profile_quantile_0_0.98": 0.19457001977740496,
           "f95_upper_profile_3.84": 0.3802815661119093
         },
         "bias_ceiling_only": {
@@ -510,8 +515,8 @@
           "ll_at_f0": -0.0,
           "ll_max": -0.0,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.2685972043549516,
-          "f68_upper_bayes_flat": 0.15764922706859658,
+          "f95_norm_profile_quantile_0_0.98": 0.2685972043549516,
+          "f68_norm_profile_quantile_0_0.98": 0.15764922706859658,
           "f95_upper_profile_3.84": 0.29624806783904817
         },
         "joint_ASPIREcnt_EIGERbias": {
@@ -519,8 +524,8 @@
           "ll_at_f0": -64.02174933597529,
           "ll_max": -64.02174933597529,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.240653897626577,
-          "f68_upper_bayes_flat": 0.13471956333844484,
+          "f95_norm_profile_quantile_0_0.98": 0.240653897626577,
+          "f68_norm_profile_quantile_0_0.98": 0.13471956333844484,
           "f95_upper_profile_3.84": 0.2556635258567331
         },
         "best_joint_at_f0_params": [
@@ -550,8 +555,8 @@
           "ll_at_f0": -66.16537210683589,
           "ll_max": -66.16537210683589,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.42755995842372735,
-          "f68_upper_bayes_flat": 0.22974444794752508,
+          "f95_norm_profile_quantile_0_0.98": 0.42755995842372735,
+          "f68_norm_profile_quantile_0_0.98": 0.22974444794752508,
           "f95_upper_profile_3.84": 0.44941185839463155
         },
         "bias_ceiling_only": {
@@ -559,8 +564,8 @@
           "ll_at_f0": -0.0,
           "ll_max": -0.0,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.41575337760611597,
-          "f68_upper_bayes_flat": 0.28586950233304587,
+          "f95_norm_profile_quantile_0_0.98": 0.41575337760611597,
+          "f68_norm_profile_quantile_0_0.98": 0.28586950233304587,
           "f95_upper_profile_3.84": 0.47045324302871094
         },
         "joint_ASPIREcnt_EIGERbias": {
@@ -568,8 +573,8 @@
           "ll_at_f0": -66.16537210679795,
           "ll_max": -66.16537210679795,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.36444342919142453,
-          "f68_upper_bayes_flat": 0.21350997458906876,
+          "f95_norm_profile_quantile_0_0.98": 0.36444342919142453,
+          "f68_norm_profile_quantile_0_0.98": 0.21350997458906876,
           "f95_upper_profile_3.84": 0.4046712441631355
         },
         "best_joint_at_f0_params": [
@@ -599,8 +604,8 @@
           "ll_at_f0": -64.02174933571241,
           "ll_max": -64.02174933571241,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.38774613715787726,
-          "f68_upper_bayes_flat": 0.19457001977740496,
+          "f95_norm_profile_quantile_0_0.98": 0.38774613715787726,
+          "f68_norm_profile_quantile_0_0.98": 0.19457001977740496,
           "f95_upper_profile_3.84": 0.3802815661119093
         },
         "bias_ceiling_only": {
@@ -608,8 +613,8 @@
           "ll_at_f0": -0.0,
           "ll_max": -0.0,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.38925932050288026,
-          "f68_upper_bayes_flat": 0.2606980329838646,
+          "f95_norm_profile_quantile_0_0.98": 0.38925932050288026,
+          "f68_norm_profile_quantile_0_0.98": 0.2606980329838646,
           "f95_upper_profile_3.84": 0.44059196041074816
         },
         "joint_ASPIREcnt_EIGERbias": {
@@ -617,8 +622,8 @@
           "ll_at_f0": -64.02174933597529,
           "ll_max": -64.02174933597529,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.34371258081664285,
-          "f68_upper_bayes_flat": 0.18514085884697953,
+          "f95_norm_profile_quantile_0_0.98": 0.34371258081664285,
+          "f68_norm_profile_quantile_0_0.98": 0.18514085884697953,
           "f95_upper_profile_3.84": 0.3687744865650432
         },
         "best_joint_at_f0_params": [
@@ -648,8 +653,8 @@
           "ll_at_f0": -64.02174933571241,
           "ll_max": -64.02067460606352,
           "delta_2lnL_best_vs_f0": 0.002149459297783096,
-          "f95_upper_bayes_flat": 0.704445100954304,
-          "f68_upper_bayes_flat": 0.4303042499369511,
+          "f95_norm_profile_quantile_0_0.98": 0.704445100954304,
+          "f68_norm_profile_quantile_0_0.98": 0.4303042499369511,
           "f95_upper_profile_3.84": 0.7984598393551111
         },
         "bias_ceiling_only": {
@@ -657,8 +662,8 @@
           "ll_at_f0": -0.0,
           "ll_max": -0.0,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.4723791368079164,
-          "f68_upper_bayes_flat": 0.32515481754679704,
+          "f95_norm_profile_quantile_0_0.98": 0.4723791368079164,
+          "f68_norm_profile_quantile_0_0.98": 0.32515481754679704,
           "f95_upper_profile_3.84": 0.5345550264612148
         },
         "joint_ASPIREcnt_EIGERbias": {
@@ -666,8 +671,8 @@
           "ll_at_f0": -64.02174933597529,
           "ll_max": -64.02067460609281,
           "delta_2lnL_best_vs_f0": 0.002149459764950734,
-          "f95_upper_bayes_flat": 0.4647785862529497,
-          "f68_upper_bayes_flat": 0.3107207235547786,
+          "f95_norm_profile_quantile_0_0.98": 0.4647785862529497,
+          "f68_norm_profile_quantile_0_0.98": 0.3107207235547786,
           "f95_upper_profile_3.84": 0.5250164962327688
         },
         "best_joint_at_f0_params": [
@@ -697,8 +702,8 @@
           "ll_at_f0": -64.02174933571241,
           "ll_max": -64.02067460606352,
           "delta_2lnL_best_vs_f0": 0.002149459297783096,
-          "f95_upper_bayes_flat": 0.704445100954304,
-          "f68_upper_bayes_flat": 0.4303042499369511,
+          "f95_norm_profile_quantile_0_0.98": 0.704445100954304,
+          "f68_norm_profile_quantile_0_0.98": 0.4303042499369511,
           "f95_upper_profile_3.84": 0.7984598393551111
         },
         "bias_ceiling_only": {
@@ -706,8 +711,8 @@
           "ll_at_f0": -0.0,
           "ll_max": -0.0,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.3898478823852742,
-          "f68_upper_bayes_flat": 0.2534254129692735,
+          "f95_norm_profile_quantile_0_0.98": 0.3898478823852742,
+          "f68_norm_profile_quantile_0_0.98": 0.2534254129692735,
           "f95_upper_profile_3.84": 0.4413315388354315
         },
         "joint_ASPIREcnt_EIGERbias": {
@@ -715,8 +720,8 @@
           "ll_at_f0": -64.02174933597529,
           "ll_max": -64.02067460609281,
           "delta_2lnL_best_vs_f0": 0.002149459764950734,
-          "f95_upper_bayes_flat": 0.38648057261876534,
-          "f68_upper_bayes_flat": 0.24890507410160556,
+          "f95_norm_profile_quantile_0_0.98": 0.38648057261876534,
+          "f68_norm_profile_quantile_0_0.98": 0.24890507410160556,
           "f95_upper_profile_3.84": 0.4366365884503612
         },
         "best_joint_at_f0_params": [
@@ -746,8 +751,8 @@
           "ll_at_f0": -64.02174933571241,
           "ll_max": -63.50801840282075,
           "delta_2lnL_best_vs_f0": 1.027461865783323,
-          "f95_upper_bayes_flat": 0.8476029376243415,
-          "f68_upper_bayes_flat": 0.6578362721844464,
+          "f95_norm_profile_quantile_0_0.98": 0.8476029376243415,
+          "f68_norm_profile_quantile_0_0.98": 0.6578362721844464,
           "f95_upper_profile_3.84": 0.9246145035138418
         },
         "bias_ceiling_only": {
@@ -755,8 +760,8 @@
           "ll_at_f0": -0.0,
           "ll_max": -0.0,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.5384604736727938,
-          "f68_upper_bayes_flat": 0.3708710668550085,
+          "f95_norm_profile_quantile_0_0.98": 0.5384604736727938,
+          "f68_norm_profile_quantile_0_0.98": 0.3708710668550085,
           "f95_upper_profile_3.84": 0.6094397445764503
         },
         "joint_ASPIREcnt_EIGERbias": {
@@ -764,8 +769,8 @@
           "ll_at_f0": -64.02174933597529,
           "ll_max": -63.93283685223714,
           "delta_2lnL_best_vs_f0": 0.1778249674762975,
-          "f95_upper_bayes_flat": 0.5450655663220846,
-          "f68_upper_bayes_flat": 0.38030846175796046,
+          "f95_norm_profile_quantile_0_0.98": 0.5450655663220846,
+          "f68_norm_profile_quantile_0_0.98": 0.38030846175796046,
           "f95_upper_profile_3.84": 0.6143817643622956
         },
         "best_joint_at_f0_params": [
@@ -795,8 +800,8 @@
           "ll_at_f0": -64.02174933571241,
           "ll_max": -63.50801840282075,
           "delta_2lnL_best_vs_f0": 1.027461865783323,
-          "f95_upper_bayes_flat": 0.8476029376243415,
-          "f68_upper_bayes_flat": 0.6578362721844464,
+          "f95_norm_profile_quantile_0_0.98": 0.8476029376243415,
+          "f68_norm_profile_quantile_0_0.98": 0.6578362721844464,
           "f95_upper_profile_3.84": 0.9246145035138418
         },
         "bias_ceiling_only": {
@@ -804,8 +809,8 @@
           "ll_at_f0": -0.0,
           "ll_max": -0.0,
           "delta_2lnL_best_vs_f0": 0.0,
-          "f95_upper_bayes_flat": 0.4581345130639335,
-          "f68_upper_bayes_flat": 0.29855633900589557,
+          "f95_norm_profile_quantile_0_0.98": 0.4581345130639335,
+          "f68_norm_profile_quantile_0_0.98": 0.29855633900589557,
           "f95_upper_profile_3.84": 0.5189346672494498
         },
         "joint_ASPIREcnt_EIGERbias": {
@@ -813,8 +818,8 @@
           "ll_at_f0": -64.02174933597529,
           "ll_max": -63.9778514262439,
           "delta_2lnL_best_vs_f0": 0.08779581946276949,
-          "f95_upper_bayes_flat": 0.462059303800051,
-          "f68_upper_bayes_flat": 0.30262472131957385,
+          "f95_norm_profile_quantile_0_0.98": 0.462059303800051,
+          "f68_norm_profile_quantile_0_0.98": 0.30262472131957385,
           "f95_upper_profile_3.84": 0.5225974128566055
         },
         "best_joint_at_f0_params": [
@@ -847,7 +852,7 @@
       "f_upper_from_SHELLQs_if_xieff_10_r76": 0.7462306074738108,
       "f_upper_from_SHELLQs_if_xieff_50_r76": 0.33372447304048064,
       "f_upper_from_SHELLQs_if_xieff_100_r76": 0.23597883793483104,
-      "note": "For non-adiabatic clustered PBHs (xi_eff > 0, b_P = 1), cross-correlation bounds f directly while SHELLQs auto-correlation independently bounds f^2 * xi_eff <= 5.0 (r_cl=76 Mpc, 95% CL)."
+      "note": "For non-adiabatic clustered PBHs (xi_eff > 0, b_P = 1), cross-correlation bounds f directly while SHELLQs auto-correlation independently bounds f^2 * xi_eff <= 5.57 (r_cl=76 Mpc, 95% CL)."
     }
   },
   "result3_channel_p2_closure": [
@@ -1133,6 +1138,11 @@
     }
   ],
   "result4_host_mass_mixture": {
+    "profile_quantile_definition": "f95_norm_profile_quantile_0_0.98 is the 95% upper quantile of the normalized profile likelihood L_prof(f) / integral_0^0.98 L_prof(f') df' over 0 <= f <= 0.98 (nuisance parameters maximized at each f, not marginalized over priors); f95_upper_profile_3.84 is the profile-likelihood-ratio bound at Delta(-2 ln L) = 3.841 on 0 <= f <= 0.98.",
+    "f_grid_range": [
+      0.0,
+      0.98
+    ],
     "ALMA_summary": {
       "N_total": 26,
       "N_det": 21,
@@ -1156,7 +1166,7 @@
       "max_mu_P": -1.306437126218384,
       "f_best": 0.8526,
       "delta_2lnL_best_vs_f0": 7.12524396643979,
-      "f95_upper_bayes_flat": 0.9386840007385174,
+      "f95_norm_profile_quantile_0_0.98": 0.9386840007385174,
       "f95_upper_profile_3.84": 0.9783022749856747
     },
     "ALMA_PHANES_Table2_zi_s0_Mdyn2Mstar_freeAstroSlope": {
@@ -1165,7 +1175,7 @@
       "max_mu_P": -1.306437126218384,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.6304140283929407,
+      "f95_norm_profile_quantile_0_0.98": 0.6304140283929407,
       "f95_upper_profile_3.84": 0.6410378080695939
     },
     "ALMA_PHANES_Table2_z5_s0_Mdyn2Mstar_fixedAstro": {
@@ -1174,7 +1184,7 @@
       "max_mu_P": -0.9456014207944197,
       "f_best": 0.7545999999999999,
       "delta_2lnL_best_vs_f0": 3.394973498887296,
-      "f95_upper_bayes_flat": 0.8474244241158151,
+      "f95_norm_profile_quantile_0_0.98": 0.8474244241158151,
       "f95_upper_profile_3.84": 0.9111121915717869
     },
     "ALMA_PHANES_Table2_z5_s0_Mdyn2Mstar_freeAstroSlope": {
@@ -1183,7 +1193,7 @@
       "max_mu_P": -0.9456014207944197,
       "f_best": 0.049,
       "delta_2lnL_best_vs_f0": 0.0455722498914497,
-      "f95_upper_bayes_flat": 0.49226243027980743,
+      "f95_norm_profile_quantile_0_0.98": 0.49226243027980743,
       "f95_upper_profile_3.84": 0.504907778885446
     },
     "ALMA_PHANES_Table2_z7_s0_Mdyn2Mstar_freeAstroSlope": {
@@ -1192,7 +1202,7 @@
       "max_mu_P": -1.5589459583059302,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.6356183442452167,
+      "f95_norm_profile_quantile_0_0.98": 0.6356183442452167,
       "f95_upper_profile_3.84": 0.6691141553691166
     },
     "ALMA_PHANES_Table2_zi_s0_Mdyn1Mstar_freeAstroSlope": {
@@ -1201,7 +1211,7 @@
       "max_mu_P": -1.112279552190019,
       "f_best": 0.0882,
       "delta_2lnL_best_vs_f0": 0.05000002579011564,
-      "f95_upper_bayes_flat": 0.7045130400302688,
+      "f95_norm_profile_quantile_0_0.98": 0.7045130400302688,
       "f95_upper_profile_3.84": 0.7059359694712609
     },
     "ALMA_PHANES_Table2_zi_s0_Mdyn4Mstar_freeAstroSlope": {
@@ -1210,7 +1220,7 @@
       "max_mu_P": -1.500594700246749,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.5584340767021196,
+      "f95_norm_profile_quantile_0_0.98": 0.5584340767021196,
       "f95_upper_profile_3.84": 0.46892612166791225
     },
     "ALMA_PHANES_Table2_zi_sm1_Mdyn2Mstar_fixedAstro": {
@@ -1219,7 +1229,7 @@
       "max_mu_P": -0.1355918229760551,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.1409489584969255,
+      "f95_norm_profile_quantile_0_0.98": 0.1409489584969255,
       "f95_upper_profile_3.84": 0.10176483876610969
     },
     "ALMA_PHANES_Table2_zi_sm1_Mdyn2Mstar_freeAstroSlope": {
@@ -1228,7 +1238,7 @@
       "max_mu_P": -0.1355918229760551,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.12884035950567505,
+      "f95_norm_profile_quantile_0_0.98": 0.12884035950567505,
       "f95_upper_profile_3.84": 0.088489395666259
     },
     "ALMA_PHANES_Table2_z5_sm1_Mdyn2Mstar_fixedAstro": {
@@ -1237,7 +1247,7 @@
       "max_mu_P": -0.30447537077907505,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.16226690461383214,
+      "f95_norm_profile_quantile_0_0.98": 0.16226690461383214,
       "f95_upper_profile_3.84": 0.12424533203025555
     },
     "ALMA_PHANES_Table2_zi_sp1_Mdyn2Mstar_fixedAstro": {
@@ -1246,7 +1256,7 @@
       "max_mu_P": -4.349710573052784,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.13676561246325747,
+      "f95_norm_profile_quantile_0_0.98": 0.13676561246325747,
       "f95_upper_profile_3.84": 0.0950827151338773
     },
     "ALMA_PHANES_Table2_zi_sp1_Mdyn2Mstar_freeAstroSlope": {
@@ -1255,7 +1265,7 @@
       "max_mu_P": -4.349710573052784,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.140835993332433,
+      "f95_norm_profile_quantile_0_0.98": 0.140835993332433,
       "f95_upper_profile_3.84": 0.09818645454205949
     },
     "JWST_EIGER_PHANES_Table2_zi_s0_fixedAstro": {
@@ -1264,7 +1274,7 @@
       "max_mu_P": -1.1985664846512236,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.5614368708373355,
+      "f95_norm_profile_quantile_0_0.98": 0.5614368708373355,
       "f95_upper_profile_3.84": 0.46292362598237086
     },
     "JWST_EIGER_PHANES_Table2_zi_s0_freeAstroSlope": {
@@ -1273,7 +1283,7 @@
       "max_mu_P": -1.1985664846512236,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.5954121087212343,
+      "f95_norm_profile_quantile_0_0.98": 0.5954121087212343,
       "f95_upper_profile_3.84": 0.4931589919456648
     },
     "JWST_EIGER_PHANES_Table2_z5_s0_fixedAstro": {
@@ -1282,7 +1292,7 @@
       "max_mu_P": -0.6554790561183275,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.826502003906077,
+      "f95_norm_profile_quantile_0_0.98": 0.826502003906077,
       "f95_upper_profile_3.84": 0.8887687018811634
     },
     "JWST_EIGER_PHANES_Table2_zi_sm1_fixedAstro": {
@@ -1291,7 +1301,7 @@
       "max_mu_P": 0.17863693847191264,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.5556846521160153,
+      "f95_norm_profile_quantile_0_0.98": 0.5556846521160153,
       "f95_upper_profile_3.84": 0.4994364893688283
     },
     "JWST_EIGER_PHANES_Table2_zi_sm1_freeAstroSlope": {
@@ -1300,7 +1310,7 @@
       "max_mu_P": 0.17863693847191264,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.5755236888280904,
+      "f95_norm_profile_quantile_0_0.98": 0.5755236888280904,
       "f95_upper_profile_3.84": 0.5220008886582094
     }
   },

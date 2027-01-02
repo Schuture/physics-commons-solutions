@@ -248,10 +248,11 @@ def run_deduplicated_combined_p1_bound(lps):
         ll_max = float(np.max(ll_arr))
         imax = int(np.argmax(ll_arr))
         dll = ll_arr - ll_max
-        post = np.exp(dll)
-        post /= np.trapezoid(post, f_grid)
-        cdf = np.concatenate([[0.0], integrate.cumulative_trapezoid(post, f_grid)])
-        f95_b = float(np.interp(0.95, cdf, f_grid))
+        # 95% upper quantile of the normalized profile likelihood over f in [0, 0.98]
+        prof_pdf = np.exp(dll)
+        prof_pdf /= np.trapezoid(prof_pdf, f_grid)
+        cdf = np.concatenate([[0.0], integrate.cumulative_trapezoid(prof_pdf, f_grid)])
+        f95_norm_prof = float(np.interp(0.95, cdf, f_grid))
         f95_p = 1.0
         for j in range(imax, len(f_grid) - 1):
             if dll[j] >= -1.9207 and dll[j + 1] < -1.9207:
@@ -260,7 +261,7 @@ def run_deduplicated_combined_p1_bound(lps):
         res = {
             "f_best": float(f_grid[imax]),
             "delta_2lnL_best_vs_f0": float(2.0 * (ll_max - ll_arr[0])),
-            "f95_bayes": f95_b,
+            "f95_norm_profile_quantile_0_0.98": f95_norm_prof,
             "f95_profile_3.84": f95_p,
         }
         if mu_P_arr is not None:
@@ -289,6 +290,13 @@ def run_deduplicated_combined_p1_bound(lps):
     ll_a_zi_sp1_free, _ = alma_ll_table2("zi", +1, 2.0, True)
 
     return {
+        "profile_quantile_definition": (
+            "f95_norm_profile_quantile_0_0.98 is the 95% upper quantile of the normalized profile likelihood "
+            "L_prof(f) / integral_0^0.98 L_prof(f') df' over 0 <= f <= 0.98 (nuisance parameters maximized at "
+            "each f, not marginalized over priors); f95_profile_3.84 is the profile-likelihood-ratio bound "
+            "at Delta(-2 ln L) = 3.841 on 0 <= f <= 0.98."
+        ),
+        "f_grid_range": [float(f_grid[0]), float(f_grid[-1])],
         "overlapping_quasars_removed_from_ALMA": overlap,
         "N_ALMA_independent": int(len(df_alma_indep)),
         "ALMA_indep_median_z": float(np.median(z_indep)),
@@ -354,9 +362,9 @@ def make_figures(comb, p2_rows, p2_sens, r5):
     ax.axhline(3.841, color="crimson", ls="--", lw=1.2, label=r"95% CL ($\Delta(-2\ln\mathcal{L}) = 3.84$)")
     ax.set_xlim(0.0, 0.90)
     ax.set_ylim(0.0, 14.0)
-    ax.set_xlabel(r"Primordial-seeded luminous $z\simeq 6$--$6.6$ quasar fraction $f_{\rm QSO}^{\rm P1}$")
+    ax.set_xlabel(r"Primordial-seeded luminous $z\simeq 6$–$6.6$ quasar fraction $f_{\rm QSO}^{\rm P1}$")
     ax.set_ylabel(r"$-2\,\Delta\ln\mathcal{L}$")
-    ax.set_title(r"Channel P1 Constraints: $z\simeq 6$--$6.6$ Clustering, Counts & PHANES Table 2 Hosts", fontsize=10.5)
+    ax.set_title(r"Channel P1 Constraints: $z\simeq 6$–$6.6$ Clustering, Counts & PHANES Table 2 Hosts", fontsize=10.5)
     ax.legend(fontsize=7.6, loc="upper left", framealpha=0.92)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig1_channel_p1_profile_likelihood.png"))
@@ -422,7 +430,7 @@ def make_figures(comb, p2_rows, p2_sens, r5):
     ax.axhline(25, color="teal", ls=":", lw=1.2, label=r"Current JWST ASPIRE ($N=25$)")
     ax.set_xlabel(r"Primordial-seeded quasar fraction $f_{\rm QSO}^{\rm PBH}$")
     ax.set_ylabel(r"Minimum sample size $N_{\rm QSO}^{3\sigma}$ (vs. DCBH heavy seeds)")
-    ax.set_title(r"Discriminant Power for Luminous $z\simeq 6$--$7$ Quasars ($\log M_*\simeq 10.4$)")
+    ax.set_title(r"Discriminant Power for Luminous $z\simeq 6$–$7$ Quasars ($\log M_*\simeq 10.4$)")
     ax.legend(fontsize=7.2, loc="upper right", framealpha=0.93)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig3_discriminant_sample_sizes.png"))

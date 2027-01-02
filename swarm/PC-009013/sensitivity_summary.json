@@ -857,6 +857,11 @@
     "ASPIRE_chi2_4bins": 1.5873181116230453
   },
   "deduplicated_combined_p1": {
+    "profile_quantile_definition": "f95_norm_profile_quantile_0_0.98 is the 95% upper quantile of the normalized profile likelihood L_prof(f) / integral_0^0.98 L_prof(f') df' over 0 <= f <= 0.98 (nuisance parameters maximized at each f, not marginalized over priors); f95_profile_3.84 is the profile-likelihood-ratio bound at Delta(-2 ln L) = 3.841 on 0 <= f <= 0.98.",
+    "f_grid_range": [
+      0.0,
+      0.98
+    ],
     "overlapping_quasars_removed_from_ALMA": [
       "J0100+2802",
       "J0109-3047",
@@ -873,145 +878,145 @@
     "ALMA_indep_PHANES_z5_s0_fixedAstro": {
       "f_best": 0.6762,
       "delta_2lnL_best_vs_f0": 1.3293664648084302,
-      "f95_bayes": 0.8211224489524087,
+      "f95_norm_profile_quantile_0_0.98": 0.8211224489524087,
       "f95_profile_3.84": 0.8914949135876981,
       "median_mu_P": -1.1525736913107831
     },
     "ALMA_indep_PHANES_z5_s0_freeAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.43975855233171124,
+      "f95_norm_profile_quantile_0_0.98": 0.43975855233171124,
       "f95_profile_3.84": 0.3597459832600209,
       "median_mu_P": -1.1525736913107831
     },
     "ALMA_indep_PHANES_zi_s0_fixedAstro": {
       "f_best": 0.7742,
       "delta_2lnL_best_vs_f0": 11.01530221535563,
-      "f95_bayes": 0.9121974497207598,
+      "f95_norm_profile_quantile_0_0.98": 0.9121974497207598,
       "f95_profile_3.84": 0.9584945217362013,
       "median_mu_P": -1.5423943421115904
     },
     "ALMA_indep_PHANES_zi_s0_freeAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.8734843715286325,
+      "f95_norm_profile_quantile_0_0.98": 0.8734843715286325,
       "f95_profile_3.84": 0.9624874002077058,
       "median_mu_P": -1.5423943421115904
     },
     "ALMA_indep_PHANES_z7_s0_freeAstro": {
       "f_best": 0.2254,
       "delta_2lnL_best_vs_f0": 0.3722624514702506,
-      "f95_bayes": 0.7491222015362659,
+      "f95_norm_profile_quantile_0_0.98": 0.7491222015362659,
       "f95_profile_3.84": 0.8324318730057454,
       "median_mu_P": -1.7841804879855019
     },
     "ALMA_indep_PHANES_zi_s0_Mdyn1Mstar_freeAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.7918905821662544,
+      "f95_norm_profile_quantile_0_0.98": 0.7918905821662544,
       "f95_profile_3.84": 0.8702475126453094,
       "median_mu_P": -1.3492936468077286
     },
     "ALMA_indep_PHANES_zi_s0_Mdyn4Mstar_freeAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.785517231711078,
+      "f95_norm_profile_quantile_0_0.98": 0.785517231711078,
       "f95_profile_3.84": 0.784792110249501,
       "median_mu_P": -1.735614508733459
     },
     "ALMA_indep_PHANES_z5_sm1_fixedAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.1594958750418853,
+      "f95_norm_profile_quantile_0_0.98": 0.1594958750418853,
       "f95_profile_3.84": 0.11058746362010939,
       "median_mu_P": -0.4870979624111609
     },
     "ALMA_indep_PHANES_zi_sm1_fixedAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.1525643226531399,
+      "f95_norm_profile_quantile_0_0.98": 0.1525643226531399,
       "f95_profile_3.84": 0.10567329820557153,
       "median_mu_P": -0.3971454086776749
     },
     "ALMA_indep_PHANES_zi_sm1_freeAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.15131377521181294,
+      "f95_norm_profile_quantile_0_0.98": 0.15131377521181294,
       "f95_profile_3.84": 0.10481128465989273,
       "median_mu_P": -0.3971454086776749
     },
     "ALMA_indep_PHANES_zi_sp1_fixedAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.2045976889339219,
+      "f95_norm_profile_quantile_0_0.98": 0.2045976889339219,
       "f95_profile_3.84": 0.14813926853145604,
       "median_mu_P": -4.627017278811324
     },
     "ALMA_indep_PHANES_zi_sp1_freeAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.2129897622326506,
+      "f95_norm_profile_quantile_0_0.98": 0.2129897622326506,
       "f95_profile_3.84": 0.15544317585380504,
       "median_mu_P": -4.627017278811324
     },
     "Combined_Poisson_fduty1.0_plus_ALMA_z5_s0_fixedAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.33224380112932755,
+      "f95_norm_profile_quantile_0_0.98": 0.33224380112932755,
       "f95_profile_3.84": 0.35556687134527365
     },
     "Combined_Poisson_fduty1.0_plus_ALMA_zi_s0_fixedAstro": {
       "f_best": 0.1764,
       "delta_2lnL_best_vs_f0": 0.6792059212352228,
-      "f95_bayes": 0.4331261355913666,
+      "f95_norm_profile_quantile_0_0.98": 0.4331261355913666,
       "f95_profile_3.84": 0.48681863158587296
     },
     "Combined_Poisson_fduty1.0_plus_ALMA_zi_s0_freeAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.33127124532409036,
+      "f95_norm_profile_quantile_0_0.98": 0.33127124532409036,
       "f95_profile_3.84": 0.34630698640607754
     },
     "Combined_Poisson_fduty0.1_plus_ALMA_zi_s0_freeAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.2836087123783885,
+      "f95_norm_profile_quantile_0_0.98": 0.2836087123783885,
       "f95_profile_3.84": 0.3018233655811961
     },
     "Combined_PHANES1e10_fduty1.0_plus_ALMA_zi_s0_freeAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.450057274217218,
+      "f95_norm_profile_quantile_0_0.98": 0.450057274217218,
       "f95_profile_3.84": 0.5030872020448618
     },
     "Combined_PHANES1e10_fduty0.1_plus_ALMA_zi_s0_freeAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.37423933639849155,
+      "f95_norm_profile_quantile_0_0.98": 0.37423933639849155,
       "f95_profile_3.84": 0.41737847723972016
     },
     "Combined_Poisson_fduty1.0_plus_ALMA_zi_sm1_fixedAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.1331521961964074,
+      "f95_norm_profile_quantile_0_0.98": 0.1331521961964074,
       "f95_profile_3.84": 0.09500474131009033
     },
     "Combined_Poisson_fduty1.0_plus_ALMA_zi_sm1_freeAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.13228513494342947,
+      "f95_norm_profile_quantile_0_0.98": 0.13228513494342947,
       "f95_profile_3.84": 0.09433372037225154
     },
     "Combined_PHANES1e10_fduty1.0_plus_ALMA_zi_sm1_freeAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.15033440038208604,
+      "f95_norm_profile_quantile_0_0.98": 0.15033440038208604,
       "f95_profile_3.84": 0.10472678713347298
     },
     "Combined_Poisson_fduty1.0_plus_ALMA_zi_sp1_freeAstro": {
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_bayes": 0.17324875278083465,
+      "f95_norm_profile_quantile_0_0.98": 0.17324875278083465,
       "f95_profile_3.84": 0.13126354733124437
     }
   }
