@@ -838,6 +838,246 @@ def run_exp4_extended(pool, n_ens=5, n_ens_headline=15):
     return agg_blend, agg_ext, agg_head
 
 
+def run_exp5_revision_checks(pool):
+    """
+    Run targeted revision verification checks (~5 min on 2 CPU cores):
+      5A. GCCN dry-mass retention below D_d = 40 um (r_d_max = 20 um) across
+          De_dry in {2, 3, 4, 6, 8} um for fixed nominal input M_{d>2} = 5 ug/m^3,
+          plus a companion represented-mass-normalized sweep (M_ret([2,40]um) = 5 ug/m^3).
+      5B. 0D Bin-SCE grid-doubling sensitivity (N_bin = 240 vs 480) for Table 5a
+          crossover dissipation rates (both log-interpolated eps-grid and exact
+          continuous-eps brentq roots) and the Na100_GCCN5 cross-solver benchmark.
+    """
+    from scipy.optimize import brentq
+
+    t_start = time.time()
+    print("[Exp 5] Running revision checks (De_dry mass retention & N_bin=240 vs 480 crossovers)...", flush=True)
+    out = {}
+
+    # 5A. De_dry retained mass below D_d = 40 um + nominal vs represented-mass-normalized sweeps (N_bin=240 & 480)
+    de_rows = []
+    de_rows_480 = []
+    ln_rd = np.linspace(math.log(0.1e-6), math.log(20.0e-6), 4000)
+    dln_rd = ln_rd[1] - ln_rd[0]
+    rd_q = np.exp(ln_rd)
+    for De in [2.0, 3.0, 4.0, 6.0, 8.0]:
+        frac = Smod.gccn_retained_mass_fraction(De, D_min_um=2.0, D_max_um=40.0)
+        N0_nom, _ = Smod.gccn_N0_from_mass(5.0, De, D_min_um=2.0, D_max_um=None)
+        dn_g = np.where(rd_q >= 1.0e-6, 2.0 * N0_nom * np.exp(-2.0 * rd_q / (De * 1e-6)), 0.0)
+        M_quad_nom = float(np.sum(dn_g * rd_q * dln_rd * (4.0 / 3.0) * math.pi * rd_q**3 * Smod.RHO_SALT) * 1e9)
+        r_nom = Smod.run_bin_parcel(
+            100.0, 5.0, De, Kmod.MODE_GRAV_HALL, 0.0, R_l=75.0, w0=1.0,
+            n_bins=240, dt=1.0, r_d_max_um=20.0, normalize_gccn_cutoff=False
+        )
+        r_nrm = Smod.run_bin_parcel(
+            100.0, 5.0, De, Kmod.MODE_GRAV_HALL, 0.0, R_l=75.0, w0=1.0,
+            n_bins=240, dt=1.0, r_d_max_um=20.0, normalize_gccn_cutoff=True
+        )
+        de_rows.append({
+            "De_dry_um": float(De),
+            "nominal_M_ug_m3": 5.0,
+            "retained_frac_below_40um": float(frac),
+            "retained_M_analytic_ug_m3": float(5.0 * frac),
+            "retained_M_quad_ug_m3": M_quad_nom,
+            "nominal_t_q1_s": float(r_nom["t_q1"]),
+            "nominal_N25_1200_L": float(r_nom["N25_at_1200s_L"]),
+            "nominal_q_frac_final": float(r_nom["q_frac_final"]),
+            "normalized_M_ug_m3": 5.0,
+            "normalized_t_q1_s": float(r_nrm["t_q1"]),
+            "normalized_N25_1200_L": float(r_nrm["N25_at_1200s_L"]),
+            "normalized_q_frac_final": float(r_nrm["q_frac_final"]),
+        })
+        r_nom480 = Smod.run_bin_parcel(
+            100.0, 5.0, De, Kmod.MODE_GRAV_HALL, 0.0, R_l=75.0, w0=1.0,
+            n_bins=480, dt=1.0, r_d_max_um=20.0, normalize_gccn_cutoff=False
+        )
+        r_nrm480 = Smod.run_bin_parcel(
+            100.0, 5.0, De, Kmod.MODE_GRAV_HALL, 0.0, R_l=75.0, w0=1.0,
+            n_bins=480, dt=1.0, r_d_max_um=20.0, normalize_gccn_cutoff=True
+        )
+        de_rows_480.append({
+            "De_dry_um": float(De), "n_bins": 480,
+            "nominal_t_q1_s": float(r_nom480["t_q1"]),
+            "nominal_N25_1200_L": float(r_nom480["N25_at_1200s_L"]),
+            "nominal_q_frac_final": float(r_nom480["q_frac_final"]),
+            "normalized_t_q1_s": float(r_nrm480["t_q1"]),
+            "normalized_N25_1200_L": float(r_nrm480["N25_at_1200s_L"]),
+            "normalized_q_frac_final": float(r_nrm480["q_frac_final"]),
+        })
+    out["de_dry_mass_retention_and_norm"] = de_rows
+    out["de_dry_n480_check"] = de_rows_480
+
+    # 5B. N_bin = 240 vs 480 grid-sensitivity on Table 5a crossovers & Na100_GCCN5
+    eps_grid = [0.0, 1.0, 5.0, 10.0, 25.0, 50.0, 100.0, 200.0, 400.0]
+
+    def _grid_cross(eps_arr, y_arr, target, decreasing):
+        if decreasing:
+            if y_arr[0] <= target:
+                return 0.0
+            if min(y_arr) > target:
+                return None
+            for i in range(len(eps_arr) - 1):
+                if y_arr[i] >= target >= y_arr[i + 1] and y_arr[i] > y_arr[i + 1]:
+                    frac = (y_arr[i] - target) / (y_arr[i] - y_arr[i + 1])
+                    le = math.log(1.0 + eps_arr[i]) + frac * (math.log(1.0 + eps_arr[i + 1]) - math.log(1.0 + eps_arr[i]))
+                    return float(math.exp(le) - 1.0)
+        else:
+            if y_arr[0] >= target:
+                return 0.0
+            if max(y_arr) < target:
+                return None
+            for i in range(len(eps_arr) - 1):
+                if y_arr[i] <= target <= y_arr[i + 1] and y_arr[i + 1] > y_arr[i]:
+                    frac = (target - y_arr[i]) / (y_arr[i + 1] - y_arr[i])
+                    le = math.log(1.0 + eps_arr[i]) + frac * (math.log(1.0 + eps_arr[i + 1]) - math.log(1.0 + eps_arr[i]))
+                    return float(math.exp(le) - 1.0)
+        return None
+
+    grid_tasks = []
+    for nb in [240, 480]:
+        for reg, Na in [("Clean_Thick_Sc", 50.0), ("Moderate_Thick_Sc", 100.0)]:
+            for Mg in [0.0, 0.5, 3.0, 10.0]:
+                grid_tasks.append({
+                    "meta": {"kind": "gccn", "n_bins": nb, "regime": reg, "kernel": "Grav_Hall", "eps_cgs": 0.0, "M_gccn": Mg},
+                    "kw": dict(Na_cm3=Na, M_gccn_ug_m3=Mg, De_dry_um=4.0, kernel_mode=Kmod.MODE_GRAV_HALL, eps=0.0, R_l=75.0, w0=1.0, n_bins=nb, dt=1.0),
+                })
+            for kname, kmode in [("Turb_Full_WG", Kmod.MODE_TURB_FULL_WG), ("WG_cap09", Kmod.MODE_TURB_WG_CAP09)]:
+                if reg == "Moderate_Thick_Sc" and kname == "WG_cap09":
+                    continue
+                for e in eps_grid[1:]:
+                    grid_tasks.append({
+                        "meta": {"kind": "turb", "n_bins": nb, "regime": reg, "kernel": kname, "eps_cgs": e, "M_gccn": 0.0},
+                        "kw": dict(Na_cm3=Na, M_gccn_ug_m3=0.0, De_dry_um=4.0, kernel_mode=kmode, eps=e * 1e-4, R_l=75.0, w0=1.0, n_bins=nb, dt=1.0),
+                    })
+    for nb_chk in [120, 240, 360, 480, 720, 960]:
+        grid_tasks.append({
+            "meta": {"kind": "na100_gccn5", "n_bins": nb_chk, "regime": "Moderate_Thick_Sc", "kernel": "Grav_Hall", "eps_cgs": 0.0, "M_gccn": 5.0},
+            "kw": dict(Na_cm3=100.0, M_gccn_ug_m3=5.0, De_dry_um=4.0, kernel_mode=Kmod.MODE_GRAV_HALL, eps=0.0, R_l=75.0, w0=1.0, n_bins=nb_chk, dt=1.0),
+        })
+    for nb_chk in [240, 480]:
+        for eps_p, mg_p, mode_p, k_p in [
+            (0.0, 0.0, Kmod.MODE_GRAV_HALL, "Grav_Hall"),
+            (100.0, 0.0, Kmod.MODE_TURB_FULL_WG, "Turb_Full_WG"),
+            (0.0, 0.1, Kmod.MODE_GRAV_HALL, "Grav_Hall"),
+            (100.0, 0.1, Kmod.MODE_TURB_FULL_WG, "Turb_Full_WG"),
+        ]:
+            grid_tasks.append({
+                "meta": {"kind": "polluted_neg", "n_bins": nb_chk, "regime": "Polluted_Thick_Sc", "kernel": k_p, "eps_cgs": eps_p, "M_gccn": mg_p},
+                "kw": dict(Na_cm3=200.0, M_gccn_ug_m3=mg_p, De_dry_um=4.0, kernel_mode=mode_p, eps=eps_p * 1e-4, R_l=75.0, w0=1.0, n_bins=nb_chk, dt=1.0),
+            })
+
+    grid_rows = list(pool.map(_bin_worker, grid_tasks))
+    df_g = pd.DataFrame(grid_rows)
+
+    cross_grid_comp = []
+    for nb in [240, 480]:
+        for reg, klist, mg_list in [
+            ("Clean_Thick_Sc", ["Turb_Full_WG", "WG_cap09"], [0.5, 3.0, 10.0]),
+            ("Moderate_Thick_Sc", ["Turb_Full_WG"], [3.0, 10.0]),
+        ]:
+            r00 = df_g[(df_g["n_bins"] == nb) & (df_g["regime"] == reg) & (df_g["kind"] == "gccn") & (df_g["M_gccn"] == 0.0)].iloc[0]
+            for kname in klist:
+                sub_t = df_g[(df_g["n_bins"] == nb) & (df_g["regime"] == reg) & (df_g["kind"] == "turb") & (df_g["kernel"] == kname)].sort_values("eps_cgs")
+                ea = [0.0] + sub_t["eps_cgs"].tolist()
+                ta = [float(r00["t_q1"])] + sub_t["t_q1"].tolist()
+                na = [float(r00["N25_at_1200s_L"])] + sub_t["N25_at_1200s_L"].tolist()
+                qa = [float(r00["q_frac_final"])] + sub_t["q_frac_final"].tolist()
+                for Mg in mg_list:
+                    rg = df_g[(df_g["n_bins"] == nb) & (df_g["regime"] == reg) & (df_g["kind"] == "gccn") & (df_g["M_gccn"] == Mg)].iloc[0]
+                    et = _grid_cross(ea, ta, float(rg["t_q1"]), True)
+                    en = _grid_cross(ea, na, float(rg["N25_at_1200s_L"]), False)
+                    eq = _grid_cross(ea, qa, float(rg["q_frac_final"]), False)
+                    cross_grid_comp.append({
+                        "n_bins": nb, "regime": reg, "kernel": kname, "M_gccn": Mg,
+                        "gccn_t_q1_s": float(rg["t_q1"]),
+                        "gccn_N25_1200_L": float(rg["N25_at_1200s_L"]),
+                        "gccn_q_frac_final": float(rg["q_frac_final"]),
+                        "eps_star_tq1_grid": et,
+                        "eps_star_N25_1200_grid": en,
+                        "ratio_tq1_over_N25_grid": (et / en) if (et is not None and en is not None and en > 0) else None,
+                        "eps_star_qf_grid": eq,
+                    })
+    out["table5a_grid_doubling"] = cross_grid_comp
+
+    # Exact continuous-eps roots for Clean_Thick_Sc (Na=50, Turb_Full_WG & WG_cap09) across N_bin=240, 480, 720
+    exact_roots = []
+    for nb in [240, 480]:
+        for Mg, lo_n, hi_n, lo_t, hi_t in [
+            (0.5, 0.1, 10.0, 30.0, 120.0),
+            (3.0, 2.0, 25.0, 100.0, 250.0),
+            (10.0, 10.0, 40.0, 200.0, 400.0),
+        ]:
+            rg = df_g[(df_g["n_bins"] == nb) & (df_g["regime"] == "Clean_Thick_Sc") & (df_g["kind"] == "gccn") & (df_g["M_gccn"] == Mg)].iloc[0]
+            en_ex = float(brentq(
+                lambda e: Smod.run_bin_parcel(50.0, 0.0, 4.0, Kmod.MODE_TURB_FULL_WG, e * 1e-4, R_l=75.0, w0=1.0, n_bins=nb, dt=1.0)["N25_at_1200s_L"] - float(rg["N25_at_1200s_L"]),
+                lo_n, hi_n, xtol=1e-3
+            ))
+            et_ex = float(brentq(
+                lambda e: Smod.run_bin_parcel(50.0, 0.0, 4.0, Kmod.MODE_TURB_FULL_WG, e * 1e-4, R_l=75.0, w0=1.0, n_bins=nb, dt=1.0)["t_q1"] - float(rg["t_q1"]),
+                lo_t, hi_t, xtol=1e-2
+            ))
+            exact_roots.append({
+                "n_bins": nb, "regime": "Clean_Thick_Sc", "kernel": "Turb_Full_WG", "M_gccn": Mg,
+                "eps_star_tq1_exact": et_ex,
+                "eps_star_N25_1200_exact": en_ex,
+                "ratio_tq1_over_N25_exact": et_ex / en_ex,
+            })
+        rg10 = df_g[(df_g["n_bins"] == nb) & (df_g["regime"] == "Clean_Thick_Sc") & (df_g["kind"] == "gccn") & (df_g["M_gccn"] == 10.0)].iloc[0]
+        en_cap = float(brentq(
+            lambda e: Smod.run_bin_parcel(50.0, 0.0, 4.0, Kmod.MODE_TURB_WG_CAP09, e * 1e-4, R_l=75.0, w0=1.0, n_bins=nb, dt=1.0)["N25_at_1200s_L"] - float(rg10["N25_at_1200s_L"]),
+            50.0, 180.0, xtol=1e-3
+        ))
+        exact_roots.append({
+            "n_bins": nb, "regime": "Clean_Thick_Sc", "kernel": "WG_cap09", "M_gccn": 10.0,
+            "eps_star_tq1_exact": None,
+            "eps_star_N25_1200_exact": en_cap,
+            "ratio_tq1_over_N25_exact": None,
+        })
+    # Additional N_bin=720 check at Mg=10 to confirm monotone downward drift beyond doubling
+    rg720 = Smod.run_bin_parcel(50.0, 10.0, 4.0, Kmod.MODE_GRAV_HALL, 0.0, R_l=75.0, w0=1.0, n_bins=720, dt=1.0)
+    en_720 = float(brentq(
+        lambda e: Smod.run_bin_parcel(50.0, 0.0, 4.0, Kmod.MODE_TURB_FULL_WG, e * 1e-4, R_l=75.0, w0=1.0, n_bins=720, dt=1.0)["N25_at_1200s_L"] - float(rg720["N25_at_1200s_L"]),
+        10.0, 35.0, xtol=1e-3
+    ))
+    et_720 = float(brentq(
+        lambda e: Smod.run_bin_parcel(50.0, 0.0, 4.0, Kmod.MODE_TURB_FULL_WG, e * 1e-4, R_l=75.0, w0=1.0, n_bins=720, dt=1.0)["t_q1"] - float(rg720["t_q1"]),
+        200.0, 400.0, xtol=1e-2
+    ))
+    en_cap720 = float(brentq(
+        lambda e: Smod.run_bin_parcel(50.0, 0.0, 4.0, Kmod.MODE_TURB_WG_CAP09, e * 1e-4, R_l=75.0, w0=1.0, n_bins=720, dt=1.0)["N25_at_1200s_L"] - float(rg720["N25_at_1200s_L"]),
+        50.0, 180.0, xtol=1e-3
+    ))
+    exact_roots.append({
+        "n_bins": 720, "regime": "Clean_Thick_Sc", "kernel": "Turb_Full_WG", "M_gccn": 10.0,
+        "eps_star_tq1_exact": et_720, "eps_star_N25_1200_exact": en_720, "ratio_tq1_over_N25_exact": et_720 / en_720,
+    })
+    exact_roots.append({
+        "n_bins": 720, "regime": "Clean_Thick_Sc", "kernel": "WG_cap09", "M_gccn": 10.0,
+        "eps_star_tq1_exact": None, "eps_star_N25_1200_exact": en_cap720, "ratio_tq1_over_N25_exact": None,
+    })
+    out["table5a_exact_roots_clean"] = exact_roots
+    out["na100_gccn5_grid_check"] = df_g[df_g["kind"] == "na100_gccn5"].sort_values("n_bins")[
+        ["n_bins", "t_q1", "N25_at_1200s_L", "q_frac_final"]
+    ].to_dict(orient="records")
+    poll_checks = []
+    for nb_chk in [240, 480]:
+        sp = df_g[(df_g["kind"] == "polluted_neg") & (df_g["n_bins"] == nb_chk)]
+        y00 = float(sp[(sp["eps_cgs"] == 0.0) & (sp["M_gccn"] == 0.0)].iloc[0]["t_q1"])
+        y10 = float(sp[(sp["eps_cgs"] == 100.0) & (sp["M_gccn"] == 0.0)].iloc[0]["t_q1"])
+        y01 = float(sp[(sp["eps_cgs"] == 0.0) & (sp["M_gccn"] == 0.1)].iloc[0]["t_q1"])
+        y11 = float(sp[(sp["eps_cgs"] == 100.0) & (sp["M_gccn"] == 0.1)].iloc[0]["t_q1"])
+        poll_checks.append({
+            "n_bins": nb_chk, "y00_s": y00, "y10_s": y10, "y01_s": y01, "y11_s": y11,
+            "d_int_s": y11 - y10 - y01 + y00,
+        })
+    out["polluted_neg_interaction_grid_check"] = poll_checks
+
+    with open(os.path.join(DIR, "exp5_revision_checks.json"), "w") as f:
+        json.dump(out, f, indent=2)
+    print(f"[Exp 5] Done in {time.time() - t_start:.1f}s -> exp5_revision_checks.json", flush=True)
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--workers", type=int, default=2, help="Max CPU cores (default 2)")
@@ -846,18 +1086,21 @@ def main():
     parser.add_argument("--refresh-bin", action="store_true", help="Refresh only Bin-SCE parts of Exp1 + Exp3A + fixed-SD/cell nz=64 check")
     parser.add_argument("--exp4-only", action="store_true", help="Run only Experiment 4 (equal-size sensitivity, 1D Pinsky, n=15 headline check, diagnostics)")
     parser.add_argument("--exp4-ext", action="store_true", help="Run only Experiment 4 extended checks (blend curve, grav-sweep Pinsky, Polluted/Thin WG_cap09, Pinsky_Sc n=15)")
+    parser.add_argument("--revision-checks", action="store_true", help="Run only Experiment 5 targeted revision checks (De_dry retention/norm & N_bin=240 vs 480 crossovers)")
     args = parser.parse_args()
 
     n_workers = min(max(1, args.workers), os.cpu_count() or 2)
     t0 = time.time()
-    print(f"Starting PC-005904 production suite with {n_workers} workers (n_ens={args.n_ens}, refresh_bin={args.refresh_bin}, exp4_only={args.exp4_only}, exp4_ext={args.exp4_ext})...", flush=True)
+    print(f"Starting PC-005904 production suite with {n_workers} workers (n_ens={args.n_ens}, refresh_bin={args.refresh_bin}, exp4_only={args.exp4_only}, exp4_ext={args.exp4_ext}, revision_checks={args.revision_checks})...", flush=True)
 
     # Pre-warm Numba JIT cache on main process before forking workers
     _ = Smod.run_bin_parcel(50.0, 0.0, 4.0, Kmod.MODE_GRAV_HALL, 0.0, duration=10.0, n_bins=60)
     _ = Smod.run_sdm_simulation(50.0, 0.0, 4.0, Kmod.MODE_GRAV_HALL, 0.0, duration=10.0, N_sd=500, n_cells=4, seed=0)
 
     with ProcessPoolExecutor(max_workers=n_workers, initializer=_init_worker) as pool:
-        if args.exp4_ext:
+        if args.revision_checks:
+            run_exp5_revision_checks(pool)
+        elif args.exp4_ext:
             run_exp4_extended(pool, n_ens=args.n_ens, n_ens_headline=args.n_ens_headline)
         elif args.exp4_only:
             run_exp4_sensitivity(pool, n_ens=args.n_ens, n_ens_headline=args.n_ens_headline)
@@ -945,6 +1188,7 @@ def main():
             run_exp2_and_3b_sdm1d(pool, n_ens=args.n_ens)
             run_exp4_sensitivity(pool, n_ens=args.n_ens, n_ens_headline=args.n_ens_headline)
             run_exp4_extended(pool, n_ens=args.n_ens, n_ens_headline=args.n_ens_headline)
+            run_exp5_revision_checks(pool)
 
     print(f"ALL EXPERIMENTS COMPLETE in {(time.time() - t0)/60.0:.2f} min.", flush=True)
 

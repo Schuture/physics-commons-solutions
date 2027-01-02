@@ -7,6 +7,7 @@ decompositions, and regime-crossover curves eps_*(M_gccn, Na, LWP), and saves su
 """
 
 import os
+import sys
 import json
 import math
 import numpy as np
@@ -14,6 +15,25 @@ import pandas as pd
 from scipy import stats
 
 DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, DIR)
+from solvers import gccn_retained_mass_fraction
+
+
+def _capped_tq1_mean_from_row(row, horizon_s=3600.0):
+    """Exact 1-hour-restricted mean min(t_q1, horizon_s) from ensemble crossing stats."""
+    n = int(row["n_ens"])
+    k = int(row["t_q1_n"])
+    if k <= 0:
+        return float(horizon_s)
+    if k >= n:
+        return float(row["t_q1_mean"])
+    return float((k * float(row["t_q1_mean"]) + (n - k) * horizon_s) / n)
+
+
+def _capped_val(val, horizon_s=3600.0):
+    if val is None or (isinstance(val, float) and math.isnan(val)):
+        return float(horizon_s)
+    return float(min(val, horizon_s))
 
 
 def interp_crossover_eps(df_sub, metric, target_val, decreasing=True):
@@ -106,11 +126,24 @@ def main():
 
     print("\n0D Bin-SCE vs 0D SDM Cross-Solver Agreement:")
     sdm_map = {r["case"]: r for r in exp1["cross_solver_sdm0d"]}
+    cross_diffs = []
     for rb in exp1["cross_solver_bin"]:
         rs = sdm_map[rb["case"]]
         tq1_b = f"{rb['t_q1']:.1f}" if rb["t_q1"] is not None else "None"
         tq1_s = f"{rs['t_q1_mean']:.1f}+/-{rs['t_q1_sem']:.1f}" if not math.isnan(rs["t_q1_mean"]) else "None"
-        print(f"  {rb['case']:15s}: BIN t_q1={tq1_b:>7s} N25(1200)={rb['N25_at_1200s_L']:6.1f}/L qf={rb['q_frac_final']:.3f} | SDM t_q1={tq1_s:>12s} N25(1200)={rs['N25_at_1200s_L_mean']:6.1f}+/-{rs['N25_at_1200s_L_sem']:4.1f}/L qf={rs['q_frac_final_mean']:.3f}")
+        dt_pct_bin = abs(rb["t_q1"] - rs["t_q1_mean"]) / rb["t_q1"] * 100.0
+        dt_pct_sdm = abs(rb["t_q1"] - rs["t_q1_mean"]) / rs["t_q1_mean"] * 100.0
+        dq_pct_bin = abs(rb["q_frac_final"] - rs["q_frac_final_mean"]) / rb["q_frac_final"] * 100.0
+        dq_pct_sdm = abs(rb["q_frac_final"] - rs["q_frac_final_mean"]) / rs["q_frac_final_mean"] * 100.0
+        cross_diffs.append({
+            "case": rb["case"],
+            "bin_t_q1": float(rb["t_q1"]), "sdm_t_q1_mean": float(rs["t_q1_mean"]),
+            "rel_diff_t_q1_pct_bin": float(dt_pct_bin), "rel_diff_t_q1_pct_sdm": float(dt_pct_sdm),
+            "bin_q_frac_final": float(rb["q_frac_final"]), "sdm_q_frac_final_mean": float(rs["q_frac_final_mean"]),
+            "rel_diff_qf_pct_bin": float(dq_pct_bin), "rel_diff_qf_pct_sdm": float(dq_pct_sdm),
+        })
+        print(f"  {rb['case']:15s}: BIN t_q1={tq1_b:>7s} (diff={dt_pct_bin:4.2f}%) N25(1200)={rb['N25_at_1200s_L']:6.1f}/L qf={rb['q_frac_final']:.3f} (diff={dq_pct_bin:5.2f}%) | SDM t_q1={tq1_s:>12s} N25(1200)={rs['N25_at_1200s_L_mean']:6.1f}+/-{rs['N25_at_1200s_L_sem']:4.1f}/L qf={rs['q_frac_final_mean']:.3f}")
+    summary["cross_solver_discrepancies"] = cross_diffs
 
     # 2. ACP 2026 Audit Summary
     df2 = pd.read_csv(os.path.join(DIR, "exp2_acp2026_audit.csv"))
@@ -179,22 +212,44 @@ def main():
     print("3B. EXACT 2x2 FACTORIAL INTERACTION DECOMPOSITIONS")
     print("=" * 80)
     fact_bin = []
+    neg_bin_uncensored = []
     for reg in ["Clean_Thick_Sc", "Moderate_Thick_Sc", "Polluted_Thick_Sc", "Thin_LowLWP_Sc"]:
         sub = core[core["regime"] == reg]
-        for eps_cgs in [10.0, 50.0, 100.0, 400.0]:
-            for Mg in [0.5, 3.0, 10.0]:
-                r00 = sub[(sub["eps_cgs"] == 0.0) & (sub["M_gccn"] == 0.0)].iloc[0]
+        eps_vals = sorted([float(e) for e in sub["eps_cgs"].unique() if e > 0.0])
+        mg_vals = sorted([float(m) for m in sub["M_gccn"].unique() if m > 0.0])
+        r00 = sub[(sub["eps_cgs"] == 0.0) & (sub["M_gccn"] == 0.0)].iloc[0]
+        for eps_cgs in eps_vals:
+            for Mg in mg_vals:
                 r10 = sub[(sub["eps_cgs"] == eps_cgs) & (sub["M_gccn"] == 0.0)].iloc[0]
                 r01 = sub[(sub["eps_cgs"] == 0.0) & (sub["M_gccn"] == Mg)].iloc[0]
                 r11 = sub[(sub["eps_cgs"] == eps_cgs) & (sub["M_gccn"] == Mg)].iloc[0]
                 f_tq1 = factorial_decomp(r00["t_q1"], r10["t_q1"], r01["t_q1"], r11["t_q1"])
+                f_tq1_cap = factorial_decomp(
+                    _capped_val(r00["t_q1"]), _capped_val(r10["t_q1"]),
+                    _capped_val(r01["t_q1"]), _capped_val(r11["t_q1"])
+                )
                 f_n25 = factorial_decomp(r00["N25_at_1200s_L"], r10["N25_at_1200s_L"], r01["N25_at_1200s_L"], r11["N25_at_1200s_L"])
                 f_qf = factorial_decomp(r00["q_frac_final"], r10["q_frac_final"], r01["q_frac_final"], r11["q_frac_final"])
-                fact_bin.append({"regime": reg, "eps_cgs": eps_cgs, "M_gccn": Mg, "t_q1": f_tq1, "N25_1200": f_n25, "q_final": f_qf})
-                if (eps_cgs in (50.0, 400.0) and Mg in (0.5, 3.0, 10.0)):
-                    tstr = f"dt={f_tq1['d_turb']:+6.0f} dg={f_tq1['d_gccn']:+6.0f} dint={f_tq1['d_int']:+6.0f} (I={f_tq1['I_ratio']:+.2f})" if f_tq1["d_int"] is not None else "censored"
-                    print(f"  BIN {reg:17s} eps={eps_cgs:3.0f} Mg={Mg:4.1f} | t_q1: {tstr:40s} | N25: dt={f_n25['d_turb']:+6.1f} dg={f_n25['d_gccn']:+5.1f} dint={f_n25['d_int']:+6.1f} | qf: dint={f_qf['d_int']:+.3f}")
+                any_nc = any(pd.isna(r["t_q1"]) for r in (r00, r10, r01, r11))
+                entry = {
+                    "regime": reg, "eps_cgs": eps_cgs, "M_gccn": Mg,
+                    "any_noncrossing": any_nc,
+                    "t_q1": f_tq1, "t_q1_cap3600": f_tq1_cap,
+                    "N25_1200": f_n25, "q_final": f_qf,
+                }
+                fact_bin.append(entry)
+                if f_tq1["d_int"] is not None and f_tq1["d_int"] < 0.0:
+                    neg_bin_uncensored.append({
+                        "regime": reg, "eps_cgs": eps_cgs, "M_gccn": Mg,
+                        "d_int_s": f_tq1["d_int"], "I_ratio": f_tq1["I_ratio"],
+                    })
+                if (eps_cgs in (50.0, 400.0) and Mg in (0.5, 3.0, 10.0)) or (reg == "Polluted_Thick_Sc" and eps_cgs == 100.0 and Mg == 0.1):
+                    tstr = f"dt={f_tq1['d_turb']:+6.0f} dg={f_tq1['d_gccn']:+6.0f} dint={f_tq1['d_int']:+6.1f} (I={f_tq1['I_ratio']:+.2f})" if f_tq1["d_int"] is not None else f"cap3600: dt={f_tq1_cap['d_turb']:+5.0f} dg={f_tq1_cap['d_gccn']:+5.0f} dint={f_tq1_cap['d_int']:+5.0f}"
+                    print(f"  BIN {reg:17s} eps={eps_cgs:3.0f} Mg={Mg:4.1f} | t_q1: {tstr:44s} | N25: dt={f_n25['d_turb']:+6.1f} dg={f_n25['d_gccn']:+5.1f} dint={f_n25['d_int']:+6.1f} | qf: dint={f_qf['d_int']:+.3f}")
     summary["factorial_bin"] = fact_bin
+    summary["factorial_bin_uncensored_negative_tq1"] = neg_bin_uncensored
+    print(f"  Uncensored 0D Bin-SCE negative t_q1 interactions ({len(neg_bin_uncensored)} of {sum(1 for x in fact_bin if not x['any_noncrossing'])}):",
+          [(x["regime"], x["eps_cgs"], x["M_gccn"], round(x["d_int_s"], 2)) for x in neg_bin_uncensored])
 
     # 1D-SDM Interaction Maps & Rainfall Crossovers
     df3b = pd.read_csv(os.path.join(DIR, "exp3b_sdm1d_maps.csv"))
@@ -210,13 +265,25 @@ def main():
                 r10 = sub[(sub["eps_cgs"] == eps_cgs) & (sub["M_gccn"] == 0.0)].iloc[0]
                 r01 = sub[(sub["eps_cgs"] == 0.0) & (sub["M_gccn"] == Mg)].iloc[0]
                 r11 = sub[(sub["eps_cgs"] == eps_cgs) & (sub["M_gccn"] == Mg)].iloc[0]
+                cross_counts = [f"{int(r['t_q1_n'])}/{int(r['n_ens'])}" for r in (r00, r10, r01, r11)]
+                any_nc = any(int(r["t_q1_n"]) < int(r["n_ens"]) for r in (r00, r10, r01, r11))
                 f_tq1 = factorial_decomp(r00["t_q1_mean"], r10["t_q1_mean"], r01["t_q1_mean"], r11["t_q1_mean"])
+                f_tq1_cap = factorial_decomp(
+                    _capped_tq1_mean_from_row(r00), _capped_tq1_mean_from_row(r10),
+                    _capped_tq1_mean_from_row(r01), _capped_tq1_mean_from_row(r11)
+                )
                 f_n25 = factorial_decomp(r00["N25_at_1200s_L_mean"], r10["N25_at_1200s_L_mean"], r01["N25_at_1200s_L_mean"], r11["N25_at_1200s_L_mean"])
                 f_rain = factorial_decomp(r00["rain_final_mm_mean"], r10["rain_final_mm_mean"], r01["rain_final_mm_mean"], r11["rain_final_mm_mean"])
-                fact_sdm.append({"regime": reg, "eps_cgs": eps_cgs, "M_gccn": Mg, "t_q1": f_tq1, "N25_1200": f_n25, "rain_mm": f_rain})
+                fact_sdm.append({
+                    "regime": reg, "eps_cgs": eps_cgs, "M_gccn": Mg,
+                    "t_q1_cross_counts": cross_counts, "any_noncrossing": any_nc,
+                    "t_q1": f_tq1, "t_q1_cap3600": f_tq1_cap,
+                    "N25_1200": f_n25, "rain_mm": f_rain,
+                })
                 if eps_cgs in (50.0, 100.0, 400.0) and Mg in (0.5, 3.0, 10.0):
-                    tstr = f"dt={f_tq1['d_turb']:+6.0f} dg={f_tq1['d_gccn']:+6.0f} dint={f_tq1['d_int']:+6.0f}" if f_tq1["d_int"] is not None else "censored"
-                    print(f"  SDM {reg:17s} eps={eps_cgs:3.0f} Mg={Mg:4.1f} | t_q1: {tstr:28s} | rain(mm): y00={r00['rain_final_mm_mean']:.4f} y10={r10['rain_final_mm_mean']:.4f} y01={r01['rain_final_mm_mean']:.4f} y11={r11['rain_final_mm_mean']:.4f} dint={f_rain['d_int']:+.4f}")
+                    flag = f"[cross={','.join(cross_counts)}]" if any_nc else "[all 5/5]"
+                    tstr = f"cap3600 dt={f_tq1_cap['d_turb']:+6.0f} dg={f_tq1_cap['d_gccn']:+6.0f} dint={f_tq1_cap['d_int']:+6.0f}"
+                    print(f"  SDM {reg:17s} eps={eps_cgs:3.0f} Mg={Mg:4.1f} {flag:22s} | {tstr} | rain dint={f_rain['d_int']:+.4f}")
     summary["factorial_sdm1d"] = fact_sdm
 
     # Pinsky, De_dry, and R_lambda summaries
@@ -228,10 +295,21 @@ def main():
         tq1 = f"{r['t_q1']:.1f}" if not math.isnan(r["t_q1"]) else ">3600"
         print(f"  {r['regime']:18s} {r['kernel']:17s} Mg={r['M_gccn']:4.1f}: t_q1={tq1:>6s}s N25(1200)={r['N25_at_1200s_L']:6.1f}/L qf={r['q_frac_final']:.3f}")
 
-    print("\nDe_dry sensitivity at fixed M_gccn (Moderate_Thick_Sc, Bin-SCE):")
+    print("\nDe_dry sensitivity at fixed nominal input M_gccn (Moderate_Thick_Sc, Bin-SCE, D_d <= 40 um):")
+    de_ret_summary = []
     for _, r in df3a[(df3a["study"] == "De_dry_sweep") & (df3a["eps_cgs"].isin([0.0, 50.0, 400.0]))].iterrows():
         tq1 = f"{r['t_q1']:.1f}" if not math.isnan(r["t_q1"]) else ">3600"
-        print(f"  Mg={r['M_gccn']:3.1f} De={r['De_dry_um']:3.1f}um eps={r['eps_cgs']:3.0f}: t_q1={tq1:>6s}s N25(1200)={r['N25_at_1200s_L']:6.1f}/L qf={r['q_frac_final']:.3f}")
+        f_ret = gccn_retained_mass_fraction(float(r["De_dry_um"]), 2.0, 40.0)
+        m_ret = float(r["M_gccn"]) * f_ret
+        if r["eps_cgs"] == 0.0:
+            de_ret_summary.append({
+                "M_nominal_ug_m3": float(r["M_gccn"]), "De_dry_um": float(r["De_dry_um"]),
+                "retained_frac_below_40um": float(f_ret), "M_retained_below_40um_ug_m3": float(m_ret),
+                "t_q1_s": None if math.isnan(r["t_q1"]) else float(r["t_q1"]),
+                "N25_1200_L": float(r["N25_at_1200s_L"]), "q_frac_final": float(r["q_frac_final"]),
+            })
+        print(f"  Mg_nom={r['M_gccn']:3.1f} (M_ret={m_ret:4.2f}, {f_ret*100:5.1f}%) De={r['De_dry_um']:3.1f}um eps={r['eps_cgs']:3.0f}: t_q1={tq1:>6s}s N25(1200)={r['N25_at_1200s_L']:6.1f}/L qf={r['q_frac_final']:.3f}")
+    summary["de_dry_retained_mass_eps0"] = de_ret_summary
 
     print("\nR_lambda sensitivity (Moderate_Thick_Sc, Bin-SCE):")
     for _, r in df3a[df3a["study"] == "R_lambda_sweep"].iterrows():
@@ -357,22 +435,37 @@ def main():
                         "eps_star_N25_1200": None if math.isnan(en) else float(en), "status_N25_1200": sn,
                     })
 
-        # 1D WG_cap09 factorial interactions
+        # 1D WG_cap09 factorial interactions (with non-crossing flags & common 1-h restriction)
         fact_sdm_cap09 = []
-        for reg, eps_list, mg_list in [("Clean_Thick_Sc", [50.0], [3.0, 10.0]), ("Moderate_Thick_Sc", [50.0, 100.0], [0.5, 3.0, 10.0])]:
+        ext_path = os.path.join(DIR, "exp4_extended_checks.csv")
+        df4_ext = pd.read_csv(ext_path) if os.path.isfile(ext_path) else pd.DataFrame()
+        for reg, eps_list, mg_list, src_df in [
+            ("Clean_Thick_Sc", [50.0], [3.0, 10.0], df4a),
+            ("Moderate_Thick_Sc", [50.0, 100.0], [0.5, 3.0, 10.0], df4a),
+            ("Thin_LowLWP_Sc", [400.0], [10.0], df4_ext),
+        ]:
+            if len(src_df) == 0:
+                continue
             r0_all = df3b[(df3b["regime"] == reg) & (df3b["eps_cgs"] == 0.0)]
             for eps_cgs in eps_list:
                 for Mg in mg_list:
-                    sub11 = df4a[(df4a["regime"] == reg) & (df4a["kernel"] == "WG_cap09") & (df4a["eps_cgs"] == eps_cgs) & (df4a["M_gccn"] == Mg)]
+                    sub11 = src_df[(src_df["regime"] == reg) & (src_df["kernel"] == "WG_cap09") & (src_df["eps_cgs"] == eps_cgs) & (src_df["M_gccn"] == Mg)]
                     if len(sub11) == 0:
                         continue
                     r00 = r0_all[r0_all["M_gccn"] == 0.0].iloc[0]
                     r01 = r0_all[r0_all["M_gccn"] == Mg].iloc[0]
-                    r10 = df4a[(df4a["regime"] == reg) & (df4a["kernel"] == "WG_cap09") & (df4a["eps_cgs"] == eps_cgs) & (df4a["M_gccn"] == 0.0)].iloc[0]
+                    r10 = src_df[(src_df["regime"] == reg) & (src_df["kernel"] == "WG_cap09") & (src_df["eps_cgs"] == eps_cgs) & (src_df["M_gccn"] == 0.0)].iloc[0]
                     r11 = sub11.iloc[0]
+                    cross_counts = [f"{int(r['t_q1_n'])}/{int(r['n_ens'])}" for r in (r00, r10, r01, r11)]
+                    any_nc = any(int(r["t_q1_n"]) < int(r["n_ens"]) for r in (r00, r10, r01, r11))
                     fact_sdm_cap09.append({
                         "regime": reg, "kernel": "WG_cap09", "eps_cgs": eps_cgs, "M_gccn": Mg,
+                        "t_q1_cross_counts": cross_counts, "any_noncrossing": any_nc,
                         "t_q1": factorial_decomp(r00["t_q1_mean"], r10["t_q1_mean"], r01["t_q1_mean"], r11["t_q1_mean"]),
+                        "t_q1_cap3600": factorial_decomp(
+                            _capped_tq1_mean_from_row(r00), _capped_tq1_mean_from_row(r10),
+                            _capped_tq1_mean_from_row(r01), _capped_tq1_mean_from_row(r11)
+                        ),
                         "N25_1200": factorial_decomp(r00["N25_at_1200s_L_mean"], r10["N25_at_1200s_L_mean"], r01["N25_at_1200s_L_mean"], r11["N25_at_1200s_L_mean"]),
                         "rain_mm": factorial_decomp(r00["rain_final_mm_mean"], r10["rain_final_mm_mean"], r01["rain_final_mm_mean"], r11["rain_final_mm_mean"]),
                     })
@@ -387,11 +480,15 @@ def main():
             "spectrum_pair_breakdown_t860": [e for e in diag4["spectrum_pair_breakdown"] if e["t_s"] == 860.0],
         }
         blend_path = os.path.join(DIR, "exp4_eqsize_blend_curve.csv")
-        ext_path = os.path.join(DIR, "exp4_extended_checks.csv")
         if os.path.isfile(blend_path):
             summary["exp4_sensitivity"]["eqsize_blend_curve"] = pd.read_csv(blend_path).to_dict(orient="records")
         if os.path.isfile(ext_path):
-            summary["exp4_sensitivity"]["extended_checks"] = pd.read_csv(ext_path).to_dict(orient="records")
+            summary["exp4_sensitivity"]["extended_checks"] = df4_ext.to_dict(orient="records")
+
+    exp5_path = os.path.join(DIR, "exp5_revision_checks.json")
+    if os.path.isfile(exp5_path):
+        with open(exp5_path) as f:
+            summary["exp5_revision_checks"] = json.load(f)
 
     with open(os.path.join(DIR, "summary_metrics.json"), "w") as f:
         json.dump(summary, f, indent=2)

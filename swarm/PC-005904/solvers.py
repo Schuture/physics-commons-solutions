@@ -55,29 +55,62 @@ def r_kohler_eq(rd, S_ratio=0.99, kappa=KAPPA_AERO):
     return brentq(f, rd * 1.0001, rd * 200.0, xtol=1e-13, rtol=1e-11)
 
 
-def gccn_N0_from_mass(M_ug_m3, De_dry_um, D_min_um=2.0):
+def _gccn_I3(D_m, De_m):
+    """Exact integral int_{D_m}^{inf} D^3 exp(-D / De_m) dD."""
+    return De_m * math.exp(-D_m / De_m) * (
+        D_m**3 + 3.0 * D_m**2 * De_m + 6.0 * D_m * De_m**2 + 6.0 * De_m**3
+    )
+
+
+def gccn_retained_mass_fraction(De_dry_um, D_min_um=2.0, D_max_um=40.0):
+    """
+    Fraction of untruncated Eq. (9) GCCN dry mass on [D_min_um, inf) retained
+    below the upper dry-diameter grid cutoff D_max_um (default 40 um, r_d_max = 20 um).
+    """
+    De = De_dry_um * 1e-6
+    Dm = D_min_um * 1e-6
+    Dx = D_max_um * 1e-6
+    if Dx <= Dm:
+        return 0.0
+    I_tot = _gccn_I3(Dm, De)
+    I_tail = _gccn_I3(Dx, De)
+    return max(0.0, (I_tot - I_tail) / I_tot)
+
+
+def gccn_N0_from_mass(M_ug_m3, De_dry_um, D_min_um=2.0, D_max_um=None):
     """
     Invert Mifsud et al. (ACP 2026) Eq. (9):
-      M_dry = (pi/6) * rho_s * N0_dry * int_{D_min}^inf D^3 exp(-D/De) dD
-    Returns (N0_dry [m^-4], Nd_gt2 [m^-3]).
+      M_dry = (pi/6) * rho_s * N0_dry * int_{D_min}^{D_max} D^3 exp(-D/De) dD
+    With D_max_um=None (default, matching Eq. 9 nominal input), integrates to inf.
+    With finite D_max_um (e.g. 40 um), normalizes the represented mass on [D_min, D_max].
+    Returns (N0_dry [m^-4], Nd_gt2 [m^-3] over [D_min, D_max]).
     """
     if M_ug_m3 <= 0.0:
         return 0.0, 0.0
     M_kg_m3 = M_ug_m3 * 1e-9
     De = De_dry_um * 1e-6
     Dm = D_min_um * 1e-6
-    I3 = De * math.exp(-Dm / De) * (Dm**3 + 3.0 * Dm**2 * De + 6.0 * Dm * De**2 + 6.0 * De**3)
-    N0_dry = M_kg_m3 / ((math.pi / 6.0) * RHO_SALT * I3)
-    Nd_gt2 = N0_dry * De * math.exp(-Dm / De)
+    I3 = _gccn_I3(Dm, De)
+    if D_max_um is not None:
+        Dx = D_max_um * 1e-6
+        I3 = I3 - _gccn_I3(Dx, De)
+        N0_dry = M_kg_m3 / ((math.pi / 6.0) * RHO_SALT * I3)
+        Nd_gt2 = N0_dry * De * (math.exp(-Dm / De) - math.exp(-Dx / De))
+    else:
+        N0_dry = M_kg_m3 / ((math.pi / 6.0) * RHO_SALT * I3)
+        Nd_gt2 = N0_dry * De * math.exp(-Dm / De)
     return N0_dry, Nd_gt2
 
 
 def aerosol_number_density_dr(r_d, Na_cm3, M_gccn_ug_m3=0.0, De_dry_um=4.0,
-                              r_med_um=0.1, sigma_g=1.835, r_min_um=0.1):
+                              r_med_um=0.1, sigma_g=1.835, r_min_um=0.1,
+                              D_max_norm_um=None):
     """
     Dry aerosol number distribution dn/dr_d [m^-4] for r_d >= r_min_um:
       - Submicron accumulation mode: lognormal truncated to r_d >= r_min_um, normalized to Na [m^-3].
       - Coarse / GCCN mode (r_d >= 1 um, i.e. D_d >= 2 um): exponential in dry diameter.
+      - If D_max_norm_um is None (default), N0_dry matches untruncated nominal M_gccn on [2 um, inf).
+        If D_max_norm_um is finite, N0_dry normalizes represented mass on [2 um, D_max_norm_um].
     """
     r_d = np.asarray(r_d, dtype=np.float64)
     Na_m3 = Na_cm3 * 1e6
@@ -89,7 +122,7 @@ def aerosol_number_density_dr(r_d, Na_cm3, M_gccn_ug_m3=0.0, De_dry_um=4.0,
     dn_dr = Na_m3 * pdf_acc
 
     if M_gccn_ug_m3 > 0.0:
-        N0_dry, _ = gccn_N0_from_mass(M_gccn_ug_m3, De_dry_um, D_min_um=2.0)
+        N0_dry, _ = gccn_N0_from_mass(M_gccn_ug_m3, De_dry_um, D_min_um=2.0, D_max_um=D_max_norm_um)
         De = De_dry_um * 1e-6
         dn_dr = dn_dr + np.where(r_d >= 1.0e-6, 2.0 * N0_dry * np.exp(-2.0 * r_d / De), 0.0)
     return dn_dr
@@ -475,14 +508,18 @@ def _bin_moving_center_condensation(N_bin, M_bin, Vd_bin, S_ref, ln_m0, dln_m, t
 
 def initialize_bin_aerosol_equilibrium(n_bins, Na_cm3, M_gccn_ug_m3, De_dry_um,
                                        r_min_um=0.2, r_max_um=1000.0, S0=0.99,
-                                       sigma_g=1.835, r_d_max_um=20.0, n_quad=4000):
+                                       sigma_g=1.835, r_d_max_um=20.0, n_quad=4000,
+                                       normalize_gccn_cutoff=False):
     """Initialize deterministic Bin-SCE at RH = S0 (99%) by exact Kohler equilibrium."""
     m_c, r_c, dln_m, k_idx, c_frac = make_mass_grid(n_bins, r_min_um, r_max_um)
     ln_m0 = math.log(m_c[0])
     ln_rd = np.linspace(math.log(0.1e-6), math.log(r_d_max_um * 1e-6), n_quad)
     dln_rd = ln_rd[1] - ln_rd[0]
     rd_q = np.exp(ln_rd)
-    dn_dr = aerosol_number_density_dr(rd_q, Na_cm3, M_gccn_ug_m3, De_dry_um, sigma_g=sigma_g)
+    D_max_norm = (2.0 * r_d_max_um) if normalize_gccn_cutoff else None
+    dn_dr = aerosol_number_density_dr(
+        rd_q, Na_cm3, M_gccn_ug_m3, De_dry_um, sigma_g=sigma_g, D_max_norm_um=D_max_norm
+    )
     dN_q = dn_dr * rd_q * dln_rd
 
     # Vectorized Kohler equilibrium LUT
@@ -511,14 +548,15 @@ def initialize_bin_aerosol_equilibrium(n_bins, Na_cm3, M_gccn_ug_m3, De_dry_um,
 
 def run_bin_parcel(Na_cm3, M_gccn_ug_m3, De_dry_um, kernel_mode, eps, R_l=75.0,
                    w0=1.0, t_lift=800.0, duration=3600.0, dt=1.0, n_bins=240,
-                   sigma_g=1.835, out_every=10, r_d_max_um=20.0):
+                   sigma_g=1.835, out_every=10, r_d_max_um=20.0, normalize_gccn_cutoff=False):
     """
     Run deterministic 0D parcel Bin-SCE:
     Jacobson (1997) zero-diffusion Moving-Center Kohler condensation during lifting +
     Bott (1998) Linear Flux Method collision-coalescence throughout [0, duration].
     """
     m_c, r_c, dln_m, k_idx, c_frac, N_bin, M_bin, Vd_bin = initialize_bin_aerosol_equilibrium(
-        n_bins, Na_cm3, M_gccn_ug_m3, De_dry_um, sigma_g=sigma_g, r_d_max_um=r_d_max_um
+        n_bins, Na_cm3, M_gccn_ug_m3, De_dry_um, sigma_g=sigma_g, r_d_max_um=r_d_max_um,
+        normalize_gccn_cutoff=normalize_gccn_cutoff
     )
     K_mat = build_kernel_matrix(r_c, kernel_mode, eps, R_l)
     ln_m0 = math.log(m_c[0])
@@ -904,7 +942,7 @@ def run_sdm_simulation(Na_cm3, M_gccn_ug_m3, De_dry_um, kernel_mode, eps, R_l=75
                        w0=1.0, t_lift=800.0, duration=3600.0, dt=1.0,
                        Lz=400.0, n_cells=16, N_sd=20000, do_sediment=True,
                        sigma_g=1.835, r_d_max_um=20.0, seed=0, out_every=10,
-                       use_lut=True, n_lut=256):
+                       use_lut=True, n_lut=256, normalize_gccn_cutoff=False):
     """Run one realization of Lagrangian SDM (0D if n_cells=1 & do_sediment=False, else 1D column)."""
     rng = np.random.default_rng(seed)
     col_vol = 1.0 * Lz
@@ -915,7 +953,9 @@ def run_sdm_simulation(Na_cm3, M_gccn_ug_m3, De_dry_um, kernel_mode, eps, R_l=75
     u_strat = (np.arange(N_sd) + rng.random(N_sd)) / N_sd
     r_d = np.exp(ln_lo + u_strat * (ln_hi - ln_lo))
 
-    dn_dr = aerosol_number_density_dr(r_d, Na_cm3, M_gccn_ug_m3, De_dry_um, sigma_g=sigma_g)
+    D_max_norm_um = 2.0 * r_d_max_um if normalize_gccn_cutoff else None
+    dn_dr = aerosol_number_density_dr(r_d, Na_cm3, M_gccn_ug_m3, De_dry_um, sigma_g=sigma_g,
+                                      D_max_norm_um=D_max_norm_um)
     xi_mean = dn_dr * r_d * dln * col_vol
     xi = np.floor(xi_mean) + (rng.random(N_sd) < (xi_mean - np.floor(xi_mean))).astype(np.float64)
 
