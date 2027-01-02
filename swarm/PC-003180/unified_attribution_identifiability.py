@@ -1209,17 +1209,24 @@ def make_summary_figure(leak_res, phys_res, bayes_res, disc_lm24, ecc_corr_075, 
     ax.set_title("(c) Marginalized Evidence Collapse: DMX $\\to$ Chromatic GP", fontsize=11.2, fontweight="bold")
     ax.grid(axis="y", alpha=0.3); ax.legend(fontsize=7.3, loc="upper left", ncol=2)
 
-    # Panel (d): Future-PTA Eccentricity vs Environment Identifiability (Exact per-T CV!)
+    # Panel (d): Future-PTA Eccentricity vs Environment Identifiability (Diagonal Circular CV)
     ax = axes[1, 1]
     Ts = [10.3, 16.03, 20.0, 25.0, 30.0, 40.0]
-    for e0, col, mk in [(0.65, "#2ca02c", "^"), (0.70, "#1f77b4", "o"), (0.75, "#ff7f0e", "v"), (0.80, "#d62728", "s"), (0.85, "#9467bd", "D")]:
+    for e0, col, mk in [
+        (0.55, "#8c564b", "P"),
+        (0.65, "#2ca02c", "^"),
+        (0.70, "#1f77b4", "o"),
+        (0.75, "#ff7f0e", "v"),
+        (0.80, "#d62728", "s"),
+        (0.85, "#9467bd", "D"),
+    ]:
         sig_cv_only = []
         sig_5pct = []
         for Tyr in Ts:
             row = [r for r in ident_res[f"T_{Tyr:.1f}yr"] if abs(r["e0"] - e0) < 1e-6][0]
             sig_cv_only.append(row["max_sigma_cv_only"])
             sig_5pct.append(row["sigma_5pct_plus_cv"])
-        ax.plot(Ts, sig_cv_only, marker=mk, lw=1.9, color=col, label=rf"$e_0={e0:.2f}$ (exact CV ceiling)")
+        ax.plot(Ts, sig_cv_only, marker=mk, lw=1.9, color=col, label=rf"$e_0={e0:.2f}$ (diag. circ. CV)")
         ax.plot(Ts, sig_5pct, marker=mk, lw=1.2, ls="--", color=col, alpha=0.7)
     ax.axhline(3.0, color="k", ls="-.", lw=1.3, label=r"$3\sigma$ identifiability ($\Delta\chi^2=9$)")
     ax.axvline(16.03, color="gray", ls=":", lw=1.2)
@@ -1228,8 +1235,8 @@ def make_summary_figure(leak_res, phys_res, bayes_res, disc_lm24, ecc_corr_075, 
     ax.text(30.3, 0.35, "IPTA/SKA\n(30 yr)", fontsize=8.0, color="gray")
     ax.set_xlabel(r"Observing baseline $T_{\rm obs}$ [yr]", fontsize=11)
     ax.set_ylabel(r"Eccentricity vs environment $\sqrt{\Delta\chi^2}$ [$\sigma$]", fontsize=11)
-    ax.set_title("(d) Future-PTA Identifiability (Exact per-$T$ CV; Dash: 5% Meas.)", fontsize=10.8, fontweight="bold")
-    ax.set_xlim(9.5, 41.0); ax.set_ylim(0.0, 6.4); ax.grid(alpha=0.3); ax.legend(fontsize=7.2, loc="upper left")
+    ax.set_title("(d) Future-PTA Identifiability (Diag. Circ. CV; Dash: 5% Meas.)", fontsize=10.6, fontweight="bold")
+    ax.set_xlim(9.5, 41.0); ax.set_ylim(0.0, 6.4); ax.grid(alpha=0.3); ax.legend(fontsize=6.9, loc="upper left")
 
     plt.tight_layout()
     plt.savefig(BASE_DIR / "pc003180_summary.png", dpi=160)
@@ -1375,12 +1382,12 @@ def run():
     ident_res = compute_ecc_vs_env_identifiability(
         log10_h2_grid, lMc_lm, phiMc_lm, z_lm, wz_lm, pz_lm, chi_lm, ecc_cov_table=ecc_cov_table
     )
-    for Tyr in [16.03, 25.0, 30.0, 40.0]:
+    for Tyr in [10.3, 16.03, 20.0, 25.0, 30.0, 40.0]:
         rows = ident_res[f"T_{Tyr:.1f}yr"]
         s_str = " | ".join(
             f"e={r['e0']:.2f}: req={r['sigma_ln_hc_req_3sig_meas_only']*100:.1f}%, circCV={r['max_sigma_cv_only']:.2f}s, 5%={r['sigma_5pct_plus_cv']:.2f}s"
-            + (f", eccD={r['ecc_diag_sigma_cv_only']:.2f}s, eccF={r['ecc_fullcov_sigma_cv_only']:.2f}s(5%:{r['ecc_fullcov_sigma_5pct_plus_cv']:.2f}s)" if "ecc_fullcov_sigma_cv_only" in r else "")
-            for r in rows if r["e0"] in [0.70, 0.75, 0.80, 0.85]
+            + (f", eccD={r['ecc_diag_sigma_cv_only']:.2f}s(5%:{r['ecc_diag_sigma_5pct_plus_cv']:.2f}s), eccF={r['ecc_fullcov_sigma_cv_only']:.2f}s(5%:{r['ecc_fullcov_sigma_5pct_plus_cv']:.2f}s)" if "ecc_fullcov_sigma_cv_only" in r else "")
+            for r in rows
         )
         print(f"  T={Tyr:5.1f} yr: {s_str}")
 
