@@ -16,6 +16,9 @@ PC-003186: TYPE Ia SUPERNOVA PROGENITOR-AGE BIAS — FULL SUMMARY TABLES
   ultrablue_hm_p99  : SF-Q = +0.0227 ± 0.0124 (+1.82s) [Q=207, SF=305]
   red_hm_p99        : SF-Q = +0.0410 ± 0.0189 (+2.17s) [Q=116, SF=347]
   broken_x1_c_p99   : SF-Q = +0.0310 ± 0.0093 (+3.35s)
+  color_diag (p99)  : HM Q mean c=-0.0378 (med -0.0453, f[c<0]=0.686) | HM SF mean c=+0.0025 (med -0.0106, f[c<0]=0.529) | within c<0: HM Q=-0.0900 vs HM SF=-0.0790
+  color_inter (p99) : SF*c all=+0.0747±0.1010 (+0.74s) | HM=+0.2176±0.1097 (+1.98s) | 5-bin HM color het chi2=1.91/4 (p=0.752)
+  blue_c_ctrl (p99) : HM c<0 with c-ctrl=+0.0273±0.0114 (+2.39s) | BS21 Eq.9 (dRv=0.50, dtau=0.04): dHR(c<0)=+0.0254 (<E>=0.032/0.041), fixed [-0.12,-0.08)/[-0.08,-0.04)/[-0.04,0): +0.0200/+0.0291/+0.0434
 
   4-Cell (x1 < x_cut vs >= x_cut) x (Q vs SF) GLS Decomposition & Cut Sensitivity:
   four_cell_all_x05       : lo-x1 Q=-0.0366±0.0104 (N=234), lo-x1 SF=+0.0092±0.0086 (N=458), hi-x1 Q=-0.0051±0.0112, hi-x1 SF=+0.0074±0.0060
@@ -67,26 +70,29 @@ PC-003186: TYPE Ia SUPERNOVA PROGENITOR-AGE BIAS — FULL SUMMARY TABLES
   rose19_nonoverlap_global          (N= 35): EIV_RAW=-0.0055±0.0137 | EIV_CORR=+0.0053±0.0141 | EIV_CORR|M,z=-0.0001±0.0206 (-0.01s)
   Combined Global EIV CORR|M,z (N=200): +0.0069 ± 0.0109 (+0.64s) [Joint 200x200 full-cov: +0.0060 ± 0.0108 (+0.56s)]
 
-[3] FIRST-PRINCIPLES INTRINSIC SCATTER & LAW-OF-TOTAL-VARIANCE BOUND vs CHUNG+26 Sec. 3
+[3] FIRST-PRINCIPLES INTRINSIC SCATTER & CONDITIONAL LAW-OF-TOTAL-VARIANCE BENCHMARKS vs CHUNG+26 Sec. 3
   pantheon_raw_all        : sig_int=0.1052 (95% UCL=0.1134, unclipped=0.1072, N=1464)
   pantheon_raw_blue       : sig_int=0.0798 (95% UCL=0.0885, unclipped=0.0834, N=947)
   pantheon_raw_blue_lowz  : sig_int=0.0797 (95% UCL=0.0929, unclipped=0.0866, N=340)
   pantheon_corr_blue      : sig_int=0.0672 (95% UCL=0.0767, unclipped=0.0705, N=949)
   des_p99_all             : sig_int=0.0984 (95% UCL=0.1046, unclipped=0.0986, N=1617)
   des_p99_blue            : sig_int=0.0823 (95% UCL=0.0899, unclipped=0.0826, N=930)
+  MD14+M26 z-match diag   : P+ blue (N=954, med z=0.234) -> unsel z=0 std=4.058 Gyr (|s|<=0.0218, dmu1=+0.0743) | z-matched RMS std=3.019 Gyr (|s|<=0.0293, dmu1=+0.0998) | low-z (<0.15, N=342) std=3.796 Gyr (|s|<=0.0245, dmu1=+0.0834)
+  18-model z-match ranges : z=0 |s| in [0.0214,0.0300] (dmu1 [+0.0502,+0.1077]) | P+ blue RMS |s| in [0.0287,0.0415] (dmu1 [+0.0696,+0.1427]) | low-z RMS |s| in [0.0241,0.0340] (dmu1 [+0.0570,+0.1205])
+  P+ blue z-binned scatter: [0.01,0.08) sig=0.0896(UCL=0.1043)/std=3.86->|s|<=0.0270 | [0.08,0.25) sig=0.0868(UCL=0.1016)/std=3.10->|s|<=0.0327 | [0.25,0.50) sig=0.0679(UCL=0.0842)/std=2.50->|s|<=0.0337 | [0.50,2.30) sig=0.0293(UCL=0.0669)/std=1.64->|s|<=0.0408
 
-  Galaxy SFH x DTD Ensemble (N_gal=4000, z=0.05):
-  W26_004_m113  : <t>=2.78, med=1.42, f_SF=0.64, dE_HM=5.25, sig_in=2.26, sig_tot=2.98, K_all=1.31, s_max(in)=0.039 | C26(|s|=0.12)->sig_in=0.271, dHR_HM=0.630
-  M26_004_m107  : <t>=3.04, med=1.89, f_SF=0.62, dE_HM=5.24, sig_in=2.29, sig_tot=3.04, K_all=1.32, s_max(in)=0.039 | C26(|s|=0.12)->sig_in=0.275, dHR_HM=0.628
-  PL_004_m100   : <t>=3.35, med=2.49, f_SF=0.60, dE_HM=5.18, sig_in=2.32, sig_tot=3.09, K_all=1.32, s_max(in)=0.038 | C26(|s|=0.12)->sig_in=0.278, dHR_HM=0.621
-  PL_010_m107   : <t>=3.44, med=2.64, f_SF=0.59, dE_HM=5.04, sig_in=2.28, sig_tot=3.02, K_all=1.29, s_max(in)=0.039 | C26(|s|=0.12)->sig_in=0.273, dHR_HM=0.605
-  PL_004_m120   : <t>=2.47, med=0.97, f_SF=0.66, dE_HM=5.22, sig_in=2.20, sig_tot=2.89, K_all=1.29, s_max(in)=0.040 | C26(|s|=0.12)->sig_in=0.264, dHR_HM=0.627
-  C14_030_m100  : <t>=4.22, med=3.93, f_SF=0.54, dE_HM=4.59, sig_in=2.19, sig_tot=2.92, K_all=1.21, s_max(in)=0.040 | C26(|s|=0.12)->sig_in=0.263, dHR_HM=0.551
+  Galaxy SFH x DTD Ensemble (N_gal=4000, unselected z=0.05; conditional on assumed DTD/SFH & fixed age gaps):
+  W26_004_m113  : <t>=2.78, med=1.42, f_SF=0.64, dE_HM=5.25, sig_in=2.26, sig_tot=2.98, K_all=1.31, s_max(in)=0.039 | C26(|s|=0.12)->sig_in=0.271, dHR_HM=0.630 | DES-z dE_HM=3.01 (34.3s), P+blu sig_in=1.69 (s_max=0.052)
+  M26_004_m107  : <t>=3.04, med=1.89, f_SF=0.62, dE_HM=5.24, sig_in=2.29, sig_tot=3.04, K_all=1.32, s_max(in)=0.039 | C26(|s|=0.12)->sig_in=0.275, dHR_HM=0.628 | DES-z dE_HM=2.99 (34.1s), P+blu sig_in=1.73 (s_max=0.051)
+  PL_004_m100   : <t>=3.35, med=2.49, f_SF=0.60, dE_HM=5.18, sig_in=2.32, sig_tot=3.09, K_all=1.32, s_max(in)=0.038 | C26(|s|=0.12)->sig_in=0.278, dHR_HM=0.621 | DES-z dE_HM=2.95 (33.6s), P+blu sig_in=1.76 (s_max=0.050)
+  PL_010_m107   : <t>=3.44, med=2.64, f_SF=0.59, dE_HM=5.04, sig_in=2.28, sig_tot=3.02, K_all=1.29, s_max(in)=0.039 | C26(|s|=0.12)->sig_in=0.273, dHR_HM=0.605 | DES-z dE_HM=2.82 (32.0s), P+blu sig_in=1.73 (s_max=0.051)
+  PL_004_m120   : <t>=2.47, med=0.97, f_SF=0.66, dE_HM=5.22, sig_in=2.20, sig_tot=2.89, K_all=1.29, s_max(in)=0.040 | C26(|s|=0.12)->sig_in=0.264, dHR_HM=0.627 | DES-z dE_HM=3.00 (34.3s), P+blu sig_in=1.64 (s_max=0.054)
+  C14_030_m100  : <t>=4.22, med=3.93, f_SF=0.54, dE_HM=4.59, sig_in=2.19, sig_tot=2.92, K_all=1.21, s_max(in)=0.040 | C26(|s|=0.12)->sig_in=0.263, dHR_HM=0.551 | DES-z dE_HM=2.47 (27.6s), P+blu sig_in=1.69 (s_max=0.052)
 
 [4] INFERRED PROGENITOR-AGE PARAMETERS & REDSHIFT SHIFT Delta_mu_age(z)
   s_prog (DES HM):  -0.0058 ± 0.0018 mag/Gyr
   s_prog (P+ glob): +0.0053 ± 0.0083 mag/Gyr
-  s_prog (JOINT):   -0.0053 ± 0.0018 mag/Gyr (cosmic SPAD 95% var ceiling: |s|<=0.0218)
+  s_prog (JOINT):   -0.0053 ± 0.0018 mag/Gyr (cond. unsel. z=0 cosmic SPAD benchmark: |s|<=0.0218; P+ blue z-matched unsel. RMS: |s|<=0.0293)
   Delta_PD (4-cell x1<-0.5): +0.0445 ± 0.0129 mag; (x1<-1.0): +0.0287 ± 0.0162 mag; (deconv HM): +0.0723 ± 0.0228 mag
   S0_base             : z=0.5: +0.0000±0.0000 | z=1.0: +0.0000±0.0000 | z=1.5: +0.0000±0.0000
   S2_emp_linear       : z=0.5: +0.0132±0.0045 | z=1.0: +0.0181±0.0061 | z=1.5: +0.0201±0.0068
@@ -138,6 +144,12 @@ PC-003186: TYPE Ia SUPERNOVA PROGENITOR-AGE BIAS — FULL SUMMARY TABLES
   pantheon_step_marg    : Om=0.3141±0.0057 | w0=-0.827±0.055 | wa=-0.599±0.219 | q0=-0.351±0.062 | A=+0.0443±0.0131 | Rhat=1.0197
   des_step_x10_marg     : Om=0.3156±0.0057 | w0=-0.802±0.059 | wa=-0.697±0.239 | q0=-0.323±0.065 | A=+0.0298±0.0163 | Rhat=1.0183
   pantheon_step_x10_marg: Om=0.3130±0.0058 | w0=-0.836±0.057 | wa=-0.578±0.224 | q0=-0.362±0.064 | A=+0.0289±0.0159 | Rhat=1.0220
+
+  --- Redshift-Matched S4 Conditional Benchmark Sensitivity MCMC (MD14+M26) ---
+  des_S4_var_lowz           : Om=0.3354±0.0059 (d=+0.0219) | w0=-0.608±0.061 (d=+0.209) | wa=-1.200±0.254 (d=-0.534) | q0=-0.107±0.064 (d=+0.235) | P(q0>0)=0.049 | sig_LCDM=6.93s | Rhat=1.0151
+  pantheon_S4_var_lowz      : Om=0.3319±0.0061 (d=+0.0202) | w0=-0.656±0.059 (d=+0.194) | wa=-1.040±0.235 (d=-0.497) | q0=-0.157±0.063 (d=+0.220) | P(q0>0)=0.007 | sig_LCDM=5.99s | Rhat=1.0180
+  des_S4_var_zmatched       : Om=0.3403±0.0059 (d=+0.0268) | w0=-0.567±0.062 (d=+0.250) | wa=-1.299±0.257 (d=-0.634) | q0=-0.062±0.065 (d=+0.280) | P(q0>0)=0.172 | sig_LCDM=7.77s | Rhat=1.0141
+  pantheon_S4_var_zmatched  : Om=0.3362±0.0062 (d=+0.0245) | w0=-0.615±0.059 (d=+0.234) | wa=-1.143±0.238 (d=-0.600) | q0=-0.113±0.063 (d=+0.264) | P(q0>0)=0.038 | sig_LCDM=6.75s | Rhat=1.0144
 
 [6] CONVERGENCE CHECKS (ONE STEP BEYOND RELIED-ON SETTINGS)
   Gauss-Legendre order N_GL (DES+DESI+CMB w0waCDM MAP):

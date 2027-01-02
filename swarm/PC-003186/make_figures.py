@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 def make_fig1(SUMMARY, fig_dir):
     fig, axes = plt.subplots(1, 2, figsize=(12.6, 4.9), dpi=160)
 
-    # Panel A: DES-Dovekie disjoint 6-bin x1 profile of SF - Q (P_Ia > 0.99 & dust-free blue)
+    # Panel A: DES-Dovekie disjoint 6-bin x1 profile of SF - Q (P_Ia > 0.99 & blue-cut c < 0)
     ax = axes[0]
     des = SUMMARY["empirical"]["des_dovekie"]
     g_p99 = des["prob_gt_099"]
@@ -50,7 +50,7 @@ def make_fig1(SUMMARY, fig_dir):
     ax.errorbar(x - 0.12, y_all, yerr=e_all, fmt="o", color="#1f4e79", ms=6.5, lw=1.7, capsize=3.5,
                 label=r"Disjoint bins, $P_{\rm Ia}>0.99$ ($N=1619$)")
     ax.errorbar(x + 0.12, y_blu, yerr=e_blu, fmt="s", color="#009e73", ms=6.0, lw=1.6, capsize=3.5,
-                label=r"Dust-free Blue $c<0, P_{\rm Ia}>0.99$ ($N=932$)")
+                label=r"Blue-cut $c<0, P_{\rm Ia}>0.99$ ($N=932$)")
 
     ax.set_xticks(x)
     ax.set_xticklabels(bin_lbls, fontsize=8.3)
@@ -74,7 +74,7 @@ def make_fig1(SUMMARY, fig_dir):
     ax.legend(loc="upper right", fontsize=7.8, frameon=True, framealpha=0.92)
     ax.grid(alpha=0.25)
 
-    # Panel B: Law-of-Total-Variance Bound on |s_prog| vs DTD & Chung+26 Sec. 3 Falsification
+    # Panel B: Conditional Law-of-Total-Variance Benchmarks on |s_prog| vs DTD & Chung+26 Sec. 3
     ax = axes[1]
     ge = SUMMARY["sfh_dtd"]["galaxy_ensemble_smooth"]
     cg_md = SUMMARY["sfh_dtd"]["cosmic_spad_grid"]["MD14"]
@@ -85,6 +85,8 @@ def make_fig1(SUMMARY, fig_dir):
     xd = np.arange(len(dtd_order))
 
     s_max_cos = [sig_blue / cg_md[k]["z0"]["std"] for k in dtd_order]
+    zmd_md = SUMMARY["sfh_dtd"].get("z_matched_spad_diagnostics", {}).get("all_18_models", {}).get("MD14", {})
+    s_max_cos_zm = [zmd_md[k]["s_max_pblue_rms"] for k in dtd_order] if zmd_md else None
     s_max_in = [ge[k]["s_max_within_blue95"] for k in dtd_order]
     s_emp = [abs(SUMMARY["sfh_dtd"]["dmu_z1_sensitivity"]["MD14"][k]["s_prog_joint"]) for k in dtd_order]
     se_emp = [SUMMARY["sfh_dtd"]["dmu_z1_sensitivity"]["MD14"][k]["s_prog_se"] for k in dtd_order]
@@ -94,16 +96,19 @@ def make_fig1(SUMMARY, fig_dir):
     ax.axhline(0.12, color="#d55e00", ls="--", lw=1.6)
     ax.axhline(0.030, color="#cc79a7", ls=":", lw=1.6, label=r"Son+25 uncorrected $|s|=0.030$ mag/Gyr")
     ax.plot(xd, s_max_in, "^-", color="#e69f00", lw=1.8, ms=6.5,
-            label=r"Within-host scatter ceiling $\sigma_{\rm int,95}^{\rm blue}/\sigma_{\rm within}$")
+            label=r"Cond. within-host ($z=0.05$ ens.) $\sigma_{\rm int,95}^{\rm blue}/\sigma_{\rm within}$")
+    if s_max_cos_zm is not None:
+        ax.plot(xd, s_max_cos_zm, "d--", color="#56b4e9", lw=1.6, ms=5.5,
+                label=r"Cond. cosmic SPAD (P+ blue $z$-matched) $\sigma_{\rm int,95}^{\rm blue}/\sigma_{\rm rms}$")
     ax.plot(xd, s_max_cos, "v-", color="#0072b2", lw=1.8, ms=6.5,
-            label=r"Cosmic-SPAD ceiling $\sigma_{\rm int,95}^{\rm blue}/\sigma_{\rm tot}$")
+            label=r"Cond. cosmic SPAD ($z=0$, unsel.) $\sigma_{\rm int,95}^{\rm blue}/\sigma_{\rm tot,0}$")
     ax.errorbar(xd, s_emp, yerr=se_emp, fmt="o", color="#009e73", ms=6.5, lw=1.8, capsize=3.5,
                 label=r"Empirical joint residual $|s_{\rm prog}|$ (DES+P+)")
 
     ax.set_xticks(xd)
     ax.set_xticklabels(dtd_lbls, fontsize=8.5)
     ax.set_ylabel(r"Progenitor-Age Slope $|s_{\rm prog}|$ (mag Gyr$^{-1}$)", fontsize=10.2)
-    ax.set_title(r"(b) Law-of-Total-Variance Ceiling vs DTD & Chung+26 §3", fontsize=10.8)
+    ax.set_title(r"(b) Conditional Variance Benchmarks vs DTD & Chung+26 §3", fontsize=10.8)
     ax.set_ylim(0.0, 0.145)
     ax.set_xlim(-0.5, len(dtd_order) - 0.5)
     ax.legend(loc="center right", fontsize=7.6, frameon=True, framealpha=0.92)
@@ -133,7 +138,7 @@ def make_fig2(SUMMARY, fig_dir):
         ("S2_emp_linear", "#0072b2", "-", "s", rf"Empirical linear ($s_{{\rm prog}}={s_lin_lbl:+.4f}$)"),
         ("S2b_emp_linear_TITAN", "#56b4e9", "--", "^", r"Linear w/ TITAN $\Delta t=3.3$ Gyr"),
         ("S3b_local_env", "#cc79a7", "--", "d", r"Local-sSFR upper envelope (R20 blue)"),
-        ("S4_var_ceiling", "#e69f00", "-.", "v", r"Hard cosmic-SPAD variance ceiling"),
+        ("S4_var_ceiling", "#e69f00", "-.", "v", r"Cond. cosmic-SPAD variance benchmark (S4)"),
         ("S5_Son25_ref", "#d55e00", ":", "x", r"Son+25 / Chung+26 benchmark"),
     ]
     for sk, col, ls, mk, lbl in styles:
@@ -163,7 +168,7 @@ def make_fig2(SUMMARY, fig_dir):
     ax.axvspan(-0.50, -0.25, color="#d55e00", alpha=0.10, label=r"Decelerating $q_0>0$ ($\Omega_m\approx 0.33$)")
 
     order = ["S0_base", "S3_emp_step_x10", "S3_emp_step", "S2_emp_linear", "S2b_emp_linear_TITAN", "S4_var_ceiling", "S5_Son25_ref"]
-    short = ["S0", "S3(x1=-1)", "S3", "S2", "S2b", "S4(ceil)", "S5(Son25)"]
+    short = ["S0", "S3(x1=-1)", "S3", "S2", "S2b", "S4(cond.)", "S5(Son25)"]
 
     w0_d = [des_mc[k]["w0"]["mean"] for k in order]
     wa_d = [des_mc[k]["wa"]["mean"] for k in order]
@@ -192,7 +197,7 @@ def make_fig2(SUMMARY, fig_dir):
         "S3": (-1.010, -0.84),
         "S2": (-0.985, -1.10),
         "S2b": (-0.645, -0.50),
-        "S4(ceil)": (-0.585, -0.86),
+        "S4(cond.)": (-0.585, -0.86),
         "S5(Son25)": (-0.520, -1.99),
     }
     for i, tag in enumerate(short):

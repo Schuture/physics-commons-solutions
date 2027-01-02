@@ -10,9 +10,10 @@ Self-contained, offline-reproducible analysis pipeline combining:
      stretch stratification (4-cell x1-cut scan, 6-bin disjoint x1 profile with heterogeneity
      test, and continuous SF*x1 interaction), photometric contamination (PROBIA_BEAMS), and redshift.
   2. First-principles intrinsic scatter measurements (SALT2+vpec+lensing error propagation) and
-     an empirically calibrated galaxy SFH x DTD forward model establishing a Law-of-Total-Variance
-     upper bound on linear progenitor-age slopes |s_prog| (independent of host-galaxy mapping),
-     directly testing Chung et al. (2026, arXiv:2605.21586) Sec. 3's DTD-slope cancellation claim.
+     an empirically calibrated galaxy SFH x DTD forward model yielding conditional Law-of-Total-Variance
+     benchmarks on linear progenitor-age slopes |s_prog| (conditional on the assumed unselected
+     delay-time distributions and fixed host age gaps), testing Chung et al. (2026, arXiv:2605.21586)
+     Sec. 3's DTD-slope cancellation claim.
   3. Joint inference of residual linear progenitor-age slope s_prog and two-population
      prompt/delayed step Delta_PD (including x1-cut sensitivity at x1=-1.0, -0.5, 0.0 and
      cut-free deconvolved high-mass SF-Q), yielding redshift-dependent shifts Delta_mu_age(z).
@@ -27,7 +28,7 @@ Self-contained, offline-reproducible analysis pipeline combining:
 Usage:
   # Optional (if STAT+SYS .npz files are not yet present in ./data):
   python3 fetch_covariances.py
-  # Full offline deterministic reproduction (~9.8 min on 1 CPU thread):
+  # Full offline deterministic reproduction (~10.0 min on 1 CPU thread):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \\
       python3 run_analysis.py --outdir results
 """
@@ -820,6 +821,154 @@ def run_empirical_analysis(data, rng):
             "f_low_x10_Q": float(((x1_d[m] < -1.0) & (is_sf[m] == 0)).mean()),
         })
     des_tests["demographics_vs_z"] = demog
+
+    # Color distribution diagnostics for P_Ia > 0.99 (Brout & Scolnic 2021 Eq. 9 context: c < 0 is not dust-free)
+    p99_m = prob_ia > 0.99
+    def _cstats(m):
+        cv = c_d[m]
+        return {
+            "n": int(len(cv)),
+            "mean_c": float(np.mean(cv)),
+            "median_c": float(np.median(cv)),
+            "frac_c_lt_0": float(np.mean(cv < 0.0)),
+        }
+    des_tests["color_diagnostics_p99"] = {
+        "Q": _cstats(p99_m & (is_sf == 0)),
+        "SF": _cstats(p99_m & (is_sf == 1)),
+        "HM_Q": _cstats(p99_m & (is_hm == 1) & (is_sf == 0)),
+        "HM_SF": _cstats(p99_m & (is_hm == 1) & (is_sf == 1)),
+        "HM_Q_blue": _cstats(p99_m & (is_hm == 1) & (is_sf == 0) & (c_d < 0.0)),
+        "HM_SF_blue": _cstats(p99_m & (is_hm == 1) & (is_sf == 1) & (c_d < 0.0)),
+    }
+
+    # Color-cut scan, disjoint 5-bin high-mass color profile, and continuous SF*c interaction (P_Ia > 0.99)
+    ccut_scan = {"all_p99": {}, "hm_p99": {}}
+    for ccut in [-0.08, -0.06, -0.05, -0.03, 0.00, 0.05]:
+        ccut_scan["all_p99"][f"c_lt_{ccut:+.2f}"] = subset_gls_sf(p99_m & (c_d < ccut), cov_des_sys, ctrl_mass=True, ctrl_z=True)
+        ccut_scan["hm_p99"][f"c_lt_{ccut:+.2f}"] = subset_gls_sf(p99_m & (is_hm == 1) & (c_d < ccut), cov_des_sys, ctrl_mass=False, ctrl_z=True)
+    des_tests["color_cut_scan_p99"] = ccut_scan
+
+    c_edges = [(-0.40, -0.08), (-0.08, -0.03), (-0.03, 0.00), (0.00, 0.08), (0.08, 0.40)]
+    idx_hm99 = np.where(p99_m & (is_hm == 1))[0]
+    ic_hm99 = np.linalg.inv(cov_des_sys[np.ix_(idx_hm99, idx_hm99)])
+    c_cols = []
+    c_ns = []
+    for lo, hi in c_edges:
+        for sfv in (0, 1):
+            col = ((c_d[idx_hm99] >= lo) & (c_d[idx_hm99] < hi) & (is_sf[idx_hm99] == sfv)).astype(float)
+            c_cols.append(col)
+            c_ns.append(int(col.sum()))
+    c_cols.append(zHD_d[idx_hm99] - float(np.mean(zHD_d[idx_hm99])))
+    b_cb, se_cb, Cb_cb = gls_fit(np.column_stack(c_cols), hr_d[idx_hm99], ic_hm99)
+    nb_c = len(c_edges)
+    A_c = np.zeros((nb_c, 2 * nb_c + 1))
+    for k in range(nb_c):
+        A_c[k, 2 * k] = -1.0
+        A_c[k, 2 * k + 1] = 1.0
+    d_cvec = A_c @ b_cb
+    Cd_c = A_c @ Cb_cb @ A_c.T
+    iCd_c = np.linalg.inv(Cd_c)
+    ones_c = np.ones(nb_c)
+    d_cbar = float((ones_c @ iCd_c @ d_cvec) / (ones_c @ iCd_c @ ones_c))
+    chi2_chet = float((d_cvec - d_cbar) @ iCd_c @ (d_cvec - d_cbar))
+    p_chet = float(stats.chi2.sf(chi2_chet, df=nb_c - 1))
+    cbins_out = []
+    for k, (lo, hi) in enumerate(c_edges):
+        ed = float(np.sqrt(Cd_c[k, k]))
+        cbins_out.append({
+            "c_range": f"[{lo:+.2f},{hi:+.2f})",
+            "n_q": c_ns[2 * k], "n_sf": c_ns[2 * k + 1],
+            "sf_minus_q": float(d_cvec[k]), "se": ed, "z_stat": float(d_cvec[k] / ed),
+        })
+    des_tests["color_disjoint_bins_hm_p99"] = {
+        "bins": cbins_out,
+        "weighted_mean_sf_q": d_cbar,
+        "heterogeneity_chi2": chi2_chet,
+        "heterogeneity_dof": int(nb_c - 1),
+        "heterogeneity_p": p_chet,
+    }
+
+    cont_c = {}
+    for sname, m in [("all_p99", p99_m), ("hm_p99", p99_m & (is_hm == 1))]:
+        idx = np.where(m)[0]
+        ic = np.linalg.inv(cov_des_sys[np.ix_(idx, idx)])
+        cols = [np.ones(len(idx)), is_sf[idx], c_d[idx], is_sf[idx] * c_d[idx]]
+        if np.std(is_hm[idx]) > 0:
+            cols.append(is_hm[idx])
+        cols.append(zHD_d[idx])
+        b_cc, se_cc, _ = gls_fit(np.column_stack(cols), hr_d[idx], ic)
+        cont_c[sname] = {
+            "n": int(len(idx)),
+            "sf_at_c_0": float(b_cc[1]), "sf_at_c_0_se": float(se_cc[1]),
+            "c_slope_Q": float(b_cc[2]), "c_slope_Q_se": float(se_cc[2]),
+            "sf_c_interaction": float(b_cc[3]), "sf_c_interaction_se": float(se_cc[3]),
+            "sf_c_interaction_z": float(b_cc[3] / se_cc[3]),
+        }
+    des_tests["continuous_sf_c_interaction"] = cont_c
+
+    # Within-blue-cut linear color control (testing whether the HM c=-0.079 vs -0.090 offset drives the blue step)
+    blue_c_ctrl = {}
+    for lbl, m, cm in [
+        ("blue_all_p99", p99_m & (c_d < 0.0), True),
+        ("blue_hm_p99", p99_m & (is_hm == 1) & (c_d < 0.0), False),
+        ("c_lt_m03_hm_p99", p99_m & (is_hm == 1) & (c_d < -0.03), False),
+    ]:
+        idx = np.where(m)[0]
+        ic = np.linalg.inv(cov_des_sys[np.ix_(idx, idx)])
+        cols = [np.ones(len(idx)), is_sf[idx]]
+        if cm:
+            cols.append(is_hm[idx])
+        cols.extend([zHD_d[idx], c_d[idx]])
+        bc, sec, _ = gls_fit(np.column_stack(cols), hr_d[idx], ic)
+        blue_c_ctrl[lbl] = {
+            "n": int(len(idx)),
+            "sf_minus_q": float(bc[1]), "se": float(sec[1]), "z_stat": float(bc[1] / sec[1]),
+            "c_slope": float(bc[-1]), "c_slope_se": float(sec[-1]),
+        }
+    des_tests["blue_c_ctrl_p99"] = blue_c_ctrl
+
+    # Quantitative Brout & Scolnic (2021, Eq. 9) residual host-sSFR extinction illustration (dedicated local RNG)
+    rng_bs = np.random.default_rng(20260420)
+    n_bs = 200000
+    bs_diag = {}
+    for btag, (tau_q, tau_sf, rv_q, rv_sf) in [
+        ("dRv040_dtau004", (0.05, 0.09, 2.00, 2.40)),
+        ("dRv050_dtau004", (0.05, 0.09, 2.00, 2.50)),
+    ]:
+        ci_q = rng_bs.normal(-0.084, 0.042, n_bs); ci_sf = rng_bs.normal(-0.084, 0.042, n_bs)
+        e_q = rng_bs.exponential(tau_q, n_bs); e_sf = rng_bs.exponential(tau_sf, n_bs)
+        ep_q = rng_bs.normal(0.0, 0.025, n_bs); ep_sf = rng_bs.normal(0.0, 0.025, n_bs)
+        co_q = ci_q + e_q + ep_q; co_sf = ci_sf + e_sf + ep_sf
+        rv_qv = np.maximum(rng_bs.normal(rv_q, 0.5, n_bs), 0.5)
+        rv_sfv = np.maximum(rng_bs.normal(rv_sf, 0.5, n_bs), 0.5)
+        rq = (2.0 - 3.1) * ci_q + (rv_qv + 1.0 - 3.1) * e_q - 3.1 * ep_q
+        rsf = (2.0 - 3.1) * ci_sf + (rv_sfv + 1.0 - 3.1) * e_sf - 3.1 * ep_sf
+        mq_a = (co_q > -0.3) & (co_q < 0.3); msf_a = (co_sf > -0.3) & (co_sf < 0.3)
+        entry = {
+            "params": {"tau_Q": tau_q, "tau_SF": tau_sf, "Rv_Q": rv_q, "Rv_SF": rv_sf},
+            "mean_c_Q": float(co_q[mq_a].mean()), "mean_c_SF": float(co_sf[msf_a].mean()),
+            "dHR_all": float(rsf[msf_a].mean() - rq[mq_a].mean()),
+            "dHR_red_c_ge_0": float(rsf[msf_a & (co_sf >= 0.0)].mean() - rq[mq_a & (co_q >= 0.0)].mean()),
+        }
+        for ccut in [0.00, -0.03, -0.08]:
+            mq = mq_a & (co_q < ccut); msf = msf_a & (co_sf < ccut)
+            ck = f"c_lt_{ccut:+.2f}"
+            entry[ck] = {
+                "dHR_SF_minus_Q": float(rsf[msf].mean() - rq[mq].mean()),
+                "mean_Edust_Q": float(e_q[mq].mean()),
+                "mean_Edust_SF": float(e_sf[msf].mean()),
+            }
+        narrow_bins = {}
+        for lo, hi in [(-0.12, -0.08), (-0.08, -0.04), (-0.04, 0.00)]:
+            mq = (co_q >= lo) & (co_q < hi); msf = (co_sf >= lo) & (co_sf < hi)
+            narrow_bins[f"[{lo:+.2f},{hi:+.2f})"] = {
+                "dHR_SF_minus_Q": float(rsf[msf].mean() - rq[mq].mean()),
+                "mean_Edust_Q": float(e_q[mq].mean()),
+                "mean_Edust_SF": float(e_sf[msf].mean()),
+            }
+        entry["fixed_narrow_blue_bins"] = narrow_bins
+        bs_diag[btag] = entry
+    des_tests["bs21_eq9_residual_dust_check"] = bs_diag
     out["des_dovekie"] = des_tests
 
     # Pantheon+ baseline + Gupta+11 & Rose+19 EIV & GLS cross-matches
@@ -990,6 +1139,34 @@ def run_empirical_analysis(data, rng):
         "des_p99_Q": meas_sig_int(hr_d[(prob_ia > 0.99) & (is_sf == 0)], e_d_raw[(prob_ia > 0.99) & (is_sf == 0)]),
         "des_p99_SF": meas_sig_int(hr_d[(prob_ia > 0.99) & (is_sf == 1)], e_d_raw[(prob_ia > 0.99) & (is_sf == 1)]),
     }
+
+    # Redshift-binned Pantheon+ raw blue scatter diagnostic (dedicated local RNG; preserves shared rng identically)
+    rng_zb = np.random.default_rng(20260421)
+    def meas_sig_int_loc(r_all, e_all, n_boot=500):
+        med = float(np.median(r_all))
+        mad = float(1.4826 * np.median(np.abs(r_all - med)))
+        ok = np.abs(r_all - med) < 4.0 * mad
+        def mle_s(r, e):
+            return float(optimize.minimize_scalar(
+                lambda s: 0.5 * np.sum(np.log(e ** 2 + s ** 2) + (r - np.mean(r)) ** 2 / (e ** 2 + s ** 2)),
+                bounds=(0.0, 0.5), method="bounded",
+            ).x)
+        r_c, e_c = r_all[ok], e_all[ok]
+        s_clip = mle_s(r_c, e_c)
+        boots = np.array([mle_s(r_c[ii], e_c[ii]) for ii in (rng_zb.integers(0, len(r_c), len(r_c)) for _ in range(n_boot))])
+        return {"n_clipped": int(len(r_c)), "n_total": int(len(r_all)), "sig_int": s_clip, "ucl95": float(np.percentile(boots, 95))}
+
+    pblue_zbins = []
+    z_pb_all = p_sc["zHD"].values.astype(float)
+    c_pb_all = p_sc["c"].values.astype(float)
+    hr_pb_all = p_sc["hr_raw"].values.astype(float)
+    for zlo, zhi in [(0.01, 0.08), (0.08, 0.25), (0.25, 0.50), (0.50, 2.30)]:
+        mb = (c_pb_all < 0.0) & (z_pb_all >= zlo) & (z_pb_all < zhi)
+        st = meas_sig_int_loc(hr_pb_all[mb], e_p_fp[mb])
+        st["z_range"] = f"[{zlo:.2f},{zhi:.2f})"
+        st["z_median"] = float(np.median(z_pb_all[mb]))
+        pblue_zbins.append(st)
+    out["pantheon_raw_blue_zbins"] = pblue_zbins
     return out
 
 
@@ -1160,7 +1337,7 @@ def evaluate_galaxy_ensemble(ens, dtd_fn, sig_blue_ucl, sig_all_ucl, t_min=0.01)
     }
 
 
-def run_sfh_dtd_module(emp_res):
+def run_sfh_dtd_module(emp_res, data=None):
     zg_lcdm, tage_lcdm, t0_lcdm = make_age_grid(0.315, 67.4, -1.0, 0.0)
     zg_desi, tage_desi, t0_desi = make_age_grid(0.353, 64.0, -0.42, -1.75)
 
@@ -1237,9 +1414,167 @@ def run_sfh_dtd_module(emp_res):
     z_curve = np.linspace(0.0, 2.30, 231)
     _, tmin_m26, dfn_m26_c = dtds["M26_004_m107"]
     _, tmin_c14, dfn_c14_c = dtds["C14_030_m100"]
-    mean_t_m26 = np.array([spad_moments_at_z(z, csfh_md14, dfn_m26_c, zg_lcdm, tage_lcdm, nt=2000, t_min=tmin_m26)["mean"] for z in z_curve])
-    fp10_m26 = np.array([spad_moments_at_z(z, csfh_md14, dfn_m26_c, zg_lcdm, tage_lcdm, nt=2000, t_min=tmin_m26)["fp10"] for z in z_curve])
+    m26_moments = [spad_moments_at_z(z, csfh_md14, dfn_m26_c, zg_lcdm, tage_lcdm, nt=2000, t_min=tmin_m26) for z in z_curve]
+    mean_t_m26 = np.array([m["mean"] for m in m26_moments])
+    std_t_m26 = np.array([m["std"] for m in m26_moments])
+    fp10_m26 = np.array([m["fp10"] for m in m26_moments])
     med_t_c14 = np.array([spad_moments_at_z(z, csfh_b13, dfn_c14_c, zg_desi, tage_desi, nt=2000, t_min=tmin_c14)["med"] for z in z_curve])
+
+    # Diagnostic quantifying the z=0 vs across-redshift SPAD & galaxy-ensemble dispersion mismatch
+    z_matched_diag = None
+    gal_z_evol = None
+    if data is not None:
+        p_all = data["p_all"]
+        p_sc = p_all[p_all["zHD"].values > 0.01].sort_values("m_b_corr_err_DIAG").drop_duplicates("CID")
+        z_p_blue = p_sc.loc[p_sc["c"].values < 0.0, "zHD"].values.astype(float)
+        z_p_blue_lo = z_p_blue[z_p_blue < 0.15]
+        des_df = data["des"]
+        p99_d = des_df["PROBIA_BEAMS"].values > 0.99
+        z_d_blue = des_df.loc[p99_d & (des_df["c"].values < 0.0), "zHD"].values.astype(float)
+        z_d_hm = des_df.loc[p99_d & (des_df["HOST_LOGMASS"].values >= 10.0), "zHD"].values.astype(float)
+        sig_d_blue_ucl = emp_res["intrinsic_scatter"]["des_p99_blue"]["ucl95"]
+
+        m_sn = np.interp(z_p_blue, z_curve, mean_t_m26)
+        s_sn = np.interp(z_p_blue, z_curve, std_t_m26)
+        rms_within_z = float(np.sqrt(np.mean(s_sn ** 2)))
+        tot_zmix_std = float(np.sqrt(np.mean(s_sn ** 2) + np.var(m_sn)))
+        s_sn_lo = np.interp(z_p_blue_lo, z_curve, std_t_m26)
+        rms_within_z_lo = float(np.sqrt(np.mean(s_sn_lo ** 2)))
+        sig_blue_lo_ucl = emp_res["intrinsic_scatter"]["pantheon_raw_blue_lowz"]["ucl95"]
+        dmean_0_1_m26 = cosmic_grid["MD14"]["M26_004_m107"]["dMean_0_1"]
+
+        # Full 18-model (3 CSFH x 6 DTD) redshift-matched unselected cosmic SPAD grid (dz=0.01)
+        z_grid18 = np.linspace(0.0, 2.0, 201)
+        all18 = {}
+        s0_l, szm_l, slo_l = [], [], []
+        d0_l, dzm_l, dlo_l = [], [], []
+        for cname, cfn in csfhs.items():
+            all18[cname] = {}
+            for dkey, (_, tmin, dfn) in dtds.items():
+                m18 = [spad_moments_at_z(zv, cfn, dfn, zg_lcdm, tage_lcdm, nt=1000, t_min=tmin) for zv in z_grid18]
+                st18 = np.array([m["std"] for m in m18])
+                dm01 = cosmic_grid[cname][dkey]["dMean_0_1"]
+                st0 = cosmic_grid[cname][dkey]["z0"]["std"]
+                st_pb = float(np.sqrt(np.mean(np.interp(z_p_blue, z_grid18, st18) ** 2)))
+                st_lo = float(np.sqrt(np.mean(np.interp(z_p_blue_lo, z_grid18, st18) ** 2)))
+                st_db = float(np.sqrt(np.mean(np.interp(z_d_blue, z_grid18, st18) ** 2)))
+                s0v = sig_blue_ucl / st0; szmv = sig_blue_ucl / st_pb; slov = sig_blue_lo_ucl / st_lo
+                s0_l.append(s0v); szm_l.append(szmv); slo_l.append(slov)
+                d0_l.append(s0v * dm01); dzm_l.append(szmv * dm01); dlo_l.append(slov * dm01)
+                all18[cname][dkey] = {
+                    "std_z0": float(st0), "s_max_z0": float(s0v), "dmu_z1_z0": float(s0v * dm01),
+                    "std_pblue_rms": st_pb, "s_max_pblue_rms": float(szmv), "dmu_z1_pblue_rms": float(szmv * dm01),
+                    "std_lowz_rms": st_lo, "s_max_lowz_rms": float(slov), "dmu_z1_lowz_rms": float(slov * dm01),
+                    "std_desblue_rms": st_db, "s_max_desblue_rms": float(sig_d_blue_ucl / st_db),
+                }
+
+        z_matched_diag = {
+            "pantheon_blue_n": int(len(z_p_blue)),
+            "pantheon_blue_z_median": float(np.median(z_p_blue)),
+            "pantheon_blue_z_mean": float(np.mean(z_p_blue)),
+            "pantheon_blue_z_p90": float(np.percentile(z_p_blue, 90)),
+            "des_blue_n": int(len(z_d_blue)),
+            "des_blue_z_median": float(np.median(z_d_blue)),
+            "des_hm_n": int(len(z_d_hm)),
+            "des_hm_z_median": float(np.median(z_d_hm)),
+            "unselected_z0_std_Gyr": float(sig_tot_cosmic_m26),
+            "s_max_unselected_z0": float(s_max_cosmic_blue95),
+            "dmu_z1_unselected_z0": float(s_max_cosmic_blue95 * dmean_0_1_m26),
+            "z_matched_rms_within_z_std_Gyr": rms_within_z,
+            "s_max_z_matched_within_z": float(sig_blue_ucl / rms_within_z),
+            "dmu_z1_z_matched_within_z": float((sig_blue_ucl / rms_within_z) * dmean_0_1_m26),
+            "z_matched_total_mixture_std_Gyr": tot_zmix_std,
+            "s_max_z_matched_total_mixture": float(sig_blue_ucl / tot_zmix_std),
+            "dmu_z1_z_matched_total_mixture": float((sig_blue_ucl / tot_zmix_std) * dmean_0_1_m26),
+            "lowz_lt_015_n": int(len(z_p_blue_lo)),
+            "lowz_lt_015_z_median": float(np.median(z_p_blue_lo)),
+            "lowz_lt_015_ucl95": float(sig_blue_lo_ucl),
+            "lowz_lt_015_rms_std_Gyr": rms_within_z_lo,
+            "s_max_lowz_z_matched": float(sig_blue_lo_ucl / rms_within_z_lo),
+            "dmu_z1_lowz_z_matched": float((sig_blue_lo_ucl / rms_within_z_lo) * dmean_0_1_m26),
+            "pantheon_blue_zbins_md14_m26": [
+                dict(
+                    zb,
+                    md14_m26_rms_std_Gyr=(
+                        rms_b := float(np.sqrt(np.mean(np.interp(
+                            z_p_blue[(z_p_blue >= float(zb["z_range"].split(",")[0][1:])) & (z_p_blue < float(zb["z_range"].split(",")[1][:-1]))],
+                            z_curve, std_t_m26,
+                        ) ** 2)))
+                    ),
+                    s_max_ucl95=float(zb["ucl95"] / rms_b),
+                    dmu_z1_ucl95=float((zb["ucl95"] / rms_b) * dmean_0_1_m26),
+                )
+                for zb in emp_res.get("pantheon_raw_blue_zbins", [])
+            ],
+            "all_18_models": all18,
+            "ranges_all_18": {
+                "s_max_z0": [float(min(s0_l)), float(max(s0_l))],
+                "dmu_z1_z0": [float(min(d0_l)), float(max(d0_l))],
+                "s_max_pblue_rms": [float(min(szm_l)), float(max(szm_l))],
+                "dmu_z1_pblue_rms": [float(min(dzm_l)), float(max(dzm_l))],
+                "s_max_lowz_rms": [float(min(slo_l)), float(max(slo_l))],
+                "dmu_z1_lowz_rms": [float(min(dlo_l)), float(max(dlo_l))],
+            },
+        }
+
+        # Galaxy SFH x DTD ensemble lookback-time evolution over DES-Dovekie HM & Pantheon+ blue redshifts
+        tau_full = ens_smooth["tau_grid"]
+        t_005 = float(np.interp(0.05, zg_lcdm, tage_lcdm))
+        z_pts = np.array([0.05, 0.15, 0.25, 0.35, 0.50, 0.65, 0.80, 1.00])
+        shifted = []
+        for z_obs in z_pts:
+            t_obs = float(np.interp(z_obs, zg_lcdm, tage_lcdm))
+            dt_lb = max(t_005 - t_obs, 0.0)
+            m_all = tau_full <= t_obs * 0.995
+            tau_a = tau_full[m_all]
+            tau_old = tau_a + dt_lb
+            idx_hi = np.clip(np.searchsorted(tau_full, tau_old), 1, len(tau_full) - 1)
+            idx_lo = idx_hi - 1
+            frac = np.clip((tau_old - tau_full[idx_lo]) / (tau_full[idx_hi] - tau_full[idx_lo]), 0.0, 1.0)
+            in_rng = tau_old <= tau_full[-1]
+            psi_z = ((1.0 - frac)[None, :] * ens_smooth["psi_mat"][:, idx_lo] + frac[None, :] * ens_smooth["psi_mat"][:, idx_hi]) * in_rng[None, :]
+            m_tot = np.trapezoid(psi_z, tau_a, axis=1)
+            valid = m_tot > 1e-8
+            psi_z = psi_z[valid] / m_tot[valid, None]
+            m_rec = np.trapezoid(psi_z[:, tau_a <= 0.10], tau_a[tau_a <= 0.10], axis=1) / 0.10
+            lssfr_z = np.log10(np.maximum(m_rec / 1e9, 1e-14))
+            shifted.append((z_obs, tau_a, psi_z, ens_smooth["logM"][valid], ens_smooth["smf_w"][valid], lssfr_z))
+
+        gal_z_evol = {}
+        for dkey, (_, tmin, dfn) in dtds.items():
+            dE_l, sin_l, stot_l = [], [], []
+            for z_obs, tau_a, psi_z, logM_z, smf_w_z, lssfr_z in shifted:
+                m_sup = tau_a >= tmin
+                tau = tau_a[m_sup]
+                W = psi_z[:, m_sup] * dfn(tau)[None, :]
+                R = np.trapezoid(W, tau, axis=1)
+                ok = R > 0
+                W, R, logM_o, smf_o, ls_o = W[ok], R[ok], logM_z[ok], smf_w_z[ok], lssfr_z[ok]
+                sn_w = smf_o * R; sn_w /= np.sum(sn_w)
+                P_i = W / R[:, None]
+                E_t = np.trapezoid(P_i * tau[None, :], tau, axis=1)
+                E_t2 = np.trapezoid(P_i * (tau[None, :] ** 2), tau, axis=1)
+                Var_in = np.maximum(E_t2 - E_t ** 2, 0.0)
+                mp = float(np.sum(sn_w * E_t))
+                sin_l.append(float(np.sqrt(np.sum(sn_w * Var_in))))
+                stot_l.append(float(np.sqrt(np.sum(sn_w * (Var_in + (E_t - mp) ** 2)))))
+                hm_sf = (ls_o >= -10.5) & (logM_o >= 10.0)
+                hm_q = (ls_o < -10.5) & (logM_o >= 10.0)
+                dE_l.append(float(np.sum(sn_w[hm_q] * E_t[hm_q]) / np.sum(sn_w[hm_q]) - np.sum(sn_w[hm_sf] * E_t[hm_sf]) / np.sum(sn_w[hm_sf])))
+            dE_des = float(np.mean(np.interp(np.clip(z_d_hm, 0.05, 1.00), z_pts, dE_l)))
+            sin_pb = float(np.sqrt(np.mean(np.interp(np.clip(z_p_blue, 0.05, 1.00), z_pts, sin_l) ** 2)))
+            stot_pb = float(np.sqrt(np.mean(np.interp(np.clip(z_p_blue, 0.05, 1.00), z_pts, stot_l) ** 2)))
+            gal_z_evol[dkey] = {
+                "dE_HM_z005": float(dE_l[0]),
+                "dE_HM_z050": float(dE_l[4]),
+                "dE_HM_DES_zweighted": dE_des,
+                "chung26_pred_dHR_HM_DES_zweighted": float(0.12 * dE_des),
+                "chung26_fixed_gap_sigma_DES_zweighted": float((0.12 * dE_des - des_hm_sf) / des_hm_se),
+                "pblue_zweighted_sig_within": sin_pb,
+                "pblue_zweighted_s_max_within": float(sig_blue_ucl / sin_pb),
+                "pblue_zweighted_sig_tot": stot_pb,
+                "pblue_zweighted_s_max_tot": float(sig_blue_ucl / stot_pb),
+            }
 
     dt_mean_m26 = mean_t_m26[0] - mean_t_m26
     dfp10_m26 = fp10_m26 - fp10_m26[0]
@@ -1274,7 +1609,7 @@ def run_sfh_dtd_module(emp_res):
             "dmu_se_curve": se_local_env * dfp10_m26,
         },
         "S4_var_ceiling": {
-            "label": "Hard cosmic-SPAD variance-ceiling upper bound (blue 95% UCL / sigma_tot)",
+            "label": "Conditional cosmic-SPAD variance benchmark (P+ blue across-z 95% UCL / unselected z=0 sigma_tot)",
             "dmu_curve": s_max_cosmic_blue95 * dt_mean_m26,
             "dmu_se_curve": np.zeros_like(z_curve),
         },
@@ -1353,6 +1688,8 @@ def run_sfh_dtd_module(emp_res):
         },
         "dmu_table": dmu_table,
         "dmu_z1_sensitivity": dmu_z1_sensitivity,
+        "z_matched_spad_diagnostics": z_matched_diag,
+        "galaxy_ensemble_z_evolution": gal_z_evol,
         "z_curve": z_curve,
         "scenarios_raw": scenarios,
         "basis_curves": {
@@ -1801,6 +2138,32 @@ def run_cosmology_module(data, dtd_res, n_steps=6400, burn=1600):
             "dwa": float(val["wa"]["mean"] - base_des_16k["wa"]["mean"]),
             "dq0": float(val["q0"]["mean"] - base_des_16k["q0"]["mean"]),
         }
+
+    # 3E. Redshift-matched S4 diagnostic MCMC (quantifying sensitivity of S4 cosmology to z=0 vs Pantheon+ blue z-distribution)
+    zmd = dtd_res.get("z_matched_spad_diagnostics")
+    if zmd is not None:
+        s4_sens = {}
+        dt_m26 = dtd_res["basis_curves"]["dt_mean_m26"]
+        for tag, s_val, sd_d, sd_p in [
+            ("S4_var_lowz", zmd["s_max_lowz_z_matched"], 801, 802),
+            ("S4_var_zmatched", zmd["s_max_z_matched_within_z"], 803, 804),
+        ]:
+            dmu_d = np.interp(zHD_d, z_curve, s_val * dt_m26)
+            dmu_p = np.interp(zHD_p, z_curve, s_val * dt_m26)
+            lk_d = ChebyshevSNLikelihood(zHD_d, zHEL_d, mu_d - dmu_d, ic_des, K=24, n_gl=32)
+            lk_p = ChebyshevSNLikelihood(zHD_p, zHEL_p, mb_p - dmu_p, ic_p, K=24, n_gl=32)
+            mc_d = run_mcmc_w0wa_joint(lk_d, n_walkers=32, n_steps=n_steps, burn=burn, n_gl=32, seed=sd_d)
+            mc_p = run_mcmc_w0wa_joint(lk_p, n_walkers=32, n_steps=n_steps, burn=burn, n_gl=32, seed=sd_p)
+            for mc_v, base_v in [(mc_d, out["des_joint_mcmc"]["S0_base"]), (mc_p, out["pantheon_joint_mcmc"]["S0_base"])]:
+                mc_v["shifts_vs_S0"] = {
+                    "dOm": float(mc_v["Om"]["mean"] - base_v["Om"]["mean"]),
+                    "dw0": float(mc_v["w0"]["mean"] - base_v["w0"]["mean"]),
+                    "dwa": float(mc_v["wa"]["mean"] - base_v["wa"]["mean"]),
+                    "dq0": float(mc_v["q0"]["mean"] - base_v["q0"]["mean"]),
+                }
+            s4_sens[f"des_{tag}"] = mc_d
+            s4_sens[f"pantheon_{tag}"] = mc_p
+        out["s4_zmatched_sensitivity_mcmc"] = s4_sens
     return out
 
 
@@ -1904,6 +2267,26 @@ def format_summary_text(summary):
         lines.append(f"  {k:18s}: SF-Q = {v['sf_minus_q']:+.4f} ± {v['se']:.4f} ({v['z_stat']:+.2f}s) [Q={v['n_q']}, SF={v['n_sf']}]{ms}")
     brk = des["broken_x1_c_p99"]
     lines.append(f"  broken_x1_c_p99   : SF-Q = {brk['sf_minus_q']:+.4f} ± {brk['se']:.4f} ({brk['z_stat']:+.2f}s)")
+    cdiag = des["color_diagnostics_p99"]
+    lines.append(
+        f"  color_diag (p99)  : HM Q mean c={cdiag['HM_Q']['mean_c']:+.4f} (med {cdiag['HM_Q']['median_c']:+.4f}, f[c<0]={cdiag['HM_Q']['frac_c_lt_0']:.3f}) | "
+        f"HM SF mean c={cdiag['HM_SF']['mean_c']:+.4f} (med {cdiag['HM_SF']['median_c']:+.4f}, f[c<0]={cdiag['HM_SF']['frac_c_lt_0']:.3f}) | "
+        f"within c<0: HM Q={cdiag['HM_Q_blue']['mean_c']:+.4f} vs HM SF={cdiag['HM_SF_blue']['mean_c']:+.4f}"
+    )
+    cc_i = des["continuous_sf_c_interaction"]
+    cb_hm = des["color_disjoint_bins_hm_p99"]
+    lines.append(
+        f"  color_inter (p99) : SF*c all={cc_i['all_p99']['sf_c_interaction']:+.4f}±{cc_i['all_p99']['sf_c_interaction_se']:.4f} ({cc_i['all_p99']['sf_c_interaction_z']:+.2f}s) | "
+        f"HM={cc_i['hm_p99']['sf_c_interaction']:+.4f}±{cc_i['hm_p99']['sf_c_interaction_se']:.4f} ({cc_i['hm_p99']['sf_c_interaction_z']:+.2f}s) | "
+        f"5-bin HM color het chi2={cb_hm['heterogeneity_chi2']:.2f}/{cb_hm['heterogeneity_dof']} (p={cb_hm['heterogeneity_p']:.3f})"
+    )
+    bs_d = des["bs21_eq9_residual_dust_check"]["dRv050_dtau004"]
+    bcc = des["blue_c_ctrl_p99"]["blue_hm_p99"]
+    lines.append(
+        f"  blue_c_ctrl (p99) : HM c<0 with c-ctrl={bcc['sf_minus_q']:+.4f}±{bcc['se']:.4f} ({bcc['z_stat']:+.2f}s) | "
+        f"BS21 Eq.9 (dRv=0.50, dtau=0.04): dHR(c<0)={bs_d['c_lt_+0.00']['dHR_SF_minus_Q']:+.4f} (<E>={bs_d['c_lt_+0.00']['mean_Edust_Q']:.3f}/{bs_d['c_lt_+0.00']['mean_Edust_SF']:.3f}), "
+        f"fixed [-0.12,-0.08)/[-0.08,-0.04)/[-0.04,0): {bs_d['fixed_narrow_blue_bins']['[-0.12,-0.08)']['dHR_SF_minus_Q']:+.4f}/{bs_d['fixed_narrow_blue_bins']['[-0.08,-0.04)']['dHR_SF_minus_Q']:+.4f}/{bs_d['fixed_narrow_blue_bins']['[-0.04,+0.00)']['dHR_SF_minus_Q']:+.4f}"
+    )
 
     lines.append("\n  4-Cell (x1 < x_cut vs >= x_cut) x (Q vs SF) GLS Decomposition & Cut Sensitivity:")
     for tag in ["four_cell_all_x05", "four_cell_p99_x05", "four_cell_p99_x10", "four_cell_p99_x00",
@@ -1956,26 +2339,53 @@ def format_summary_text(summary):
         f"[Joint 200x200 full-cov: {cb200['slope']:+.4f} ± {cb200['se']:.4f} ({cb200['z_stat']:+.2f}s)]"
     )
 
-    lines.append("\n[3] FIRST-PRINCIPLES INTRINSIC SCATTER & LAW-OF-TOTAL-VARIANCE BOUND vs CHUNG+26 Sec. 3")
+    lines.append("\n[3] FIRST-PRINCIPLES INTRINSIC SCATTER & CONDITIONAL LAW-OF-TOTAL-VARIANCE BENCHMARKS vs CHUNG+26 Sec. 3")
     isc = summary["empirical"]["intrinsic_scatter"]
     for k in ["pantheon_raw_all", "pantheon_raw_blue", "pantheon_raw_blue_lowz", "pantheon_corr_blue", "des_p99_all", "des_p99_blue"]:
         v = isc[k]
         lines.append(f"  {k:24s}: sig_int={v['sig_int']:.4f} (95% UCL={v['ucl95']:.4f}, unclipped={v['sig_int_unclipped']:.4f}, N={v['n_clipped']})")
+    zmd = summary["sfh_dtd"].get("z_matched_spad_diagnostics")
+    if zmd:
+        r18 = zmd["ranges_all_18"]
+        lines.append(
+            f"  MD14+M26 z-match diag   : P+ blue (N={zmd['pantheon_blue_n']}, med z={zmd['pantheon_blue_z_median']:.3f}) -> "
+            f"unsel z=0 std={zmd['unselected_z0_std_Gyr']:.3f} Gyr (|s|<={zmd['s_max_unselected_z0']:.4f}, dmu1={zmd['dmu_z1_unselected_z0']:+.4f}) | "
+            f"z-matched RMS std={zmd['z_matched_rms_within_z_std_Gyr']:.3f} Gyr (|s|<={zmd['s_max_z_matched_within_z']:.4f}, dmu1={zmd['dmu_z1_z_matched_within_z']:+.4f}) | "
+            f"low-z (<0.15, N={zmd['lowz_lt_015_n']}) std={zmd['lowz_lt_015_rms_std_Gyr']:.3f} Gyr (|s|<={zmd['s_max_lowz_z_matched']:.4f}, dmu1={zmd['dmu_z1_lowz_z_matched']:+.4f})"
+        )
+        lines.append(
+            f"  18-model z-match ranges : z=0 |s| in [{r18['s_max_z0'][0]:.4f},{r18['s_max_z0'][1]:.4f}] (dmu1 [{r18['dmu_z1_z0'][0]:+.4f},{r18['dmu_z1_z0'][1]:+.4f}]) | "
+            f"P+ blue RMS |s| in [{r18['s_max_pblue_rms'][0]:.4f},{r18['s_max_pblue_rms'][1]:.4f}] (dmu1 [{r18['dmu_z1_pblue_rms'][0]:+.4f},{r18['dmu_z1_pblue_rms'][1]:+.4f}]) | "
+            f"low-z RMS |s| in [{r18['s_max_lowz_rms'][0]:.4f},{r18['s_max_lowz_rms'][1]:.4f}] (dmu1 [{r18['dmu_z1_lowz_rms'][0]:+.4f},{r18['dmu_z1_lowz_rms'][1]:+.4f}])"
+        )
+        zbs = zmd.get("pantheon_blue_zbins_md14_m26", [])
+        if zbs:
+            zbs_str = " | ".join(
+                f"{b['z_range']} sig={b['sig_int']:.4f}(UCL={b['ucl95']:.4f})/std={b['md14_m26_rms_std_Gyr']:.2f}->|s|<={b['s_max_ucl95']:.4f}"
+                for b in zbs
+            )
+            lines.append(f"  P+ blue z-binned scatter: {zbs_str}")
 
     ge = summary["sfh_dtd"]["galaxy_ensemble_smooth"]
-    lines.append("\n  Galaxy SFH x DTD Ensemble (N_gal=4000, z=0.05):")
+    gze = summary["sfh_dtd"].get("galaxy_ensemble_z_evolution", {})
+    lines.append("\n  Galaxy SFH x DTD Ensemble (N_gal=4000, unselected z=0.05; conditional on assumed DTD/SFH & fixed age gaps):")
     for dkey, v in ge.items():
+        z_str = ""
+        if dkey in gze:
+            gz = gze[dkey]
+            z_str = f" | DES-z dE_HM={gz['dE_HM_DES_zweighted']:.2f} ({gz['chung26_fixed_gap_sigma_DES_zweighted']:.1f}s), P+blu sig_in={gz['pblue_zweighted_sig_within']:.2f} (s_max={gz['pblue_zweighted_s_max_within']:.3f})"
         lines.append(
             f"  {dkey:14s}: <t>={v['mean_tprog']:.2f}, med={v['med_tprog']:.2f}, f_SF={v['f_SF_sn']:.2f}, dE_HM={v['dE_tprog_HM_Q_minus_SF']:.2f}, "
             f"sig_in={v['sig_within']:.2f}, sig_tot={v['sig_tot']:.2f}, K_all={v['K_all']:.2f}, s_max(in)={v['s_max_within_blue95']:.3f} | "
-            f"C26(|s|=0.12)->sig_in={v['chung26_sig_within_if_s012']:.3f}, dHR_HM={v['chung26_pred_dHR_HM_if_s012']:.3f}"
+            f"C26(|s|=0.12)->sig_in={v['chung26_sig_within_if_s012']:.3f}, dHR_HM={v['chung26_pred_dHR_HM_if_s012']:.3f}{z_str}"
         )
 
     lines.append("\n[4] INFERRED PROGENITOR-AGE PARAMETERS & REDSHIFT SHIFT Delta_mu_age(z)")
     ip = summary["sfh_dtd"]["inferred_parameters"]
     lines.append(f"  s_prog (DES HM):  {ip['s_prog_from_des_hm']['val']:+.4f} ± {ip['s_prog_from_des_hm']['se']:.4f} mag/Gyr")
     lines.append(f"  s_prog (P+ glob): {ip['s_prog_from_pantheon_global']['val']:+.4f} ± {ip['s_prog_from_pantheon_global']['se']:.4f} mag/Gyr")
-    lines.append(f"  s_prog (JOINT):   {ip['s_prog_joint']['val']:+.4f} ± {ip['s_prog_joint']['se']:.4f} mag/Gyr (cosmic SPAD 95% var ceiling: |s|<={ip['s_max_cosmic_spad_blue95']:.4f})")
+    zmd_str = f"; P+ blue z-matched unsel. RMS: |s|<={zmd['s_max_z_matched_within_z']:.4f}" if zmd else ""
+    lines.append(f"  s_prog (JOINT):   {ip['s_prog_joint']['val']:+.4f} ± {ip['s_prog_joint']['se']:.4f} mag/Gyr (cond. unsel. z=0 cosmic SPAD benchmark: |s|<={ip['s_max_cosmic_spad_blue95']:.4f}{zmd_str})")
     lines.append(
         f"  Delta_PD (4-cell x1<-0.5): {ip['delta_PD_4cell']['val']:+.4f} ± {ip['delta_PD_4cell']['se']:.4f} mag; "
         f"(x1<-1.0): {ip['delta_PD_4cell_x10']['val']:+.4f} ± {ip['delta_PD_4cell_x10']['se']:.4f} mag; "
@@ -2030,6 +2440,19 @@ def format_summary_text(summary):
             f"A={v['nuisance_A']['mean']:+.4f}±{v['nuisance_A']['std']:.4f} | Rhat={v['max_rhat']:.4f}"
         )
 
+    s4_sens = summary["cosmology"].get("s4_zmatched_sensitivity_mcmc")
+    if s4_sens:
+        lines.append("\n  --- Redshift-Matched S4 Conditional Benchmark Sensitivity MCMC (MD14+M26) ---")
+        for k, v in s4_sens.items():
+            sh = v["shifts_vs_S0"]
+            lines.append(
+                f"  {k:26s}: Om={v['Om']['mean']:.4f}±{v['Om']['std']:.4f} (d={sh['dOm']:+.4f}) | "
+                f"w0={v['w0']['mean']:+.3f}±{v['w0']['std']:.3f} (d={sh['dw0']:+.3f}) | "
+                f"wa={v['wa']['mean']:+.3f}±{v['wa']['std']:.3f} (d={sh['dwa']:+.3f}) | "
+                f"q0={v['q0']['mean']:+.3f}±{v['q0']['std']:.3f} (d={sh['dq0']:+.3f}) | "
+                f"P(q0>0)={v['P_decelerating_q0_gt_0']:.3f} | sig_LCDM={v['sigma_vs_lcdm']:.2f}s | Rhat={v['max_rhat']:.4f}"
+            )
+
     lines.append("\n[6] CONVERGENCE CHECKS (ONE STEP BEYOND RELIED-ON SETTINGS)")
     c = summary["convergence"]
     lines.append("  Gauss-Legendre order N_GL (DES+DESI+CMB w0waCDM MAP):")
@@ -2068,8 +2491,8 @@ def main():
     print("[2/5] Running empirical multi-dataset GLS, color-split, 4-cell, EIV, and intrinsic scatter tests...", flush=True)
     emp_res = run_empirical_analysis(data, rng)
 
-    print("[3/5] Running cosmic CSFH x DTD and galaxy SFH x DTD forward model + variance bound...", flush=True)
-    dtd_res = run_sfh_dtd_module(emp_res)
+    print("[3/5] Running cosmic CSFH x DTD and galaxy SFH x DTD forward model + conditional variance benchmark...", flush=True)
+    dtd_res = run_sfh_dtd_module(emp_res, data=data)
 
     print("[4/5] Running full-covariance cosmological propagation (SN-only & SN + DESI DR2 + Planck 2018 CMB MCMC)...", flush=True)
     cosmo_res = run_cosmology_module(data, dtd_res, n_steps=args.mcmc_steps, burn=args.mcmc_burn)
