@@ -39,7 +39,7 @@ import os
 import json
 import time
 import numpy as np
-from scipy.optimize import brentq
+from scipy.optimize import brentq, minimize_scalar
 import cvxpy as cp
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -360,6 +360,161 @@ def solve_joint_z_nif_bcz_kkt(u, W_R, k0, kfe_na, X, k_base, S_Fe_budget, kR_fe_
         "kappa_R_mix_Z_plus_NIF": kR_mix_joint,
         "duality_gap": kkt_gap,
     }
+
+
+def exact_box_water_filling(du, W_R, k0, lb, ub, budget):
+    """
+    Exact single-multiplier KKT solver for box-constrained water-filling:
+      min_{lb <= x <= ub, sum(x * du) <= budget} sum(W_R * du / (k0 + x)).
+    Unique global optimum: x*(u) = clip(C* sqrt(W_R(u)) - k0(u), lb(u), ub(u)).
+    """
+    sqrtW = np.sqrt(np.maximum(W_R, 0.0))
+
+    def x_of_C(C):
+        return np.clip(C * sqrtW - k0, lb, ub)
+
+    def resid(C):
+        return float(np.sum(x_of_C(C) * du)) - budget
+
+    if resid(0.0) >= 0.0:
+        return lb.copy(), 0.0
+    if np.all(np.isfinite(ub)) and float(np.sum(ub * du)) <= budget:
+        return ub.copy(), np.inf
+    C_hi = max(float(np.max((k0 + np.where(np.isfinite(ub), ub, lb)) / np.maximum(sqrtW, 1e-30))) * 0.01, 100.0)
+    while resid(C_hi) < 0.0:
+        C_hi *= 2.0
+    C_star = brentq(resid, 0.0, C_hi, xtol=1e-14, rtol=1e-14)
+    return x_of_C(C_star), float(C_star)
+
+
+def solve_box_kkt_2mult(du, W_R, k0, a_fe, X, lb, ub, budget, kR_fe_target=0.0):
+    """
+    Exact 2-multiplier KKT solver with exact KKT stationarity and strong-duality
+    certificate for box-constrained solar-BCZ optimization with an optional pure-Fe
+    NIF floor kappa_{R,Fe} >= kR_fe_target:
+      min_{lb <= x <= ub} sum(W_R * du / (k0 + x))
+      s.t. sum(x * du) <= budget,
+           X * sum(W_R * du / (a_fe + x)) <= 1 / kR_fe_target (if kR_fe_target > 0).
+    """
+    w_eff = W_R * du
+    fin_ub = np.isfinite(ub)
+    ub_safe = np.where(fin_ub, ub, 0.0)
+
+    def solve_x(lam, mu):
+        c2 = mu * X
+        g_lb = W_R / ((k0 + lb) ** 2) + c2 * W_R / ((a_fe + lb) ** 2) - lam
+        x = lb.copy()
+        need_up = g_lb > 0.0
+        if not np.any(need_up):
+            return x
+        at_ub = np.zeros_like(W_R, dtype=bool)
+        idx_f = fin_ub & need_up
+        if np.any(idx_f):
+            g_ub = W_R[idx_f] / ((k0[idx_f] + ub_safe[idx_f]) ** 2) + c2 * W_R[idx_f] / ((a_fe[idx_f] + ub_safe[idx_f]) ** 2) - lam
+            hit = g_ub >= 0.0
+            where_f = np.where(idx_f)[0]
+            at_ub[where_f[hit]] = True
+            x[at_ub] = ub_safe[at_ub]
+        interior = need_up & (~at_ub)
+        if not np.any(interior):
+            return x
+        k0a, afa, Wa, lba = k0[interior], a_fe[interior], W_R[interior], lb[interior]
+        fin_a, uba_safe = fin_ub[interior], ub_safe[interior]
+        xa = np.maximum(np.sqrt(Wa / lam) - k0a, np.sqrt(max(c2, 0.0) * Wa / lam) - afa)
+        xa = np.where(fin_a, np.clip(xa, lba, uba_safe), np.maximum(xa, lba))
+        lo_n = lba.copy()
+        hi_n = np.where(fin_a, uba_safe, np.maximum(xa * 2.0 + 1.0, np.sqrt(Wa * (1.0 + c2) / lam) + 1.0))
+        for _ in range(25):
+            g_hi = Wa / ((k0a + hi_n) ** 2) + c2 * Wa / ((afa + hi_n) ** 2) - lam
+            still = (~fin_a) & (g_hi > 0.0)
+            if not np.any(still):
+                break
+            hi_n[still] *= 2.0
+        for _ in range(80):
+            d1, d2 = k0a + xa, afa + xa
+            g = Wa / (d1 * d1) + c2 * Wa / (d2 * d2) - lam
+            gp = -2.0 * Wa / (d1 ** 3) - 2.0 * c2 * Wa / (d2 ** 3)
+            lo_n = np.where(g > 0.0, xa, lo_n)
+            hi_n = np.where(g < 0.0, xa, hi_n)
+            xn = xa - g / gp
+            bad = (xn <= lo_n) | (xn >= hi_n)
+            xn = np.where(bad, 0.5 * (lo_n + hi_n), xn)
+            if np.all(np.abs(xn - xa) <= 1e-15 * np.maximum(1e-30, np.minimum(d1, d2))):
+                xa = xn
+                break
+            xa = xn
+        x[interior] = xa
+        return x
+
+    def solve_lam(mu):
+        def rS(ll):
+            return float(np.sum(solve_x(np.exp(ll), mu) * du)) - budget
+        lo, hi = -25.0, 20.0
+        while rS(lo) < 0.0:
+            lo -= 10.0
+        while rS(hi) > 0.0:
+            hi += 10.0
+        lam = np.exp(brentq(rS, lo, hi, xtol=1e-14, rtol=1e-14))
+        return lam, solve_x(lam, mu)
+
+    lam0, x0 = solve_lam(0.0)
+    h0 = X * float(np.sum(w_eff / (a_fe + x0)))
+    if kR_fe_target <= 0.0 or h0 <= 1.0 / kR_fe_target:
+        lams, mus, xs = lam0, 0.0, x0
+    else:
+        h_tgt = 1.0 / kR_fe_target
+        def rh(lm):
+            _, xt = solve_lam(np.exp(lm))
+            return X * float(np.sum(w_eff / (a_fe + xt))) - h_tgt
+        lo_m, hi_m = -25.0, 20.0
+        while rh(lo_m) < 0.0:
+            lo_m -= 10.0
+        while rh(hi_m) > 0.0:
+            hi_m += 10.0
+        mus = np.exp(brentq(rh, lo_m, hi_m, xtol=1e-13, rtol=1e-13))
+        lams, xs = solve_lam(mus)
+
+    f_p = float(np.sum(w_eff / (k0 + xs)))
+    h_v = X * float(np.sum(w_eff / (a_fe + xs)))
+    S_v = float(np.sum(xs * du))
+    grad_L = -W_R / ((k0 + xs) ** 2) - mus * X * W_R / ((a_fe + xs) ** 2) + lams
+    at_lb = xs <= lb + 1e-15 * np.maximum(1e-30, np.minimum(k0 + lb, a_fe + lb))
+    at_ub = fin_ub & (xs >= ub_safe - 1e-15 * np.maximum(1e-30, np.minimum(k0 + ub_safe, a_fe + ub_safe)))
+    free = (~at_lb) & (~at_ub)
+    stat_err = max(
+        float(np.max(np.abs(grad_L[free]) / lams)) if np.any(free) else 0.0,
+        float(np.max(np.maximum(0.0, -grad_L[at_lb & (~at_ub)]) / lams)) if np.any(at_lb & (~at_ub)) else 0.0,
+        float(np.max(np.maximum(0.0, grad_L[at_ub & (~at_lb)]) / lams)) if np.any(at_ub & (~at_lb)) else 0.0,
+    )
+    h_tgt_use = 1.0 / kR_fe_target if mus > 0.0 else h_v
+    g_d = f_p + lams * (S_v - budget) + mus * (h_v - h_tgt_use)
+    return {
+        "x": xs,
+        "kappa_R_mix": float(1.0 / f_p),
+        "kappa_R_pureFe": float(1.0 / h_v),
+        "lambda_TRK": float(lams),
+        "mu_NIF": float(mus),
+        "S_rel_err": float(abs(S_v - budget) / budget),
+        "kkt_stationarity_err": float(stat_err),
+        "duality_gap": float(abs(f_p - g_d) / f_p),
+    }
+
+
+def cvxpy_box_check(du, W_R, k0, lb, ub, budget):
+    """Independent CVXPY (CLARABEL) cross-check for box-constrained solar-BCZ water-filling."""
+    w_eff = W_R * du
+    fixed = np.isfinite(ub) & (np.abs(ub - lb) <= 1e-15 * (1.0 + np.abs(lb)))
+    free = ~fixed
+    bud_free = budget - float(np.sum(lb[fixed] * du[fixed]))
+    const_obj = float(np.sum(w_eff[fixed] / (k0[fixed] + lb[fixed])))
+    xf = cp.Variable(int(np.sum(free)))
+    cons = [du[free] @ xf <= bud_free, xf >= lb[free]]
+    fin_f = np.isfinite(ub[free])
+    if np.any(fin_f):
+        cons.append(xf[fin_f] <= ub[free][fin_f])
+    prob = cp.Problem(cp.Minimize(cp.sum(cp.multiply(w_eff[free], cp.inv_pos(k0[free] + xf)))), cons)
+    prob.solve(solver=cp.CLARABEL, tol_gap_abs=1e-8, tol_gap_rel=1e-8, tol_feas=1e-8)
+    return float(1.0 / (const_obj + prob.value)), prob.status
 
 
 def cvxpy_water_filling_check(u, W_R, kappa_0, budget_X_S):
@@ -805,6 +960,7 @@ def run_all_part2():
         for s_name, mask, mult, conserve_trk in [
             ("Zhou26_plus27pct_1200_1771_uncomp",    mask_z_bf,  1.27, False),
             ("Zhou26_plus27pct_1200_1771_TRKcons",   mask_z_bf,  1.27, True),
+            ("Bailey15_plus10pct_7_13A_TRKcons",     mask_z_all, 1.10, True),
             ("Bailey15_plus50pct_7_13A_uncomp",      mask_z_all, 1.50, False),
             ("Bailey15_plus50pct_7_13A_TRKcons",     mask_z_all, 1.50, True),
             ("Bailey15_plus100pct_7_13A_uncomp",     mask_z_all, 2.00, False),
@@ -830,6 +986,27 @@ def run_all_part2():
                 "d_kR_mix_pct": float(100.0 * (kR_mix_mod - kR_base_pauli) / kR_base_pauli),
                 "d_kR_pureFe_pct": float(100.0 * (kR_fe_mod - kR_Fe_base) / kR_Fe_base),
             })
+
+        # Add the reviewer's halfway-blended 1.5x in-band profile (uniform out-of-band rescaling)
+        du_loc = np.empty_like(u)
+        du_loc[0] = 0.5 * (u[1] - u[0])
+        du_loc[-1] = 0.5 * (u[-1] - u[-2])
+        du_loc[1:-1] = 0.5 * (u[2:] - u[:-2])
+        S_Z_loc = float(np.sum(m["kappa_Fe_net_pauli"][mask_z_all] * du_loc[mask_z_all]))
+        S_out_loc = S_pauli_target - S_Z_loc
+        kt_in_wf15 = exact_water_filling_weighted(du_loc[mask_z_all], W_R[mask_z_all], m["kappa_0"][mask_z_all], m["X_Fe"] * 1.50 * S_Z_loc)
+        k_fe_in_wf15 = (kt_in_wf15 - m["kappa_0"][mask_z_all]) / m["X_Fe"]
+        k_fe_half15 = ((S_pauli_target - 1.50 * S_Z_loc) / S_out_loc) * m["kappa_Fe_net_pauli"]
+        k_fe_half15[mask_z_all] = 0.5 * (1.50 * m["kappa_Fe_net_pauli"][mask_z_all]) + 0.5 * k_fe_in_wf15
+        kR_mix_h15 = 1.0 / float(np.trapezoid(W_R / (m["kappa_0"] + m["X_Fe"] * k_fe_half15), u))
+        kR_fe_h15 = 1.0 / float(np.trapezoid(W_R / (m["kappa_fe_nonabs_pure"] + k_fe_half15), u))
+        band_scenarios.append({
+            "scenario": "Halfway_WF_1p5x_7_13A_TRKcons",
+            "conserve_TRK": True,
+            "TRK_ratio": float(np.trapezoid(k_fe_half15, u) / S_pauli_target),
+            "d_kR_mix_pct": float(100.0 * (kR_mix_h15 - kR_base_pauli) / kR_base_pauli),
+            "d_kR_pureFe_pct": float(100.0 * (kR_fe_h15 - kR_Fe_base) / kR_Fe_base),
+        })
 
         # Background-opacity sensitivity scan (bg_scale = 0.80..1.60) for N_eff = 8.044 (BCZ nom) & 8.653 (Ne-like)
         bg_sens = []
@@ -925,6 +1102,7 @@ def run_all_part2():
     }
 
     structured_16 = {}
+    k0_16_map = {}
     shape_sens = {}
     # Load HNC_ASD ne=9e22 Fe16+ lines from Part 1 if available for Part-1-derived 3-ion baseline
     hnc9_p1 = None
@@ -991,6 +1169,7 @@ def run_all_part2():
             dk_extra += S_el * (0.55 * sh_bb + 0.45 * sh_bf) * stim
 
         k0_16 = m10["kappa_0"] + dk_extra
+        k0_16_map[ab] = k0_16
         kR_noFe_10 = 1.0 / float(np.trapezoid(W_R / m10["kappa_0"], u))
         kR_noFe_16 = 1.0 / float(np.trapezoid(W_R / k0_16, u))
         bg_eq = kR_noFe_16 / kR_noFe_10
@@ -1272,6 +1451,257 @@ def run_all_part2():
 
     results["high_energy_tail_locked_ceilings"] = tail_lock_res
     results["joint_z_nif_bcz_feasibility"] = joint_feas_res
+
+    # 4e. Exact Maxima and Ranges for Defined Classes of TRK-Conserving 7-13 A Redistributions
+    print("\n[2.4e] Computing exact KKT maxima and ranges for defined 7-13 A TRK-conserving redistribution classes...")
+    w_eff_g = W_R * du_g
+    band_classes_res = {}
+    for ab in ["AGSS09", "AAG21"]:
+        m_c = build_solar_bcz_mixture(u, T_eV=187.9, rho_gcc=0.187, abundance_set=ab, N_eff_pauli_base=N_eff_nom_5)
+        k0, X, kf_b, kfe_na = m_c["kappa_0"], m_c["X_Fe"], m_c["kappa_Fe_net_pauli"], m_c["kappa_fe_nonabs_pure"]
+        xb = X * kf_b
+        a_fe = X * kfe_na
+        kR_base = 1.0 / float(np.sum(w_eff_g / (k0 + xb)))
+        kR_fe_base = 1.0 / float(np.sum(w_eff_g / (kfe_na + kf_b)))
+        S_tot = float(np.sum(kf_b * du_g))
+        S_mix = X * S_tot
+        S_Z = float(np.sum(kf_b[mask_Z_band] * du_g[mask_Z_band]))
+        S_out = S_tot - S_Z
+        m_max = S_tot / S_Z
+
+        # Class 1: Uniform in-band scaling x m (m >= 1) with uniform out-of-band compensatory rescaling alpha(m)
+        def eval_c1(mv):
+            alpha = (S_tot - mv * S_Z) / S_out
+            km = np.where(mask_Z_band, mv * kf_b, alpha * kf_b)
+            dm = 100.0 * (1.0 / float(np.sum(w_eff_g / (k0 + X * km))) / kR_base - 1.0)
+            df = 100.0 * (1.0 / float(np.sum(w_eff_g / (kfe_na + km))) / kR_fe_base - 1.0)
+            return dm, df, alpha
+
+        r_c1 = minimize_scalar(lambda mv: -eval_c1(mv)[0], bounds=(1.0, m_max - 1e-8), method="bounded")
+        c1_peak_m = float(r_c1.x)
+        c1_peak_dm, c1_peak_df, c1_peak_a = eval_c1(c1_peak_m)
+        c1_scan = []
+        for mv in [1.0, 1.1, 1.25, 1.5, 1.75, 2.0, m_max]:
+            dm, df, al = eval_c1(mv)
+            c1_scan.append({"m": float(mv), "alpha_out": float(al), "d_mix_pct": float(dm), "d_pureFe_pct": float(df)})
+
+        # Class 2a: Arbitrary nonnegative in-band profile of strength m*S_Z, uniform out-of-band rescaling alpha(m)
+        def eval_c2a(mv):
+            alpha = (S_tot - mv * S_Z) / S_out
+            kt_in = exact_water_filling_weighted(du_g[mask_Z_band], W_R[mask_Z_band], k0[mask_Z_band], X * mv * S_Z)
+            km = alpha * kf_b
+            km[mask_Z_band] = (kt_in - k0[mask_Z_band]) / X
+            dm_max = 100.0 * (1.0 / float(np.sum(w_eff_g / (k0 + X * km))) / kR_base - 1.0)
+            df_at_mixmax = 100.0 * (1.0 / float(np.sum(w_eff_g / (kfe_na + km))) / kR_fe_base - 1.0)
+            kt_fe = exact_water_filling_weighted(du_g[mask_Z_band], W_R[mask_Z_band], kfe_na[mask_Z_band], mv * S_Z)
+            kf_opt = alpha * kf_b
+            kf_opt[mask_Z_band] = kt_fe - kfe_na[mask_Z_band]
+            df_max = 100.0 * (1.0 / float(np.sum(w_eff_g / (kfe_na + kf_opt))) / kR_fe_base - 1.0)
+            k_inf = np.where(mask_Z_band, 0.0, alpha * kf_b)
+            dm_inf = 100.0 * (1.0 / float(np.sum(w_eff_g / (k0 + X * k_inf))) / kR_base - 1.0)
+            df_inf = 100.0 * (1.0 / float(np.sum(w_eff_g / (kfe_na + k_inf))) / kR_fe_base - 1.0)
+            return dm_max, dm_inf, df_max, df_inf, df_at_mixmax, alpha
+
+        r_c2a = minimize_scalar(lambda mv: -eval_c2a(mv)[0], bounds=(1.0, m_max - 1e-8), method="bounded")
+        c2a_peak_m = float(r_c2a.x)
+        c2a_p = eval_c2a(c2a_peak_m)
+        c2a_scan = []
+        for mv in [1.0, 1.1, 1.25, 1.5, 1.75, 2.0, m_max]:
+            dm_max, dm_inf, df_max, df_inf, df_mm, al = eval_c2a(mv)
+            c2a_scan.append({
+                "m": float(mv), "alpha_out": float(al),
+                "d_mix_max_pct": float(dm_max), "d_mix_inf_pct": float(dm_inf),
+                "d_pureFe_max_pct": float(df_max), "d_pureFe_inf_pct": float(df_inf),
+                "d_pureFe_at_mix_max_pct": float(df_mm),
+            })
+
+        # Class 2a at m=1.5 with pure-Fe pinhole guard (pure-Fe >= uniform 1.5x pure-Fe) & halfway blend
+        alpha15 = (S_tot - 1.5 * S_Z) / S_out
+        k_u15 = np.where(mask_Z_band, 1.5 * kf_b, alpha15 * kf_b)
+        kR_fe_u15 = 1.0 / float(np.sum(w_eff_g / (kfe_na + k_u15)))
+        lb_2a15 = np.where(mask_Z_band, 0.0, alpha15 * xb)
+        ub_2a15 = np.where(mask_Z_band, np.inf, alpha15 * xb)
+        c2a_15_guard = solve_box_kkt_2mult(du_g, W_R, k0, a_fe, X, lb_2a15, ub_2a15, S_mix, kR_fe_u15)
+        kR_cvx_2a15, st_cvx_2a15 = cvxpy_box_check(du_g, W_R, k0, lb_2a15, ub_2a15, S_mix)
+        c2a_15_unconst_dm = eval_c2a(1.5)[0]
+        c2a_15_cvx_diff = abs((100.0 * (kR_cvx_2a15 / kR_base - 1.0)) - c2a_15_unconst_dm) / (100.0 + c2a_15_unconst_dm)
+
+        # Class 2b: Monotone in-band enhancement (kf >= kf_base on Z) of strength m*S_Z, uniform out-of-band rescaling alpha(m)
+        def eval_c2b(mv):
+            alpha = (S_tot - mv * S_Z) / S_out
+            kt_in = exact_water_filling_weighted(du_g[mask_Z_band], W_R[mask_Z_band], k0[mask_Z_band] + xb[mask_Z_band], X * (mv - 1.0) * S_Z)
+            km = alpha * kf_b
+            km[mask_Z_band] = (kt_in - k0[mask_Z_band]) / X
+            dm_max = 100.0 * (1.0 / float(np.sum(w_eff_g / (k0 + X * km))) / kR_base - 1.0)
+            df_at_mm = 100.0 * (1.0 / float(np.sum(w_eff_g / (kfe_na + km))) / kR_fe_base - 1.0)
+            kt_fe = exact_water_filling_weighted(du_g[mask_Z_band], W_R[mask_Z_band], kfe_na[mask_Z_band] + kf_b[mask_Z_band], (mv - 1.0) * S_Z)
+            kf_opt = alpha * kf_b
+            kf_opt[mask_Z_band] = kt_fe - kfe_na[mask_Z_band]
+            df_max = 100.0 * (1.0 / float(np.sum(w_eff_g / (kfe_na + kf_opt))) / kR_fe_base - 1.0)
+            k_inf = np.where(mask_Z_band, kf_b, alpha * kf_b)
+            dm_inf = 100.0 * (1.0 / float(np.sum(w_eff_g / (k0 + X * k_inf))) / kR_base - 1.0)
+            df_inf = 100.0 * (1.0 / float(np.sum(w_eff_g / (kfe_na + k_inf))) / kR_fe_base - 1.0)
+            return dm_max, dm_inf, df_max, df_inf, df_at_mm, alpha
+
+        r_c2b = minimize_scalar(lambda mv: -eval_c2b(mv)[0], bounds=(1.0, m_max - 1e-8), method="bounded")
+        c2b_peak_m = float(r_c2b.x)
+        c2b_p = eval_c2b(c2b_peak_m)
+        c2b_scan = []
+        for mv in [1.0, 1.1, 1.25, 1.5, 1.75, 2.0, m_max]:
+            dm_max, dm_inf, df_max, df_inf, df_mm, al = eval_c2b(mv)
+            c2b_scan.append({
+                "m": float(mv), "alpha_out": float(al),
+                "d_mix_max_pct": float(dm_max), "d_mix_inf_pct": float(dm_inf),
+                "d_pureFe_max_pct": float(df_max), "d_pureFe_inf_pct": float(df_inf),
+                "d_pureFe_at_mix_max_pct": float(df_mm),
+            })
+
+        # Class 3: Strictly in-band reshaping (outside 7-13 A fixed at baseline, m = 1)
+        lb_3 = np.where(mask_Z_band, 0.0, xb)
+        ub_3 = np.where(mask_Z_band, np.inf, xb)
+        c3_unconst = solve_box_kkt_2mult(du_g, W_R, k0, a_fe, X, lb_3, ub_3, S_mix, 0.0)
+        c3_nif = solve_box_kkt_2mult(du_g, W_R, k0, a_fe, X, lb_3, ub_3, S_mix, kR_fe_base)
+        kR_cvx_3, st_cvx_3 = cvxpy_box_check(du_g, W_R, k0, lb_3, ub_3, S_mix)
+        c3_dm_inf, c3_df_max, c3_df_inf = eval_c2a(1.0)[1], eval_c2a(1.0)[2], eval_c2a(1.0)[3]
+
+        # Class 4: No opacity increase outside 7-13 A (0 <= kf <= kf_base outside, kf >= 0 inside), with/without E >= 2 keV lock
+        c4_dict = {}
+        ub_4 = np.where(mask_Z_band, np.inf, xb)
+        ub_4_fe = np.where(mask_Z_band, np.inf, kf_b)
+        for tkey, lb_4, lb_4_fe in [
+            ("no_tail_lock", np.zeros_like(u), np.zeros_like(u)),
+            ("lock_E_ge_2keV", np.where(mask_tail_2k, xb, 0.0), np.where(mask_tail_2k, kf_b, 0.0)),
+        ]:
+            p_unc = solve_box_kkt_2mult(du_g, W_R, k0, a_fe, X, lb_4, ub_4, S_mix, 0.0)
+            p_085 = solve_box_kkt_2mult(du_g, W_R, k0, a_fe, X, lb_4, ub_4, S_mix, 0.85 * kR_fe_base)
+            p_100 = solve_box_kkt_2mult(du_g, W_R, k0, a_fe, X, lb_4, ub_4, S_mix, 1.00 * kR_fe_base)
+            kR_cvx_4, st_cvx_4 = cvxpy_box_check(du_g, W_R, k0, lb_4, ub_4, S_mix)
+            # Max pure-Fe & exact infima (putting all excess budget on a measure-zero spike in Z) in Class 4
+            kf_fe_opt, _ = exact_box_water_filling(du_g, W_R, kfe_na, lb_4_fe, ub_4_fe, S_tot)
+            kR_fe_max4 = 1.0 / float(np.sum(w_eff_g / (kfe_na + kf_fe_opt)))
+            mZ_fe4 = float(np.sum(kf_fe_opt[mask_Z_band] * du_g[mask_Z_band])) / S_Z
+            dm_inf4 = 100.0 * (1.0 / float(np.sum(w_eff_g / (k0 + lb_4))) / kR_base - 1.0)
+            df_inf4 = 100.0 * (1.0 / float(np.sum(w_eff_g / (kfe_na + lb_4_fe))) / kR_fe_base - 1.0)
+            # Fixed-m slices in Class 4
+            S_lock_4 = float(np.sum(lb_4 * du_g))
+            fixed_m_4 = []
+            for mv in [1.1, 1.5, 1.75, 2.0]:
+                if mv * X * S_Z + S_lock_4 > S_mix + 1e-12:
+                    fixed_m_4.append({"m": float(mv), "feasible_trk": False})
+                    continue
+                x_in = exact_water_filling_weighted(du_g[mask_Z_band], W_R[mask_Z_band], k0[mask_Z_band], mv * X * S_Z) - k0[mask_Z_band]
+                x_out, _ = exact_box_water_filling(du_g[~mask_Z_band], W_R[~mask_Z_band], k0[~mask_Z_band],
+                                                   lb_4[~mask_Z_band], ub_4[~mask_Z_band], S_mix - mv * X * S_Z)
+                xs_m = np.empty_like(u)
+                xs_m[mask_Z_band] = x_in
+                xs_m[~mask_Z_band] = x_out
+                dm_m = 100.0 * (1.0 / float(np.sum(w_eff_g / (k0 + xs_m))) / kR_base - 1.0)
+                fe_in = exact_water_filling_weighted(du_g[mask_Z_band], W_R[mask_Z_band], kfe_na[mask_Z_band], mv * S_Z) - kfe_na[mask_Z_band]
+                fe_out, _ = exact_box_water_filling(du_g[~mask_Z_band], W_R[~mask_Z_band], kfe_na[~mask_Z_band],
+                                                    lb_4_fe[~mask_Z_band], ub_4_fe[~mask_Z_band], S_tot - mv * S_Z)
+                kfe_m = np.empty_like(u)
+                kfe_m[mask_Z_band] = fe_in
+                kfe_m[~mask_Z_band] = fe_out
+                df_m = 100.0 * (1.0 / float(np.sum(w_eff_g / (kfe_na + kfe_m))) / kR_fe_base - 1.0)
+                fixed_m_4.append({"m": float(mv), "feasible_trk": True, "d_mix_max_pct": float(dm_m), "d_pureFe_max_pct": float(df_m)})
+
+            c4_dict[tkey] = {
+                "unconstrained_pureFe": {
+                    "d_mix_max_pct": float(100.0 * (p_unc["kappa_R_mix"] / kR_base - 1.0)),
+                    "m_Z_at_opt": float(np.sum(p_unc["x"][mask_Z_band] * du_g[mask_Z_band]) / (X * S_Z)),
+                    "d_pureFe_at_opt_pct": float(100.0 * (p_unc["kappa_R_pureFe"] / kR_fe_base - 1.0)),
+                    "kkt_stationarity_err": p_unc["kkt_stationarity_err"],
+                    "duality_gap": p_unc["duality_gap"],
+                    "cvxpy_rel_diff": float(abs(p_unc["kappa_R_mix"] - kR_cvx_4) / p_unc["kappa_R_mix"]),
+                    "cvxpy_status": st_cvx_4,
+                },
+                "pureFe_ge_0p85x": {
+                    "d_mix_max_pct": float(100.0 * (p_085["kappa_R_mix"] / kR_base - 1.0)),
+                    "m_Z_at_opt": float(np.sum(p_085["x"][mask_Z_band] * du_g[mask_Z_band]) / (X * S_Z)),
+                    "d_pureFe_at_opt_pct": float(100.0 * (p_085["kappa_R_pureFe"] / kR_fe_base - 1.0)),
+                    "kkt_stationarity_err": p_085["kkt_stationarity_err"],
+                    "duality_gap": p_085["duality_gap"],
+                },
+                "pureFe_ge_1p00x": {
+                    "d_mix_max_pct": float(100.0 * (p_100["kappa_R_mix"] / kR_base - 1.0)),
+                    "m_Z_at_opt": float(np.sum(p_100["x"][mask_Z_band] * du_g[mask_Z_band]) / (X * S_Z)),
+                    "d_pureFe_at_opt_pct": float(100.0 * (p_100["kappa_R_pureFe"] / kR_fe_base - 1.0)),
+                    "kkt_stationarity_err": p_100["kkt_stationarity_err"],
+                    "duality_gap": p_100["duality_gap"],
+                },
+                "pureFe_max_pct": float(100.0 * (kR_fe_max4 / kR_fe_base - 1.0)),
+                "pureFe_inf_pct": float(df_inf4),
+                "d_mix_inf_pct": float(dm_inf4),
+                "m_Z_at_pureFe_max": float(mZ_fe4),
+                "fixed_m_slices": fixed_m_4,
+            }
+
+        band_classes_res[ab] = {
+            "baseline_S_Z_frac": float(S_Z / S_tot),
+            "m_max_trk": float(m_max),
+            "class1_uniform_in_uniform_out": {
+                "peak_m": c1_peak_m,
+                "d_mix_max_pct": float(c1_peak_dm),
+                "d_pureFe_at_peak_pct": float(c1_peak_df),
+                "range_d_mix_m_1_to_2_pct": [float(c1_scan[5]["d_mix_pct"]), float(c1_peak_dm)],
+                "range_d_pureFe_m_1_to_2_pct": [float(c1_scan[5]["d_pureFe_pct"]), 0.0],
+                "range_d_mix_full_m_pct": [float(c1_scan[6]["d_mix_pct"]), float(c1_peak_dm)],
+                "range_d_pureFe_full_m_pct": [float(c1_scan[6]["d_pureFe_pct"]), 0.0],
+                "scan": c1_scan,
+            },
+            "class2a_arbitrary_in_uniform_out": {
+                "peak_m": c2a_peak_m,
+                "d_mix_max_pct": float(c2a_p[0]),
+                "d_pureFe_at_peak_pct": float(c2a_p[4]),
+                "m1p5_pureFe_ge_unif1p5_guard": {
+                    "d_mix_max_pct": float(100.0 * (c2a_15_guard["kappa_R_mix"] / kR_base - 1.0)),
+                    "d_pureFe_pct": float(100.0 * (c2a_15_guard["kappa_R_pureFe"] / kR_fe_base - 1.0)),
+                    "kkt_stationarity_err": c2a_15_guard["kkt_stationarity_err"],
+                    "duality_gap": c2a_15_guard["duality_gap"],
+                },
+                "m1p5_cvxpy_rel_diff": float(c2a_15_cvx_diff),
+                "m1p5_cvxpy_status": st_cvx_2a15,
+                "scan": c2a_scan,
+            },
+            "class2b_monotone_in_uniform_out": {
+                "peak_m": c2b_peak_m,
+                "d_mix_max_pct": float(c2b_p[0]),
+                "d_pureFe_at_peak_pct": float(c2b_p[4]),
+                "scan": c2b_scan,
+            },
+            "class3_strictly_in_band_fixed_outside": {
+                "d_mix_max_unconstrained_pct": float(100.0 * (c3_unconst["kappa_R_mix"] / kR_base - 1.0)),
+                "d_pureFe_at_unconstrained_pct": float(100.0 * (c3_unconst["kappa_R_pureFe"] / kR_fe_base - 1.0)),
+                "d_mix_max_pureFe_ge_1p00x_pct": float(100.0 * (c3_nif["kappa_R_mix"] / kR_base - 1.0)),
+                "d_mix_inf_pct": float(c3_dm_inf),
+                "d_pureFe_max_pct": float(c3_df_max),
+                "d_pureFe_inf_pct": float(c3_df_inf),
+                "kkt_stationarity_err_nif": c3_nif["kkt_stationarity_err"],
+                "duality_gap_nif": c3_nif["duality_gap"],
+                "cvxpy_rel_diff": float(abs(c3_unconst["kappa_R_mix"] - kR_cvx_3) / c3_unconst["kappa_R_mix"]),
+                "cvxpy_status": st_cvx_3,
+            },
+            "class4_no_increase_outside_selective_depletion": c4_dict,
+            "background_sensitivity_class4_2keV_nif1x": {
+                "bg_scale_1p40_d_mix_max_pct": float(100.0 * (
+                    solve_box_kkt_2mult(du_g, W_R, 1.40 * k0, a_fe, X, np.where(mask_tail_2k, xb, 0.0), ub_4, S_mix, kR_fe_base)["kappa_R_mix"]
+                    / (1.0 / float(np.sum(w_eff_g / (1.40 * k0 + xb)))) - 1.0
+                )),
+                "structured_16elem_d_mix_max_pct": float(100.0 * (
+                    solve_box_kkt_2mult(du_g, W_R, k0_16_map[ab], a_fe, X, np.where(mask_tail_2k, xb, 0.0), ub_4, S_mix, kR_fe_base)["kappa_R_mix"]
+                    / (1.0 / float(np.sum(w_eff_g / (k0_16_map[ab] + xb)))) - 1.0
+                )),
+            },
+        }
+        print(f"  7-13A classes ({ab}): C1={c1_peak_dm:+.2f}% (m*={c1_peak_m:.2f}) | "
+              f"C2a={c2a_p[0]:+.2f}% (m=1.5 guard={100*(c2a_15_guard['kappa_R_mix']/kR_base-1):+.2f}%) | "
+              f"C2b={c2b_p[0]:+.2f}% | C3={100*(c3_unconst['kappa_R_mix']/kR_base-1):+.2f}% (Fe>=1x:{100*(c3_nif['kappa_R_mix']/kR_base-1):+.2f}%) | "
+              f"C4={c4_dict['no_tail_lock']['unconstrained_pureFe']['d_mix_max_pct']:+.2f}% "
+              f"(Fe>=1x:{c4_dict['no_tail_lock']['pureFe_ge_1p00x']['d_mix_max_pct']:+.2f}%; "
+              f"2keV:{c4_dict['lock_E_ge_2keV']['unconstrained_pureFe']['d_mix_max_pct']:+.2f}%, "
+              f"2keV+Fe>=1x:{c4_dict['lock_E_ge_2keV']['pureFe_ge_1p00x']['d_mix_max_pct']:+.2f}%)")
+
+    results["band_7_13A_redistribution_classes"] = band_classes_res
 
     # 5. Frequency-grid convergence table (+1 beyond baseline) at Pauli-corrected N_eff = 8.044 & 8.653 (AGSS09)
     print("\n[2.5] Running frequency-grid convergence table (+1 beyond baseline, AGSS09, N_eff=8.044 & 8.653)...")
