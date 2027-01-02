@@ -121,21 +121,25 @@
       "t_lmo_max_Myr": 122.5
     }
   ],
+  "grid_refinement_ch4_kickbox_pass_criterion": "|a_f-60.27|<=2 R_E, |e_f-0.0549|<=0.015, |i_f-5.145|<=1 deg, 1-sigma J2/C22 (strict Ch.3 tol: +-0.5 R_E, +-0.005, i>=4.5 deg)",
   "grid_refinement_ch4_kickbox": [
     {
       "grid_size": "11x15",
       "n_pts": 165,
-      "closure_pct": 13.94
+      "closure_pct": 13.94,
+      "closure_strict_ch3_tol_pct": 5.45
     },
     {
       "grid_size": "11x21",
       "n_pts": 231,
-      "closure_pct": 14.72
+      "closure_pct": 14.72,
+      "closure_strict_ch3_tol_pct": 4.76
     },
     {
       "grid_size": "33x33",
       "n_pts": 1089,
-      "closure_pct": 16.71
+      "closure_pct": 16.71,
+      "closure_strict_ch3_tol_pct": 5.51
     }
   ],
   "physical_sensitivity": [

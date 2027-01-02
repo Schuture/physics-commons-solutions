@@ -706,6 +706,8 @@ de_pk_c4 = np.linspace(0.005, 0.105, N_GRID)
 ef_c4_map = np.zeros((len(t_pk_c4), len(de_pk_c4)))
 if_c4_map = np.zeros((len(t_pk_c4), len(de_pk_c4)))
 af_c4_map = np.zeros((len(t_pk_c4), len(de_pk_c4)))
+j2_c4_map = np.zeros((len(t_pk_c4), len(de_pk_c4)))
+c22_c4_map = np.zeros((len(t_pk_c4), len(de_pk_c4)))
 for it, tpk in enumerate(t_pk_c4):
     for ie, dep in enumerate(de_pk_c4):
         r = run_traj(1, (0.10, 0.25, TAU_MID_CAL, t2_gA, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
@@ -715,13 +717,28 @@ for it, tpk in enumerate(t_pk_c4):
         ef_c4_map[it, ie] = r[1]
         if_c4_map[it, ie] = r[2]
         af_c4_map[it, ie] = r[0]
+        j2_c4_map[it, ie] = r[6]
+        c22_c4_map[it, ie] = r[7]
 
+c4_ff_ok = (
+    (np.abs(j2_c4_map - J2_FF_OBS) <= J2_FF_SIG) &
+    (np.abs(c22_c4_map - C22_FF_OBS) <= C22_FF_SIG)
+)
 c4_joint_ok = (
     (np.abs(ef_c4_map - E_NOW) <= 0.015) &
     (np.abs(if_c4_map - I_NOW_DEG) <= 1.0) &
-    (np.abs(af_c4_map - A_NOW_RE) <= 2.0)
+    (np.abs(af_c4_map - A_NOW_RE) <= 2.0) &
+    c4_ff_ok
 )
-print(f"  Channel 4 (Combined LPT+Planetesimals, i_LPT={ilpt_gA:.2f}d): {100.0*np.mean(c4_joint_ok):.1f}% of (t_pk, de_pk) box hits 5-observable joint closure!")
+c4_joint_ok_strict_c3 = (
+    (np.abs(ef_c4_map - E_NOW) <= 0.005) &
+    (if_c4_map >= 4.5) &
+    (np.abs(af_c4_map - A_NOW_RE) <= 0.5) &
+    c4_ff_ok
+)
+print(f"  Channel 4 (Combined LPT+Planetesimals, i_LPT={ilpt_gA:.2f}d): {100.0*np.mean(c4_joint_ok):.2f}% of (t_pk, de_pk) box "
+      f"passes Ch.4 criterion (|da|<=2 RE, |de|<=0.015, |di|<=1 deg, 1-sigma J2/C22); "
+      f"{100.0*np.mean(c4_joint_ok_strict_c3):.2f}% passes tighter Ch.3 criterion (|da|<=0.5 RE, |de|<=0.005, i>=4.5 deg, 1-sigma J2/C22)")
 
 # Gold-A2 (Channel 4 Combined, Escape Hatch A: MODERN k2/Q = 6.0e-4, LLR beta = +0.19, with Farhat+22 higher CST tau=36s)
 t2_gA2 = 3.92
@@ -911,7 +928,8 @@ tau0_c4_scan = np.array([0.015, 0.02, 0.03, 0.05, 0.065, 0.07, 0.08, 0.10, 0.14,
 tlmo_c4_scan = np.array([10.0, 25.0, 50.0, 100.0, 150.0, 200.0, 250.0])
 
 def eval_ch4_cell(tau0, t_lmo, e_lpt, t_turn_mode, ilpt=ilpt_gA, k2Q=K2Q_PREC_VIABLE,
-                  tau_mid=TAU_MID_CAL, t2_init=t2_gA, retune_t2=False, shift_kick_box=False, n_tpk=11, n_de=15):
+                  tau_mid=TAU_MID_CAL, t2_init=t2_gA, retune_t2=False, shift_kick_box=False, n_tpk=11, n_de=15,
+                  return_detail=False):
     kth = k_th_for_t_lmo(t_lmo)
     t_lpt_p = I_can_165 / tau0
     if t_turn_mode == 'fixed250':
@@ -925,7 +943,7 @@ def eval_ch4_cell(tau0, t_lmo, e_lpt, t_turn_mode, ilpt=ilpt_gA, k2Q=K2Q_PREC_VI
     ast = find_astar_self_consistent(LOVE_ARGS, 1, (tau0, t_turn_G, tau_mid, t2_init, 180.0), kth,
                                      P_E0_hr=P_E0_CAL, I_E0_deg=I_E0_CAL, k2Q_sol=k2Q)
     if not np.isfinite(ast):
-        return 0.0, np.nan
+        return (0.0, np.nan, 0.0, 0.0, np.nan) if return_detail else (0.0, np.nan)
     t2_use = t2_init
     if retune_t2:
         tpk_nom = t_turn_G * 1e3 + 70.0
@@ -938,21 +956,30 @@ def eval_ch4_cell(tau0, t_lmo, e_lpt, t_turn_mode, ilpt=ilpt_gA, k2Q=K2Q_PREC_VI
     r0 = run_traj(1, (tau0, t_turn_G, tau_mid, t2_use, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
                   a_star=ast, k_th=kth, k2Q=k2Q, rheo_mode=1, beta_q=0.19, lpt_i=ilpt, lpt_e=e_lpt, dt_tol=2.0)
     chi2_p = ((r0[17] - 46.45)/1.50)**2 + ((r0[18] - 50.24)/0.96)**2 + ((r0[19] - 53.27)/0.41)**2
+    nokick_ef = round(float(r0[1]), 4)
     if r0[2] < 2.5 or r0[1] > 0.072 or r0[22] > 0.5:
-        return 0.0, float(chi2_p)
+        return (0.0, float(chi2_p), 0.0, 0.0, nokick_ef) if return_detail else (0.0, float(chi2_p))
     t_lo = max(180.0, t_turn_G * 1e3 - 70.0) if shift_kick_box else 180.0
     tpk_arr = np.linspace(t_lo, t_lo + 500.0, n_tpk)
     dep_arr = np.linspace(0.005, 0.105, n_de)
-    n_pass = 0
+    n_pass = n_pass_post = n_pass_strict = 0
     for tpk in tpk_arr:
         for dep in dep_arr:
             r = run_traj(1, (tau0, t_turn_G, tau_mid, t2_use, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
                          a_star=ast, k_th=kth, k2Q=k2Q, rheo_mode=1, beta_q=0.19, lpt_i=ilpt, lpt_e=e_lpt,
                          pk_t=np.array([float(tpk)]), pk_i=np.array([1.0]), pk_e=np.array([float(dep)]), dt_tol=2.0)
-            if (abs(r[1]-E_NOW)<=0.015 and abs(r[2]-I_NOW_DEG)<=1.0 and abs(r[0]-A_NOW_RE)<=2.0 and
-                abs(r[6]-J2_FF_OBS)<=J2_FF_SIG and abs(r[7]-C22_FF_OBS)<=C22_FF_SIG):
+            ff_ok = (abs(r[6]-J2_FF_OBS)<=J2_FF_SIG and abs(r[7]-C22_FF_OBS)<=C22_FF_SIG)
+            if abs(r[1]-E_NOW)<=0.015 and abs(r[2]-I_NOW_DEG)<=1.0 and abs(r[0]-A_NOW_RE)<=2.0 and ff_ok:
                 n_pass += 1
-    return round(100.0 * n_pass / (n_tpk * n_de), 2), float(chi2_p)
+                if tpk >= t_turn_G * 1e3:
+                    n_pass_post += 1
+            if abs(r[1]-E_NOW)<=0.005 and r[2]>=4.5 and abs(r[0]-A_NOW_RE)<=0.5 and ff_ok:
+                n_pass_strict += 1
+    tot = n_tpk * n_de
+    f4 = round(100.0 * n_pass / tot, 2)
+    if return_detail:
+        return f4, float(chi2_p), round(100.0 * n_pass_post / tot, 2), round(100.0 * n_pass_strict / tot, 2), nokick_ef
+    return f4, float(chi2_p)
 
 ch4_scan_4A = np.zeros((len(tau0_c4_scan), len(tlmo_c4_scan)))
 ch4_scan_4B = np.zeros((len(tau0_c4_scan), len(tlmo_c4_scan)))
@@ -1013,11 +1040,15 @@ for t0v in [0.02, 0.03, 0.05, 0.08, 0.10, 0.14]:
                                                 a_star=ast_a, k_th=kth_100, k2Q=6.0e-4, rheo_mode=1, beta_q=0.19,
                                                 lpt_i=il, lpt_e=el_a, pk_t=np.array([620.0]), pk_i=np.array([1.0]), pk_e=np.array([0.025]), dt_tol=2.5)[2] - I_NOW_DEG,
                             15.0, 42.0, xtol=0.1))
-        frac_a, c2_a = eval_ch4_cell(t0v, 100.0, el_a, 'fixed550', ilpt=il_a, k2Q=6.0e-4, tau_mid=36.0, t2_init=t2_gA2,
-                                     retune_t2=False, shift_kick_box=True, n_tpk=11, n_de=21)
+        frac_a, c2_a, frac_post_a, frac_str_a, nokick_ef_a = eval_ch4_cell(
+            t0v, 100.0, el_a, 'fixed550', ilpt=il_a, k2Q=6.0e-4, tau_mid=36.0, t2_init=t2_gA2,
+            retune_t2=False, shift_kick_box=True, n_tpk=11, n_de=21, return_detail=True
+        )
         ch4_escape_hatch_A_scan.append({
             'tau0_s': t0v, 'e_LPT': el_a, 'i_LPT_deg': round(il_a, 1),
-            'pass_231_pct': frac_a, 'chi2_prec': round(c2_a, 2),
+            'nokick_ef': nokick_ef_a,
+            'pass_231_pct': frac_a, 'pass_231_post_turn_pct': frac_post_a,
+            'pass_231_strict_ch3_tol_pct': frac_str_a, 'chi2_prec': round(c2_a, 2),
         })
 
 print(f"  Ch.4 Regime II thresholds: {ch4_regime2_thresholds}")
@@ -1090,7 +1121,80 @@ summary['channels'] = {
         'low_tau0_retuned_di4_checks': ch3_low_tau0_retuned_di4,
     },
     'ch4_combined': {
+        'pass_criterion': {
+            'a_f_RE': '60.27 +/- 2.0',
+            'e_f': '0.0549 +/- 0.015',
+            'i_f_deg': '5.145 +/- 1.0',
+            'J2_FF': '1.32 +/- 0.17e-4 (1-sigma)',
+            'C22_FF': '3.71 +/- 0.35e-5 (1-sigma)',
+        },
         'joint_closure_fraction_pct': round(100.0 * float(np.mean(c4_joint_ok)), 2),
+        'joint_closure_fraction_strict_ch3_tol_pct': round(100.0 * float(np.mean(c4_joint_ok_strict_c3)), 2),
+        'baseline_passing_ranges': {
+            'a_f_RE': [round(float(af_c4_map[c4_joint_ok].min()), 2), round(float(af_c4_map[c4_joint_ok].max()), 2)],
+            'e_f': [round(float(ef_c4_map[c4_joint_ok].min()), 4), round(float(ef_c4_map[c4_joint_ok].max()), 4)],
+            'i_f_deg': [round(float(if_c4_map[c4_joint_ok].min()), 2), round(float(if_c4_map[c4_joint_ok].max()), 2)],
+            'all_cells_ff_1sigma': bool(np.all(c4_ff_ok)),
+        },
+        'strict_ch3_tol_criterion': {
+            'a_f_RE': '60.27 +/- 0.5',
+            'e_f': '0.0549 +/- 0.005',
+            'i_f_deg': '>= 4.5',
+            'J2_FF': '1.32 +/- 0.17e-4 (1-sigma)',
+            'C22_FF': '3.71 +/- 0.35e-5 (1-sigma)',
+        },
+        'closure_fraction_summary_pct': {
+            'baseline_33x33_pct': round(100.0 * float(np.mean(c4_joint_ok)), 2),
+            'baseline_33x33_strict_ch3_tol_pct': round(100.0 * float(np.mean(c4_joint_ok_strict_c3)), 2),
+            'scans_4A_4B_4C_2D_live_range_pct': [
+                round(float(min(ch4_scan_4A[ch4_scan_4A > 0].min(), ch4_scan_4B[ch4_scan_4B > 0].min(), ch4_scan_4C[ch4_scan_4C > 0].min())), 2),
+                round(float(max(ch4_scan_4A.max(), ch4_scan_4B.max(), ch4_scan_4C.max())), 2),
+            ],
+            'fixed250_tau0_edge_live_range_pct': [
+                round(float(min(x['pass_231_pct'] for x in ch4_fixed250_tau0_edge if x['pass_231_pct'] > 0)), 2),
+                round(float(max(x['pass_231_pct'] for x in ch4_fixed250_tau0_edge)), 2),
+            ],
+            'regime2_elpt_sweep_total_live_range_pct': [
+                round(float(min(x['pass_231_total_pct'] for x in ch4_regime2_elpt_sweep if x['pass_231_total_pct'] > 0)), 2),
+                round(float(max(x['pass_231_total_pct'] for x in ch4_regime2_elpt_sweep)), 2),
+            ],
+            'regime2_elpt_sweep_post_turn_live_range_pct': [
+                round(float(min(x['pass_231_post_turn_pct'] for x in ch4_regime2_elpt_sweep if x['pass_231_post_turn_pct'] > 0)), 2),
+                round(float(max(x['pass_231_post_turn_pct'] for x in ch4_regime2_elpt_sweep)), 2),
+            ],
+            'delayed_e015_live_range_pct': [
+                round(float(min(x['pass_231_e015_pct'] for x in ch4_delayed_prec_vs_tau0 if x['pass_231_e015_pct'] > 0)), 2),
+                round(float(max(x['pass_231_e015_pct'] for x in ch4_delayed_prec_vs_tau0)), 2),
+            ],
+            'escape_hatch_A_regime1_live_range_pct': [
+                round(float(min(x['pass_231_pct'] for x in ch4_escape_hatch_A_scan if x['tau0_s'] >= 0.05 and x['pass_231_pct'] > 0)), 2),
+                round(float(max(x['pass_231_pct'] for x in ch4_escape_hatch_A_scan if x['tau0_s'] >= 0.05)), 2),
+            ],
+            'escape_hatch_A_regime2_live_range_pct': [
+                round(float(min(x['pass_231_pct'] for x in ch4_escape_hatch_A_scan if x['tau0_s'] < 0.05 and x['pass_231_pct'] > 0)), 2),
+                round(float(max(x['pass_231_pct'] for x in ch4_escape_hatch_A_scan if x['tau0_s'] < 0.05)), 2),
+            ],
+            'all_passing_scans_overall_range_pct': [
+                round(float(min(
+                    [float(x) for x in ch4_scan_4A[ch4_scan_4A > 0]] +
+                    [float(x) for x in ch4_scan_4B[ch4_scan_4B > 0]] +
+                    [float(x) for x in ch4_scan_4C[ch4_scan_4C > 0]] +
+                    [x['pass_231_pct'] for x in ch4_fixed250_tau0_edge if x['pass_231_pct'] > 0] +
+                    [x['pass_231_total_pct'] for x in ch4_regime2_elpt_sweep if x['pass_231_total_pct'] > 0] +
+                    [x['pass_231_e015_pct'] for x in ch4_delayed_prec_vs_tau0 if x['pass_231_e015_pct'] > 0] +
+                    [x['pass_231_pct'] for x in ch4_escape_hatch_A_scan if x['pass_231_pct'] > 0]
+                )), 2),
+                round(float(max(
+                    [float(x) for x in ch4_scan_4A[ch4_scan_4A > 0]] +
+                    [float(x) for x in ch4_scan_4B[ch4_scan_4B > 0]] +
+                    [float(x) for x in ch4_scan_4C[ch4_scan_4C > 0]] +
+                    [x['pass_231_pct'] for x in ch4_fixed250_tau0_edge if x['pass_231_pct'] > 0] +
+                    [x['pass_231_total_pct'] for x in ch4_regime2_elpt_sweep if x['pass_231_total_pct'] > 0] +
+                    [x['pass_231_e015_pct'] for x in ch4_delayed_prec_vs_tau0 if x['pass_231_e015_pct'] > 0] +
+                    [x['pass_231_pct'] for x in ch4_escape_hatch_A_scan if x['pass_231_pct'] > 0]
+                )), 2),
+            ],
+        },
         'baseline_params': {'tau0_s': 0.10, 't_lmo_Myr': 104.2, 'e_LPT': 0.05, 't_turn_Myr': 250.0, 'k2Q': K2Q_PREC_VIABLE, 'i_LPT_deg': round(ilpt_gA, 2)},
         'regime2_pre_LPT_turnon_thresholds': ch4_regime2_thresholds,
         'regime1_post_LPT_damping_buffers': ch4_regime1_damping,
@@ -1192,11 +1296,20 @@ conv['grid_refinement_ch3_retuned_140Myr'] = [
 ]
 
 # 3c3. Kick-box grid resolution convergence for Channel 4 baseline (11x15 vs 11x21 vs 33x33)
+# Pass criterion: |a_f - 60.27| <= 2 R_E, |e_f - 0.0549| <= 0.015, |i_f - 5.145| <= 1 deg, 1-sigma J2/C22
 c4_kb_conv = []
 for nt_k, nd_k in [(11, 15), (11, 21)]:
-    f_k, _ = eval_ch4_cell(0.10, 104.2, 0.05, 'fixed250', n_tpk=nt_k, n_de=nd_k)
-    c4_kb_conv.append({'grid_size': f"{nt_k}x{nd_k}", 'n_pts': nt_k * nd_k, 'closure_pct': f_k})
-c4_kb_conv.append({'grid_size': '33x33', 'n_pts': 1089, 'closure_pct': round(100.0 * float(np.mean(c4_joint_ok)), 2)})
+    f_k, _, _, f_k_str, _ = eval_ch4_cell(0.10, 104.2, 0.05, 'fixed250', n_tpk=nt_k, n_de=nd_k, return_detail=True)
+    c4_kb_conv.append({
+        'grid_size': f"{nt_k}x{nd_k}", 'n_pts': nt_k * nd_k,
+        'closure_pct': f_k, 'closure_strict_ch3_tol_pct': f_k_str,
+    })
+c4_kb_conv.append({
+    'grid_size': '33x33', 'n_pts': 1089,
+    'closure_pct': round(100.0 * float(np.mean(c4_joint_ok)), 2),
+    'closure_strict_ch3_tol_pct': round(100.0 * float(np.mean(c4_joint_ok_strict_c3)), 2),
+})
+conv['grid_refinement_ch4_kickbox_pass_criterion'] = '|a_f-60.27|<=2 R_E, |e_f-0.0549|<=0.015, |i_f-5.145|<=1 deg, 1-sigma J2/C22 (strict Ch.3 tol: +-0.5 R_E, +-0.005, i>=4.5 deg)'
 conv['grid_refinement_ch4_kickbox'] = c4_kb_conv
 
 # 3d. Physical sensitivity audit on Gold-A1
@@ -1331,13 +1444,23 @@ plt.colorbar(cf, ax=ax, label='Fixed-sched. $i_f$ (deg), $140$ Myr')
 
 ax = axes[1, 1]
 cf = ax.contourf(t_pk_c4, de_pk_c4, ef_c4_map.T, levels=np.linspace(0.0, 0.14, 15), cmap='plasma', extend='max')
-ax.contour(t_pk_c4, de_pk_c4, ef_c4_map.T, levels=[0.040, E_NOW, 0.070], colors=['white', 'lime', 'white'], linestyles=['--', '-', '--'], linewidths=[1.3, 2.5, 1.3])
+cs = ax.contour(t_pk_c4, de_pk_c4, ef_c4_map.T, levels=[0.040, E_NOW, 0.070], colors=['white', 'lime', 'white'], linestyles=['--', '-', '--'], linewidths=[1.4, 2.5, 1.4])
+ax.clabel(cs, fmt={0.040: '0.040', E_NOW: '0.0549', 0.070: '0.070'}, inline=True, fontsize=7.8,
+          manual=[(580.0, 0.029), (580.0, 0.040), (580.0, 0.051)])
+ax.plot([], [], color='lime', ls='-', lw=2.5, label='$e_f=0.0549$ (target)')
+ax.plot([], [], color='white', ls='--', lw=1.4, label='$e_f=0.040, 0.070$ ($\\pm 0.015$ pass)')
 ax.axvline(250.0, color='cyan', ls=':', lw=1.8, label='Ocean-tide turn-on $t_{\\rm turn}=250$ Myr')
 ax.plot(320.0, de_gA, 'w*', ms=13, mec='k', label='Gold-A1 ($i_f=5.15^\\circ, e_f=0.0549$)')
+ax.text(0.98, 0.03,
+        f'Ch. 4 pass ({100.0*np.mean(c4_joint_ok):.2f}%): $|a_f-60.27|\\leq 2\\,R_E$,\n'
+        f'$|e_f-0.0549|\\leq 0.015$, $|i_f-5.145|\\leq 1^\\circ$, $1\\sigma$ $J_2,C_{{22}}$\n'
+        f'(Ch. 3 tol. $\\pm 0.5\\,R_E, \\pm 0.005, i\\geq 4.5^\\circ$: {100.0*np.mean(c4_joint_ok_strict_c3):.2f}%)',
+        transform=ax.transAxes, ha='right', va='bottom', fontsize=7.1, color='white',
+        bbox=dict(boxstyle='round,pad=0.3', facecolor='#1a1a2e', alpha=0.82, edgecolor='white', lw=0.7))
 ax.set_xlabel('Late planetesimal encounter epoch $t_{\\rm pk}$ (Myr)')
 ax.set_ylabel('Eccentricity kick $\\Delta e_{\\rm pk}$')
 ax.set_title('(d) Ch. 4 Baseline ($\\tau_0=0.10$ s, $t_{\\rm LMO}=104$ Myr, $e_{\\rm LPT}=0.05$)')
-ax.legend(fontsize=8, loc='upper right')
+ax.legend(fontsize=7.2, loc='upper right', facecolor='#1a1a2e', framealpha=0.85, labelcolor='white')
 plt.colorbar(cf, ax=ax, label='Final eccentricity $e_f$')
 
 fig.tight_layout()
@@ -1412,7 +1535,7 @@ fig.savefig(os.path.join(FIG_DIR, "fig4_remelting_and_golden_histories.png"), dp
 plt.close(fig)
 
 # --- FIGURE 5: Dedicated Ch. 3 Joint 5-Observable/Precambrian Wedge & Ch. 4 Multi-Regime Scans ---
-fig, axes = plt.subplots(2, 2, figsize=(13.0, 9.6))
+fig, axes = plt.subplots(2, 2, figsize=(13.0, 9.9))
 
 # Panel (a): Ch. 3 5-observable retuned closure & Precambrian proxy cutoff
 ax = axes[0, 0]
@@ -1448,14 +1571,23 @@ def _plot_ch4_heatmap(ax, data_pct, title, hline_tau=None, hline_lbl=None):
         for il_p in range(len(tlmo_c4_scan)):
             v = data_pct[it_p, il_p]
             if v > 0.0:
-                ax.text(tlmo_c4_scan[il_p], np.log10(tau0_c4_scan[it_p]), f"{v:.0f}", ha='center', va='center',
-                        fontsize=7.0, color='white' if v >= 12 else 'black', fontweight='bold')
+                y_pos = np.log10(tau0_c4_scan[it_p])
+                fs = 6.8
+                if it_p == 4:
+                    y_pos -= 0.012
+                    fs = 5.8
+                elif it_p == 5:
+                    y_pos += 0.012
+                    fs = 5.8
+                ax.text(tlmo_c4_scan[il_p], y_pos, f"{v:.0f}", ha='center', va='center',
+                        fontsize=fs, color='white' if v >= 12 else 'black', fontweight='bold')
     ax.set_xlabel('LMO solidification time $t_{\\rm LMO}$ (Myr)')
     ax.set_ylabel('$\\log_{10}((k_{2,E}\\Delta t)_0 / \\mathrm{s})$')
     ax.set_ylim(np.log10(0.012), np.log10(1.25))
     ax.set_title(title)
     ax.legend(fontsize=7.6, loc='upper right')
-    plt.colorbar(im, ax=ax, label='5-obs kick-box pass (%)')
+    cb = plt.colorbar(im, ax=ax)
+    cb.set_label('Ch. 4 pass (%) [$|\\Delta a|\\leq 2\\,R_E, |\\Delta e|\\leq 0.015, |\\Delta i|\\leq 1^\\circ, 1\\sigma$ FF]', fontsize=7.6)
 
 _plot_ch4_heatmap(axes[0, 1], ch4_scan_4A, '(b) Ch. 4A: Fixed $t_{\\rm turn}=250$ Myr, $e_{\\rm LPT}=0.05$',
                   hline_tau=0.067, hline_lbl='Regime I floor $\\tau_0\\geq 0.067$ s')
@@ -1464,7 +1596,14 @@ _plot_ch4_heatmap(axes[1, 0], ch4_scan_4B, '(c) Ch. 4B: Fixed $t_{\\rm turn}=250
 _plot_ch4_heatmap(axes[1, 1], ch4_scan_4C, '(d) Ch. 4C: Delayed $t_{\\rm turn}=\\max(250, t_{\\rm LPT}+20)$, $e_{\\rm LPT}=0.05$',
                   hline_tau=0.025, hline_lbl='Precambrian $\\chi^2\\leq 9$ floor ($0.025$ s)')
 
-fig.tight_layout()
+fig.tight_layout(rect=[0.0, 0.072, 1.0, 1.0])
+fig.text(
+    0.5, 0.010,
+    'Pass criteria — (a) Ch. 3 retuned 5-obs: $|a_f-60.27|\\leq 0.5\\,R_E$, $|e_f-0.0549|\\leq 0.005$, $i_f\\geq 4.5^\\circ$, $1\\sigma$ SPA-corr. $J_2, C_{22}$.\n'
+    '(b–d) Ch. 4 un-retuned $11\\times 15$ kick-box: $|a_f-60.27|\\leq 2\\,R_E$, $|e_f-0.0549|\\leq 0.015$, $|i_f-5.145|\\leq 1^\\circ$, $1\\sigma$ SPA-corr. $J_2, C_{22}$.',
+    ha='center', va='bottom', fontsize=8.8, linespacing=1.35,
+    bbox=dict(boxstyle='round,pad=0.35', facecolor='#f4f4f4', edgecolor='#cccccc', lw=0.8),
+)
 fig.savefig(os.path.join(FIG_DIR, "fig5_ch3_ch4_joint_closure_scans.png"), dpi=180)
 plt.close(fig)
 
