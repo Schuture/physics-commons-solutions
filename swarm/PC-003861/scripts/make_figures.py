@@ -125,25 +125,25 @@ def make_fig2(res: dict) -> None:
 
     fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.5))
 
-    # Panel A: Strictly Homologous Observables — Flux-Capacity Sign Inversion
+    # Panel A: Homologous Observables — Flux-Capacity Sign Inversion (with US Commuter Proxies)
     ax = axes[0]
     m_cr = res["mechanisms"]["matched_congestion_and_robustness"]
-    cats = ["Spatial\nExtent", "Delivered\nFlux ($Q$)", "Network\nCapacity / Len", "Flux / Cap.\n($Q/V$ or $Q/L$)"]
+    cats = ["Spatial\nExtent", "Delivered Flux\n(or Proxy)", "Network\nCapacity / Len", "Flux / Cap.\n(or Proxy)"]
     bio_vals = [1.000, bio_k["pgls_lam_beta"], 1.000, bio_k["pgls_lam_beta"] - 1.000]
     # Spatial extent (isometric tissue density) and V_blood (Stahl 1967 / Prothero 1980 / WBE 1997)
     # are literature isometric benchmarks (no fabricated error bar); BMR & B/V_blood use PGLS-lambda SE.
     bio_errs = [0.0, bio_k["pgls_lam_se"], 0.0, bio_k["pgls_lam_se"]]
     road_vals = [
         obs_map["UA22_Net_Land_Area_sqmi"]["ols_beta"],
-        m_cr["beta_Q_trips_auto_commuters_vs_pop_fhwa"],
+        m_cr["beta_commuters_tti_vs_pop_fhwa"],
         obs_map["UA22_LaneMiles_StateClass"]["ols_beta"],
-        m_cr["paired_Q_trips_per_lane"],
+        m_cr["paired_commuters_tti_per_lane"],
     ]
     road_errs = [
         obs_map["UA22_Net_Land_Area_sqmi"]["ols_se_hc3"],
-        m_cr["se_Q_trips_auto_commuters_hc3"],
+        m_cr["se_commuters_tti_hc3"],
         obs_map["UA22_LaneMiles_StateClass"]["ols_se_hc3"],
-        m_cr["se_Q_trips_per_lane_hc3"],
+        m_cr["se_commuters_tti_per_lane_hc3"],
     ]
     pipe_vals = [
         np.nan,
@@ -162,16 +162,23 @@ def make_fig2(res: dict) -> None:
     ax.bar(x - w, bio_vals, w, yerr=1.96 * np.array(bio_errs), color="#d62728", alpha=0.85, capsize=2, label="Mammalian Vascular ($B, V_{\\mathrm{blood}}$)")
     for xi in (0, 2):
         ax.text(xi - w, 1.025, "lit.", ha="center", va="bottom", fontsize=6.6, color="#8c1515", style="italic")
-    ax.bar(x, road_vals, w, yerr=1.96 * np.array(road_errs), color="#1f77b4", alpha=0.85, capsize=2, label="US Urban Roads ($Q_{\\mathrm{trips}}, L_{\\mathrm{lane}}$)")
+    ax.bar(x, road_vals, w, yerr=1.96 * np.array(road_errs), color="#1f77b4", alpha=0.85, capsize=2, label="US Roads (TTI comm. proxy, $L_{\\mathrm{lane}}$)")
+    ax.errorbar(
+        [1.0, 3.0],
+        [m_cr["beta_commuters_acs_auto_vs_pop_fhwa"], m_cr["paired_commuters_acs_auto_per_lane_vs_pop_fhwa"]],
+        yerr=1.96 * np.array([m_cr["se_commuters_acs_auto_hc3"], m_cr["se_commuters_acs_auto_per_lane_hc3"]]),
+        fmt="D", color="#08306b", mfc="white", ms=4.8, mew=1.3, capsize=2, zorder=5,
+        label="US Roads (ACS auto comm. proxy)",
+    )
     valid_p = ~np.isnan(pipe_vals)
     ax.bar(x[valid_p] + w, np.array(pipe_vals)[valid_p], w, yerr=1.96 * np.array(pipe_errs)[valid_p], color="#2ca02c", alpha=0.85, capsize=2, label="Brazil Water Pipes ($Q_w, L_{\\mathrm{pipe}}$)")
     ax.axhline(0.0, color="black", lw=0.8)
     ax.axhline(1.0, color="gray", lw=0.8, ls="--")
     ax.set_xticks(x)
-    ax.set_xticklabels(cats, fontsize=8.3)
+    ax.set_xticklabels(cats, fontsize=8.0)
     ax.set_ylabel("Scaling Exponent $\\beta$")
-    ax.set_title("(A) Homologous Observables: Flux-Capacity Inversion")
-    ax.legend(frameon=False, loc="lower left", fontsize=7.0)
+    ax.set_title("(A) Flux-Capacity Contrast (with US Road Proxies)")
+    ax.legend(frameon=False, loc="lower left", fontsize=6.5)
     ax.set_ylim(-0.42, 1.18)
 
     # Panel B: Built-Up Area vs. Road Centerline Scaling (Prior Reproduction & Elasticity Decomposition)

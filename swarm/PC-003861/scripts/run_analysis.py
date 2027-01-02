@@ -10,11 +10,16 @@ Audit-hardened version incorporating all independent verification refinements:
   - Excludes the PanTHERIA 1,000x transcription outlier (Acrobates_pygmaeus, 83.4 W for 14 g)
     in primary PanTHERIA analysis (n=572), while preserving raw n=573 as sensitivity.
   - Uses exact 1-to-1 FHWA22 x TTI24 matching (490/490 clean UAs, 0 duplicates).
-  - Separates Banavar service work F (DVMT) from delivered trip flux Q (Auto_Commuters),
-    testing exact paired bounds (DVMT <= L_lane; Auto_Commuters <= L_lane / A^0.5),
-    strictly homologous trip-flux per lane (Auto_Commuters / L_lane), peak speed
-    degradation (TTI Travel Time Index), and direct routing locality
-    tau_trip = 2 * beta(DVMT / Auto_Commuters) / alpha_A.
+  - Treats commuter counts (TTI Auto_Commuters; Census ACS auto and all-mode commuters)
+    and DVMT per commuter explicitly as proxies for delivered vehicle-trip flux and mean
+    trip distance, makes the centralized spanning-tree trip-flux bound and routing
+    inference conditional on commuter-to-total-trip proportionality, and quantifies the
+    exact TTI vs. ACS proxy sensitivity on the same 490 UAs (DVMT per commuter: +0.0643
+    TTI vs. -0.0055 ACS auto against FHWA population) without claiming a measured routing
+    exponent.
+  - Limits Test B's DVMT/L_lane result strictly to daily traffic load per lane and TTI
+    Travel Time Index strictly to relative peak congestion (dropping the mixed-population
+    DVMT-per-auto-commuter divided by all-mode commute time ratio).
   - Reproduces earlier US road/area benchmarks (Bettencourt 2013 Fig. 1A; Louf &
     Barthelemy 2014 Table 1, including L / sqrt(A) ~ N^{0.42} vs naive 2D grid N^{0.50}),
     decomposes built-up area vs population elasticities ln L = c + gamma_A ln A + gamma_N ln N
@@ -951,57 +956,161 @@ def analyze_mechanisms(urb_out: Dict) -> Dict:
         print(f"    {lbl:25s}: n={n_obs}, G={G} | beta_FE={b_fe:.4f} +/- {se_cr1:.4f} (CR1 cluster SE; iid={se_iid:.4f})")
     out["ibnet_country_fe"] = fe_rows
 
-    # 4b-iii. Exact 1-to-1 Matched FHWA 2022 x TTI 2024 (clean n=490): Congestion Physics, Trip-Flux & tau_trip
+    # 4b-iii. Exact 1-to-1 Matched FHWA 2022 x TTI 2024 x ACS 2017-2021 (clean n=490):
+    # Commuter-Proxy Sensitivity, Conditional Spanning-Tree Bound, Traffic Load & Relative Congestion
     ua22_clean = pd.read_csv(os.path.join(DATA_DIR, "fhwa_ua_2022.csv"))
     ua22_clean = ua22_clean[~ua22_clean["ua_name"].isin(IL_SPLIT_FHWA)].copy()
     mt = match_fhwa_tti_exact(ua22_clean, tti24)
     assert len(mt) == 490, f"Expected 490 clean 1-to-1 FHWA-TTI matches, got {len(mt)}"
+    acs21 = pd.read_csv(os.path.join(DATA_DIR, "census_acs2021_ua_commute_housing.csv"))
+    mt = mt.merge(acs21.drop(columns=["UACE10"]), on="ua_name", how="inner")
+    assert len(mt) == 490, f"Expected 490 clean 1-to-1 FHWA-TTI-ACS matches, got {len(mt)}"
 
-    lnN = np.log(mt["pop_fhwa"].to_numpy())
-    lnN_tti = np.log(mt["pop_tti"].to_numpy())
-    lnA = np.log(mt["land_area_sqmi"].to_numpy())
-    lnL_road = np.log(mt["mi_total"].to_numpy())
-    lnQ_dvmt = np.log(mt["dvmt_total"].to_numpy())  # Banavar service work F = sum q_e l_e (thousands veh*mi/day)
-    lnL_lane = np.log(mt["lane_mi_state_class"].to_numpy())
-    lnL_lane_up = np.log(mt["lane_mi_upper_widen"].to_numpy())
-    lnQ_trips = np.log(mt["auto_commuters"].to_numpy())  # Proxy for delivered trip flux Q (commuters/day)
-    lnDelay = np.log(mt["annual_delay_khrs"].to_numpy())
-    lnTTI = np.log(mt["travel_time_index"].to_numpy())
+    p_fhwa = mt["pop_fhwa"].to_numpy(dtype=float)
+    p_tti = mt["pop_tti"].to_numpy(dtype=float)
+    p_acs = mt["pop_acs21"].to_numpy(dtype=float)
+    st_mt = mt["primary_state"].to_numpy()
+    area_arr = mt["land_area_sqmi"].to_numpy(dtype=float)
+    dvmt_arr = mt["dvmt_total"].to_numpy(dtype=float)
+    lane_arr = mt["lane_mi_state_class"].to_numpy(dtype=float)
+    lane_up_arr = mt["lane_mi_upper_widen"].to_numpy(dtype=float)
+    road_arr = mt["mi_total"].to_numpy(dtype=float)
+    q_tti_arr = mt["auto_commuters"].to_numpy(dtype=float)
+    q_acs_auto_arr = mt["commuters_auto"].to_numpy(dtype=float)
+    q_acs_all_arr = mt["commuters_all"].to_numpy(dtype=float)
+    tti_idx_arr = mt["travel_time_index"].to_numpy(dtype=float)
 
-    # 0. Strictly homologous delivered trip flux Q_trips & flux per unit lane capacity Q_trips / L_lane
-    reg_Q_trips_fhwa = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_trips)
-    leit_Q_trips_fhwa = se.leitao_mle_suite(mt["pop_fhwa"].to_numpy(), mt["auto_commuters"].to_numpy())
-    reg_Q_per_lane = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_trips - lnL_lane)
-    leit_Q_per_lane = se.leitao_mle_suite(mt["pop_fhwa"].to_numpy(), mt["auto_commuters"].to_numpy() / mt["lane_mi_state_class"].to_numpy())
-    reg_Q_per_lane_tti = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN_tti]), lnQ_trips - lnL_lane)
-    reg_Q_per_lane_up = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_trips - lnL_lane_up)
-    reg_Q_per_road = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_trips - lnL_road)
+    lnN = np.log(p_fhwa)
+    lnN_tti = np.log(p_tti)
+    lnA = np.log(area_arr)
+    lnL_road = np.log(road_arr)
+    lnQ_dvmt = np.log(dvmt_arr)  # Daily vehicle-miles traveled (service work / load numerator)
+    lnL_lane = np.log(lane_arr)
+    lnL_lane_up = np.log(lane_up_arr)
+    lnQ_comm_tti = np.log(q_tti_arr)  # TTI modeled auto-commuter proxy
+    lnQ_comm_acs_auto = np.log(q_acs_auto_arr)  # Census ACS surveyed auto-commuter proxy
+    lnQ_comm_acs_all = np.log(q_acs_all_arr)  # Census ACS all-mode commuter proxy
+    lnDelay = np.log(mt["annual_delay_khrs"].to_numpy(dtype=float))
+    lnTTI = np.log(tti_idx_arr)
+
+    # 0. Commuter proxies for delivered trip flux & commuters per lane (Test A proxies)
+    reg_comm_tti_fhwa = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_comm_tti)
+    leit_comm_tti_fhwa = se.leitao_mle_suite(p_fhwa, q_tti_arr)
+    reg_comm_acs_auto_fhwa = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_comm_acs_auto)
+    leit_comm_acs_auto_fhwa = se.leitao_mle_suite(p_fhwa, q_acs_auto_arr)
+    reg_comm_acs_all_fhwa = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_comm_acs_all)
+
+    reg_comm_tti_per_lane = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_comm_tti - lnL_lane)
+    leit_comm_tti_per_lane = se.leitao_mle_suite(p_fhwa, q_tti_arr / lane_arr)
+    reg_comm_tti_per_lane_tti = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN_tti]), lnQ_comm_tti - lnL_lane)
+    reg_comm_tti_per_lane_up = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_comm_tti - lnL_lane_up)
+    reg_comm_tti_per_road = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_comm_tti - lnL_road)
+    reg_comm_acs_auto_per_lane = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_comm_acs_auto - lnL_lane)
+    leit_comm_acs_auto_per_lane = se.leitao_mle_suite(p_fhwa, q_acs_auto_arr / lane_arr)
+    reg_comm_acs_auto_per_lane_up = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_comm_acs_auto - lnL_lane_up)
+    reg_comm_acs_all_per_lane = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_comm_acs_all - lnL_lane)
+    reg_comm_acs_all_per_lane_up = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_comm_acs_all - lnL_lane_up)
+
     reg_F_per_lane_up = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_dvmt - lnL_lane_up)
-    reg_tti_speed = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnTTI)
-    # Transit-mode-share conservatism check: Auto_Commuters / pop_tti falls in transit-heavy megacities
-    reg_ac_share = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN_tti]), lnQ_trips - lnN_tti)
+    # TTI Travel Time Index: peak-to-free-flow travel-time ratio (relative peak congestion only)
+    reg_tti_rel_cong = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnTTI)
+    # Transit-mode-share / TTI modeling check: Auto_Commuters / pop_tti & TTI / ACS auto ratio
+    reg_ac_share = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN_tti]), lnQ_comm_tti - lnN_tti)
+    reg_tti_over_acs_auto = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_comm_tti - lnQ_comm_acs_auto)
     mt_no10 = mt.sort_values("pop_fhwa", ascending=False).iloc[10:]
-    reg_Q_per_lane_no10 = se.ols_hc3(
+    reg_comm_tti_per_lane_no10 = se.ols_hc3(
         np.column_stack([np.ones(len(mt_no10)), np.log(mt_no10["pop_fhwa"].to_numpy())]),
         np.log(mt_no10["auto_commuters"].to_numpy()) - np.log(mt_no10["lane_mi_state_class"].to_numpy()),
     )
 
-    # 1. Dimensionally exact Banavar service-work bound on DVMT: beta_DVMT <= beta_lane (paired test)
+    # 1. Direct daily traffic load per lane: paired ln(DVMT / L_lane) ~ ln N (Test B)
     reg_banavar_F = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_dvmt - lnL_lane)
-    # 2. Dimensionally exact centralized spanning-tree Banavar trip-flux bound on Auto_Commuters:
-    #    beta_Q_trips <= beta_lane - alpha_A / 2  <=>  ln(Auto_Commuters * sqrt(A) / L_lane) <= const
-    reg_banavar_Q = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_trips + 0.5 * lnA - lnL_lane)
-    # 3. Direct empirical mean trip-length scaling & routing-locality exponent tau_trip:
-    #    l_trip ~ DVMT / Auto_Commuters ~ N^{beta_trip} = A^{tau_trip / 2}  =>  tau_trip = 2 * beta_trip / alpha_A
-    reg_trip_len = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_dvmt - lnQ_trips)
-    reg_area_m = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnA)
-    b_trip = float(reg_trip_len["beta"][1])
-    se_trip = float(reg_trip_len["se_hc3"][1])
-    a_area = float(reg_area_m["beta"][1])
-    se_area = float(reg_area_m["se_hc3"][1])
-    tau_trip = 2.0 * b_trip / a_area
-    # Direct regression of ln(DVMT / Auto_Commuters) on ln(A) also checks tau_trip/2 directly
-    reg_trip_on_A = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnA]), lnQ_dvmt - lnQ_trips)
+    # 2. Conditional centralized spanning-tree constant-load bound evaluated with road-mode auto-commuter proxies:
+    #    conditional on Q_trips / Q_comm ~ N^0, centralized spanning requires ln(Q_comm * sqrt(A) / L_lane) <= const
+    reg_cond_bound_tti = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_comm_tti + 0.5 * lnA - lnL_lane)
+    reg_cond_bound_acs_auto = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_comm_acs_auto + 0.5 * lnA - lnL_lane)
+    # 3. DVMT per auto commuter proxy sensitivity (same 490 UAs, FHWA pop): TTI (+0.0643) vs ACS auto (-0.0055).
+    #    Because this ratio is a proxy sensitive to the commuter definition, we do not claim a measured routing exponent tau_trip.
+    reg_dvmt_per_tti = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_dvmt - lnQ_comm_tti)
+    leit_dvmt_per_tti = se.leitao_mle_suite(p_fhwa, dvmt_arr / q_tti_arr)
+    reg_dvmt_per_acs_auto = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_dvmt - lnQ_comm_acs_auto)
+    leit_dvmt_per_acs_auto = se.leitao_mle_suite(p_fhwa, dvmt_arr / q_acs_auto_arr)
+    reg_dvmt_per_tti_over_sqrtA = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_dvmt - lnQ_comm_tti - 0.5 * lnA)
+    reg_dvmt_per_acs_auto_over_sqrtA = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_dvmt - lnQ_comm_acs_auto - 0.5 * lnA)
+    mt_nopr = mt[mt["primary_state"] != "PR"]
+    reg_tti_over_acs_auto_nopr = se.ols_hc3(
+        np.column_stack([np.ones(len(mt_nopr)), np.log(mt_nopr["pop_fhwa"].to_numpy(dtype=float))]),
+        np.log(mt_nopr["auto_commuters"].to_numpy(dtype=float)) - np.log(mt_nopr["commuters_auto"].to_numpy(dtype=float)),
+    )
+
+    # 3b. Root-cause decomposition of TTI vs ACS auto commuter divergence (-0.0699):
+    #     TTI splits areas into area_group=101 (directly studied, med Auto_Commuters/pop=0.474)
+    #     vs area_group=393 ("Other", med Auto_Commuters/pop=0.542), creating a discrete downward tier jump.
+    is_tti101 = (mt["area_group"].astype(int) == 101).to_numpy(dtype=float)
+    reg_tti_pop_tier = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN, is_tti101]), lnQ_comm_tti - lnN_tti)
+    reg_tti_acs_tier = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN, is_tti101]), lnQ_comm_tti - lnQ_comm_acs_auto)
+    mt101 = mt[mt["area_group"].astype(int) == 101].copy()
+    mt393 = mt[mt["area_group"].astype(int) != 101].copy()
+
+    # Build comprehensive commuter-proxy sensitivity table on the exact same 490 UAs (+ TTI 101/393 tier splits)
+    # Note: Test B road-DVMT and spanning-tree bound rows use strictly road-mode auto commuters (TTI & ACS auto)
+    # to avoid mixing non-road transit/active commuters with road vehicle-miles.
+    proxy_specs = [
+        ("TTI_AutoCommuters_vs_PopFHWA", p_fhwa, q_tti_arr, st_mt),
+        ("ACS_AutoCommuters_vs_PopFHWA", p_fhwa, q_acs_auto_arr, st_mt),
+        ("ACS_AllCommuters_vs_PopFHWA", p_fhwa, q_acs_all_arr, st_mt),
+        ("ACS_AutoCommuters_vs_PopACS21", p_acs, q_acs_auto_arr, st_mt),
+        ("ACS_AllCommuters_vs_PopACS21", p_acs, q_acs_all_arr, st_mt),
+        ("ACS_Workers_per_PopACS21", p_acs, mt["workers_all"].to_numpy(dtype=float) / p_acs, st_mt),
+        ("ACS_Auto_per_PopACS21", p_acs, q_acs_auto_arr / p_acs, st_mt),
+        ("TTI_Auto_per_PopTTI", p_tti, q_tti_arr / p_tti, st_mt),
+        ("TTI_over_ACS_Auto_Ratio_vs_PopFHWA", p_fhwa, q_tti_arr / q_acs_auto_arr, st_mt),
+        ("TTI101_TTI_over_ACS_Auto_vs_PopFHWA", mt101["pop_fhwa"].to_numpy(dtype=float), mt101["auto_commuters"].to_numpy(dtype=float) / mt101["commuters_auto"].to_numpy(dtype=float), mt101["primary_state"].to_numpy()),
+        ("TTI393_TTI_over_ACS_Auto_vs_PopFHWA", mt393["pop_fhwa"].to_numpy(dtype=float), mt393["auto_commuters"].to_numpy(dtype=float) / mt393["commuters_auto"].to_numpy(dtype=float), mt393["primary_state"].to_numpy()),
+        ("TTI_Auto_over_Lane_vs_PopFHWA", p_fhwa, q_tti_arr / lane_arr, st_mt),
+        ("TTI_Auto_over_LaneUp_vs_PopFHWA", p_fhwa, q_tti_arr / lane_up_arr, st_mt),
+        ("ACS_Auto_over_Lane_vs_PopFHWA", p_fhwa, q_acs_auto_arr / lane_arr, st_mt),
+        ("ACS_Auto_over_LaneUp_vs_PopFHWA", p_fhwa, q_acs_auto_arr / lane_up_arr, st_mt),
+        ("ACS_All_over_Lane_vs_PopFHWA", p_fhwa, q_acs_all_arr / lane_arr, st_mt),
+        ("ACS_All_over_LaneUp_vs_PopFHWA", p_fhwa, q_acs_all_arr / lane_up_arr, st_mt),
+        ("ACS_Auto_over_Lane_vs_PopACS21", p_acs, q_acs_auto_arr / lane_arr, st_mt),
+        ("ACS_All_over_Lane_vs_PopACS21", p_acs, q_acs_all_arr / lane_arr, st_mt),
+        ("CondBound_TTI_Auto_vs_PopFHWA", p_fhwa, q_tti_arr * np.sqrt(area_arr) / lane_arr, st_mt),
+        ("CondBound_TTI_Auto_LaneUp_vs_PopFHWA", p_fhwa, q_tti_arr * np.sqrt(area_arr) / lane_up_arr, st_mt),
+        ("CondBound_ACS_Auto_vs_PopFHWA", p_fhwa, q_acs_auto_arr * np.sqrt(area_arr) / lane_arr, st_mt),
+        ("CondBound_ACS_Auto_LaneUp_vs_PopFHWA", p_fhwa, q_acs_auto_arr * np.sqrt(area_arr) / lane_up_arr, st_mt),
+        ("CondBound_ACS_Auto_vs_PopACS21", p_acs, q_acs_auto_arr * np.sqrt(area_arr) / lane_arr, st_mt),
+        ("DVMT_per_TTI_Auto_vs_PopFHWA", p_fhwa, dvmt_arr / q_tti_arr, st_mt),
+        ("DVMT_per_ACS_Auto_vs_PopFHWA", p_fhwa, dvmt_arr / q_acs_auto_arr, st_mt),
+        ("DVMT_per_TTI_Auto_vs_PopTTI", p_tti, dvmt_arr / q_tti_arr, st_mt),
+        ("DVMT_per_ACS_Auto_vs_PopACS21", p_acs, dvmt_arr / q_acs_auto_arr, st_mt),
+        ("DVMT_per_TTI_Auto_vs_BuiltAreaA", area_arr, dvmt_arr / q_tti_arr, st_mt),
+        ("DVMT_per_ACS_Auto_vs_BuiltAreaA", area_arr, dvmt_arr / q_acs_auto_arr, st_mt),
+        ("TTI101_DVMT_per_TTI_Auto_vs_PopFHWA", mt101["pop_fhwa"].to_numpy(dtype=float), mt101["dvmt_total"].to_numpy(dtype=float) / mt101["auto_commuters"].to_numpy(dtype=float), mt101["primary_state"].to_numpy()),
+        ("TTI101_DVMT_per_ACS_Auto_vs_PopFHWA", mt101["pop_fhwa"].to_numpy(dtype=float), mt101["dvmt_total"].to_numpy(dtype=float) / mt101["commuters_auto"].to_numpy(dtype=float), mt101["primary_state"].to_numpy()),
+        ("TTI393_DVMT_per_TTI_Auto_vs_PopFHWA", mt393["pop_fhwa"].to_numpy(dtype=float), mt393["dvmt_total"].to_numpy(dtype=float) / mt393["auto_commuters"].to_numpy(dtype=float), mt393["primary_state"].to_numpy()),
+        ("TTI393_DVMT_per_ACS_Auto_vs_PopFHWA", mt393["pop_fhwa"].to_numpy(dtype=float), mt393["dvmt_total"].to_numpy(dtype=float) / mt393["commuters_auto"].to_numpy(dtype=float), mt393["primary_state"].to_numpy()),
+        ("DVMT_per_TTI_Auto_over_sqrtA_vs_PopFHWA", p_fhwa, (dvmt_arr / q_tti_arr) / np.sqrt(area_arr), st_mt),
+        ("DVMT_per_ACS_Auto_over_sqrtA_vs_PopFHWA", p_fhwa, (dvmt_arr / q_acs_auto_arr) / np.sqrt(area_arr), st_mt),
+        ("DVMT_over_Lane_Load_vs_PopFHWA", p_fhwa, dvmt_arr / lane_arr, st_mt),
+        ("DVMT_over_LaneUp_Load_vs_PopFHWA", p_fhwa, dvmt_arr / lane_up_arr, st_mt),
+        ("Travel_Time_Index_RelCong_vs_PopFHWA", p_fhwa, tti_idx_arr, st_mt),
+    ]
+    proxy_rows = []
+    for plbl, xarr, yarr, garr in proxy_specs:
+        o = se.fit_power_law_ols_and_curvature(xarr, yarr)
+        c = se.ols_cluster_cr1(np.log(xarr), np.log(yarr), garr)
+        l = se.leitao_mle_suite(xarr, yarr)["LN_free_d"]
+        proxy_rows.append({
+            "metric": plbl, "n": int(len(xarr)),
+            "ols_beta": float(o["beta"]), "ols_se_hc3": float(o["se_hc3"]),
+            "ols_se_state_cr1": float(c["se_cluster_cr1"]),
+            "ols_z_hc3": float(o["beta"] / o["se_hc3"]),
+            "ols_r2": float(o["r2"]),
+            "leitao_beta": float(l["beta"]), "leitao_se": float(l["se_beta"]),
+        })
+    pd.DataFrame(proxy_rows).to_csv(os.path.join(TAB_DIR, "urban_commuter_proxy_sensitivity.csv"), index=False)
+    out["commuter_proxy_sensitivity"] = proxy_rows
 
     # Bettencourt (2013) Table 1 internal D=2 identity check (directly comparable centerline vs lane-miles,
     # without conflating built-up area with circumscribing area):
@@ -1035,43 +1144,80 @@ def analyze_mechanisms(urb_out: Dict) -> Dict:
     f_bio_trim = se.fit_power_law_ols_and_curvature(koko_trim["mass_g"], koko_trim["bmr_W"])
 
     out["matched_congestion_and_robustness"] = {
-        "n_matched_fhwa_tti_clean": int(len(mt)),
-        "beta_Q_trips_auto_commuters_vs_pop_fhwa": float(reg_Q_trips_fhwa["beta"][1]),
-        "se_Q_trips_auto_commuters_hc3": float(reg_Q_trips_fhwa["se_hc3"][1]),
-        "leitao_Q_trips_vs_pop_fhwa": float(leit_Q_trips_fhwa["LN_free_d"]["beta"]),
-        "paired_Q_trips_per_lane": float(reg_Q_per_lane["beta"][1]),
-        "se_Q_trips_per_lane_hc3": float(reg_Q_per_lane["se_hc3"][1]),
-        "z_Q_trips_per_lane": float(reg_Q_per_lane["beta"][1] / reg_Q_per_lane["se_hc3"][1]),
-        "leitao_Q_trips_per_lane": float(leit_Q_per_lane["LN_free_d"]["beta"]),
-        "se_leitao_Q_trips_per_lane": float(leit_Q_per_lane["LN_free_d"]["se_beta"]),
-        "paired_Q_trips_per_lane_vs_pop_tti": float(reg_Q_per_lane_tti["beta"][1]),
-        "se_Q_trips_per_lane_vs_pop_tti": float(reg_Q_per_lane_tti["se_hc3"][1]),
-        "paired_Q_trips_per_lane_upper_widen": float(reg_Q_per_lane_up["beta"][1]),
-        "se_Q_trips_per_lane_upper_widen": float(reg_Q_per_lane_up["se_hc3"][1]),
-        "z_Q_trips_per_lane_upper_widen": float(reg_Q_per_lane_up["beta"][1] / reg_Q_per_lane_up["se_hc3"][1]),
-        "paired_Q_trips_per_centerline": float(reg_Q_per_road["beta"][1]),
-        "se_Q_trips_per_centerline_hc3": float(reg_Q_per_road["se_hc3"][1]),
+        "n_matched_fhwa_tti_acs_clean": int(len(mt)),
+        "beta_commuters_tti_vs_pop_fhwa": float(reg_comm_tti_fhwa["beta"][1]),
+        "se_commuters_tti_hc3": float(reg_comm_tti_fhwa["se_hc3"][1]),
+        "leitao_commuters_tti_vs_pop_fhwa": float(leit_comm_tti_fhwa["LN_free_d"]["beta"]),
+        "beta_commuters_acs_auto_vs_pop_fhwa": float(reg_comm_acs_auto_fhwa["beta"][1]),
+        "se_commuters_acs_auto_hc3": float(reg_comm_acs_auto_fhwa["se_hc3"][1]),
+        "leitao_commuters_acs_auto_vs_pop_fhwa": float(leit_comm_acs_auto_fhwa["LN_free_d"]["beta"]),
+        "beta_commuters_acs_all_vs_pop_fhwa": float(reg_comm_acs_all_fhwa["beta"][1]),
+        "se_commuters_acs_all_hc3": float(reg_comm_acs_all_fhwa["se_hc3"][1]),
+        "beta_tti_over_acs_auto_ratio_vs_pop_fhwa": float(reg_tti_over_acs_auto["beta"][1]),
+        "se_tti_over_acs_auto_ratio_hc3": float(reg_tti_over_acs_auto["se_hc3"][1]),
+        "beta_tti_over_acs_auto_ratio_excl_pr": float(reg_tti_over_acs_auto_nopr["beta"][1]),
+        "se_tti_over_acs_auto_ratio_excl_pr_hc3": float(reg_tti_over_acs_auto_nopr["se_hc3"][1]),
+        "tti_tier101_jump_on_ac_per_pop": float(reg_tti_pop_tier["beta"][2]),
+        "se_tti_tier101_jump_on_ac_per_pop": float(reg_tti_pop_tier["se_hc3"][2]),
+        "t_tti_tier101_jump_on_ac_per_pop": float(reg_tti_pop_tier["beta"][2] / reg_tti_pop_tier["se_hc3"][2]),
+        "tti_tier101_jump_on_tti_over_acs": float(reg_tti_acs_tier["beta"][2]),
+        "se_tti_tier101_jump_on_tti_over_acs": float(reg_tti_acs_tier["se_hc3"][2]),
+        "t_tti_tier101_jump_on_tti_over_acs": float(reg_tti_acs_tier["beta"][2] / reg_tti_acs_tier["se_hc3"][2]),
+        "beta_tti_over_acs_within_tier": float(reg_tti_acs_tier["beta"][1]),
+        "se_tti_over_acs_within_tier": float(reg_tti_acs_tier["se_hc3"][1]),
+        "t_tti_over_acs_within_tier": float(reg_tti_acs_tier["beta"][1] / reg_tti_acs_tier["se_hc3"][1]),
+        "med_tti_ac_per_pop_393": float((mt393["auto_commuters"] / mt393["pop_tti"]).median()),
+        "med_tti_ac_per_pop_101": float((mt101["auto_commuters"] / mt101["pop_tti"]).median()),
+        "paired_commuters_tti_per_lane": float(reg_comm_tti_per_lane["beta"][1]),
+        "se_commuters_tti_per_lane_hc3": float(reg_comm_tti_per_lane["se_hc3"][1]),
+        "z_commuters_tti_per_lane": float(reg_comm_tti_per_lane["beta"][1] / reg_comm_tti_per_lane["se_hc3"][1]),
+        "leitao_commuters_tti_per_lane": float(leit_comm_tti_per_lane["LN_free_d"]["beta"]),
+        "se_leitao_commuters_tti_per_lane": float(leit_comm_tti_per_lane["LN_free_d"]["se_beta"]),
+        "paired_commuters_tti_per_lane_vs_pop_tti": float(reg_comm_tti_per_lane_tti["beta"][1]),
+        "se_commuters_tti_per_lane_vs_pop_tti": float(reg_comm_tti_per_lane_tti["se_hc3"][1]),
+        "paired_commuters_tti_per_lane_upper_widen": float(reg_comm_tti_per_lane_up["beta"][1]),
+        "se_commuters_tti_per_lane_upper_widen": float(reg_comm_tti_per_lane_up["se_hc3"][1]),
+        "z_commuters_tti_per_lane_upper_widen": float(reg_comm_tti_per_lane_up["beta"][1] / reg_comm_tti_per_lane_up["se_hc3"][1]),
+        "paired_commuters_tti_per_centerline": float(reg_comm_tti_per_road["beta"][1]),
+        "se_commuters_tti_per_centerline_hc3": float(reg_comm_tti_per_road["se_hc3"][1]),
+        "paired_commuters_acs_auto_per_lane_vs_pop_fhwa": float(reg_comm_acs_auto_per_lane["beta"][1]),
+        "se_commuters_acs_auto_per_lane_hc3": float(reg_comm_acs_auto_per_lane["se_hc3"][1]),
+        "z_commuters_acs_auto_per_lane": float(reg_comm_acs_auto_per_lane["beta"][1] / reg_comm_acs_auto_per_lane["se_hc3"][1]),
+        "leitao_commuters_acs_auto_per_lane": float(leit_comm_acs_auto_per_lane["LN_free_d"]["beta"]),
+        "paired_commuters_acs_auto_per_lane_upper_widen": float(reg_comm_acs_auto_per_lane_up["beta"][1]),
+        "se_commuters_acs_auto_per_lane_upper_widen": float(reg_comm_acs_auto_per_lane_up["se_hc3"][1]),
+        "paired_commuters_acs_all_per_lane_vs_pop_fhwa": float(reg_comm_acs_all_per_lane["beta"][1]),
+        "se_commuters_acs_all_per_lane_hc3": float(reg_comm_acs_all_per_lane["se_hc3"][1]),
+        "paired_commuters_acs_all_per_lane_upper_widen": float(reg_comm_acs_all_per_lane_up["beta"][1]),
         "paired_F_dvmt_per_lane_upper_widen": float(reg_F_per_lane_up["beta"][1]),
         "se_F_dvmt_per_lane_upper_widen": float(reg_F_per_lane_up["se_hc3"][1]),
         "z_F_dvmt_per_lane_upper_widen": float(reg_F_per_lane_up["beta"][1] / reg_F_per_lane_up["se_hc3"][1]),
         "beta_auto_commuter_share_vs_pop_tti": float(reg_ac_share["beta"][1]),
         "se_auto_commuter_share_hc3": float(reg_ac_share["se_hc3"][1]),
-        "paired_Q_trips_per_lane_excl_top10": float(reg_Q_per_lane_no10["beta"][1]),
-        "se_Q_trips_per_lane_excl_top10": float(reg_Q_per_lane_no10["se_hc3"][1]),
-        "beta_tti_travel_time_index_vs_pop_fhwa": float(reg_tti_speed["beta"][1]),
-        "se_tti_travel_time_index_hc3": float(reg_tti_speed["se_hc3"][1]),
-        "z_tti_travel_time_index": float(reg_tti_speed["beta"][1] / reg_tti_speed["se_hc3"][1]),
-        "banavar_F_dvmt_minus_lane": float(reg_banavar_F["beta"][1]),
-        "banavar_F_se_hc3": float(reg_banavar_F["se_hc3"][1]),
-        "banavar_F_z": float(reg_banavar_F["beta"][1] / reg_banavar_F["se_hc3"][1]),
-        "banavar_Q_trips_excess_over_centralized_bound": float(reg_banavar_Q["beta"][1]),
-        "banavar_Q_trips_se_hc3": float(reg_banavar_Q["se_hc3"][1]),
-        "banavar_Q_trips_z": float(reg_banavar_Q["beta"][1] / reg_banavar_Q["se_hc3"][1]),
-        "beta_trip_len_dvmt_per_commuter": b_trip,
-        "se_trip_len_hc3": se_trip,
-        "tau_trip_implied": tau_trip,
-        "tau_trip_direct_on_A": float(2.0 * reg_trip_on_A["beta"][1]),
-        "se_tau_trip_direct_on_A": float(2.0 * reg_trip_on_A["se_hc3"][1]),
+        "paired_commuters_tti_per_lane_excl_top10": float(reg_comm_tti_per_lane_no10["beta"][1]),
+        "se_commuters_tti_per_lane_excl_top10": float(reg_comm_tti_per_lane_no10["se_hc3"][1]),
+        "beta_tti_travel_time_index_rel_cong_vs_pop_fhwa": float(reg_tti_rel_cong["beta"][1]),
+        "se_tti_travel_time_index_hc3": float(reg_tti_rel_cong["se_hc3"][1]),
+        "z_tti_travel_time_index": float(reg_tti_rel_cong["beta"][1] / reg_tti_rel_cong["se_hc3"][1]),
+        "dvmt_load_per_lane_paired": float(reg_banavar_F["beta"][1]),
+        "dvmt_load_per_lane_se_hc3": float(reg_banavar_F["se_hc3"][1]),
+        "dvmt_load_per_lane_z": float(reg_banavar_F["beta"][1] / reg_banavar_F["se_hc3"][1]),
+        "conditional_centralized_bound_excess_tti": float(reg_cond_bound_tti["beta"][1]),
+        "conditional_centralized_bound_excess_tti_se": float(reg_cond_bound_tti["se_hc3"][1]),
+        "conditional_centralized_bound_excess_tti_z": float(reg_cond_bound_tti["beta"][1] / reg_cond_bound_tti["se_hc3"][1]),
+        "conditional_centralized_bound_excess_acs_auto": float(reg_cond_bound_acs_auto["beta"][1]),
+        "conditional_centralized_bound_excess_acs_auto_se": float(reg_cond_bound_acs_auto["se_hc3"][1]),
+        "conditional_centralized_bound_excess_acs_auto_z": float(reg_cond_bound_acs_auto["beta"][1] / reg_cond_bound_acs_auto["se_hc3"][1]),
+        "beta_dvmt_per_tti_auto_commuter_vs_pop_fhwa": float(reg_dvmt_per_tti["beta"][1]),
+        "se_dvmt_per_tti_auto_commuter_hc3": float(reg_dvmt_per_tti["se_hc3"][1]),
+        "leitao_dvmt_per_tti_auto_commuter": float(leit_dvmt_per_tti["LN_free_d"]["beta"]),
+        "beta_dvmt_per_acs_auto_commuter_vs_pop_fhwa": float(reg_dvmt_per_acs_auto["beta"][1]),
+        "se_dvmt_per_acs_auto_commuter_hc3": float(reg_dvmt_per_acs_auto["se_hc3"][1]),
+        "leitao_dvmt_per_acs_auto_commuter": float(leit_dvmt_per_acs_auto["LN_free_d"]["beta"]),
+        "paired_dvmt_per_tti_over_sqrtA": float(reg_dvmt_per_tti_over_sqrtA["beta"][1]),
+        "se_dvmt_per_tti_over_sqrtA": float(reg_dvmt_per_tti_over_sqrtA["se_hc3"][1]),
+        "paired_dvmt_per_acs_auto_over_sqrtA": float(reg_dvmt_per_acs_auto_over_sqrtA["beta"][1]),
+        "se_dvmt_per_acs_auto_over_sqrtA": float(reg_dvmt_per_acs_auto_over_sqrtA["se_hc3"][1]),
         "gamma_load_all": float(reg_load["beta"][1]), "se_gamma_load_all": float(reg_load["se_hc3"][1]), "r2_load_all": float(reg_load["r2"]),
         "mv_delay_a_Q": float(reg_ql["beta"][1]), "se_a_Q": float(reg_ql["se_hc3"][1]),
         "mv_delay_b_Lane": float(reg_ql["beta"][2]), "se_b_Lane": float(reg_ql["se_hc3"][2]),
@@ -1087,9 +1233,9 @@ def analyze_mechanisms(urb_out: Dict) -> Dict:
         "bio_koko_theilsen": float(ts_bio.slope),
         "bio_koko_trim5_95_ols": float(f_bio_trim["beta"]), "bio_koko_trim5_95_se": float(f_bio_trim["se_hc3"]),
     }
-    print("\n  --- Exact 1-to-1 Matched FHWA22 x TTI24 (n=490) Banavar & Congestion Physics ---")
+    print("\n  --- Exact 1-to-1 Matched FHWA22 x TTI24 x ACS21 (n=490) Proxy Sensitivity & Congestion ---")
     for k, v in out["matched_congestion_and_robustness"].items():
-        print(f"    {k:46s}: {v}")
+        print(f"    {k:50s}: {v}")
 
     # 4c. Formal Summary of Prior Reproductions & Mechanistic Model Tests (clean n=490)
     d22 = {r["delineation"]: r for r in urb_out["boundary_delineations"]}["US_UA_2022_Clean490"]
@@ -1233,19 +1379,27 @@ def analyze_mechanisms(urb_out: Dict) -> Dict:
         "bettencourt_table1_generalH_paired_resid_upperwiden": float(reg_bett_nu_lam_up["beta"][1]),
         "bettencourt_table1_generalH_se_upperwiden": float(reg_bett_nu_lam_up["se_hc3"][1]),
         "bettencourt_table1_generalH_z_upperwiden": float(reg_bett_nu_lam_up["beta"][1] / reg_bett_nu_lam_up["se_hc3"][1]),
-        "UA22_beta_Q_trips_obs": out["matched_congestion_and_robustness"]["beta_Q_trips_auto_commuters_vs_pop_fhwa"],
-        "UA22_paired_Q_trips_per_lane": out["matched_congestion_and_robustness"]["paired_Q_trips_per_lane"],
-        "UA22_paired_Q_trips_per_lane_se": out["matched_congestion_and_robustness"]["se_Q_trips_per_lane_hc3"],
-        "UA22_paired_Q_trips_per_lane_z": out["matched_congestion_and_robustness"]["z_Q_trips_per_lane"],
+        "UA22_beta_commuters_tti_proxy": out["matched_congestion_and_robustness"]["beta_commuters_tti_vs_pop_fhwa"],
+        "UA22_beta_commuters_acs_auto_proxy": out["matched_congestion_and_robustness"]["beta_commuters_acs_auto_vs_pop_fhwa"],
+        "UA22_paired_commuters_tti_per_lane": out["matched_congestion_and_robustness"]["paired_commuters_tti_per_lane"],
+        "UA22_paired_commuters_tti_per_lane_se": out["matched_congestion_and_robustness"]["se_commuters_tti_per_lane_hc3"],
+        "UA22_paired_commuters_tti_per_lane_z": out["matched_congestion_and_robustness"]["z_commuters_tti_per_lane"],
+        "UA22_paired_commuters_acs_auto_per_lane": out["matched_congestion_and_robustness"]["paired_commuters_acs_auto_per_lane_vs_pop_fhwa"],
+        "UA22_paired_commuters_acs_auto_per_lane_se": out["matched_congestion_and_robustness"]["se_commuters_acs_auto_per_lane_hc3"],
+        "UA22_paired_commuters_acs_auto_per_lane_z": out["matched_congestion_and_robustness"]["z_commuters_acs_auto_per_lane"],
         "UA22_beta_DVMT_service_work_obs": d22["beta_dvmt_ols"],
         "UA22_se_DVMT": d22["se_dvmt_hc3"],
-        "UA22_Banavar_F_bound_beta_lane": d22["beta_lane_ols"],
-        "UA22_Banavar_F_excess_paired": d22["paired_load_dvmt_minus_lane"],
-        "UA22_Banavar_F_se_paired": d22["paired_load_se_hc3"],
-        "UA22_Banavar_F_z_paired": d22["paired_load_z"],
-        "UA22_Banavar_Q_trips_excess_paired": out["matched_congestion_and_robustness"]["banavar_Q_trips_excess_over_centralized_bound"],
-        "UA22_Banavar_Q_trips_z_paired": out["matched_congestion_and_robustness"]["banavar_Q_trips_z"],
-        "UA22_tau_trip_implied": tau_trip,
+        "UA22_DVMT_load_per_lane_paired": d22["paired_load_dvmt_minus_lane"],
+        "UA22_DVMT_load_per_lane_se": d22["paired_load_se_hc3"],
+        "UA22_DVMT_load_per_lane_z": d22["paired_load_z"],
+        "UA22_TTI_rel_congestion_beta": out["matched_congestion_and_robustness"]["beta_tti_travel_time_index_rel_cong_vs_pop_fhwa"],
+        "UA22_TTI_rel_congestion_se": out["matched_congestion_and_robustness"]["se_tti_travel_time_index_hc3"],
+        "UA22_cond_centralized_bound_excess_tti": out["matched_congestion_and_robustness"]["conditional_centralized_bound_excess_tti"],
+        "UA22_cond_centralized_bound_excess_tti_z": out["matched_congestion_and_robustness"]["conditional_centralized_bound_excess_tti_z"],
+        "UA22_cond_centralized_bound_excess_acs_auto": out["matched_congestion_and_robustness"]["conditional_centralized_bound_excess_acs_auto"],
+        "UA22_cond_centralized_bound_excess_acs_auto_z": out["matched_congestion_and_robustness"]["conditional_centralized_bound_excess_acs_auto_z"],
+        "UA22_dvmt_per_tti_auto_vs_pop_fhwa": out["matched_congestion_and_robustness"]["beta_dvmt_per_tti_auto_commuter_vs_pop_fhwa"],
+        "UA22_dvmt_per_acs_auto_vs_pop_fhwa": out["matched_congestion_and_robustness"]["beta_dvmt_per_acs_auto_commuter_vs_pop_fhwa"],
     }
     print("\n  --- Unified Transport Model Test Summary (Clean FHWA 2022 UA, n=490) ---")
     for k, v in out["unified_model_tests"].items():
@@ -1475,7 +1629,7 @@ def analyze_circumscribing_bettencourt() -> Dict:
         ("L_lane_over_sqrt_Ahull_N", mt["lane_mi_state_class"].to_numpy(dtype=float) / np.sqrt(mt["hull_area_sqmi"].to_numpy(dtype=float) * p10), True),
         ("L_lane_over_sqrt_AMBC_N", mt["lane_mi_state_class"].to_numpy(dtype=float) / np.sqrt(mt["mbc_area_sqmi"].to_numpy(dtype=float) * p10), True),
         ("A_built_over_A_hull", mt["land_area_sqmi"].to_numpy(dtype=float) / mt["hull_area_sqmi"].to_numpy(dtype=float), False),
-        ("Q_trips_over_L_lane", mt["auto_commuters"].to_numpy(dtype=float) / mt["lane_mi_state_class"].to_numpy(dtype=float), False),
+        ("TTI_AutoCommuters_over_L_lane", mt["auto_commuters"].to_numpy(dtype=float) / mt["lane_mi_state_class"].to_numpy(dtype=float), False),
         ("DVMT_over_L_lane", mt["dvmt_total"].to_numpy(dtype=float) / mt["lane_mi_state_class"].to_numpy(dtype=float), False),
         ("Travel_Time_Index", mt["travel_time_index"].to_numpy(dtype=float), False),
     ]
@@ -1530,11 +1684,12 @@ def analyze_circumscribing_bettencourt() -> Dict:
         ("ACS21_Commuters_Transit_vs_PopACS21", p_acs, ma["commuters_transit"].to_numpy(dtype=float)),
         ("ACS21_Agg_Commute_Min_vs_PopACS21", p_acs, ma["agg_commute_min"].to_numpy(dtype=float)),
         ("ACS21_Mean_Commute_Min_vs_PopACS21", p_acs, mean_comm),
-        ("ACS21_Q_AllModes_over_L_lane_vs_PopACS21", p_acs, ma["commuters_all"].to_numpy(dtype=float) / ma["lane_mi_state_class"].to_numpy(dtype=float)),
-        ("ACS21_Q_AllModes_over_L_lane_up_vs_PopACS21", p_acs, ma["commuters_all"].to_numpy(dtype=float) / ma["lane_mi_upper_widen"].to_numpy(dtype=float)),
-        ("ACS21_Q_Auto_over_L_lane_vs_PopACS21", p_acs, ma["commuters_auto"].to_numpy(dtype=float) / ma["lane_mi_state_class"].to_numpy(dtype=float)),
-        ("ACS21_Q_Auto_over_L_lane_up_vs_PopACS21", p_acs, ma["commuters_auto"].to_numpy(dtype=float) / ma["lane_mi_upper_widen"].to_numpy(dtype=float)),
-        ("ACS21_Q_AllModes_over_L_lane_vs_PopFHWA", p_f, ma["commuters_all"].to_numpy(dtype=float) / ma["lane_mi_state_class"].to_numpy(dtype=float)),
+        ("ACS21_Commuters_AllModes_over_L_lane_vs_PopACS21", p_acs, ma["commuters_all"].to_numpy(dtype=float) / ma["lane_mi_state_class"].to_numpy(dtype=float)),
+        ("ACS21_Commuters_AllModes_over_L_lane_up_vs_PopACS21", p_acs, ma["commuters_all"].to_numpy(dtype=float) / ma["lane_mi_upper_widen"].to_numpy(dtype=float)),
+        ("ACS21_Commuters_Auto_over_L_lane_vs_PopACS21", p_acs, ma["commuters_auto"].to_numpy(dtype=float) / ma["lane_mi_state_class"].to_numpy(dtype=float)),
+        ("ACS21_Commuters_Auto_over_L_lane_up_vs_PopACS21", p_acs, ma["commuters_auto"].to_numpy(dtype=float) / ma["lane_mi_upper_widen"].to_numpy(dtype=float)),
+        ("ACS21_Commuters_AllModes_over_L_lane_vs_PopFHWA", p_f, ma["commuters_all"].to_numpy(dtype=float) / ma["lane_mi_state_class"].to_numpy(dtype=float)),
+        ("ACS21_Commuters_Auto_over_L_lane_vs_PopFHWA", p_f, ma["commuters_auto"].to_numpy(dtype=float) / ma["lane_mi_state_class"].to_numpy(dtype=float)),
         ("ACS21_HU_Total_vs_PopACS21", p_acs, ma["hu_total"].to_numpy(dtype=float)),
         ("ACS21_HU_1Detached_vs_PopACS21", p_acs, ma["hu_1det"].to_numpy(dtype=float)),
         ("ACS21_Res_Buildings_Est_vs_PopACS21", p_acs, ma["res_bldg_est"].to_numpy(dtype=float)),
@@ -1546,8 +1701,8 @@ def analyze_circumscribing_bettencourt() -> Dict:
         ("ACS21_L_road_over_sqrt_A_Bres", p_acs, ma["mi_total"].to_numpy(dtype=float) / np.sqrt(ma["land_area_sqmi"].to_numpy(dtype=float) * ma["res_bldg_est"].to_numpy(dtype=float))),
         ("ACS21_L_road_over_Bres", p_acs, ma["mi_total"].to_numpy(dtype=float) / ma["res_bldg_est"].to_numpy(dtype=float)),
         ("ACS21_BuiltArea_per_ResBldg", p_acs, ma["land_area_sqmi"].to_numpy(dtype=float) / ma["res_bldg_est"].to_numpy(dtype=float)),
-        ("ACS21_DVMT_over_Q_Auto", p_acs, ma["dvmt_total"].to_numpy(dtype=float) / ma["commuters_auto"].to_numpy(dtype=float)),
-        ("ACS21_Implied_EffSpeed", p_acs, (ma["dvmt_total"].to_numpy(dtype=float) / ma["commuters_auto"].to_numpy(dtype=float)) / mean_comm),
+        ("ACS21_DVMT_per_AutoCommuter_vs_PopACS21", p_acs, ma["dvmt_total"].to_numpy(dtype=float) / ma["commuters_auto"].to_numpy(dtype=float)),
+        ("ACS21_DVMT_per_AutoCommuter_vs_PopFHWA", p_f, ma["dvmt_total"].to_numpy(dtype=float) / ma["commuters_auto"].to_numpy(dtype=float)),
         ("ACS21_Agg_Pers_Income_All490", p_acs, ma["agg_inc_pers"].to_numpy(dtype=float)),
         ("ACS21_Agg_HH_Income_All490", p_acs, ma["agg_inc_hh"].to_numpy(dtype=float)),
         ("ACS21_Bett_G_Lane_All490", p_acs, (ma["agg_inc_pers"].to_numpy(dtype=float) / p_acs) * (ma["lane_mi_state_class"].to_numpy(dtype=float) / p_acs)),
