@@ -240,11 +240,18 @@ To separate the effect of ocean-masking `BCC-CSM2-MR`, `CNRM-CM6-1`, and `FGOALS
 
 ## 6. Exact Offline Reproduction Command
 
-All raw global NetCDF files were cropped on the fly and deleted; the complete extracted monthly observational and CMIP6 indices reside in `data/` (`obs_monthly_indices.csv`, `obs_trop_pac_sst.npz`, `cmip6_monthly_indices.csv.gz`, `cmip6_eofs.npz`, `cmip6_manifest.json`, `cmip6_unmasked_3damip.csv.gz`, `cmip6_unmasked_3damip_eofs.npz`, and `ts_vs_tos_validation.json`). Any verifier can reproduce all JSON summaries, paired bootstrap CIs, masking-vs-removal diagnostics, linear gradient adjustments, synthetic Gan et al. audit, and Figures 1–4 completely offline in **~90 seconds on 1 CPU core** from the submission root directory:
+All raw global NetCDF files were cropped on the fly and deleted; the complete extracted monthly observational and CMIP6 indices reside in `data/` (`obs_monthly_indices.csv`, `obs_trop_pac_sst.npz`, `cmip6_monthly_indices.csv.gz`, `cmip6_eofs.npz`, `cmip6_manifest.json`, `cmip6_unmasked_3damip.csv.gz`, `cmip6_unmasked_3damip_eofs.npz`, and `ts_vs_tos_validation.json`). Any verifier can reproduce all JSON summaries, paired bootstrap CIs, Table 4 masking-vs-removal diagnostics, linear gradient adjustments, synthetic Gan et al. audit, and Figures 1–4 completely offline in **~90 seconds on 1 CPU core** from the submission root directory:
 
 ```bash
 OMP_NUM_THREADS=1 python3 scripts/04_run_attribution_analysis.py
 ```
+
+Three extracted data archives exceed 5 MB:
+- `data/cmip6_monthly_indices.csv.gz` (99.2 MB, SHA-256 `8ef5a03772406a98af2af79a1dcbd5dadb85ad5419aea42ab4d3c891f90051d0`)
+- `data/obs_trop_pac_sst.npz` (43.8 MB, SHA-256 `7f8dd1907b269609a6585423a2b52c647262d376932e2e9fc3ae71e0fddeb26e`)
+- `data/cmip6_unmasked_3damip.csv.gz` (13.1 MB, SHA-256 `620052dd7a9a99018efa20b229effc4ddd6b4f4f51c1895a2a79c68384c8a4f4`)
+
+If checking out from a repository mirror where files larger than 5 MB are hosted in the companion data release rather than stored directly in `data/`, run `sh data-files/fetch_data.sh` from the submission root first (checksums and release links are listed in `data-files/README.md`) to download and SHA-256-verify all three files into `data/`, then run the offline command above. With all three files in `data/`, `scripts/04_run_attribution_analysis.py` reproduces `data/results_summary.json` (SHA-256 `d6222746515a5792ffc7bce82413d1366ed49a1c78d86bba2a4b3b76c0a1fee7`) and Figures 1–4 bitwise.
 
 Full data-fetch scripts (`scripts/01_fetch_obs_and_extract.py`, `scripts/02_fetch_cmip6_damip.py`, `scripts/03_validate_ts_vs_tos.py`) and exact URL/variant provenance (`data/obs_manifest.json`, `data/cmip6_manifest.json`, `data/ts_vs_tos_validation.json`) are included alongside `data/results_summary.json`.
 
