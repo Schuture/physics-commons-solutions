@@ -427,7 +427,7 @@ def fit_m1_m2_suite(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=Tr
     R_opt = np.geomspace(1.0, 2e7, 160)
     lnR_opt = np.log(R_opt)
 
-    def run_opt(name, q_builder_factory, p0, bounds, n_par, extra_starts=None, maxiter=1400):
+    def run_opt(name, q_builder_factory, p0, bounds, n_par, extra_starts=None, maxiter=1400, final_maxiter=250, final_powell=False):
         q_opt_fn = q_builder_factory(R_opt, lnR_opt, 100)
         q_full_fn = q_builder_factory(R_grid, lnR, 400)
 
@@ -461,7 +461,14 @@ def fit_m1_m2_suite(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=Tr
             if r3.fun < best_f:
                 best_x, best_f = r3.x, float(r3.fun)
         # Final polish on full (N_R=400, N_M=400) resolution
-        r_fin = minimize(loss_full, best_x, method="Nelder-Mead", options={"maxiter": 250, "xatol": 2e-4, "fatol": 1e-2})
+        r_fin = minimize(loss_full, best_x, method="Nelder-Mead", options={"maxiter": final_maxiter, "xatol": 2e-4, "fatol": 5e-3})
+        if final_powell:
+            r_fp = minimize(loss_full, np.clip(r_fin.x, lo_arr, hi_arr), method="Powell", bounds=bounds,
+                            options={"maxiter": 20, "ftol": 1e-4, "xtol": 1e-4})
+            r_fin2 = minimize(loss_full, np.clip(r_fp.x, lo_arr, hi_arr), method="Nelder-Mead",
+                              options={"maxiter": final_maxiter, "xatol": 1e-4, "fatol": 1e-3})
+            if r_fin2.fun < r_fin.fun:
+                r_fin = r_fin2
         c2, parts, lis = evaluate_joint_chi2(tm, R_grid, q_full_fn(r_fin.x), ds, include_lhaaso=include_lhaaso)
         entry = {
             "chi2": float(c2), "n_params": int(n_par), "dof": int(n_pts - n_par),
@@ -658,10 +665,12 @@ def fit_m1_m2_suite(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=Tr
     if include_lhaaso:
         p0_M2d = [np.log(Ap0), 2.40, np.log(4.0e4), np.log(0.5 * Ahe0), np.log(0.5 * Ao0), 0.81, np.log(2.0), 0.16,
                   np.log(0.015 * Ap0), 2.10, np.log(7.0e6), np.log(0.015 * Ahe0)]
+        p0_M2e_hi = [np.log(Ap0), 2.36, np.log(1.45e5), np.log(0.85 * Ahe0), np.log(Ao0), 0.81, np.log(2.8), 0.42,
+                     np.log(0.03 * Ap0), 2.02, np.log(5.6e6), np.log(0.03 * Ahe0)]
         p_m2d_nest = list(p_m2c) + [np.log(0.015 * Ap0), 2.05, np.log(6.0e6), np.log(0.015 * Ahe0)]
         b_M2d = b_M2 + [(-30, 2), (1.5, 2.5), (np.log(3e5), np.log(3e7)), (-30, 2)]
         p_m2d = run_opt("M2d_M2c_PeVatron", make_Q_M2_factory("M2c", True), p0_M2d, b_M2d, 12,
-                        extra_starts=[p_m2d_nest], maxiter=1600)
+                        extra_starts=[p0_M2e_hi, p_m2d_nest], maxiter=2500, final_maxiter=800, final_powell=True)
         out["models"]["M2d_M2c_PeVatron"]["derived"] = {
             "g0": float(p_m2d[1]), "Rcut_TV": float(np.exp(p_m2d[2]) / 1e3),
             "Delta_enr_at_Rcut": float(np.exp(p_m2d[6])), "s_grad_k_over_alpha": float(p_m2d[7]),
@@ -669,8 +678,8 @@ def fit_m1_m2_suite(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=Tr
             "HHe_PeV": float(np.exp(p_m2d[8] - p_m2d[11])),
         }
         p_m2e_nest = list(p_m2a) + [np.log(0.015 * Ap0), 2.05, np.log(6.0e6), np.log(0.015 * Ahe0)]
-        p_m2e = run_opt("M2e_WN_PeVatron", make_Q_M2_factory("M2a_WN", True), p0_M2d, b_M2d, 12,
-                        extra_starts=[p_m2e_nest], maxiter=1600)
+        p_m2e = run_opt("M2e_WN_PeVatron", make_Q_M2_factory("M2a_WN", True), p0_M2e_hi, b_M2d, 12,
+                        extra_starts=[p0_M2d, p_m2e_nest], maxiter=2500, final_maxiter=800, final_powell=True)
         out["models"]["M2e_WN_PeVatron"]["derived"] = {
             "g0": float(p_m2e[1]), "Rcut_TV": float(np.exp(p_m2e[2]) / 1e3),
             "Delta_enr_at_Rcut": float(np.exp(p_m2e[6])), "s_grad_k_over_alpha": float(p_m2e[7]),

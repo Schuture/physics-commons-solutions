@@ -23,21 +23,27 @@ Includes:
 """
 import json
 import os
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.optimize import minimize
 from nuclear_transport import (
     NuclearTransportModel, SPECIES,
     calibrate_transport_joint, build_master_dataset, evaluate_joint_chi2,
+    ekn_of_R, R_of_ekn, beta_of_R,
 )
 
 
-def verify_m3_analytical_theorem():
+def verify_m3_analytical_theorem(tm=None, data=None, R_grid=None):
     """
-    Numerically verify the exact analytical two-class universal-DSA identifiability identities:
-      q_p(R) / q_He(R) = r0 * (1 + (R/Rp)^Delta) / (1 + (R/RHe)^Delta),  Rp/RHe = E^(1/Delta)
-      max_R |-d ln(q_p/q_He)/d ln R| = Delta * (sqrt(E) - 1) / (sqrt(E) + 1)
-      at R_m = sqrt(Rp * RHe), and total drop over (0, inf) = E.
-    Also compute the exact (Delta, E) feasibility boundary for matching observed AMS-02 + CALET H/He.
+    1. Numerically verify the exact analytical two-power-law SOURCE-TERM identities:
+         q_p(R) / q_He4(R) = r0 * (1 + (R/Rp)^Delta) / (1 + (R/RHe)^Delta),  Rp/RHe = E^(1/Delta)
+         max_R |-d ln(q_p/q_He4)/d ln R| = Delta * (sqrt(E) - 1) / (sqrt(E) + 1)
+         at R_m = sqrt(Rp * RHe), and total source drop over (0, inf) = E.
+    2. Include exact 1D slab-halo propagation (escape, inelastic loss, secondary 3He conservation)
+       and Gleeson-Axford solar modulation to connect observed TOA H/He(R) to E_He:
+         rho_TOA(R) = [K0(R) / (1 + f3_TOA(R))] * [q_He4(R_IS,p) / q_He4(R_IS,He4)] * rho_src(R_IS,p)
+       evaluating the exact transfer drop T_prop+mod(R1)/T_prop+mod(R2) across the fiducial
+       model and +-15% differential cross-section / proton-elasticity bracket.
     """
     R = np.geomspace(1e-2, 1e8, 20000)
     lnR = np.log(R)
@@ -61,26 +67,186 @@ def verify_m3_analytical_theorem():
             })
     max_err = max(c["rel_err_slope"] for c in checks)
 
-    # Exact minimum E_He required as function of Delta to achieve slope >= 0.085 AND total drop >= 2.97 (5.49 -> 1.85)
-    feas_curve = []
+    # Pure source-term feasibility boundary (before propagation/modulation) for reference
+    src_feas_curve = []
     for Delta in [0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50, 0.70]:
-        # From Delta * (sqrt(E)-1)/(sqrt(E)+1) >= 0.085:
-        if Delta <= 0.085:
-            E_min_slope = np.inf
-        else:
-            x = 0.085 / Delta
-            E_min_slope = ((1.0 + x) / (1.0 - x)) ** 2
-        # From observed drop H/He(10.5 GV)=5.49 to H/He(50.1 TV)=1.85 +- 0.29 (1-sigma upper = 2.14 -> drop >= 2.57; central = 2.97)
-        E_min_drop_central = 5.49 / 1.85
-        E_min_drop_1sig = 5.49 / (1.85 + 0.29)
-        feas_curve.append({
+        E_min_slope = np.inf if Delta <= 0.085 else ((1.0 + 0.085 / Delta) / (1.0 - 0.085 / Delta)) ** 2
+        src_feas_curve.append({
             "Delta": Delta,
-            "E_min_for_slope_0p085": float(E_min_slope),
-            "E_min_for_drop_central_2p97": float(E_min_drop_central),
-            "E_min_for_drop_1sig_2p57": float(E_min_drop_1sig),
-            "E_min_joint_central": float(max(E_min_slope, E_min_drop_central)),
+            "E_min_src_slope_0p085": float(E_min_slope),
         })
-    return {"max_rel_err_identity": float(max_err), "checks": checks[:6], "feasibility_boundary": feas_curve}
+
+    prop_mod_summary = None
+    feas_curve = src_feas_curve
+    if tm is not None and data is not None and R_grid is not None:
+        def exact_K0(tm_obj, R_val):
+            R_arr = np.array([R_val])
+            phi = tm_obj.phi_GV
+            res = {}
+            for sp in ("p", "He4"):
+                A, Z = SPECIES[sp]
+                R_is = float(R_of_ekn(ekn_of_R(R_arr, A, Z) + (Z / A) * phi, A, Z)[0])
+                M = float(((R_val / R_is) ** 2) * (beta_of_R(R_val, A, Z) / beta_of_R(R_is, A, Z)))
+                X_tot = float(1.0 / (1.0 / tm_obj.X_esc(R_is, A=A, Z=Z) + tm_obj._grammage_inv_inel(sp, R_is)))
+                res[sp] = (R_is, M, X_tot)
+            K0 = (res["p"][1] * res["p"][2]) / (res["He4"][1] * res["He4"][2])
+            return res["p"][0], res["He4"][0], K0
+
+        ams_hh = data["H_He_R"]["AMS02(2011/05-2018/05)"]
+        pt10 = min(ams_hh, key=lambda r: abs(r["E"] - 10.54))
+        pt15 = min([r for r in ams_hh if r["E"] >= 15.0], key=lambda r: r["E"])
+        pt50k = data["H_He_R"]["CALET(2015/10-2022/04)"][-1]
+        R1, y1, e1 = pt10["E"], pt10["val"], float(np.hypot(0.5 * (pt10["stat_lo"] + pt10["stat_hi"]), 0.5 * (pt10["sys_lo"] + pt10["sys_hi"])))
+        R1_15, y1_15, e1_15 = pt15["E"], pt15["val"], float(np.hypot(0.5 * (pt15["stat_lo"] + pt15["stat_hi"]), 0.5 * (pt15["sys_lo"] + pt15["sys_hi"])))
+        R2, y2, e2 = pt50k["E"], pt50k["val"], float(np.hypot(0.5 * (pt50k["stat_lo"] + pt50k["stat_hi"]), 0.5 * (pt50k["sys_lo"] + pt50k["sys_hi"])))
+
+        # Verify exact factorization on a two-class power-law test spectrum (Delta=0.25, E=4.0)
+        R_He_t, Delta_t, E_t, gA_t = 1000.0, 0.25, 4.0, 2.40
+        R_p_t = R_He_t * (E_t ** (1.0 / Delta_t))
+        Q_test = {
+            "p": lambda Rv: 5.0 * ((Rv / 100.0) ** (-gA_t)) * (1.0 + (Rv / R_p_t) ** Delta_t),
+            "He4": lambda Rv: 1.0 * ((Rv / 100.0) ** (-gA_t)) * (1.0 + (Rv / R_He_t) ** Delta_t),
+            "O": lambda Rv: 0.036 * ((Rv / 100.0) ** (-gA_t)),
+            "N": lambda Rv: 0.003 * ((Rv / 100.0) ** (-gA_t)),
+            "C": lambda Rv: 0.030 * ((Rv / 100.0) ** (-gA_t)),
+        }
+        lis_t = tm.propagate_network(R_grid, Q_test)
+        fac_errs = []
+        for R_chk in [R1, R1_15, R2]:
+            Rp_is, Rhe_is, K0 = exact_K0(tm, R_chk)
+            p_toa = float(tm.modulate_flux([R_chk], R_grid, lis_t["p"], *SPECIES["p"])[0])
+            he4_toa = float(tm.modulate_flux([R_chk], R_grid, lis_t["He4"], *SPECIES["He4"])[0])
+            he3_toa = float(tm.modulate_flux([R_chk], R_grid, lis_t["He3"], *SPECIES["He3"])[0])
+            f3_toa = he3_toa / he4_toa
+            rho_num = p_toa / (he4_toa + he3_toa)
+            rho_ex = (K0 / (1.0 + f3_toa)) * float(Q_test["He4"](Rp_is) / Q_test["He4"](Rhe_is)) * float(Q_test["p"](Rp_is) / Q_test["He4"](Rp_is))
+            fac_errs.append(abs(rho_ex / rho_num - 1.0))
+
+        # Transfer drop T_prop+mod(R1)/T_prop+mod(R2) across fiducial and +-15% differential XS / elasticity bracket
+        Q_u = {
+            "p": lambda Rv: 5.0 * (Rv / 100.0) ** (-2.35),
+            "He4": lambda Rv: 1.0 * (Rv / 100.0) ** (-2.35),
+            "O": lambda Rv: 0.036 * (Rv / 100.0) ** (-2.35),
+            "N": lambda Rv: 0.003 * (Rv / 100.0) ** (-2.35),
+            "C": lambda Rv: 0.030 * (Rv / 100.0) ** (-2.35),
+        }
+        r_obs_10 = float(y1 / y2)
+        err_r_10 = float(r_obs_10 * np.hypot(e1 / y1, e2 / y2))
+        r_obs_15 = float(y1_15 / y2)
+        err_r_15 = float(r_obs_15 * np.hypot(e1_15 / y1_15, e2 / y2))
+
+        xs_cases = []
+        for label, he3_m, b_m, p_mb in [
+            ("fiducial_p29", 1.0, 1.0, 29.0),
+            ("catastrophic_p41", 1.0, 1.0, 41.0),
+            ("low_3He_0p85", 0.85, 1.0, 29.0),
+            ("high_3He_1p15", 1.15, 1.0, 29.0),
+            ("high_Xesc_b0p85", 1.0, 0.85, 29.0),
+            ("low_Xesc_b1p15", 1.0, 1.15, 29.0),
+        ]:
+            tm_t = NuclearTransportModel(
+                D0_over_H=tm.D0_over_H * b_m, H_kpc=tm.H_kpc, delta1=tm.delta1, delta2=tm.delta2,
+                Rb_GV=tm.Rb_GV, Rl_GV=tm.Rl_GV, eta=tm.eta, phi_GV=tm.phi_GV,
+                b_prod_scale=tm.b_prod_scale * b_m, he3_prod_scale=tm.he3_prod_scale * he3_m,
+                p_base_mb=p_mb,
+            )
+            Rp1, Rhe1, K0_1 = exact_K0(tm_t, R1)
+            Rp15, Rhe15, K0_15 = exact_K0(tm_t, R1_15)
+            Rp2, Rhe2, K0_2 = exact_K0(tm_t, R2)
+            lis_u = tm_t.propagate_network(R_grid, Q_u)
+            def get_f3(Rv):
+                return float(
+                    tm_t.modulate_flux([Rv], R_grid, lis_u["He3"], *SPECIES["He3"])[0]
+                    / tm_t.modulate_flux([Rv], R_grid, lis_u["He4"], *SPECIES["He4"])[0]
+                )
+            f3_10, f3_15, f3_50k = get_f3(R1), get_f3(R1_15), get_f3(R2)
+            T_drop_10 = float((K0_1 / K0_2) * ((1.0 + f3_50k) / (1.0 + f3_10)) * ((Rhe1 / Rp1) ** 2.35))
+            T_drop_15 = float((K0_15 / K0_2) * ((1.0 + f3_50k) / (1.0 + f3_15)) * ((Rhe15 / Rp15) ** 2.35))
+            dg_1TV = float(np.interp(np.log(1000.0), np.log(R_grid), -np.gradient(np.log(lis_u["p"] / lis_u["He"]), np.log(R_grid))))
+            xs_cases.append({
+                "case": label, "K0_10_over_50k": float(K0_1 / K0_2),
+                "f3_10GV": f3_10, "f3_50TV": f3_50k,
+                "T_drop_10p5_to_50k": T_drop_10, "T_drop_15p9_to_50k": T_drop_15,
+                "E_min_drop_central_10p5": float(r_obs_10 / T_drop_10),
+                "E_min_drop_1sig_10p5": float((r_obs_10 - err_r_10) / T_drop_10),
+                "E_min_drop_central_15p9": float(r_obs_15 / T_drop_15),
+                "dG_spall_1TV": dg_1TV,
+            })
+
+        fid = xs_cases[0]
+        dg_spall_1TV_fid = fid["dG_spall_1TV"]
+        dg_spall_1TV_hi = max(c["dG_spall_1TV"] for c in xs_cases)
+        # Propagation+modulation corrected feasibility curve (10.54 GV -> 50.1 TV drop + >= 1 TV slope 0.085 - dG_spall_1TV)
+        feas_curve = []
+        dg_src_target_fid = 0.085 - dg_spall_1TV_fid
+        dg_src_target_cons = 0.085 - dg_spall_1TV_hi
+        for Delta in [0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50, 0.70]:
+            E_sl_fid = np.inf if Delta <= dg_src_target_fid else ((Delta + dg_src_target_fid) / (Delta - dg_src_target_fid)) ** 2
+            E_sl_cons = np.inf if Delta <= dg_src_target_cons else ((Delta + dg_src_target_cons) / (Delta - dg_src_target_cons)) ** 2
+            feas_curve.append({
+                "Delta": Delta,
+                "E_min_src_slope_fid_1TV": float(E_sl_fid),
+                "E_min_src_slope_cons_1TV": float(E_sl_cons),
+                "E_min_drop_propmod_central": fid["E_min_drop_central_10p5"],
+                "E_min_drop_propmod_1sig": fid["E_min_drop_1sig_10p5"],
+                "E_min_joint_propmod_central": float(max(E_sl_fid, fid["E_min_drop_central_10p5"])),
+            })
+
+        # Sweep across 240 two-power-law source spectra to verify source-spectrum robustness of T_prop+mod(R1)/T_prop+mod(R2)
+        t_sweep = []
+        t_sweep_ams3he = []
+        for gA_s in [2.30, 2.40, 2.50, 2.65]:
+            for D_s in [0.10, 0.25, 0.50, 0.80]:
+                gB_s = gA_s - D_s
+                for E_s in [1.5, 2.5, 4.0, 10.0, 50.0]:
+                    for Rp_s in [50.0, 500.0, 5000.0]:
+                        Rhe_s = Rp_s * (E_s ** (-1.0 / D_s))
+                        Q_s = {
+                            "p": lambda Rg, gA=gA_s, gB=gB_s, Rp=Rp_s, D=D_s: 1e-2 * ((Rg / 100.0) ** (-gA) + ((Rp / 100.0) ** (-D)) * (Rg / 100.0) ** (-gB)),
+                            "He4": lambda Rg, gA=gA_s, gB=gB_s, Rhe=Rhe_s, D=D_s: (1e-2 / 4.7) * ((Rg / 100.0) ** (-gA) + ((Rhe / 100.0) ** (-D)) * (Rg / 100.0) ** (-gB)),
+                            "O": lambda Rg: 1e-4 * (Rg / 100.0) ** (-2.355),
+                            "N": lambda Rg: 0.07e-4 * (Rg / 100.0) ** (-2.355),
+                            "C": lambda Rg: 0.81e-4 * (Rg / 100.0) ** (-2.355),
+                        }
+                        lis_s = tm.propagate_network(R_grid, Q_s)
+                        R_pair = np.array([R1, R2])
+                        jp_s = tm.modulate_flux(R_pair, R_grid, lis_s["p"], *SPECIES["p"])
+                        jhe4_s = tm.modulate_flux(R_pair, R_grid, lis_s["He4"], *SPECIES["He4"])
+                        jhe3_s = tm.modulate_flux(R_pair, R_grid, lis_s["He3"], *SPECIES["He3"])
+                        rho_toa_s = jp_s / (jhe4_s + jhe3_s)
+                        R_isp_s = np.sqrt(R_pair ** 2 + 2.0 * tm.phi_GV * np.sqrt(R_pair ** 2 + 0.93827208816 ** 2) + tm.phi_GV ** 2)
+                        rho_src_s = Q_s["p"](R_isp_s) / Q_s["He4"](R_isp_s)
+                        Tr_s = float((rho_toa_s[0] / rho_src_s[0]) / (rho_toa_s[1] / rho_src_s[1]))
+                        f3_10 = float(jhe3_s[0] / jhe4_s[0])
+                        t_sweep.append(Tr_s)
+                        if 0.094 <= f3_10 <= 0.127:
+                            t_sweep_ams3he.append(Tr_s)
+
+        prop_mod_summary = {
+            "max_rel_err_factorization": float(max(fac_errs)),
+            "R1_10p5_GV": float(R1), "HHe_10p5": float(y1), "err_10p5": e1,
+            "R1_15p9_GV": float(R1_15), "HHe_15p9": float(y1_15), "err_15p9": e1_15,
+            "R2_50p1_TV": float(R2), "HHe_50p1": float(y2), "err_50p1": e2,
+            "obs_drop_10p5_to_50k": r_obs_10, "obs_drop_10p5_err": err_r_10,
+            "obs_drop_15p9_to_50k": r_obs_15, "obs_drop_15p9_err": err_r_15,
+            "T_drop_10p5_fid": fid["T_drop_10p5_to_50k"],
+            "T_drop_10p5_bracket": [min(c["T_drop_10p5_to_50k"] for c in xs_cases), max(c["T_drop_10p5_to_50k"] for c in xs_cases)],
+            "T_drop_240_source_grid_range": [float(min(t_sweep)), float(max(t_sweep))],
+            "T_drop_ams3he_matched_range": [float(min(t_sweep_ams3he)), float(max(t_sweep_ams3he))],
+            "n_source_grid": len(t_sweep), "n_ams3he_matched": len(t_sweep_ams3he),
+            "E_min_drop_central_fid": fid["E_min_drop_central_10p5"],
+            "E_min_drop_central_bracket": [min(c["E_min_drop_central_10p5"] for c in xs_cases), max(c["E_min_drop_central_10p5"] for c in xs_cases)],
+            "E_min_drop_1sig_fid": fid["E_min_drop_1sig_10p5"],
+            "E_min_drop_1sig_bracket": [min(c["E_min_drop_1sig_10p5"] for c in xs_cases), max(c["E_min_drop_1sig_10p5"] for c in xs_cases)],
+            "xs_cases": xs_cases,
+        }
+
+    return {
+        "max_rel_err_identity": float(max_err),
+        "checks": checks[:6],
+        "propagation_modulation_bound": prop_mod_summary,
+        "feasibility_boundary": feas_curve,
+    }
 
 
 def run_tomassetti_benchmark(tm, data, R_grid):
@@ -242,7 +408,7 @@ def fit_m3_family(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=True
         r_fin = minimize(loss_full, best_x, method="Nelder-Mead", options={"maxiter": final_maxiter, "xatol": 2e-4, "fatol": 5e-3})
         if final_powell:
             r_fp = minimize(loss_full, r_fin.x, method="Powell", bounds=bounds,
-                            options={"maxiter": 15, "ftol": 1e-4, "xtol": 1e-4})
+                            options={"maxiter": 20, "ftol": 1e-4, "xtol": 1e-4})
             r_fin2 = minimize(loss_full, np.clip(r_fp.x, lo_arr, hi_arr), method="Nelder-Mead",
                               options={"maxiter": final_maxiter, "xatol": 1e-4, "fatol": 1e-3})
             if r_fin2.fun < r_fin.fun:
@@ -308,6 +474,8 @@ def fit_m3_family(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=True
 
     p0_M3b = [np.log(0.95 * Ap0), 2.38, np.log(2.0e4), np.log(0.05 * Ap0), 2.10, np.log(4e6),
               np.log(0.5 * Ahe0), np.log(0.5 * Ahe0), np.log(0.5 * Ao0), np.log(0.5 * Ao0), 0.83]
+    p0_M3b_subPeV = [np.log(0.65 * Ap0), 2.44, np.log(6.0e3), np.log(0.35 * Ap0), 2.24, np.log(1.0e7),
+                     np.log(0.35 * Ahe0), np.log(0.65 * Ahe0), np.log(0.60 * Ao0), np.log(0.40 * Ao0), 0.81]
     p0_M3b_from_M3a = [
         p_M3a[0], p_M3a[1], np.log(5e8),
         p_M3a[2], max(1.55, p_M3a[1] - p_M3a[3]), np.log(5e8),
@@ -316,7 +484,8 @@ def fit_m3_family(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=True
     b_M3b = [(-25, 2), (1.8, 2.9), (np.log(2e3), np.log(1e9)),
              (-25, 2), (1.5, 2.7), (np.log(5e3), np.log(1e9)),
              (-25, 2), (-25, 2), (-28, 0), (-28, 0), (0.5, 1.1)]
-    p_M3b = run_opt("M3b_Univ2_Cut", Q_M3b, p0_M3b, b_M3b, 11, extra_starts=[p0_M3b_from_M3a])
+    p_M3b = run_opt("M3b_Univ2_Cut", Q_M3b, p0_M3b_subPeV, b_M3b, 11,
+                    extra_starts=[p0_M3b, p0_M3b_from_M3a], maxiter=1800, final_maxiter=700, final_powell=True)
     out["models"]["M3b_Univ2_Cut"]["derived"] = {
         "gA": float(p_M3b[1]), "RcA_TV": float(np.exp(p_M3b[2]) / 1e3),
         "gB": float(p_M3b[4]), "RcB_PV": float(np.exp(p_M3b[5]) / 1e6),
@@ -341,11 +510,18 @@ def fit_m3_family(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=True
         }
 
     p0_M3c = [
-        np.log(0.92 * Ap0), 2.40, np.log(3.5e4),
-        np.log(0.06 * Ap0), 2.26, np.log(6.0e5),
-        np.log(0.015 * Ap0), 2.02, np.log(5.0e6),
-        np.log(0.15 * Ahe0), np.log(0.83 * Ahe0), np.log(0.015 * Ahe0),
-        np.log(0.45 * Ao0), np.log(0.55 * Ao0), 0.81,
+        np.log(0.95 * Ap0), 2.37, np.log(4.5e4),
+        np.log(0.05 * Ap0), 1.98, np.log(2.2e5),
+        np.log(0.02 * Ap0), 1.95, np.log(5.5e6),
+        np.log(0.80 * Ahe0), np.log(0.18 * Ahe0), np.log(0.02 * Ahe0),
+        np.log(0.95 * Ao0), np.log(0.04 * Ao0), 0.81,
+    ]
+    p0_M3c_enr15 = [
+        np.log(0.96 * Ap0), 2.37, np.log(8.0e4),
+        np.log(0.015 * Ap0), 1.99, np.log(2.2e5),
+        np.log(0.02 * Ap0), 2.02, np.log(5.8e6),
+        np.log(0.80 * Ahe0), np.log(0.18 * Ahe0), np.log(0.02 * Ahe0),
+        np.log(0.98 * Ao0), np.log(0.005 * Ao0), 0.81,
     ]
     p0_M3c_alt = [
         np.log(0.88 * Ap0), 2.38, np.log(4.5e4),
@@ -368,7 +544,9 @@ def fit_m3_family(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=True
         (-30, 2), (-25, 2), (-30, 2),
         (-32, 0), (-28, 0), (0.5, 1.1),
     ]
-    p_M3c = run_opt("M3c_Univ3_Cut", Q_M3c, p0_M3c, b_M3c, 15, extra_starts=[p0_M3c_alt, p0_M3c_from_M3b], maxiter=2500)
+    p_M3c = run_opt("M3c_Univ3_Cut", Q_M3c, p0_M3c_enr15, b_M3c, 15,
+                    extra_starts=[p0_M3c, p0_M3c_from_M3b],
+                    maxiter=2500, final_maxiter=2000, final_powell=True)
     out["models"]["M3c_Univ3_Cut"]["derived"] = {
         "gA": float(p_M3c[1]), "RcA_TV": float(np.exp(p_M3c[2]) / 1e3),
         "gB": float(p_M3c[4]), "RcB_TV": float(np.exp(p_M3c[5]) / 1e3),
@@ -545,38 +723,48 @@ def fit_m3_family(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=True
     return out
 
 
+def _fit_m3_worker(args):
+    tm_fid, data, R_grid, hm, inc = args
+    return fit_m3_family(tm_fid, data, R_grid, lhaaso_model=hm, include_lhaaso=inc)
+
+
 def run_part1():
     print("=== PC-003218 PART I: MECHANISM M3 ANALYTICAL BOUNDS & MULTI-SPECIES FITS ===")
     base_dir = os.path.dirname(os.path.abspath(__file__))
     data = json.load(open(os.path.join(base_dir, "data", "crdb_hadronic.json")))
     R_grid = np.geomspace(1.0, 2e7, 400)
 
-    # 1. Verify exact analytical M3 theorem
-    theo = verify_m3_analytical_theorem()
-    print(f"1. Analytical M3 theorem max rel err: {theo['max_rel_err_identity']:.2e}")
-    print("   M3 feasibility boundary (Delta -> E_min_joint):",
-          [(r["Delta"], round(r["E_min_joint_central"], 2)) for r in theo["feasibility_boundary"]])
-
-    # 2. Calibrate nuclear transport jointly
+    # 1. Calibrate nuclear transport jointly
     tm_fid, cal_info = calibrate_transport_joint(data, xs_scale=1.0, H_kpc=4.0, n_R=400)
-    print(f"2. Joint transport calibration: D0/H={cal_info['D0_over_H_at_4GV']:.3e}, "
+    print(f"1. Joint transport calibration: D0/H={cal_info['D0_over_H_at_4GV']:.3e}, "
           f"d1={cal_info['delta1']:.3f}->{cal_info['delta2']:.3f} at Rb={cal_info['Rb_GV']:.0f} GV, "
           f"chi2(BC/3He/CO/O)={cal_info['chi2_BC']:.1f}/{cal_info['chi2_He3He4']:.1f}/{cal_info['chi2_CO']:.1f}/{cal_info['chi2_O']:.1f}")
+
+    # 2. Verify exact analytical two-power-law source theorem + propagation/modulation bound
+    theo = verify_m3_analytical_theorem(tm_fid, data, R_grid)
+    pm_b = theo["propagation_modulation_bound"]
+    print(f"2. Analytical two-power-law source theorem max rel err: {theo['max_rel_err_identity']:.2e} "
+          f"| exact prop+mod factorization err: {pm_b['max_rel_err_factorization']:.2e} "
+          f"| T_drop(10.5->50k)={pm_b['T_drop_10p5_fid']:.4f} -> E_min(cen)={pm_b['E_min_drop_central_fid']:.3f}")
+    print("   Propagation-corrected M3 feasibility boundary (Delta -> E_min_joint):",
+          [(r["Delta"], round(r["E_min_joint_propmod_central"], 2)) for r in theo["feasibility_boundary"]])
 
     # 3. Tomassetti (2015) benchmark
     tom = run_tomassetti_benchmark(tm_fid, data, R_grid)
     print("3. Tomassetti (2015) AMS-02 benchmark -> extrap to CALET/DAMPE/LHAASO:")
     print("  ", json.dumps(tom))
 
-    # 4. Regime I (Direct Space ONLY: 15 GV - 126 TV, zero hadronic-model systematics)
-    print("\n--- Regime I: Direct Space Only (15 GV - 126 TV: AMS-02 + CALET + DAMPE 2026) ---")
-    reg1 = fit_m3_family(tm_fid, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=False)
-
-    # 5. Regime II: Full 15 GV - 11.2 PV across ALL 3 LHAASO hadronic models!
-    reg2 = {}
-    for hm in ["EPOS-LHC", "QGSJet-II-04", "SIBYLL-2.3d"]:
-        print(f"\n--- Regime II ({hm}): Full 15 GV - 11.2 PV (AMS-02 + CALET + DAMPE + LHAASO) ---")
-        reg2[hm] = fit_m3_family(tm_fid, data, R_grid, lhaaso_model=hm, include_lhaaso=True)
+    # 4-5. Regime I & Regime II across all 3 LHAASO hadronic models (deterministic 2-worker execution)
+    jobs = [
+        (tm_fid, data, R_grid, "EPOS-LHC", False),
+        (tm_fid, data, R_grid, "EPOS-LHC", True),
+        (tm_fid, data, R_grid, "QGSJet-II-04", True),
+        (tm_fid, data, R_grid, "SIBYLL-2.3d", True),
+    ]
+    with ProcessPoolExecutor(max_workers=2) as ex:
+        res_list = list(ex.map(_fit_m3_worker, jobs))
+    reg1 = res_list[0]
+    reg2 = {"EPOS-LHC": res_list[1], "QGSJet-II-04": res_list[2], "SIBYLL-2.3d": res_list[3]}
 
     out = {
         "analytical_theorem": theo,

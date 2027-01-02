@@ -4,16 +4,20 @@ Supplemental Diagnostics for PC-003218:
      independently while holding AMS-02 B/C fixed via X_esc ~ 1/b_prod_scale, in addition to
      the exact uniform xs_scale invariance verified in Part II).
   2. Direct N_R grid convergence (160, 200, 400, 800, 1600) on the actual fitted
-     M3d_FreeO_SepCut, M3c_Univ3_Cut, and M2e_WN_PeVatron models.
+     M3d_FreeO_SepCut, M3c_Univ3_Cut, M2e_WN_PeVatron, and M3c(E_He=4) models.
   3. Direct observational summary table of the 5-decade non-monotonic H/He(R) trajectory
-     (AMS-02 -> CALET -> DAMPE 2026 -> LHAASO 2026 across all 3 hadronic models) + He/O flatness.
-  4. High-rigidity He/O predictions for the three surviving 5-decade models (M3d_FreeO_SepCut,
-     M2e_WN_PeVatron, M3c_Univ3_Cut), plus M3d_FreeO_SepCut O-cutoff sensitivity (RcheA vs RcpA
+     (AMS-02 -> CALET -> DAMPE 2026 -> LHAASO 2026 across all 3 hadronic models, with two-bin
+     diagonal stat (+) sys endpoint rise 178 TV -> 5.62 PV) + He/O flatness.
+  4. High-rigidity He/O predictions for the three best-fitting 5-decade models (M3c_Univ3_Cut,
+     M2e_WN_PeVatron, M3d_FreeO_SepCut), plus M3d_FreeO_SepCut O-cutoff sensitivity (RcheA vs RcpA
      vs none) and M3d_FreeO_SharedCut sub-PeV Class-A basin check (RcA <= 500 TV, gB >= 1.7).
   5. Physical cutoff-ratio profile r_c = R_c,He,A / R_c,p,A in {0.5, 1.0, 2.0, 4.0, 8.0} testing
      canonical single-scale cutoff laws (equal total energy, equal rigidity, equal E_k/n).
   6. Symmetric deep full-grid polish audit across M2e, M3c, M3d_FreeO_SepCut, M2d, M3b, M1c
-     and differential cross-section / grammage sensitivity check on the surviving-model ranking.
+     and differential cross-section / grammage sensitivity check on the model ranking.
+  7. M3c composition and cutoff-structure diagnostics: exact check of the E_He=4 EPOS-LHC point,
+     fixed-E_He profiles across all 3 LHAASO models, fixed-He/O_B profile on EPOS-LHC, and
+     two-cutoff M3c (RcA = RcB, nesting M2e_WN_PeVatron) across all 3 LHAASO models.
 """
 import json
 import os
@@ -440,7 +444,7 @@ def main():
             "C": lambda R: co_r * (np.exp(lnAo) * she + AoP * sP),
         }
 
-    def deep_polish(q_fn, p0, bounds, ds_h, nm1=4000, pw=25, nm2=3500):
+    def deep_polish(q_fn, p0, bounds, ds_h, nm1=1800, pw=12, nm2=1400):
         lo_a = np.array([b[0] for b in bounds])
         hi_a = np.array([b[1] for b in bounds])
         def f(p):
@@ -487,14 +491,19 @@ def main():
                 "gA": float(x3[1]), "RcA_TV": float(np.exp(x3[2]) / 1e3),
                 "gB": float(x3[4]), "RcB_TV": float(np.exp(x3[5]) / 1e3),
                 "gC": float(x3[7]), "RcC_PV": float(np.exp(x3[8]) / 1e6),
+                "HHe_A": float(np.exp(x3[0] - x3[9])),
+                "HHe_B": float(np.exp(x3[3] - x3[10])),
                 "HHe_C": float(np.exp(x3[6] - x3[11])),
+                "E_He_B_over_A": float(np.exp((x3[10] - x3[9]) - (x3[3] - x3[0]))),
+                "HeO_A": float(np.exp(x3[9] - x3[12])),
+                "HeO_B": float(np.exp(x3[10] - x3[13])),
             },
             "parts": pt3,
             "HeO_pred": {k: float(np.interp(np.log(r), lnRg, heo3)) for k, r in zip(heo_keys, heo_grid_R)},
         }
         # M3d_FreeO_SepCut (13p)
         m3d_orig = p1["regime2_full_gev_pev"][hm]["models"]["M3d_FreeO_SepCut"]
-        xd, cd, ptd, _ = deep_polish(lambda p: make_Q_m3d_freeO(p, "he"), m3d_orig["params"], b_sep, ds_h, nm1=2500, pw=15, nm2=2000)
+        xd, cd, ptd, _ = deep_polish(lambda p: make_Q_m3d_freeO(p, "he"), m3d_orig["params"], b_sep, ds_h, nm1=1200, pw=8, nm2=1000)
         deep_polish_audit[hm]["M3d_FreeO_SepCut"] = {
             "n_params": 13, "chi2_baseline": float(m3d_orig["chi2"]),
             "chi2_deep": cd, "AIC_deep": float(cd + 26.0), "BIC_deep": float(cd + 13 * np.log(317)),
@@ -502,19 +511,19 @@ def main():
         }
         # Excluded controls: M2d, M3b, M1c_unsat
         m2d_orig = p2["regime2_full_gev_pev"][hm]["models"]["M2d_M2c_PeVatron"]
-        x2d, c2d, pt2d, _ = deep_polish(make_Q_m2d, m2d_orig["params"], b_M2d, ds_h, nm1=2500, pw=15, nm2=1500)
+        x2d, c2d, pt2d, _ = deep_polish(make_Q_m2d, m2d_orig["params"], b_M2d, ds_h, nm1=1400, pw=10, nm2=1000)
         deep_polish_audit[hm]["M2d_M2c_PeVatron"] = {
             "n_params": 12, "chi2_baseline": float(m2d_orig["chi2"]),
             "chi2_deep": c2d, "AIC_deep": float(c2d + 24.0), "parts": pt2d,
         }
         m3b_orig = p1["regime2_full_gev_pev"][hm]["models"]["M3b_Univ2_Cut"]
-        x3b, c3b, pt3b, _ = deep_polish(make_Q_m3b, m3b_orig["params"], b_M3b, ds_h, nm1=2500, pw=15, nm2=1500)
+        x3b, c3b, pt3b, _ = deep_polish(make_Q_m3b, m3b_orig["params"], b_M3b, ds_h, nm1=1400, pw=10, nm2=1000)
         deep_polish_audit[hm]["M3b_Univ2_Cut"] = {
             "n_params": 11, "chi2_baseline": float(m3b_orig["chi2"]),
             "chi2_deep": c3b, "AIC_deep": float(c3b + 22.0), "parts": pt3b,
         }
         m1c_orig = p2["regime2_full_gev_pev"][hm]["models"]["M1c_M1unsat_PeV"]
-        x1c, c1c, pt1c, _ = deep_polish(make_Q_m1c_unsat, m1c_orig["params"], b_M1c, ds_h, nm1=1200, pw=8, nm2=800)
+        x1c, c1c, pt1c, _ = deep_polish(make_Q_m1c_unsat, m1c_orig["params"], b_M1c, ds_h, nm1=900, pw=6, nm2=600)
         deep_polish_audit[hm]["M1c_M1unsat_PeV"] = {
             "n_params": 13, "chi2_baseline": float(m1c_orig["chi2"]),
             "chi2_deep": c1c, "AIC_deep": float(c1c + 26.0), "parts": pt1c,
@@ -619,6 +628,214 @@ def main():
         hhe_t = lis_t["p"] / lis_t["He"]
         hhe_trough_epos[lbl] = {k: float(np.interp(np.log(r), lnRg, hhe_t)) for k, r in zip(trough_keys, trough_R)}
 
+    # 9. M3c composition & cutoff-structure diagnostics (Point 1):
+    #    (a) Exact check of the EPOS-LHC E_He=4.0 point in Q_M3c parameter order
+    p_m3c_rev = [
+        -4.19114142, 2.37231928, 10.68598442, -7.14763246, 1.98465756,
+        12.42657824, -7.74837550, 1.90677171, 15.51002812, -5.73726644,
+        -7.30746312, -9.19309886, -8.69911435, -12.07280974, 0.81024206,
+    ]
+    c2_rev, pt_rev, lis_rev = evaluate_joint_chi2(tm_f, Rg, make_Q_m3c(p_m3c_rev), ds_ep, True)
+    heo_rev = lis_rev["He"] / lis_rev["O"]
+    hhe_rev = lis_rev["p"] / lis_rev["He"]
+    m3c_rev_check = {
+        "params": p_m3c_rev, "chi2": float(c2_rev),
+        "AIC": float(c2_rev + 30.0), "BIC": float(c2_rev + 15 * np.log(317)),
+        "in_original_bounds": bool(all(lo <= v <= hi for v, (lo, hi) in zip(p_m3c_rev, b_M3c))),
+        "derived": {
+            "gA": float(p_m3c_rev[1]), "RcA_TV": float(np.exp(p_m3c_rev[2]) / 1e3),
+            "gB": float(p_m3c_rev[4]), "RcB_TV": float(np.exp(p_m3c_rev[5]) / 1e3),
+            "gC": float(p_m3c_rev[7]), "RcC_PV": float(np.exp(p_m3c_rev[8]) / 1e6),
+            "HHe_A": float(np.exp(p_m3c_rev[0] - p_m3c_rev[9])),
+            "HHe_B": float(np.exp(p_m3c_rev[3] - p_m3c_rev[10])),
+            "HHe_C": float(np.exp(p_m3c_rev[6] - p_m3c_rev[11])),
+            "E_He_B_over_A": float(np.exp((p_m3c_rev[10] - p_m3c_rev[9]) - (p_m3c_rev[3] - p_m3c_rev[0]))),
+            "HeO_A": float(np.exp(p_m3c_rev[9] - p_m3c_rev[12])),
+            "HeO_B": float(np.exp(p_m3c_rev[10] - p_m3c_rev[13])),
+        },
+        "parts": pt_rev,
+        "HeO_pred": {k: float(np.interp(np.log(r), lnRg, heo_rev)) for k, r in zip(heo_keys, heo_grid_R)},
+        "HHe_trough": {k: float(np.interp(np.log(r), lnRg, hhe_rev)) for k, r in zip(trough_keys, trough_R)},
+    }
+
+    #    (b) Fixed-E_He profile scans across all 3 LHAASO models
+    def fit_m3c_fixed_E(E_val, ds_h, p_init):
+        idxs = [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        b14 = [b_M3c[i] for i in idxs]
+        lo14, hi14 = np.array([b[0] for b in b14]), np.array([b[1] for b in b14])
+        def unpack(q):
+            p = np.zeros(15)
+            for k, i in enumerate(idxs):
+                p[i] = q[k]
+            p[3] = p[10] + (p[0] - p[9]) - np.log(E_val)
+            return p
+        def f_opt(q, grid):
+            for v, (lo, hi) in zip(q, b14):
+                if not (lo <= v <= hi):
+                    return 1e12
+            p = unpack(q)
+            if not (b_M3c[3][0] <= p[3] <= b_M3c[3][1]):
+                return 1e12
+            return evaluate_joint_chi2(tm_f, grid, make_Q_m3c(p), ds_h, True)[0]
+        q0 = np.clip([p_init[i] for i in idxs], lo14 + 1e-5, hi14 - 1e-5)
+        r1 = minimize(lambda q: f_opt(q, Rg_opt), q0, method="Powell", bounds=b14, options={"maxiter": 12, "ftol": 1e-4})
+        r2 = minimize(lambda q: f_opt(q, Rg), np.clip(r1.x, lo14, hi14), method="Nelder-Mead",
+                      options={"maxiter": 1200, "xatol": 1e-4, "fatol": 1e-3})
+        pf = unpack(r2.x)
+        c2_e, pt_e, lis_e = evaluate_joint_chi2(tm_f, Rg, make_Q_m3c(pf), ds_h, True)
+        return pf, float(c2_e), pt_e, lis_e
+
+    m3c_enrichment_profile = {}
+    for hm, E_list in [
+        ("EPOS-LHC", [1.5, 2.0, 2.5, 3.0, 4.0, 6.0, 10.0, 20.0, 100.0]),
+        ("QGSJet-II-04", [2.0, 3.0, 4.0, 6.0, 10.0, 20.0]),
+        ("SIBYLL-2.3d", [2.0, 3.0, 4.0, 6.0, 10.0, 20.0]),
+    ]:
+        ds_h = build_master_dataset(data, lhaaso_model=hm, R_min_ams=15.0)
+        p_cur = list(p_m3c_rev)
+        rows_e = []
+        for Ev in E_list:
+            pf, c2_e, pt_e, lis_e = fit_m3c_fixed_E(Ev, ds_h, p_cur)
+            p_cur = pf.tolist()
+            row = {
+                "E_He": float(Ev), "chi2": c2_e, "AIC_15p": float(c2_e + 30.0),
+                "gA": float(pf[1]), "RcA_TV": float(np.exp(pf[2]) / 1e3),
+                "gB": float(pf[4]), "RcB_TV": float(np.exp(pf[5]) / 1e3),
+                "gC": float(pf[7]), "RcC_PV": float(np.exp(pf[8]) / 1e6),
+                "HHe_A": float(np.exp(pf[0] - pf[9])), "HHe_C": float(np.exp(pf[6] - pf[11])),
+                "HeO_B": float(np.exp(pf[10] - pf[13])),
+                "cal_HHe": float(pt_e["cal_HHe"]), "dam_H_He": float(pt_e["dam_H_He"]),
+                "lha_H_He": float(pt_e["lha_H_He"]),
+            }
+            if Ev == 4.0:
+                heo_e = lis_e["He"] / lis_e["O"]
+                row["HeO_pred"] = {k: float(np.interp(np.log(r), lnRg, heo_e)) for k, r in zip(heo_keys, heo_grid_R)}
+            rows_e.append(row)
+        m3c_enrichment_profile[hm] = rows_e
+
+    #    (c) Fixed-He/O_B profile on EPOS-LHC
+    m3c_heoB_profile = []
+    for hv in [28.0, 45.0, 70.0, 120.0]:
+        idxs = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14]
+        b14 = [b_M3c[i] for i in idxs]
+        lo14, hi14 = np.array([b[0] for b in b14]), np.array([b[1] for b in b14])
+        def unpack_h(q, hval=hv):
+            p = np.zeros(15)
+            for k, i in enumerate(idxs):
+                p[i] = q[k]
+            p[13] = p[10] - np.log(hval)
+            return p
+        def f_h(q, grid):
+            for v, (lo, hi) in zip(q, b14):
+                if not (lo <= v <= hi):
+                    return 1e12
+            return evaluate_joint_chi2(tm_f, grid, make_Q_m3c(unpack_h(q)), ds_ep, True)[0]
+        q0 = np.clip([p_m3c_rev[i] for i in idxs], lo14 + 1e-5, hi14 - 1e-5)
+        r1 = minimize(lambda q: f_h(q, Rg_opt), q0, method="Powell", bounds=b14, options={"maxiter": 12, "ftol": 1e-4})
+        r2 = minimize(lambda q: f_h(q, Rg), np.clip(r1.x, lo14, hi14), method="Nelder-Mead",
+                      options={"maxiter": 1200, "xatol": 1e-4, "fatol": 1e-3})
+        pf = unpack_h(r2.x)
+        c2_h, pt_h, _ = evaluate_joint_chi2(tm_f, Rg, make_Q_m3c(pf), ds_ep, True)
+        m3c_heoB_profile.append({
+            "HeO_B": float(hv), "chi2": float(c2_h),
+            "E_He": float(np.exp((pf[10] - pf[9]) - (pf[3] - pf[0]))),
+            "RcA_TV": float(np.exp(pf[2]) / 1e3), "RcB_TV": float(np.exp(pf[5]) / 1e3),
+            "ams_HeO": float(pt_h["ams_HeO"]), "ams_O": float(pt_h["ams_O"]),
+            "dam_H_He": float(pt_h["dam_H_He"]),
+        })
+
+    #    (d) Two-cutoff M3c (RcA = RcB, 14 params; strictly nests M2e_WN_PeVatron as ApB, AoB -> 0)
+    m3c_two_cutoff = {}
+    for hm in ["EPOS-LHC", "QGSJet-II-04", "SIBYLL-2.3d"]:
+        ds_h = build_master_dataset(data, lhaaso_model=hm, R_min_ams=15.0)
+        p2_exact = p2["regime2_full_gev_pev"][hm]["models"]["M2e_WN_PeVatron"]["params"]
+        lnAp2, g0, lnRc, lnAhe2, lnAo2, co2, lnDel, s_g, lnApP, gP, lnRcP, lnAheP = p2_exact
+        idxs = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+        b14 = [b_M3c[i] for i in idxs]
+        lo14, hi14 = np.array([b[0] for b in b14]), np.array([b[1] for b in b14])
+        def unpack_2c(q):
+            p = np.zeros(15)
+            for k, i in enumerate(idxs):
+                p[i] = q[k]
+            p[5] = p[2]
+            return p
+        def f_2c(q, grid):
+            for v, (lo, hi) in zip(q, b14):
+                if not (lo <= v <= hi):
+                    return 1e12
+            return evaluate_joint_chi2(tm_f, grid, make_Q_m3c(unpack_2c(q)), ds_h, True)[0]
+        # Exact algebraic embedding of M2e_WN_PeVatron inside M3c(RcA = RcB):
+        # He4_A + He4_B = exp(lnAhe2)*(R/100)^(-g0)*[1 + exp(lnDel)*(R/Rcut)^s_g]*exp(-R/Rcut)
+        p_emb = [
+            lnAp2, g0, lnRc, -29.9, max(1.701, g0 - s_g), lnRc, lnApP, gP, lnRcP,
+            lnAhe2, lnAhe2 + lnDel + s_g * (np.log(100.0) - lnRc), lnAheP,
+            lnAo2, -27.9, co2,
+        ]
+        p_mod = list(p_m3c_rev)
+        p_mod[2] = np.log(1.45e5)
+        bx, bf = None, 1e30
+        for st in [p_emb, p_mod]:
+            q0 = np.clip([st[i] for i in idxs], lo14 + 1e-4, hi14 - 1e-4)
+            # Direct full-grid NM from exact embedding guarantees chi2 <= M2e!
+            r0 = minimize(lambda q: f_2c(q, Rg), q0, method="Nelder-Mead",
+                          options={"maxiter": 1200, "xatol": 1e-4, "fatol": 1e-3})
+            if r0.fun < bf:
+                bx, bf = r0.x, float(r0.fun)
+            r1 = minimize(lambda q: f_2c(q, Rg_opt), q0, method="Powell", bounds=b14, options={"maxiter": 14, "ftol": 1e-4})
+            r2 = minimize(lambda q: f_2c(q, Rg), np.clip(r1.x, lo14, hi14), method="Nelder-Mead",
+                          options={"maxiter": 1200, "xatol": 1e-4, "fatol": 1e-3})
+            if r2.fun < bf:
+                bx, bf = r2.x, float(r2.fun)
+        pf = unpack_2c(bx)
+        c2_2c, pt_2c, _ = evaluate_joint_chi2(tm_f, Rg, make_Q_m3c(pf), ds_h, True)
+        m3c_two_cutoff[hm] = {
+            "n_params": 14, "chi2": float(c2_2c), "AIC": float(c2_2c + 28.0),
+            "BIC": float(c2_2c + 14 * np.log(317)),
+            "RcAB_TV": float(np.exp(pf[2]) / 1e3), "RcC_PV": float(np.exp(pf[8]) / 1e6),
+            "gA": float(pf[1]), "gB": float(pf[4]), "gC": float(pf[7]),
+            "E_He": float(np.exp((pf[10] - pf[9]) - (pf[3] - pf[0]))),
+            "parts": pt_2c,
+        }
+
+    #    (e) Joint two-cutoff (RcA = RcB) + fixed-E_He trade-off profile on EPOS-LHC
+    m3c_two_cutoff_enr_epos = []
+    idxs13 = [0, 1, 2, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    b13 = [b_M3c[i] for i in idxs13]
+    lo13, hi13 = np.array([b[0] for b in b13]), np.array([b[1] for b in b13])
+    p_cur13 = list(p_m3c_rev)
+    p_cur13[2] = np.log(1.2e5)
+    for Ev in [3.0, 4.0, 6.0, 10.0, 20.0]:
+        def unpack_13(q, eval_E=Ev):
+            p = np.zeros(15)
+            for k, i in enumerate(idxs13):
+                p[i] = q[k]
+            p[5] = p[2]
+            p[3] = p[10] + (p[0] - p[9]) - np.log(eval_E)
+            return p
+        def f_13(q, grid):
+            for v, (lo, hi) in zip(q, b13):
+                if not (lo <= v <= hi):
+                    return 1e12
+            p = unpack_13(q)
+            if not (b_M3c[3][0] <= p[3] <= b_M3c[3][1]):
+                return 1e12
+            return evaluate_joint_chi2(tm_f, grid, make_Q_m3c(p), ds_ep, True)[0]
+        q0 = np.clip([p_cur13[i] for i in idxs13], lo13 + 1e-5, hi13 - 1e-5)
+        r1 = minimize(lambda q: f_13(q, Rg_opt), q0, method="Powell", bounds=b13, options={"maxiter": 15, "ftol": 1e-4})
+        r2 = minimize(lambda q: f_13(q, Rg), np.clip(r1.x, lo13, hi13), method="Nelder-Mead",
+                      options={"maxiter": 1500, "xatol": 1e-4, "fatol": 1e-3})
+        pf = unpack_13(r2.x)
+        p_cur13 = pf.tolist()
+        c2_13, pt_13, _ = evaluate_joint_chi2(tm_f, Rg, make_Q_m3c(pf), ds_ep, True)
+        m3c_two_cutoff_enr_epos.append({
+            "E_He": float(Ev), "chi2": float(c2_13), "AIC_14p": float(c2_13 + 28.0),
+            "RcAB_TV": float(np.exp(pf[2]) / 1e3), "RcC_PV": float(np.exp(pf[8]) / 1e6),
+            "gA": float(pf[1]), "gB": float(pf[4]), "gC": float(pf[7]),
+            "HeO_B": float(np.exp(pf[10] - pf[13])),
+            "cal_HHe": float(pt_13["cal_HHe"]), "dam_H_He": float(pt_13["dam_H_He"]),
+            "lha_H_He": float(pt_13["lha_H_He"]),
+        })
+
     out = {
         "observational_5decade_summary": obs_summary,
         "differential_xs_bracket": diff_xs_bracket,
@@ -632,13 +849,22 @@ def main():
         "m3d_gO_eq_gp_12p_check": m3d_gO_eq_gp,
         "deep_polish_audit": deep_polish_audit,
         "xs_grammage_ranking_check": xs_ranking_check,
+        "m3c_reviewer_epos_point": m3c_rev_check,
+        "m3c_enrichment_profile": m3c_enrichment_profile,
+        "m3c_heoB_profile_epos": m3c_heoB_profile,
+        "m3c_two_cutoff_RcA_eq_RcB": m3c_two_cutoff,
+        "m3c_two_cutoff_enrichment_profile_epos": m3c_two_cutoff_enr_epos,
     }
     out_path = os.path.join(base_dir, "part3_diagnostics.json")
     with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("LHAASO rebound significances (178 TV -> 5.62 PV):",
+    print("LHAASO rebound significances (178 TV -> 5.62 PV, two-bin diagonal stat+sys):",
           {hm: round(obs_summary["lhaaso_HHe"][hm]["rebound_sigma_178TV_to_5p6PV"], 2) for hm in obs_summary["lhaaso_HHe"]})
     print("Fitted M3d_FreeO_SepCut / M3c / M2e N_R convergence:", conv_fitted)
+    print("M3c reviewer EPOS point:", round(m3c_rev_check["chi2"], 4), "E_He=", round(m3c_rev_check["derived"]["E_He_B_over_A"], 4))
+    print("M3c enrichment profile:", {hm: [(r["E_He"], round(r["chi2"], 1)) for r in rows] for hm, rows in m3c_enrichment_profile.items()})
+    print("M3c He/O_B profile (EPOS):", [(r["HeO_B"], round(r["chi2"], 1)) for r in m3c_heoB_profile])
+    print("M3c two-cutoff (RcA=RcB):", {hm: round(v["chi2"], 2) for hm, v in m3c_two_cutoff.items()})
     print("M3d O-cutoff sensitivity:", m3d_o_cut_check)
     print("M3d SharedCut sub-PeV basin:", {k: round(v["chi2"], 2) for k, v in m3d_shared_subpev.items()})
     print("M3d cutoff-ratio profile:", {hm: [(r["r_c_He_over_p"], round(r["chi2"], 1)) for r in rows] for hm, rows in m3d_rc_profile.items()})

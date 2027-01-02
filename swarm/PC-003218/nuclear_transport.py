@@ -428,13 +428,13 @@ def calibrate_transport_joint(data, xs_scale=1.0, H_kpc=4.0, n_R=400, p_base_mb=
 
 def build_master_dataset(data, lhaaso_model="EPOS-LHC", R_min_ams=15.0):
     """
-    Build the statistically non-redundant, maximum-precision multi-species dataset
-    spanning 15 GV to 11.2 PV:
+    Build the multi-species dataset spanning 15 GV to 11.2 PV:
       - AMS-02 (R >= 15 GV): H(R), O(R), H/He(R), He/O(R), C/O(R)
       - CALET (2023 PRL): H/He(R) [80.4 GV - 50.1 TV]
       - DAMPE 9-yr (2026 Nature): H(R) [51 GV - 126 TV], He(R) [40.6 GV - 100 TV]
       - LHAASO (2026 PRL, chosen hadronic model): H(R) [178 TV - 11.2 PV], He(R) [89 TV - 5.6 PV]
     All kinetic/total energies converted to rigidity R [GV] with exact relativistic Jacobian dE/dR = Z * beta.
+    Per-bin uncertainties combine statistical and systematic errors in quadrature (diagonal-error metric).
     """
     def ext_R(rows, rmin=0.0):
         rr = [r for r in rows if r["E"] >= rmin]
@@ -481,11 +481,14 @@ def build_master_dataset(data, lhaaso_model="EPOS-LHC", R_min_ams=15.0):
 def evaluate_joint_chi2(tm, R_grid, Q_dict, ds, include_lhaaso=True,
                         profile_cal_scales=True):
     """
-    Evaluate exact joint multi-species chi^2 for ANY source model Q_dict on either:
+    Evaluate the diagonal-error (stat (+) sys in quadrature) multi-species fit objective chi^2
+    for ANY source model Q_dict on either:
       - Regime I (include_lhaaso=False): AMS-02 (H, O, H/He, He/O, C/O) + CALET H/He + DAMPE (H, He) [15 GV - 126 TV]
       - Regime II (include_lhaaso=True): Regime I + LHAASO (H, He) [15 GV - 11.2 PV]
     Profiles over small inter-experiment energy-scale nuisance shifts eps_DAMPE ~ N(0, 0.04^2)
     and eps_LHAASO ~ N(0, 0.05^2) with exact flux Jacobian F_obs(R) = (1+eps)^(-1) F_true(R/(1+eps)).
+    Note: bin-to-bin systematic covariance and AMS-02 shared-species correlations are not modeled;
+    values and differences represent relative fit penalties under this specified diagonal-error metric.
     """
     lis = tm.propagate_network(R_grid, Q_dict)
     lnR = np.log(R_grid)
