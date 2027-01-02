@@ -735,7 +735,7 @@ def generate_full_ensemble(out_dir, counts=None, gd1_target=20, gd1_max_trials=5
     os.makedirs(out_dir, exist_ok=True)
     out_file = os.path.join(out_dir, 'ensemble_observables_smoke.json' if smoke else 'ensemble_observables.json')
     with open(out_file, 'w') as f:
-        json.dump(payload, f)
+        json.dump(payload, f, separators=(',', ':'))
     print(f"\n[4/4] Saved {out_file} ({len(records)} records, decomp pub_hot={len(decomp_published_hot)}, "
           f"comp_hot={len(decomp_compact_hot)}, gd1_matched={len(decomp_gd1_matched)}) in {time.time()-t0:.1f}s.")
     return payload
