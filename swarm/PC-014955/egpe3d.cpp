@@ -86,8 +86,12 @@ struct Params {
     int strict_tol = 0; // 1 = enforce ev.res_norm < tol_res strictly (no 50*tol_res/stale early exit)
     int nonneg = 0;     // 1 = escape macroscopic sign-changing nodal states via |psi| restart
 
-    // Mode: ground (PCG minimization), ramp (real-time xi ramp), tof (real-time TOF expansion)
+    // Mode: ground (PCG minimization), newton (Newton-GMRES stationary solver), ramp (real-time xi ramp), tof (real-time TOF expansion)
     std::string mode = "ground";
+    int compute_stability = 0;   // 1 = compute exact lowest eigenvalues of L_+ on psi^perp
+    int newton_max_iter = 35;
+    int gmres_dim = 50;
+    int sym_even = 0;            // 1 = enforce x,y,z reflection symmetry during optimization/newton
     // For ramp/tof
     double t_total_ms = 20.0;
     int n_steps = 400;
@@ -478,6 +482,19 @@ struct Solver3D {
         std::memcpy(out.data(), r_buf, sizeof(double) * nr);
     }
 
+    // Apply symmetric split kinetic + trap preconditioner D^{-1/2} (shift + 0.5*k^2)^{-1} D^{-1/2}
+    // where D_i = 1 + Vtrap[i] / shift. Exactly SPD and preconditions large Vtrap at box boundaries!
+    void apply_prec_split(const std::vector<double> &f, double shift, std::vector<double> &out) {
+        std::vector<double> scaled(nr);
+        for (size_t i = 0; i < nr; i++) {
+            scaled[i] = f[i] / std::sqrt(1.0 + Vtrap[i] / shift);
+        }
+        apply_prec(scaled, shift, out);
+        for (size_t i = 0; i < nr; i++) {
+            out[i] /= std::sqrt(1.0 + Vtrap[i] / shift);
+        }
+    }
+
     // Compute exact 2x-padded dipolar potential Phi_dd = K_dd * n
     void compute_phi_dd(const std::vector<double> &n, std::vector<double> &phi_dd) {
         phi_dd.assign(nr, 0.0);
@@ -580,6 +597,555 @@ struct Solver3D {
         double nrm = std::sqrt(dot(psi, psi));
         double s = std::sqrt(N_target) / nrm;
         for (size_t i = 0; i < nr; i++) psi[i] *= s;
+    }
+
+    // Evaluate d(v_lhy)/dn at density ni = |psi|^2, absp = |psi|
+    inline double eval_lhy_deriv(double ni, double absp) const {
+        if (lhy_mode_saved == 4 && !Q_tab.empty() && eta_coef > 0.0) {
+            double dn = std::max(1e-7 * ni, 1e-10);
+            double ep, vp, em, vm;
+            double np = ni + dn, nm = std::max(0.0, ni - dn);
+            eval_lhy_point(np, std::sqrt(np), ep, vp);
+            eval_lhy_point(nm, std::sqrt(nm), em, vm);
+            return (vp - vm) / std::max(1e-30, np - nm);
+        }
+        return 1.5 * gamma_qf * absp;
+    }
+
+    void symmetrize_even(std::vector<double> &f) const {
+        std::vector<double> tmp = f;
+        for (int ix = 0; ix < Nx; ix++) {
+            int jx = (Nx - ix) % Nx;
+            for (int iy = 0; iy < Ny; iy++) {
+                int jy = (Ny - iy) % Ny;
+                for (int iz = 0; iz < Nz; iz++) {
+                    int jz = (Nz - iz) % Nz;
+                    double s = tmp[((size_t)ix * Ny + iy) * Nz + iz]
+                             + tmp[((size_t)jx * Ny + iy) * Nz + iz]
+                             + tmp[((size_t)ix * Ny + jy) * Nz + iz]
+                             + tmp[((size_t)jx * Ny + jy) * Nz + iz]
+                             + tmp[((size_t)ix * Ny + iy) * Nz + jz]
+                             + tmp[((size_t)jx * Ny + iy) * Nz + jz]
+                             + tmp[((size_t)ix * Ny + jy) * Nz + jz]
+                             + tmp[((size_t)jx * Ny + jy) * Nz + jz];
+                    f[((size_t)ix * Ny + iy) * Nz + iz] = 0.125 * s;
+                }
+            }
+        }
+    }
+
+    struct LplusContext {
+        std::vector<double> psi0, v_eff0, dvlhy_dn0;
+        double mu0, N_target;
+    };
+
+    LplusContext build_lplus_context(const std::vector<double> &psi0, double N_target, EvalResult &ev_out, std::vector<double> &Hpsi_out) {
+        LplusContext ctx;
+        ctx.psi0 = psi0;
+        ctx.N_target = N_target;
+        std::vector<double> kin, n(nr), phi_dd, neg_lap_n;
+        apply_kin(psi0, kin);
+        for (size_t i = 0; i < nr; i++) n[i] = psi0[i] * psi0[i];
+        compute_phi_dd(n, phi_dd);
+        if (std::abs(g2_eff) > 1e-18) apply_neg_lap(n, neg_lap_n);
+
+        ctx.v_eff0.resize(nr);
+        ctx.dvlhy_dn0.resize(nr);
+        Hpsi_out.resize(nr);
+        double ek = 0, et = 0, ec = 0, ed = 0, el = 0, eg2 = 0, mu_num = 0;
+        for (size_t i = 0; i < nr; i++) {
+            double p = psi0[i], ni = n[i], absp = std::abs(p);
+            double e_lhy_i, v_lhy;
+            eval_lhy_point(ni, absp, e_lhy_i, v_lhy);
+            double v_g2 = (std::abs(g2_eff) > 1e-18) ? (g2_eff * neg_lap_n[i]) : 0.0;
+            double v_eff = Vtrap[i] + g_s * ni + phi_dd[i] + v_lhy + v_g2;
+            ctx.v_eff0[i] = v_eff;
+            ctx.dvlhy_dn0[i] = eval_lhy_deriv(ni, absp);
+            double hp = kin[i] + v_eff * p;
+            Hpsi_out[i] = hp;
+            ek += p * kin[i]; et += Vtrap[i] * ni; ec += 0.5 * g_s * ni * ni;
+            ed += 0.5 * ni * phi_dd[i]; el += e_lhy_i; eg2 += 0.5 * ni * v_g2;
+            mu_num += p * hp;
+        }
+        ek *= dV; et *= dV; ec *= dV; ed *= dV; el *= dV; eg2 *= dV;
+        double mu = (mu_num * dV) / N_target;
+        double res2 = 0.0;
+        for (size_t i = 0; i < nr; i++) { double r = Hpsi_out[i] - mu * psi0[i]; res2 += r * r; }
+        double res_norm = std::sqrt((res2 * dV) / N_target) / std::max(1.0, std::abs(mu));
+        ev_out = {ek + et + ec + ed + el + eg2, ek, et, ec, ed, el, eg2, mu, res_norm};
+        ctx.mu0 = mu;
+        return ctx;
+    }
+
+    // Apply exact projected Hessian P_{psi0^perp} L_+ P_{psi0^perp} to eta -> out
+    void apply_Lplus(const LplusContext &ctx, const std::vector<double> &eta, std::vector<double> &out) {
+        std::vector<double> u = eta;
+        double proj = dot(ctx.psi0, u) / ctx.N_target;
+        for (size_t i = 0; i < nr; i++) u[i] -= proj * ctx.psi0[i];
+
+        std::vector<double> kin, dn_half(nr), dphi_dd, dneg_lap;
+        apply_kin(u, kin);
+        for (size_t i = 0; i < nr; i++) dn_half[i] = ctx.psi0[i] * u[i];
+        compute_phi_dd(dn_half, dphi_dd);
+        if (std::abs(g2_eff) > 1e-18) apply_neg_lap(dn_half, dneg_lap);
+
+        out.resize(nr);
+        for (size_t i = 0; i < nr; i++) {
+            double p0 = ctx.psi0[i];
+            double dv_int = g_s * dn_half[i] + dphi_dd[i] + ctx.dvlhy_dn0[i] * dn_half[i];
+            if (std::abs(g2_eff) > 1e-18) dv_int += g2_eff * dneg_lap[i];
+            out[i] = kin[i] + (ctx.v_eff0[i] - ctx.mu0) * u[i] + 2.0 * p0 * dv_int;
+        }
+        double proj_out = dot(ctx.psi0, out) / ctx.N_target;
+        for (size_t i = 0; i < nr; i++) out[i] -= proj_out * ctx.psi0[i];
+    }
+
+    // Apply L_- = H[psi0] - mu0 to u -> out
+    void apply_Lminus(const LplusContext &ctx, const std::vector<double> &u, std::vector<double> &out) {
+        std::vector<double> kin;
+        apply_kin(u, kin);
+        out.resize(nr);
+        for (size_t i = 0; i < nr; i++) out[i] = kin[i] + (ctx.v_eff0[i] - ctx.mu0) * u[i];
+    }
+
+    // Right-preconditioned GMRES(m) solving P L_+ x = b on psi0^perp
+    bool solve_gmres_lplus(const LplusContext &ctx, const std::vector<double> &b, double prec_shift,
+                           int m, int max_restarts, double rel_tol, std::vector<double> &x, int sym_even) {
+        x.assign(nr, 0.0);
+        double b_norm = std::sqrt(dot(b, b));
+        if (b_norm < 1e-30) return true;
+        std::vector<double> r = b, tmp, z, w;
+
+        auto apply_M_inv = [&](const std::vector<double> &v, std::vector<double> &mv) {
+            apply_prec(v, prec_shift, mv);
+            if (sym_even) symmetrize_even(mv);
+            double pr = dot(ctx.psi0, mv) / ctx.N_target;
+            for (size_t i = 0; i < nr; i++) mv[i] -= pr * ctx.psi0[i];
+        };
+
+        for (int rst = 0; rst < max_restarts; rst++) {
+            double beta = std::sqrt(dot(r, r));
+            if (beta <= rel_tol * b_norm) return true;
+
+            std::vector<std::vector<double>> V(m + 1, std::vector<double>(nr, 0.0));
+            std::vector<std::vector<double>> Z(m, std::vector<double>(nr, 0.0));
+            std::vector<std::vector<double>> H(m + 1, std::vector<double>(m, 0.0));
+            std::vector<double> cs(m, 0.0), sn(m, 0.0), g_vec(m + 1, 0.0);
+            g_vec[0] = beta;
+            for (size_t i = 0; i < nr; i++) V[0][i] = r[i] / beta;
+
+            int k_done = 0;
+            for (int j = 0; j < m; j++) {
+                apply_M_inv(V[j], Z[j]);
+                apply_Lplus(ctx, Z[j], w);
+                if (sym_even) symmetrize_even(w);
+                // Modified Gram-Schmidt (2 passes for numerical stability)
+                for (int pass = 0; pass < 2; pass++) {
+                    for (int i = 0; i <= j; i++) {
+                        double hij = dot(w, V[i]);
+                        H[i][j] += hij;
+                        for (size_t idx = 0; idx < nr; idx++) w[idx] -= hij * V[i][idx];
+                    }
+                }
+                double h_next = std::sqrt(dot(w, w));
+                H[j + 1][j] = h_next;
+                if (h_next > 1e-18) {
+                    for (size_t idx = 0; idx < nr; idx++) V[j + 1][idx] = w[idx] / h_next;
+                }
+                // Apply previous Givens rotations
+                for (int i = 0; i < j; i++) {
+                    double t1 = cs[i] * H[i][j] + sn[i] * H[i + 1][j];
+                    double t2 = -sn[i] * H[i][j] + cs[i] * H[i + 1][j];
+                    H[i][j] = t1; H[i + 1][j] = t2;
+                }
+                double denom = std::hypot(H[j][j], H[j + 1][j]);
+                if (denom < 1e-30) { k_done = j; break; }
+                cs[j] = H[j][j] / denom;
+                sn[j] = H[j + 1][j] / denom;
+                H[j][j] = denom;
+                H[j + 1][j] = 0.0;
+                g_vec[j + 1] = -sn[j] * g_vec[j];
+                g_vec[j]     =  cs[j] * g_vec[j];
+                k_done = j + 1;
+                if (std::abs(g_vec[j + 1]) <= rel_tol * b_norm) break;
+            }
+
+            // Back-substitution for y
+            std::vector<double> y(k_done, 0.0);
+            for (int i = k_done - 1; i >= 0; i--) {
+                double s = g_vec[i];
+                for (int j = i + 1; j < k_done; j++) s -= H[i][j] * y[j];
+                y[i] = (std::abs(H[i][i]) > 1e-30) ? (s / H[i][i]) : 0.0;
+            }
+            for (int j = 0; j < k_done; j++) {
+                for (size_t idx = 0; idx < nr; idx++) x[idx] += y[j] * Z[j][idx];
+            }
+            // Recompute true residual r = b - A x
+            apply_Lplus(ctx, x, tmp);
+            if (sym_even) symmetrize_even(tmp);
+            for (size_t idx = 0; idx < nr; idx++) r[idx] = b[idx] - tmp[idx];
+            if (std::sqrt(dot(r, r)) <= rel_tol * b_norm) return true;
+        }
+        return false;
+    }
+
+    // Damped Newton-GMRES stationary-state solver on L^2 sphere (converges BOTH minima and saddle points!)
+    EvalResult solve_newton_gmres(std::vector<double> &psi, double N_target, int max_newton, int gmres_m,
+                                  double tol_res, int verbose, int sym_even = 0) {
+        if (sym_even) symmetrize_even(psi);
+        normalize(psi, N_target);
+        std::vector<double> Hpsi, rhs(nr), dx, psi_try(nr), Hpsi_try;
+        EvalResult ev;
+        for (int it = 0; it < max_newton; it++) {
+            LplusContext ctx = build_lplus_context(psi, N_target, ev, Hpsi);
+            if (verbose >= 2) {
+                printf("  newton %2d: E/N = %+.8f, mu = %+.6f, res = %.3e\n", it, ev.E_tot / N_target, ev.mu, ev.res_norm);
+            }
+            if (ev.res_norm < tol_res) return ev;
+
+            for (size_t i = 0; i < nr; i++) rhs[i] = -(Hpsi[i] - ev.mu * psi[i]);
+            if (sym_even) symmetrize_even(rhs);
+            double proj = dot(psi, rhs) / N_target;
+            for (size_t i = 0; i < nr; i++) rhs[i] -= proj * psi[i];
+
+            double prec_shift = std::max(2.0, (ev.E_kin / N_target) + 0.5 * std::abs(ev.mu));
+            double lin_tol = std::min(1e-2, std::max(1e-4, 0.1 * ev.res_norm));
+            solve_gmres_lplus(ctx, rhs, prec_shift, gmres_m, 2, lin_tol, dx, sym_even);
+
+            double dx_norm = std::sqrt(dot(dx, dx));
+            if (dx_norm < 1e-18) return ev;
+            double theta_full = dx_norm / std::sqrt(N_target);
+            double max_th = 0.35;
+            double alpha = (theta_full > max_th) ? (max_th / theta_full) : 1.0;
+
+            bool accepted = false;
+            EvalResult ev_best = ev;
+            std::vector<double> psi_best = psi;
+            for (int ls = 0; ls < 12; ls++) {
+                double th = alpha * theta_full;
+                double ct = std::cos(th), st = std::sin(th) * (std::sqrt(N_target) / dx_norm);
+                for (size_t i = 0; i < nr; i++) psi_try[i] = ct * psi[i] + st * dx[i];
+                if (sym_even) symmetrize_even(psi_try);
+                normalize(psi_try, N_target);
+                EvalResult ev_try = eval_Hpsi(psi_try, Hpsi_try, N_target);
+                if (ev_try.res_norm < ev_best.res_norm) {
+                    ev_best = ev_try;
+                    psi_best = psi_try;
+                }
+                if (ev_try.res_norm < (1.0 - 1e-4 * alpha) * ev.res_norm) {
+                    psi.swap(psi_try);
+                    ev = ev_try;
+                    accepted = true;
+                    break;
+                }
+                alpha *= 0.5;
+            }
+            if (!accepted) {
+                if (ev_best.res_norm < ev.res_norm) {
+                    psi.swap(psi_best);
+                    ev = ev_best;
+                } else {
+                    break;
+                }
+            }
+        }
+        return eval_Hpsi(psi, Hpsi, N_target);
+    }
+
+    struct StabilityResult {
+        double lam_min = 0.0;
+        double lam_min_res = 0.0;
+        double lam_2 = 0.0;
+        double lam_2_res = 0.0;
+        double lminus_lam_min = 0.0;
+        double lminus_lam_min_res = 0.0;
+        double lminus_rayleigh = 0.0;
+        double parity_x = 0.0;
+        double eig_sig_x = 0.0;
+    };
+
+    // Exact 3-term LOBPCG (Knyazev 2001) with symmetric split preconditioner for lowest eigenpair of P A P
+    void solve_sym_eig_single(const LplusContext &ctx, bool use_lplus, std::vector<double> &u,
+                              const std::vector<std::vector<double>> &defl,
+                              double prec_shift, int max_it, double tol,
+                              double &lam_out, double &res_out) {
+        auto apply_A = [&](const std::vector<double> &v, std::vector<double> &Av) {
+            if (use_lplus) apply_Lplus(ctx, v, Av);
+            else {
+                std::vector<double> vp = v;
+                double p0 = dot(ctx.psi0, vp) / ctx.N_target;
+                for (size_t i = 0; i < nr; i++) vp[i] -= p0 * ctx.psi0[i];
+                apply_Lminus(ctx, vp, Av);
+            }
+        };
+        auto orth = [&](std::vector<double> &v) {
+            for (int pass = 0; pass < 2; pass++) {
+                double p0 = dot(ctx.psi0, v) / ctx.N_target;
+                for (size_t i = 0; i < nr; i++) v[i] -= p0 * ctx.psi0[i];
+                for (const auto &dv : defl) {
+                    double pd = dot(dv, v);
+                    for (size_t i = 0; i < nr; i++) v[i] -= pd * dv[i];
+                }
+            }
+        };
+        // Jacobi eigensolver for tiny symmetric m x m matrix (m <= 3)
+        auto small_min_eig = [&](int m, double M[3][3], double v_out[3]) -> double {
+            double V[3][3] = {{1,0,0},{0,1,0},{0,0,1}};
+            double A[3][3];
+            for (int i = 0; i < m; i++) for (int j = 0; j < m; j++) A[i][j] = M[i][j];
+            for (int sw = 0; sw < 30; sw++) {
+                for (int p = 0; p < m; p++) {
+                    for (int q = p + 1; q < m; q++) {
+                        if (std::abs(A[p][q]) < 1e-16) continue;
+                        double tau = (A[q][q] - A[p][p]) / (2.0 * A[p][q]);
+                        double t = (tau >= 0.0) ? (1.0 / (tau + std::hypot(1.0, tau))) : (-1.0 / (-tau + std::hypot(1.0, tau)));
+                        double c = 1.0 / std::hypot(1.0, t), s = t * c;
+                        double app = A[p][p] - t * A[p][q], aqq = A[q][q] + t * A[p][q];
+                        A[p][p] = app; A[q][q] = aqq; A[p][q] = A[q][p] = 0.0;
+                        for (int r = 0; r < m; r++) {
+                            if (r != p && r != q) {
+                                double arp = c * A[r][p] - s * A[r][q];
+                                double arq = s * A[r][p] + c * A[r][q];
+                                A[r][p] = A[p][r] = arp; A[r][q] = A[q][r] = arq;
+                            }
+                            double vrp = c * V[r][p] - s * V[r][q];
+                            double vrq = s * V[r][p] + c * V[r][q];
+                            V[r][p] = vrp; V[r][q] = vrq;
+                        }
+                    }
+                }
+            }
+            int best = 0;
+            for (int i = 1; i < m; i++) if (A[i][i] < A[best][best]) best = i;
+            for (int i = 0; i < m; i++) v_out[i] = V[i][best];
+            return A[best][best];
+        };
+
+        orth(u);
+        double un = std::sqrt(dot(u, u));
+        for (size_t i = 0; i < nr; i++) u[i] /= std::max(1e-30, un);
+
+        std::vector<double> Au, g(nr), w, Aw, p(nr, 0.0), Ap(nr, 0.0);
+        apply_A(u, Au);
+        orth(Au);
+        double lam = dot(u, Au);
+        bool has_p = false;
+
+        for (int it = 0; it < max_it; it++) {
+            for (size_t i = 0; i < nr; i++) g[i] = Au[i] - lam * u[i];
+            orth(g);
+            double res = std::sqrt(dot(g, g));
+            if (res < tol && it > 2) break;
+
+            // Preconditioned residual w = M^{-1} g, orthonormalized against u
+            apply_prec_split(g, prec_shift, w);
+            orth(w);
+            double wu = dot(w, u);
+            for (size_t i = 0; i < nr; i++) w[i] -= wu * u[i];
+            double wn = std::sqrt(dot(w, w));
+            if (wn < 1e-18) break;
+            for (size_t i = 0; i < nr; i++) w[i] /= wn;
+            apply_A(w, Aw);
+            orth(Aw);
+
+            // Build orthonormal basis B = [u, w] or [u, w, p_orth]
+            int m = 2;
+            std::vector<double> po, Apo;
+            if (has_p) {
+                po = p; Apo = Ap;
+                double pu = dot(po, u);
+                for (size_t i = 0; i < nr; i++) { po[i] -= pu * u[i]; Apo[i] -= pu * Au[i]; }
+                double pw = dot(po, w);
+                for (size_t i = 0; i < nr; i++) { po[i] -= pw * w[i]; Apo[i] -= pw * Aw[i]; }
+                // Second orth pass on po
+                double pu2 = dot(po, u), pw2 = dot(po, w);
+                for (size_t i = 0; i < nr; i++) {
+                    po[i] -= pu2 * u[i] + pw2 * w[i];
+                    Apo[i] -= pu2 * Au[i] + pw2 * Aw[i];
+                }
+                double pn = std::sqrt(dot(po, po));
+                if (pn > 1e-8) {
+                    for (size_t i = 0; i < nr; i++) { po[i] /= pn; Apo[i] /= pn; }
+                    m = 3;
+                }
+            }
+
+            double H[3][3] = {{0}};
+            H[0][0] = dot(u, Au);
+            H[0][1] = H[1][0] = dot(u, Aw);
+            H[1][1] = dot(w, Aw);
+            if (m == 3) {
+                H[0][2] = H[2][0] = dot(u, Apo);
+                H[1][2] = H[2][1] = dot(w, Apo);
+                H[2][2] = dot(po, Apo);
+            }
+            double c[3] = {1, 0, 0};
+            lam = small_min_eig(m, H, c);
+
+            // Update p = c[1]*w + c[2]*po, Ap = c[1]*Aw + c[2]*Apo; u_new = c[0]*u + p
+            if (m == 3) {
+                for (size_t i = 0; i < nr; i++) {
+                    p[i]  = c[1] * w[i]  + c[2] * po[i];
+                    Ap[i] = c[1] * Aw[i] + c[2] * Apo[i];
+                }
+            } else {
+                for (size_t i = 0; i < nr; i++) {
+                    p[i]  = c[1] * w[i];
+                    Ap[i] = c[1] * Aw[i];
+                }
+            }
+            double pn = std::sqrt(dot(p, p));
+            has_p = (pn > 1e-12);
+            if (has_p) {
+                for (size_t i = 0; i < nr; i++) {
+                    u[i]  = c[0] * u[i]  + p[i];
+                    Au[i] = c[0] * Au[i] + Ap[i];
+                    p[i]  /= pn;
+                    Ap[i] /= pn;
+                }
+            } else {
+                for (size_t i = 0; i < nr; i++) {
+                    u[i]  = c[0] * u[i]  + p[i];
+                    Au[i] = c[0] * Au[i] + Ap[i];
+                }
+            }
+            if (it % 25 == 24) {
+                orth(u);
+                double un2 = std::sqrt(dot(u, u));
+                for (size_t i = 0; i < nr; i++) u[i] /= un2;
+                apply_A(u, Au);
+                orth(Au);
+                lam = dot(u, Au);
+                has_p = false;
+            }
+        }
+        // Final exact residual check
+        orth(u);
+        double un_f = std::sqrt(dot(u, u));
+        for (size_t i = 0; i < nr; i++) u[i] /= un_f;
+        apply_A(u, Au);
+        orth(Au);
+        lam_out = dot(u, Au);
+        for (size_t i = 0; i < nr; i++) g[i] = Au[i] - lam_out * u[i];
+        orth(g);
+        res_out = std::sqrt(dot(g, g));
+    }
+
+    StabilityResult compute_stability_spectrum(const std::vector<double> &psi0, double N_target, int level = 1) {
+        EvalResult ev_tmp;
+        std::vector<double> Hpsi_tmp;
+        LplusContext ctx = build_lplus_context(psi0, N_target, ev_tmp, Hpsi_tmp);
+        double prec_shift = std::max(1.5, (ev_tmp.E_kin / N_target) + 0.5 * std::abs(ev_tmp.mu));
+        double eig_tol = (level >= 2) ? 1e-6 : 1e-5;
+        int eig_it = (level >= 2) ? 250 : 160;
+
+        // Seed 1: deterministic full-symmetry-breaking random noise weighted by Gaussian trap envelope
+        auto make_rand_seed = [&](uint64_t s) {
+            std::vector<double> v(nr);
+            for (int ix = 0; ix < Nx; ix++) {
+                double x = (ix - Nx * 0.5) * dx;
+                for (int iy = 0; iy < Ny; iy++) {
+                    double y = (iy - Ny * 0.5) * dy;
+                    for (int iz = 0; iz < Nz; iz++) {
+                        double z = (iz - Nz * 0.5) * dz;
+                        size_t i = ((size_t)ix * Ny + iy) * Nz + iz;
+                        s ^= s << 13; s ^= s >> 7; s ^= s << 17;
+                        double r = ((s >> 11) * (1.0 / 9007199254740992.0)) - 0.5;
+                        double env = std::exp(-0.04 * (x*x/std::max(1.0, Lx*Lx*0.04) + y*y/std::max(1.0, Ly*Ly*0.04) + z*z/std::max(1.0, Lz*Lz*0.04)));
+                        v[i] = r * (std::abs(psi0[i]) + 0.25 * env * std::sqrt(N_target / (Lx * Ly * Lz)));
+                    }
+                }
+            }
+            return v;
+        };
+
+        std::vector<std::vector<double>> empty_defl;
+        std::vector<double> u1 = make_rand_seed(1357924681ULL);
+        double lam1 = 0.0, res1 = 0.0;
+        solve_sym_eig_single(ctx, true, u1, empty_defl, prec_shift, eig_it, eig_tol, lam1, res1);
+
+        if (level >= 2) {
+            // Seed 2: structured even-x modulation cross-check
+            std::vector<double> u_even(nr);
+            for (int ix = 0; ix < Nx; ix++) {
+                double x = (ix - Nx * 0.5) * dx;
+                double mod = std::cos(2.0 * PI * x / 4.2) + 0.25 * x * x;
+                for (int iy = 0; iy < Ny; iy++) {
+                    for (int iz = 0; iz < Nz; iz++) {
+                        size_t idx = ((size_t)ix * Ny + iy) * Nz + iz;
+                        u_even[idx] = mod * psi0[idx];
+                    }
+                }
+            }
+            double lam1b = 0.0, res1b = 0.0;
+            solve_sym_eig_single(ctx, true, u_even, empty_defl, prec_shift, eig_it, eig_tol, lam1b, res1b);
+            if (lam1b < lam1 - 1e-6) {
+                lam1 = lam1b; res1 = res1b; u1.swap(u_even);
+            }
+        }
+
+        // Compute L_- Rayleigh quotient, x-parity, and RMS x-width of lowest L_+ eigenmode u1
+        std::vector<double> Lm_u1;
+        apply_Lminus(ctx, u1, Lm_u1);
+        double lm_ray = dot(u1, Lm_u1);
+        double px_num = 0.0, x2_u = 0.0;
+        for (int ix = 0; ix < Nx; ix++) {
+            double x = (ix - Nx * 0.5) * dx;
+            int jx = (Nx - ix) % Nx;
+            for (int iy = 0; iy < Ny; iy++) {
+                for (int iz = 0; iz < Nz; iz++) {
+                    double ui = u1[((size_t)ix * Ny + iy) * Nz + iz];
+                    px_num += ui * u1[((size_t)jx * Ny + iy) * Nz + iz];
+                    x2_u += x * x * ui * ui;
+                }
+            }
+        }
+        double parity_x = px_num * dV;
+        double eig_sig_x = std::sqrt(std::max(0.0, x2_u * dV));
+
+        // Second lowest eigenvalue of L_+ via deflation (only when level >= 2)
+        double lam2 = 0.0, res2 = 0.0;
+        if (level >= 2) {
+            std::vector<std::vector<double>> defl1 = {u1};
+            std::vector<double> u2 = make_rand_seed(9876543217ULL);
+            solve_sym_eig_single(ctx, true, u2, defl1, prec_shift, 200, 1e-5, lam2, res2);
+        }
+
+        // Lowest eigenvalue of L_- = H[psi0] - mu0 on psi0^perp (very fast: no dipolar FFT!)
+        std::vector<double> um = make_rand_seed(2468135791ULL);
+        double lm_min = 0.0, lm_res = 0.0;
+        solve_sym_eig_single(ctx, false, um, empty_defl, prec_shift, 180, eig_tol, lm_min, lm_res);
+
+        return {lam1, res1, lam2, res2, lm_min, lm_res, lm_ray, parity_x, eig_sig_x};
+    }
+
+    // Exact kinetic energy of a complex 3D wavefunction psic: 0.5 * int |grad psic|^2 dV
+    double compute_complex_kin(const std::vector<std::complex<double>> &psic) {
+        fftw_complex *cin = (fftw_complex*)fftw_malloc(sizeof(fftw_complex) * nr);
+        fftw_complex *cout = (fftw_complex*)fftw_malloc(sizeof(fftw_complex) * nr);
+        fftw_plan pf = fftw_plan_dft_3d(Nx, Ny, Nz, cin, cout, -1, FFTW_ESTIMATE_FLAG);
+        for (size_t i = 0; i < nr; i++) { cin[i][0] = psic[i].real(); cin[i][1] = psic[i].imag(); }
+        fftw_execute(pf);
+        double ek_sum = 0.0;
+        for (int ix = 0; ix < Nx; ix++) {
+            int fx_i = (ix <= Nx / 2) ? ix : (ix - Nx);
+            double kx = 2.0 * PI * fx_i / Lx;
+            for (int iy = 0; iy < Ny; iy++) {
+                int fy_i = (iy <= Ny / 2) ? iy : (iy - Ny);
+                double ky = 2.0 * PI * fy_i / Ly;
+                for (int iz = 0; iz < Nz; iz++) {
+                    int fz_i = (iz <= Nz / 2) ? iz : (iz - Nz);
+                    double kz = 2.0 * PI * fz_i / Lz;
+                    size_t idx = ((size_t)ix * Ny + iy) * Nz + iz;
+                    double k2 = kx * kx + ky * ky + kz * kz;
+                    double amp2 = cout[idx][0] * cout[idx][0] + cout[idx][1] * cout[idx][1];
+                    ek_sum += 0.5 * k2 * amp2;
+                }
+            }
+        }
+        fftw_destroy_plan(pf);
+        fftw_free(cin); fftw_free(cout);
+        return (ek_sum / (double)nr) * dV;
     }
 
     // Optimized Preconditioned Conjugate Gradient on the L2 sphere:
@@ -1143,6 +1709,10 @@ int main(int argc, char **argv) {
         else if (a == "--strict_tol") P.strict_tol = next_i();
         else if (a == "--nonneg") P.nonneg = next_i();
         else if (a == "--mode") P.mode = next_s();
+        else if (a == "--compute_stability") P.compute_stability = next_i();
+        else if (a == "--newton_max_iter") P.newton_max_iter = next_i();
+        else if (a == "--gmres_dim") P.gmres_dim = next_i();
+        else if (a == "--sym_even") P.sym_even = next_i();
         else if (a == "--t_ms") P.t_total_ms = next_d();
         else if (a == "--n_steps") P.n_steps = next_i();
         else if (a == "--ramp_table") P.ramp_table = next_s();
@@ -1230,9 +1800,14 @@ int main(int argc, char **argv) {
 
     Solver3D::EvalResult ev = {0,0,0,0,0,0,0,0,0};
     std::vector<double> n(S.nr, 0.0);
+    double E_phase_tot = 0.0;
 
     if (P.mode == "ground") {
+        if (P.sym_even) S.symmetrize_even(psi);
         ev = S.minimize_pcg(psi, P.N, P.max_iter, P.tol_res, P.tol_dE, P.verbose, P.strict_tol, P.nonneg);
+        for (size_t i = 0; i < S.nr; i++) n[i] = psi[i] * psi[i];
+    } else if (P.mode == "newton") {
+        ev = S.solve_newton_gmres(psi, P.N, P.newton_max_iter, P.gmres_dim, P.tol_res, P.verbose, P.sym_even);
         for (size_t i = 0; i < S.nr; i++) n[i] = psi[i] * psi[i];
     } else if (P.mode == "ramp" || P.mode == "tof") {
         std::vector<std::complex<double>> psic(S.nr);
@@ -1242,12 +1817,19 @@ int main(int argc, char **argv) {
             psic[i] = std::complex<double>(psi[i] * std::cos(ph), psi[i] * std::sin(ph));
         }
         S.run_realtime(psic, P);
+        double ek_complex = S.compute_complex_kin(psic);
         for (size_t i = 0; i < S.nr; i++) {
             n[i] = std::norm(psic[i]);
             psi[i] = std::sqrt(n[i]);
         }
         std::vector<double> Hpsi;
         ev = S.eval_Hpsi(psi, Hpsi, P.N);
+        E_phase_tot = std::max(0.0, ek_complex - ev.E_kin);
+    }
+
+    Solver3D::StabilityResult stab;
+    if (P.compute_stability && (P.mode == "ground" || P.mode == "newton")) {
+        stab = S.compute_stability_spectrum(psi, P.N, P.compute_stability);
     }
 
     // Save wavefunction if requested
@@ -1403,6 +1985,7 @@ int main(int argc, char **argv) {
     double gas_param_as = n_peak * as_u * as_u * as_u;
     double gas_param_ad2 = n_peak * std::abs(ad2_u * ad2_u * ad2_u);
 
+    double nK_fac = S.E0_J / KB * 1e9;
     std::ostringstream js;
     js.precision(10);
     js << "{\n"
@@ -1415,15 +1998,25 @@ int main(int argc, char **argv) {
        << "  \"E_kin\": " << ev.E_kin << ", \"E_trap\": " << ev.E_trap << ", \"E_con\": " << ev.E_con
        << ", \"E_dd\": " << ev.E_dd << ", \"E_lhy\": " << ev.E_lhy << ", \"E_g2\": " << ev.E_g2 << ",\n"
        << "  \"mu\": " << ev.mu << ", \"res_norm\": " << ev.res_norm << ", \"psi_min_ratio\": " << psi_min_ratio << ",\n"
-       << "  \"E_per_N_nK\": " << (ev.E_tot / P.N) * (S.E0_J / KB * 1e9) << ",\n"
+       << "  \"E_per_N_nK\": " << (ev.E_tot / P.N) * nK_fac << ",\n"
+       << "  \"E_phase_per_N_nK\": " << (E_phase_tot / P.N) * nK_fac << ",\n"
+       << "  \"E_complex_per_N_nK\": " << ((ev.E_tot + E_phase_tot) / P.N) * nK_fac << ",\n"
        << "  \"sig_x\": " << sig_x << ", \"sig_y\": " << sig_y << ", \"sig_z\": " << sig_z << ",\n"
        << "  \"n_peak\": " << n_peak << ", \"n_edge_ratio\": " << (n_edge / std::max(1e-30, n_peak)) << ",\n"
        << "  \"n_peak_as3\": " << gas_param_as << ", \"n_peak_ad2_3\": " << gas_param_ad2 << ",\n"
        << "  \"n_peaks\": " << n_peaks << ", \"contrast\": " << contrast << ", \"contrast_center\": " << contrast_center << ",\n"
        << "  \"fs_leggett_1d\": " << fs_leggett_1d << ", \"fs_leggett_3d\": " << fs_leggett_3d
        << ", \"fs_twist\": " << fs_twist << ", \"fs_rot_z\": " << fs_rot_z << ",\n"
-       << "  \"k_peak_x\": " << k_peak_x << ", \"S_sub\": " << S_sub << ",\n"
-       << "  \"elapsed_s\": " << elapsed << "\n"
+       << "  \"k_peak_x\": " << k_peak_x << ", \"S_sub\": " << S_sub << ",\n";
+    if (P.compute_stability) {
+        js << "  \"lplus_lam_min\": " << stab.lam_min << ", \"lplus_lam_min_nK\": " << stab.lam_min * nK_fac
+           << ", \"lplus_lam_min_res\": " << stab.lam_min_res << ",\n"
+           << "  \"lplus_lam_2_nK\": " << stab.lam_2 * nK_fac << ", \"lplus_lam_2_res\": " << stab.lam_2_res << ",\n"
+           << "  \"lminus_lam_min_nK\": " << stab.lminus_lam_min * nK_fac << ", \"lminus_lam_min_res\": " << stab.lminus_lam_min_res << ",\n"
+           << "  \"lminus_rayleigh_nK\": " << stab.lminus_rayleigh * nK_fac << ", \"lplus_parity_x\": " << stab.parity_x
+           << ", \"lplus_eig_sig_x\": " << stab.eig_sig_x << ",\n";
+    }
+    js << "  \"elapsed_s\": " << elapsed << "\n"
        << "}\n";
 
     if (!P.out_json.empty()) {

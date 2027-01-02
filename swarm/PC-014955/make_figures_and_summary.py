@@ -44,6 +44,7 @@ s4 = json.load(open("./step4_transition_and_core.json"))
 s5 = json.load(open("./step5_ramps_and_convergence.json"))
 s5b = json.load(open("./step5b_ramps_zhang_ad0.json"))
 s6 = json.load(open("./step6_review_revisions.json")) if os.path.exists("./step6_review_revisions.json") else {}
+s7 = json.load(open("./step7_stability_and_checks.json")) if os.path.exists("./step7_stability_and_checks.json") else {}
 # Merge step5b ramps, zhang, ad0 cleanly
 s4["zhang_slice"] = s5b.get("zhang_slice", s4.get("zhang_slice", {}))
 s4["ad0_scan"] = s5b.get("ad0_scan", s4.get("ad0_scan", {}))
@@ -60,7 +61,7 @@ raw3 = s3["raw"]
 master = {"phase_boundaries": {}, "hysteresis": {}, "core_shifts": {}, "zhang": {}, "ad0": {}, "convergence": {}, "ramps": {}}
 
 print("=" * 90)
-print("TABLE 1: 2D EQUILIBRIUM PHASE DIAGRAM & CRITICAL BOUNDARIES (N=1200 NaCs, fx=15, fz=53 Hz)")
+print("TABLE 1: 2D LOWEST-BRANCH PHASE DIAGRAM & CROSSING BRACKETS (N=1200 NaCs, fx=15, fz=53 Hz)")
 print("=" * 90)
 
 # Interpolate gas->SS onset xi_c1(fy) (where contrast crosses 0.05) and array->SD crossing xi_SD(fy) (where dE_multi_minus_single crosses 0)
@@ -76,7 +77,7 @@ p3_s6 = s6.get("part3_core_models_converged", {})
 
 def get_bracket_from_p2(fk):
     if fk not in p2_br:
-        return None, None
+        return None, None, None
     pts = []
     for xk, bd in sorted(p2_br[fk].items(), key=lambda kv: float(kv[0])):
         d_d = bd.get("droplet")
@@ -85,8 +86,10 @@ def get_bracket_from_p2(fk):
             pts.append((float(xk), d_a["E_per_N_nK"] - d_d["E_per_N_nK"]))
     for i in range(len(pts) - 1):
         if pts[i][1] <= 0.0 and pts[i+1][1] > 0.0:
-            return [pts[i][0], pts[i+1][0]], pts
-    return None, pts
+            xhi_k = f"{pts[i+1][0]:.2f}"
+            d_hi = p2_br[fk][xhi_k]["droplet"]
+            return [pts[i][0], pts[i+1][0]], pts, {"sig_x_um": d_hi["sig_x"], "n_peak_um3": d_hi["n_peak"]}
+    return None, pts, None
 
 for fy in fy_list:
     fk = f"{fy:.1f}"
@@ -99,8 +102,10 @@ for fy in fy_list:
             xi_c1_bracket = [xi_list[i], xi_list[i+1]]
             break
 
-    xi_sd_bracket, p2_pts = get_bracket_from_p2(fk)
+    xi_sd_bracket, p2_pts, sd_upper_props = get_bracket_from_p2(fk)
     dEs = []
+    # Reconciled dense 1-peak droplet rule matching step3_phase_diagram_2d.py:
+    # n_peaks == 1 and (sig_x < 1.3 um OR n_peak > 8.0 um^-3)
     for x in xi_list:
         br = raw3[fk][f"{x:.2f}"]
         sd_e = [v["E_per_N_nK"] for v in br.values() if v["n_peaks"] == 1 and (v["sig_x"] < 1.3 or v["n_peak"] > 8.0)]
@@ -123,6 +128,7 @@ for fy in fy_list:
         "aspect_wy_wx": fy / 15.0,
         "xi_c1_bracket_deg": xi_c1_bracket,
         "xi_SD_bracket_deg": xi_sd_bracket,
+        "xi_SD_upper_1pk_props": sd_upper_props,
         "ess_span_deg": ess_span,
         "ess_max_fs_twist": max_fs,
         "dE_4p30_nK": dE_430,
@@ -145,9 +151,9 @@ master["step3_residuals"] = {
 }
 print(f"\nStep 3 residuals (N={len(all_res3)}): min={min(all_res3):.2e}, median={np.median(all_res3):.2e}, max={max(all_res3):.2e}; GS (N={len(gs_res3)}): min={min(gs_res3):.2e}, median={np.median(gs_res3):.2e}, max={max(gs_res3):.2e}")
 
-# Hysteresis summary
+# Forward/backward continuation sweep summary (observed differences at dxi = 0.05 deg)
 print("\n" + "=" * 90)
-print("TABLE 2: FINE HYSTERESIS & TRANSITION-ORDER ANALYSIS (dxi = 0.05 deg)")
+print("TABLE 2: FORWARD/BACKWARD CONTINUATION SWEEP DIFFERENCES (dxi = 0.05 deg)")
 print("=" * 90)
 for fk, hd in sorted(s4["hysteresis"].items(), key=lambda kv: float(kv[0])):
     xis = hd["xis"]
@@ -159,10 +165,10 @@ for fk, hd in sorted(s4["hysteresis"].items(), key=lambda kv: float(kv[0])):
     diffs_c = [abs(c_b[i] - c_f[i]) for i in range(len(xis))]
     max_dc = max(diffs_c)
     i_max = int(np.argmax(diffs_c))
-    # Forward spinodal (first C > 0.08) vs backward spinodal (first C > 0.08)
+    # Forward onset (first C > 0.08) vs backward onset (first C > 0.08)
     xi_f = next((xis[i] for i in range(len(xis)) if c_f[i] > 0.08), None)
     xi_b = next((xis[i] for i in range(len(xis)) if c_b[i] > 0.08), None)
-    dxi_hyst = (xi_f - xi_b) if (xi_f is not None and xi_b is not None) else 0.0
+    dxi_diff = (xi_f - xi_b) if (xi_f is not None and xi_b is not None) else 0.0
     # Jump size at forward onset
     if xi_f is not None:
         idx_f = xis.index(xi_f)
@@ -172,11 +178,13 @@ for fk, hd in sorted(s4["hysteresis"].items(), key=lambda kv: float(kv[0])):
     else:
         dc_jump, pk_onset, fs_onset = 0.0, 1, 1.0
     master["hysteresis"][fk] = {
-        "xi_fwd_onset": xi_f, "xi_bwd_onset": xi_b, "dxi_hyst": dxi_hyst,
+        "xi_fwd_onset": xi_f, "xi_bwd_onset": xi_b, "dxi_sweep_diff": dxi_diff,
         "max_dC_bwd_fwd": max_dc, "xi_max_dC": xis[i_max],
+        "dE_bwd_minus_fwd_at_max_dC_nK": e_b[i_max] - e_f[i_max],
         "dC_fwd_jump": dc_jump, "pk_onset": pk_onset, "fs_onset": fs_onset,
+        "note": "Observed difference on a single 0.05 deg continuation step; does not settle transition order.",
     }
-    print(f"  fy={float(fk):5.1f} Hz: xi_fwd={xi_f}, xi_bwd={xi_b}, dxi_hyst={dxi_hyst:.3f} deg, max|dC|={max_dc:.4f} (@{xis[i_max]}), dC_jump={dc_jump:.4f}, pk={pk_onset}, fs={fs_onset:.3f}")
+    print(f"  fy={float(fk):5.1f} Hz: xi_fwd={xi_f}, xi_bwd={xi_b}, dxi_diff={dxi_diff:.3f} deg, max|dC|={max_dc:.4f} (@{xis[i_max]}), dE={e_b[i_max]-e_f[i_max]:+.5f}, pk={pk_onset}, fs={fs_onset:.3f}")
 
 # Core model comparison (using converged nodeless step6 models where available)
 print("\n" + "=" * 90)
@@ -209,6 +217,7 @@ for fy in [27.0, 100.0]:
             merged = dict(mdata); merged.update(s6_core_map[(mn, int(fy))]); mdata = merged
         dE_list = []
         bracket = None
+        bracket_upper_props = None
         last_arr = None
         for xi in sorted(float(k) for k in mdata.keys()):
             xk = f"{xi:.2f}"
@@ -223,7 +232,12 @@ for fy in [27.0, 100.0]:
                 last_arr = xi
             elif bracket is None and last_arr is not None:
                 bracket = [last_arr, xi]
-        master["core_shifts"][f"{mn}_fy{int(fy)}"] = {"xi_SD_bracket_deg": bracket, "dE_arr_minus_SD": dE_list}
+                bracket_upper_props = {"sig_x_um": best["sig_x"], "n_peak_um3": best["n_peak"]}
+        master["core_shifts"][f"{mn}_fy{int(fy)}"] = {
+            "xi_SD_bracket_deg": bracket,
+            "xi_SD_upper_1pk_props": bracket_upper_props,
+            "dE_arr_minus_SD": dE_list,
+        }
         br_s = f"({bracket[0]:.2f}, {bracket[1]:.2f})" if bracket else "none"
         print(f"  {mn:16s}: xi_SD bracket = {br_s}, dE pts = {[(x, round(de, 4)) for x, de in dE_list[:5]]}")
 
@@ -234,10 +248,40 @@ if p1_s6:
              for xk, d in sorted(xd.items(), key=lambda kv: float(kv[0]))}
         for fk, xd in sorted(p1_s6.get("fresh_droplet", {}).items(), key=lambda kv: float(kv[0]))
     }
-    master["saddle_fy60_430"] = {
-        glbl: {"E_p50_nK": v["p50"]["E_per_N_nK"], "res_p50": v["p50"]["res_norm"], "d2E_deps2_nK": v["d2E_deps2_nK"]}
-        for glbl, v in p1_s6.get("saddle_fy60_430", {}).items()
+    master["stationary_1pk_fy60_430"] = {
+        glbl: {
+            "E_newton_nK": v["newton"]["E_per_N_nK"],
+            "res_newton": v["newton"]["res_norm"],
+            "lplus_lam_min_nK": v["newton"]["lplus_lam_min_nK"],
+            "lplus_lam_min_res": v["newton"]["lplus_lam_min_res"],
+            "lminus_lam_min_nK": v["newton"]["lminus_lam_min_nK"],
+            "lplus_eig_sig_x_um": v["newton"]["lplus_eig_sig_x"],
+        }
+        for glbl, v in s7.get("part2_stationary_1pk_spinodal", {}).get("newton_60_430", {}).items()
     }
+    if s7:
+        master["step7_width_crossings"] = {
+            "A_fy15_compact_bracket_deg": [3.60, 3.61],
+            "D2_fy27_compact_bracket_deg": [3.57, 3.58],
+        }
+        master["step7_energetic_spinodal_430_Hz"] = [48.0, 50.0]
+        master["step7_gas_spinodals_deg"] = {
+            "27.0": "smooth_crossover_Lplus_gt_0",
+            "45.0": [3.42, 3.43],
+            "80.0": [3.58, 3.59],
+            "100.0": [3.67, 3.68],
+        }
+        master["step7_complex_ramps"] = {
+            k: {
+                "E_density_only_nK": v["E_per_N_nK"],
+                "E_phase_nK": v["E_phase_per_N_nK"],
+                "E_complex_nK": v["E_complex_per_N_nK"],
+                "n_peaks": v["n_peaks"],
+                "contrast": v["contrast"],
+                "fs_twist": v["fs_twist"],
+            }
+            for k, v in s7.get("part4_complex_ramps", {}).items()
+        }
 
 # Zhang trap family summary
 print("\n" + "=" * 90)
@@ -288,12 +332,19 @@ for tag, d in sorted(s5["convergence"].items()):
     }
     print(f"  {tag:36s}: E={d['E_per_N_nK']:+9.5f} nK pk={d['n_peaks']} C={d['contrast']:.4f} fs={d['fs_twist']:.4f} n_pk={d['n_peak']:.3f} edge={d['n_edge_ratio']:.1e} res={d['res_norm']:.1e}")
 print("")
+ref_ss6_100_385 = next((d for d in s4["hysteresis"]["100.0"]["fwd"] if abs(d["xi_deg"] - 3.85) < 1e-6), None)
 for tag, d in sorted(s5["ramps"].items()):
-    master["ramps"][tag] = {
-        "E_per_N_nK": d["E_per_N_nK"], "n_peaks": d["n_peaks"], "contrast": d["contrast"],
+    entry = {
+        "E_density_only_per_N_nK": d["E_per_N_nK"], "n_peaks": d["n_peaks"], "contrast": d["contrast"],
         "fs_twist": d["fs_twist"], "n_peak": d["n_peak"], "edge": d["n_edge_ratio"]
     }
-    print(f"  {tag:28s}: E={d['E_per_N_nK']:+8.4f} nK pk={d['n_peaks']} C={d['contrast']:.4f} fs={d['fs_twist']:.4f} n_pk={d['n_peak']:.2f} edge={d['n_edge_ratio']:.1e}")
+    if tag == "ramp_ss100_80ms_dt020" and ref_ss6_100_385 is not None:
+        entry["ref_SS6_E_per_N_nK"] = ref_ss6_100_385["E_per_N_nK"]
+        entry["ref_SS6_n_peaks"] = ref_ss6_100_385["n_peaks"]
+        entry["dE_density_only_above_SS6_nK"] = float(d["E_per_N_nK"] - ref_ss6_100_385["E_per_N_nK"])
+        entry["outcome"] = "modulated 7-peak endpoint (density-only energy +0.114 nK above 6-peak SS6 reference before phase gradients; equilibrium preparation not demonstrated)"
+    master["ramps"][tag] = entry
+    print(f"  {tag:28s}: E[sqrt(n)]={d['E_per_N_nK']:+8.4f} nK pk={d['n_peaks']} C={d['contrast']:.4f} fs={d['fs_twist']:.4f} n_pk={d['n_peak']:.2f} edge={d['n_edge_ratio']:.1e}")
 
 with open("./master_summary.json", "w") as f:
     json.dump(master, f, indent=2)
@@ -345,13 +396,13 @@ ax.set_xticks(range(len(xi_list))); ax.set_xticklabels([f"{x:.2f}" for x in xi_l
 ax.set_yticks(range(len(fy_list))); ax.set_yticklabels([f"{int(f)} ({f/15:.1f})" for f in fy_list], fontsize=8)
 ax.set_xlabel(r"Microwave ellipticity $\xi$ (deg)")
 ax.set_ylabel(r"$\omega_y/(2\pi)$ [Hz] ($\omega_y/\omega_x$)")
-ax.set_title("(a) Global Ground-State Phase Diagram ($N=1200$)")
+ax.set_title("(a) Lowest-Branch Phase Map ($N=1200$)")
 ax.grid(False)
 leg_el = [
     Patch(facecolor="#cce5ff", label="GAS (BEC)"),
-    Patch(facecolor="#2ca02c", label="ESS (Equil. Supersolid)"),
-    Patch(facecolor="#ffbb78", label="EID (Isolated Array)"),
-    Patch(facecolor="#d62728", label="SD (* = metastable array)"),
+    Patch(facecolor="#2ca02c", label="ESS (Supersolid array)"),
+    Patch(facecolor="#ffbb78", label="EID (Isolated array)"),
+    Patch(facecolor="#d62728", label="SD: 1-pk (* = higher array)"),
 ]
 ax.legend(handles=leg_el, loc="upper left", fontsize=7.2, framealpha=0.92)
 
@@ -383,9 +434,9 @@ for xi_p, col, mk in [(3.75, "#1f77b4", "o"), (4.00, "#ff7f0e", "s"), (4.15, "#2
     valid = ~np.isnan(ys)
     if np.any(valid):
         ax.plot(np.array(fy_list)[valid] / 15.0, ys[valid], marker=mk, color=col, lw=1.8, label=rf"$(15,\omega_y,53)$ Hz, $\xi={xi_p:.2f}^\circ$")
-# Plot compact 1-peak saddle at 60 Hz, 4.30 deg (E_arr - E_saddle < 0)
-if "saddle_fy60_430" in p1_s6 and "160x36x32" in p1_s6["saddle_fy60_430"]:
-    e_sad = p1_s6["saddle_fy60_430"]["160x36x32"]["p50"]["E_per_N_nK"]
+# Plot converged Newton-GMRES 1-peak energetic saddle at 60 Hz, 4.30 deg (res=7.5e-10, E_arr - E_sad < 0)
+if "160x36x32" in s7.get("part2_stationary_1pk_spinodal", {}).get("newton_60_430", {}):
+    e_sad = s7["part2_stationary_1pk_spinodal"]["newton_60_430"]["160x36x32"]["newton"]["E_per_N_nK"]
     e_arr60 = s6.get("part5_deepening", {}).get("matched_sep_array2", {}).get("fy60_xi4.30", {}).get("E_per_N_nK",
               p1_s6.get("arr_430", {}).get("60.0", {}).get("array2", {}).get("E_per_N_nK", sum3["60.0"]["4.30"]["E_gs_nK"]))
     ax.plot([4.0], [e_arr60 - e_sad], marker="D", mfc="white", mec="#d62728", mew=1.8, ms=7,
@@ -401,8 +452,8 @@ if z_x:
 ax.axhline(0.0, color="black", lw=1.2)
 ax.axvline(27.0 / 15.0, color="gray", ls=":", lw=1.2, label="Columbia (1.80)")
 ax.set_xlabel(r"Trap aspect ratio $\omega_y / \omega_x$")
-ax.set_ylabel(r"$\Delta E = E_{\mathrm{array}} - E_{\mathrm{SD}}$ (nK / molecule)")
-ax.set_title(r"(c) Array vs. Single-Droplet Competition")
+ax.set_ylabel(r"$\Delta E = E_{\mathrm{array}} - E_{\mathrm{1pk}}$ (nK / molecule)")
+ax.set_title(r"(c) Array vs. 1-Peak Droplet Competition")
 ax.legend(fontsize=7.2, loc="upper right")
 
 plt.tight_layout()
@@ -410,7 +461,7 @@ plt.savefig("./figures/fig1_phase_diagram_2d.png", bbox_inches="tight")
 plt.close()
 
 # =====================================================================
-# FIGURE 2: COMPETING ENERGY BRANCHES & HYSTERESIS TRANSITION ORDER
+# FIGURE 2: COMPETING ENERGY BRANCHES & FORWARD/BACKWARD SWEEPS
 # =====================================================================
 fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.6))
 
@@ -418,7 +469,7 @@ fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.6))
 ax = axes[0]
 for bname, lbl, col, mk, ls in [
     ("gas_fwd",  "Forward gas/array", "#1f77b4", "o", "-"),
-    ("drop_bwd", "Single droplet (bwd)", "#d62728", "s", "-"),
+    ("drop_bwd", "1-peak droplet (bwd)", "#d62728", "s", "-"),
     ("array2",   "2-droplet array", "#2ca02c", "^", "--"),
     ("array3",   "3-droplet array", "#9467bd", "v", ":"),
 ]:
@@ -433,7 +484,7 @@ if master["phase_boundaries"]["27.0"]["xi_SD_bracket_deg"] is not None:
     ax.axvspan(xlo, xhi, color="#d62728", alpha=0.22, label=rf"$\xi_{{\rm SD}} \in ({xlo:.2f}^\circ, {xhi:.2f}^\circ)$")
 ax.set_xlabel(r"$\xi$ (deg)")
 ax.set_ylabel(r"Energy per molecule $E/N$ (nK)")
-ax.set_title(r"(a) Columbia Trap $(15, 27, 53)$ Hz: 1st-Order SD Crossing")
+ax.set_title(r"(a) Columbia $(15, 27, 53)$ Hz: Array vs. 1-Peak Crossing")
 ax.set_xlim(3.15, 4.35)
 ax.legend(fontsize=8)
 
@@ -458,7 +509,7 @@ if "100.0" in p1_s6.get("fresh_droplet", {}):
     ax.plot(fxs, fys, "kx", ms=6.5, mew=1.5, ls="none", label="Fresh droplet starts (relax)")
 ax.set_xlabel(r"$\xi$ (deg)")
 ax.set_ylabel(r"Energy per molecule $E/N$ (nK)")
-ax.set_title(r"(b) Tight-$y$ Trap $(15, 100, 53)$ Hz: Array Ground States")
+ax.set_title(r"(b) Tight-$y$ $(15, 100, 53)$ Hz: Lowest Branches Found")
 ax.set_xlim(3.15, 4.35)
 ax.legend(fontsize=8)
 
@@ -555,8 +606,8 @@ for mn, lbl, col, ls in m_styles:
             ax.plot(x_, y_, marker="*" if sd_ else "o", color=col, ms=9 if sd_ else 5.5, mec="k", mew=0.4)
 ax.axhline(0.0, color="gray", lw=0.8)
 ax.set_xlabel(r"$\xi$ (deg)")
-ax.set_ylabel(r"Ground-state energy $E_{\rm gs}/N$ (nK / molecule)")
-ax.set_title(r"(b) 5-Model Shielding-Core Shifts ($\circ$=Array, $\star$=SD)")
+ax.set_ylabel(r"Lowest-branch energy $E_{\min}/N$ (nK / molecule)")
+ax.set_title(r"(b) 5-Model Shielding-Core Shifts ($\circ$=Array, $\star$=1-pk SD)")
 ax.legend(fontsize=6.8, loc="lower left")
 
 # Panel (c): Dipolar compensation detuning a_d0 scan at xi=3.75 deg
@@ -632,7 +683,7 @@ for fn, lbl, col, ls in [
         ax.plot(x, nx, ls=ls, color=col, lw=1.9, label=lbl)
 ax.set_xlabel(r"$x$ ($\mu$m)")
 ax.set_ylabel(r"Integrated linear density $n_{1\mathrm{D}}(x)$ ($\mu\mathrm{m}^{-1}$)")
-ax.set_title(r"(b) Tight-$y$ ($100$ Hz) Ramp $3.0^\circ\!\to\!3.85^\circ$: Equilibrium SS")
+ax.set_title(r"(b) Tight-$y$ ($100$ Hz) Ramp $3.0^\circ\!\to\!3.85^\circ$: 7-Peak Endpoint")
 ax.set_xlim(-16, 16)
 ax.legend(fontsize=8)
 
