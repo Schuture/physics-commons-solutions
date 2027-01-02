@@ -55,7 +55,7 @@ def build_mat(df_sub, p07, rw, freqs, x_grid, use_sin=False, norm_x=(0.03, 0.08)
     return mat
 
 
-def fit_one_stack(x_grid, mat, min_cnt=10, x_range=(0.02, 2.5), f_rt=1.0):
+def fit_one_stack(x_grid, mat, min_cnt=10, x_range=(0.02, 2.5), f_rt=1.0, fit_smooth=True):
     cnt = np.sum(np.isfinite(mat), axis=0)
     gm = np.full(mat.shape[1], np.nan, dtype=np.float64)
     valid_c = cnt >= min_cnt
@@ -66,6 +66,8 @@ def fit_one_stack(x_grid, mat, min_cnt=10, x_range=(0.02, 2.5), f_rt=1.0):
         return None, gm, cnt
     xg = x_grid[m]; sg = gm[m]
     sh = fit_sharp_3pl_clean(xg, sg, min_width_dex=0.22, f_rt=f_rt)
+    sm2 = fit_smooth_3pl_clean(xg, sg, n=2.0, min_width_dex=0.22, init=sh) if (fit_smooth and sh) else None
+    sm4 = fit_smooth_3pl_clean(xg, sg, n=4.0, min_width_dex=0.22, init=sh) if (fit_smooth and sh) else None
     # Non-parametric local slope crossing (5-point smooth ~0.2 dex)
     lx = np.log10(xg); lp = np.log10(sg)
     ker = np.ones(5) / 5.0
@@ -80,6 +82,8 @@ def fit_one_stack(x_grid, mat, min_cnt=10, x_range=(0.02, 2.5), f_rt=1.0):
     return {
         "sh_k1": sh["f1"] if sh else np.nan, "sh_k2": sh["f2"] if sh else np.nan,
         "sh_aI": sh["aI"] if sh else np.nan, "sh_aT": sh["aT"] if sh else np.nan, "sh_aK": sh["aK"] if sh else np.nan,
+        "sm2_k1": sm2["f1"] if sm2 else np.nan, "sm2_aT": sm2["aT"] if sm2 else np.nan, "sm2_aK": sm2["aK"] if sm2 else np.nan,
+        "sm4_k1": sm4["f1"] if sm4 else np.nan, "sm4_aT": sm4["aT"] if sm4 else np.nan,
         "sl22": cross(2.2), "sl25": cross(2.5), "sl28": cross(2.8),
         "max_slope": float(np.nanmax(sl)),
         "k_at_maxsl": float(10 ** lxs[int(np.nanargmax(sl))]),
@@ -103,14 +107,14 @@ def run_suite(df_sub, p07, rw, freqs, x_grid, edges, label, use_sin=False, boot_
         rng = np.random.default_rng(42)
         encs = b["enc"].unique()
         cl = {e: np.where(b["enc"].to_numpy() == e)[0] for e in encs}
-        shb, sl25b, aTb = [], [], []
+        shb, sm2b, sl25b, aTb = [], [], [], []
         if boot_B > 0 and len(encs) >= 4:
             for _ in range(boot_B):
                 picks = rng.choice(encs, size=len(encs), replace=True)
                 ii = np.concatenate([cl[e] for e in picks])
-                rb, _, _ = fit_one_stack(x_grid, mat[ii], min_cnt=max(6, len(ii) // 5), x_range=xr, f_rt=frt)
+                rb, _, _ = fit_one_stack(x_grid, mat[ii], min_cnt=max(6, len(ii) // 5), x_range=xr, f_rt=frt, fit_smooth=True)
                 if rb:
-                    shb.append(rb["sh_k1"]); sl25b.append(rb["sl25"]); aTb.append(rb["sh_aT"])
+                    shb.append(rb["sh_k1"]); sm2b.append(rb["sm2_k1"]); sl25b.append(rb["sl25"]); aTb.append(rb["sh_aT"])
         sc_med = float(b["abs_sc"].median())
         rec = {
             "sc_lo": float(lo), "sc_hi": float(hi), "sc_med": sc_med, "one_m_sc": float(1.0 - sc_med),
@@ -121,17 +125,18 @@ def run_suite(df_sub, p07, rw, freqs, x_grid, edges, label, use_sin=False, boot_
         rec.update(res)
         if shb:
             rec["sh_k1_ci95"] = [float(np.nanpercentile(shb, 2.5)), float(np.nanpercentile(shb, 97.5))]
+            rec["sm2_k1_ci95"] = [float(np.nanpercentile(sm2b, 2.5)), float(np.nanpercentile(sm2b, 97.5))]
             rec["sl25_ci95"] = [float(np.nanpercentile(sl25b, 2.5)), float(np.nanpercentile(sl25b, 97.5))]
             rec["sh_aT_ci95"] = [float(np.nanpercentile(aTb, 2.5)), float(np.nanpercentile(aTb, 97.5))]
         bins_out.append(rec)
         plot_specs.append((sc_med, len(b), gm, cnt, rec))
     slopes = {}
-    for kc in ("sh_k1", "sl22", "sl25", "sl28"):
+    for kc in ("sh_k1", "sm2_k1", "sm4_k1", "sl22", "sl25", "sl28"):
         xs = [np.log10(r["one_m_sc"]) for r in bins_out if np.isfinite(r.get(kc, np.nan)) and r[kc] > 0]
         ys = [np.log10(r[kc]) for r in bins_out if np.isfinite(r.get(kc, np.nan)) and r[kc] > 0]
         slopes[kc] = float(np.polyfit(xs, ys, 1)[0]) if len(xs) >= 3 else np.nan
     wls_slopes = {}
-    for kc, cc in (("sh_k1", "sh_k1_ci95"), ("sl25", "sl25_ci95")):
+    for kc, cc in (("sh_k1", "sh_k1_ci95"), ("sm2_k1", "sm2_k1_ci95"), ("sl25", "sl25_ci95")):
         valid = [
             r for r in bins_out
             if np.isfinite(r.get(kc, np.nan)) and r[kc] > 0
@@ -181,7 +186,8 @@ def main():
     freqs = npz["freqs"]; p07 = npz["psd_07"]; rw = npz["rw_flag"]
     df["abs_sc"] = df["sigma_c"].abs()
     df["conv_fac_s"] = 2.0 * np.pi * df["rho_i_perp_km"] / df["V_rel_kms"]
-    df["sp_lh_eff"] = df["sp_lh_signed"]
+    df["sp_lh_band_avg"] = df["sp_lh_signed"]
+    df["sp_lh_eff"] = df["sp_lh_mc"] if "sp_lh_mc" in df.columns else df["sp_lh_signed"]
 
     xg_tot = np.geomspace(0.012, 3.5, 68)
     xg_perp = np.geomspace(0.008, 2.0, 68)
@@ -189,12 +195,14 @@ def main():
     edges4 = [0.0, 0.45, 0.70, 0.85, 0.985]
 
     base = df[(df["beta_i"] <= 0.5) & (df["sp_lh_eff"] < 0.5) & (df["abs_sc"] < 0.985) & df["sigma_c"].notna()].copy()
+    base_ba = df[(df["beta_i"] <= 0.5) & (df["sp_lh_band_avg"] < 0.5) & (df["abs_sc"] < 0.985) & df["sigma_c"].notna()].copy()
     allb = df[(df["sp_lh_eff"] < 0.5) & (df["abs_sc"] < 0.985) & df["sigma_c"].notna()].copy()
     out = {}
 
-    out["ktot_beta05"], main_specs = run_suite(base, p07, rw, freqs, xg_tot, edges6, "k_tot*rho_i | beta<=0.5, sp_LH<0.5", use_sin=False, boot_B=150)
-    out["ktot_all_beta"], _ = run_suite(allb, p07, rw, freqs, xg_tot, edges6, "k_tot*rho_i | all beta, sp_LH<0.5", use_sin=False, boot_B=100)
-    out["ktot_beta_gt05"], _ = run_suite(df[(df["beta_i"]>0.5)&(df["sp_lh_eff"]<0.5)&(df["abs_sc"]<0.985)], p07, rw, freqs, xg_tot, edges4, "k_tot*rho_i | beta>0.5, sp_LH<0.5", use_sin=False, boot_B=0)
+    out["ktot_beta05"], main_specs = run_suite(base, p07, rw, freqs, xg_tot, edges6, "k_tot*rho_i | beta<=0.5, McIntyre sp_LH<0.5", use_sin=False, boot_B=150)
+    out["ktot_beta05_bandavg"], _ = run_suite(base_ba, p07, rw, freqs, xg_tot, edges6, "k_tot*rho_i | beta<=0.5, band-avg proxy<0.5", use_sin=False, boot_B=150)
+    out["ktot_all_beta"], _ = run_suite(allb, p07, rw, freqs, xg_tot, edges6, "k_tot*rho_i | all beta, McIntyre sp_LH<0.5", use_sin=False, boot_B=100)
+    out["ktot_beta_gt05"], _ = run_suite(df[(df["beta_i"]>0.5)&(df["sp_lh_eff"]<0.5)&(df["abs_sc"]<0.985)], p07, rw, freqs, xg_tot, edges4, "k_tot*rho_i | beta>0.5, McIntyre sp_LH<0.5", use_sin=False, boot_B=0)
     out["kperp_narrow_th"], _ = run_suite(base[(base["theta_bv_deg"]>=25)&(base["theta_bv_deg"]<=55)], p07, rw, freqs, xg_perp, edges4, "k_perp*rho_i | beta<=0.5, theta in [25,55]", use_sin=True, boot_B=100)
 
     # Fixed conv_fac_s tertiles in k_tot*rho_i
@@ -209,13 +217,13 @@ def main():
     out["ktot_E01_E10"], _ = run_suite(base[base["enc"]<=10], p07, rw, freqs, xg_tot, edges4, "k_tot*rho_i | E01-E10, beta<=0.5", use_sin=False, boot_B=0)
     out["ktot_E12_E23"], _ = run_suite(base[base["enc"]>=12], p07, rw, freqs, xg_tot, edges4, "k_tot*rho_i | E12-E23, beta<=0.5", use_sin=False, boot_B=0)
 
-    # Bin-7 conversion-factor tail (conv >= 0.245 s, all low-ICW intervals): rho_i vs d_i normalization
-    tail_b7 = allb[allb["conv_fac_s"] >= 0.245].copy()
+    # Bin-7 conversion-factor tail (conv >= 0.256 s, matching top octile of QC low-ICW sample): rho_i vs d_i normalization
+    tail_b7 = allb[allb["conv_fac_s"] >= 0.256].copy()
     edges_b7 = [0.0, 0.45, 0.72, 0.985]
-    out["ktot_bin7_tail_rho"], _ = run_suite(tail_b7, p07, rw, freqs, xg_tot, edges_b7, "k_tot*rho_i | conv>=0.245s (bin-7 tail)", use_sin=False, boot_B=0)
+    out["ktot_bin7_tail_rho"], _ = run_suite(tail_b7, p07, rw, freqs, xg_tot, edges_b7, "k_tot*rho_i | conv>=0.256s (bin-7 tail)", use_sin=False, boot_B=0)
     tail_b7_di = tail_b7.copy()
     tail_b7_di["rho_i_perp_km"] = tail_b7_di["d_i_km"]
-    out["ktot_bin7_tail_di"], _ = run_suite(tail_b7_di, p07, rw, freqs, xg_tot, edges_b7, "k_tot*d_i | conv>=0.245s (bin-7 tail)", use_sin=False, boot_B=0)
+    out["ktot_bin7_tail_di"], _ = run_suite(tail_b7_di, p07, rw, freqs, xg_tot, edges_b7, "k_tot*d_i | conv>=0.256s (bin-7 tail)", use_sin=False, boot_B=0)
 
     out_dir = os.path.dirname(os.path.abspath(args.out_json))
     if out_dir:

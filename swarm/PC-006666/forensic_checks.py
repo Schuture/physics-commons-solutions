@@ -11,7 +11,8 @@ Reproduces forensic_checks.json directly from data/psp_spectra_E01_E23_refit.csv
   - k1_tot_rho_on_aT       : Frisch-Waugh alpha_T decomposition on k_{tot,1}*rho_i
   - M3_on_sl23_beta05      : full-plasma controls on non-parametric slope-2.3 crossing (beta_i <= 0.5)
   - M2_on_f1_over_fci      : direct f_1 regression on proton gyrofrequency f_ci and core environment
-  - M4_on_M3_full          : full plasma controls + alpha_T (gamma = +0.0652 +/- 0.0227)
+  - M4_on_M3_full          : full plasma controls + alpha_T on McIntyre sp_LH < 0.5 (gamma = +0.1210 +/- 0.0215)
+  - M4_on_M3_bandavg       : legacy signed band-average proxy comparison (gamma = +0.0652 +/- 0.0227)
   - M2_on_sh07w30          : minimum transition-range width 0.30 dex sensitivity check
   - M2_on_sh07_linear_sc   : linear |sigma_c| sensitivity check
 """
@@ -78,6 +79,7 @@ def main():
         & (df["abs_sc"] < 0.985)
     ].copy()
     qc_lowp = qc_all[qc_all["sp_lh_eff"] < 0.5].copy()
+    qc_lowp_bandavg = qc_all[qc_all["sp_lh_band_avg"] < 0.5].copy()
 
     qc_w30 = df[
         df["sh07w30_f1"].notna()
@@ -104,6 +106,7 @@ def main():
         ("M3_on_sl23_beta05", sl23_beta05, "log_sl23_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V", "log_tau", "sigma_r", "log_dbb", "sp_lh_eff", "icw_frac_rem"]),
         ("M2_on_f1_over_fci", qc_lowp, "log_f1", ["log_1m_sc", "log_fci", "log_beta", "log_sinth", "log_r", "log_V"]),
         ("M4_on_M3_full", qc_lowp, "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V", "log_tau", "sigma_r", "log_dbb", "sp_lh_eff", "icw_frac_rem", "sh07_aT"]),
+        ("M4_on_M3_bandavg", qc_lowp_bandavg, "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V", "log_tau", "sigma_r", "log_dbb", "sp_lh_band_avg", "icw_frac_rem", "sh07_aT"]),
         ("M2_on_sh07w30", qc_w30, "log_w30", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"]),
         ("M2_on_sh07_linear_sc", qc_lowp, "log_sh07_k1", ["abs_sc", "log_beta", "log_r", "log_sinth", "log_V"]),
     ]

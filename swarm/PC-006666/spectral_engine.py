@@ -237,15 +237,62 @@ def eval_sharp_3pl(lf, c, aI, aT, aK, lf1, lf2):
     return y
 
 
+def compute_mcintyre_sp_lh(freqs, sig_p_lh_f, f1, f_max=None, rw_flag=None, smooth_win=3, use_abs=False):
+    """McIntyre et al. (2024/2025, arXiv:2407.10815, Secs. III.2 & III.3.2) circular polarization metric:
+    extract left-handed (sig_p_lh_f > 0) values (or |sig_p_lh_f| when use_abs=True) from the
+    unmasked polarization spectrum, smooth with a sliding frequency window of width `smooth_win`,
+    and return the maximum value for frequencies f > f1 / 2 (excluding reaction-wheel tones and
+    frequencies above the SNR cutoff `f_max`)."""
+    if not (np.isfinite(f1) and f1 > 0):
+        return np.nan
+    arr = np.asarray(sig_p_lh_f, dtype=np.float64)
+    freqs = np.asarray(freqs, dtype=np.float64)
+    bad = ~np.isfinite(arr)
+    if rw_flag is not None:
+        bad |= np.asarray(rw_flag, dtype=bool)
+    if f_max is not None and np.isfinite(f_max):
+        bad |= (freqs > float(f_max) * (1.0 + 1e-9))
+    vals = np.abs(arr) if use_abs else np.maximum(arr, 0.0)
+    vals = np.where(bad, np.nan, vals)
+    if smooth_win > 1:
+        half = smooth_win // 2
+        min_p = max(1, (smooth_win + 1) // 2)
+        sm = np.full_like(vals, np.nan)
+        n_f = len(vals)
+        for j in range(n_f):
+            lo = max(0, j - half)
+            hi = min(n_f, j + half + 1)
+            seg = vals[lo:hi]
+            ok_s = np.isfinite(seg)
+            if ok_s.sum() >= min_p:
+                sm[j] = float(np.mean(seg[ok_s]))
+    else:
+        sm = vals
+    m = (freqs > 0.5 * f1) & (~bad) & np.isfinite(sm)
+    if not np.any(m):
+        return np.nan
+    return float(np.nanmax(sm[m]))
+
+
 def eval_smooth_3pl(lf, c, aI, aT, aK, lf1, lf2, n=2.0):
-    """Smooth doubly-broken power law in log10 generalizing Squire et al. (2023) fn. 1:
-    E(f) = 10^c * (f/f1)^(-aI) * [1 + (f/f1)^(n*(aT-aI))]^(-1/n) * [1 + (f/f2)^(n*(aK-aT))]^(-1/n)
-    Note: uses logaddexp for overflow safety; continuous & infinitely differentiable."""
-    d1 = n * (aT - aI) * (lf - lf1) * np.log(10.0)
-    d2 = n * (aK - aT) * (lf - lf2) * np.log(10.0)
-    # log10(1 + exp(d)) = logaddexp(0, d) / ln(10)
-    t1 = np.logaddexp(0.0, d1) / (n * np.log(10.0))
-    t2 = np.logaddexp(0.0, d2) / (n * np.log(10.0))
+    """Smooth doubly-broken power law in log10 generalizing Squire et al. (2023) fn. 1.
+
+    For aT > aI and aT > aK:
+      E(f) = 10^c * (f/f1)^(-aI) * [1 + (f/f1)^(n*(aT-aI))]^(-1/n) * [1 + (f/f2)^(n*(aT-aK))]^(+1/n)
+    Using d1 = aT - aI, d2 = aK - aT, and strictly positive sharpness s_j = sqrt((n*d_j)^2 + eps^2)
+    (eps = 0.1) guarantees that:
+      - the first bend smoothly steepens from -aI to -aT (for aT > aI),
+      - the second bend smoothly flattens from -aT to -aK whenever aT > aK (and steepens if aK > aT),
+      - both bends vanish smoothly when d_j = 0, match the exact +/-1/n Squire form to <0.1% for
+        n|d_j| >= 2, and converge to eval_sharp_3pl as n -> infinity.
+    """
+    ln10 = np.log(10.0)
+    d1 = aT - aI
+    d2 = aK - aT
+    s1 = np.hypot(n * d1, 0.1)
+    s2 = np.hypot(n * d2, 0.1)
+    t1 = (d1 / (s1 * ln10)) * np.logaddexp(0.0, s1 * (lf - lf1) * ln10)
+    t2 = (d2 / (s2 * ln10)) * np.logaddexp(0.0, s2 * (lf - lf2) * ln10)
     return c - aI * (lf - lf1) - t1 - t2
 
 
@@ -386,8 +433,10 @@ def fit_single_2pl(freqs, psd, f_max_override=None, smooth_n=None):
         else:
             def res(x):
                 c, aI, aT, lf1 = x
-                d = smooth_n * (aT - aI) * (lf - lf1) * np.log(10.0)
-                return c - aI * (lf - lf1) - np.logaddexp(0.0, d) / (smooth_n * np.log(10.0)) - lp
+                ln10 = np.log(10.0)
+                d1 = aT - aI
+                s1 = np.hypot(smooth_n * d1, 0.1)
+                return c - aI * (lf - lf1) - (d1 / (s1 * ln10)) * np.logaddexp(0.0, s1 * (lf - lf1) * ln10) - lp
         try:
             sol = least_squares(res, x0, bounds=(lb, ub), max_nfev=250)
             if best is None or sol.cost < best.cost:

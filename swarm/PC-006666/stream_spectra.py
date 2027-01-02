@@ -26,6 +26,7 @@ if SCRIPT_DIR not in sys.path:
 from spectral_engine import (
     morlet_cwt_psd, downsample_mag_block,
     fit_sharp_3pl, fit_smooth_3pl, fit_single_2pl, estimate_slope_crossing,
+    compute_mcintyre_sp_lh,
 )
 
 HAPI_BASE = "https://cdaweb.gsfc.nasa.gov/hapi"
@@ -306,6 +307,12 @@ def analyze_one_interval(row, t_mag, B_rtn, t_pl, V_rtn, freqs, target_fs=73.24,
     else:
         sp_abs_max = sp_mean_band = sp_lh_signed = sp_lh_peak = sp_abs_band = sp_coh_max = icw_frac_rem = comp_ion = np.nan
 
+    f1_ref = sh07["f1"] if sh07 is not None else np.nan
+    sp_lh_mc = compute_mcintyre_sp_lh(freqs, wt["sig_p_lh_f"], f1_ref, f_max=f_max_snr, rw_flag=rw_flag, smooth_win=3, use_abs=False)
+    sp_lh_mc_w1 = compute_mcintyre_sp_lh(freqs, wt["sig_p_lh_f"], f1_ref, f_max=f_max_snr, rw_flag=rw_flag, smooth_win=1, use_abs=False)
+    sp_lh_mc_w5 = compute_mcintyre_sp_lh(freqs, wt["sig_p_lh_f"], f1_ref, f_max=f_max_snr, rw_flag=rw_flag, smooth_win=5, use_abs=False)
+    sp_abs_mc = compute_mcintyre_sp_lh(freqs, wt["sig_p_lh_f"], f1_ref, f_max=f_max_snr, rw_flag=rw_flag, smooth_win=3, use_abs=True)
+
     # Exact local theta_BV using full-window B0_vec & context V_rel
     v_rel = np.array([row["VR_kms"] - row["V_sc_R"], np.nan, np.nan])
     theta_bv_deg = float(row["theta_bv_deg"])  # verified vs 1min B0; re-use V_rel magnitude & refine theta with exact B0
@@ -342,6 +349,8 @@ def analyze_one_interval(row, t_mag, B_rtn, t_pl, V_rtn, freqs, target_fs=73.24,
         "f_max_snr": f_max_snr, "n_rw_spikes": int(len(rw_spikes_f)),
         "B0_6m_nT": B0, "pol_sign": polarity_sign,
         "sp_lh_signed": sp_lh_signed, "sp_lh_peak": sp_lh_peak,
+        "sp_lh_mc": sp_lh_mc, "sp_lh_mc_w1": sp_lh_mc_w1,
+        "sp_lh_mc_w5": sp_lh_mc_w5, "sp_abs_mc": sp_abs_mc,
         "sp_mean_band": sp_mean_band, "sp_abs_band": sp_abs_band,
         "sp_abs_max": sp_abs_max, "sp_coh_max": sp_coh_max,
         "icw_frac_rem": icw_frac_rem, "comp_ion": comp_ion,

@@ -98,8 +98,9 @@ def main():
     )
     ax[1].set_xlabel(r"$|\sigma_c|$")
     ax[1].set_ylabel(r"Spectral index $\alpha$")
+    ax[1].set_ylim(0.65, 4.35)
     ax[1].set_title(r"(b) Both $\alpha_I$ and $\alpha_T$ steepen with $|\sigma_c|$ ($\beta_i \leq 0.5$)")
-    ax[1].legend(fontsize=7.6, loc="upper left")
+    ax[1].legend(fontsize=7.0, loc="lower right", framealpha=0.95)
 
     fig.tight_layout()
     os.makedirs(os.path.dirname(os.path.abspath(args.out_fig)), exist_ok=True)

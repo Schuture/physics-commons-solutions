@@ -124,12 +124,15 @@ def main():
     # Double check sign on high-|sc| beta<=0.5 just in case:
     df["abs_sc"] = df["sigma_c"].abs()
     df["conv_fac_s"] = 2.0 * np.pi * df["rho_i_perp_km"] / df["V_rel_kms"]
-    hi_b = df[(df["abs_sc"] > 0.6) & (df["beta_i"] <= 0.5)]
-    if len(hi_b) > 10 and hi_b["sp_lh_signed"].mean() < 0:
-        print("Flipping sp_lh_signed sign to make physical LH positive!")
-        df["sp_lh_eff"] = -df["sp_lh_signed"]
+    if "sp_lh_mc" in df.columns:
+        df["sp_lh_eff"] = df["sp_lh_mc"]
     else:
-        df["sp_lh_eff"] = df["sp_lh_signed"]
+        hi_b = df[(df["abs_sc"] > 0.6) & (df["beta_i"] <= 0.5)]
+        if len(hi_b) > 10 and hi_b["sp_lh_signed"].mean() < 0:
+            print("Flipping sp_lh_signed sign to make physical LH positive!")
+            df["sp_lh_eff"] = -df["sp_lh_signed"]
+        else:
+            df["sp_lh_eff"] = df["sp_lh_signed"]
 
     x_grid = np.geomspace(0.004, 1.5, 72)
     sc_edges = [0.0, 0.30, 0.50, 0.68, 0.80, 0.89, 0.985]

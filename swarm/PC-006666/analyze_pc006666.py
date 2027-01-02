@@ -8,6 +8,7 @@ Reads compact derived PSP tables (plus synthetic calibration JSON) and outputs:
 """
 
 import os
+import sys
 import json
 import itertools
 import argparse
@@ -21,6 +22,9 @@ import matplotlib.pyplot as plt
 from sklearn.linear_model import HuberRegressor
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+from spectral_engine import morlet_cwt_psd, compute_mcintyre_sp_lh, eval_smooth_3pl, field_aligned_basis
 
 
 def ols_hc1(X, y, names=None):
@@ -384,8 +388,11 @@ def add_derived_cols(df):
     d["log_k1_tot_rho"] = np.log10(
         np.where(d["sh07_f1"] > 0, 2.0 * np.pi * d["sh07_f1"] * d["rho_i_perp_km"] / d["V_rel_kms"], np.nan)
     )
-    # Check polarization handedness sign: use unsigned coherent peak AND signed LH
-    d["sp_lh_eff"] = d["sp_lh_signed"]
+    # Primary McIntyre et al. (2024/2025, Secs. III.2 & III.3.2) circular polarization metric:
+    # smoothed left-handed maximum above f1/2 (sp_lh_mc); keep signed band average (sp_lh_signed)
+    # explicitly as sp_lh_band_avg for sensitivity comparison.
+    d["sp_lh_band_avg"] = d["sp_lh_signed"]
+    d["sp_lh_eff"] = d["sp_lh_mc"] if "sp_lh_mc" in d.columns else d["sp_lh_signed"]
     return d
 
 
@@ -449,21 +456,24 @@ def main():
     raw = pd.read_csv(args.data)
     df = add_derived_cols(raw)
 
-    # Check circular polarization handedness polarity
-    pol_check = {"flipped_sign": False}
+    # Check circular polarization handedness polarity (both signed band average and McIntyre LH max > f1/2)
+    pol_check = {"flipped_sign": False, "metric": "sp_lh_mc" if "sp_lh_mc" in raw.columns else "sp_lh_signed"}
     if args.psd and os.path.exists(args.psd):
         hi_sc = (raw["sigma_c"].abs() >= 0.6) & (raw["beta_i"] <= 0.5)
         pos_m = float(raw.loc[hi_sc & (raw["pol_sign"] > 0), "sp_lh_signed"].mean()) if (hi_sc & (raw["pol_sign"] > 0)).any() else np.nan
         neg_m = float(raw.loc[hi_sc & (raw["pol_sign"] < 0), "sp_lh_signed"].mean()) if (hi_sc & (raw["pol_sign"] < 0)).any() else np.nan
-        pol_check = {"mean_sp_lh_BR_pos_hi": pos_m, "mean_sp_lh_BR_neg_hi": neg_m,
-                     "n_pos": int((hi_sc & (raw["pol_sign"] > 0)).sum()), "n_neg": int((hi_sc & (raw["pol_sign"] < 0)).sum()),
-                     "flipped_sign": False}
+        pos_mc = float(raw.loc[hi_sc & (raw["pol_sign"] > 0), "sp_lh_mc"].median()) if ("sp_lh_mc" in raw.columns and (hi_sc & (raw["pol_sign"] > 0)).any()) else np.nan
+        neg_mc = float(raw.loc[hi_sc & (raw["pol_sign"] < 0), "sp_lh_mc"].median()) if ("sp_lh_mc" in raw.columns and (hi_sc & (raw["pol_sign"] < 0)).any()) else np.nan
+        pol_check.update({
+            "mean_sp_lh_bandavg_BR_pos_hi": pos_m, "mean_sp_lh_bandavg_BR_neg_hi": neg_m,
+            "med_sp_lh_mc_BR_pos_hi": pos_mc, "med_sp_lh_mc_BR_neg_hi": neg_mc,
+            "n_pos": int((hi_sc & (raw["pol_sign"] > 0)).sum()), "n_neg": int((hi_sc & (raw["pol_sign"] < 0)).sum()),
+            "flipped_sign": False,
+        })
         print("Polarization handedness check (LH should be >0 for BOTH BR>0 and BR<0):", pol_check)
-        if np.isfinite(pos_m) and np.isfinite(neg_m) and pos_m < -0.02 and neg_m < -0.02:
+        if "sp_lh_mc" not in raw.columns and np.isfinite(pos_m) and np.isfinite(neg_m) and pos_m < -0.02 and neg_m < -0.02:
             df["sp_lh_eff"] = -df["sp_lh_signed"]
             pol_check["flipped_sign"] = True
-    else:
-        pol_check["flipped_sign"] = False
 
     # Base QC filter (exact McIntyre Sec. II: alpha_K <= alpha_T + 0.1 + physical break interior)
     qc_all = df[
@@ -475,15 +485,21 @@ def main():
         & (df["sigma_c"].notna())
         & (df["abs_sc"] < 0.985)
     ].copy()
-    # Low circular-polarization subset (exact McIntyre Sec. III.3.2: sigma_p^LH < 0.5)
+    # Low circular-polarization subset: McIntyre et al. (2024/2025, Secs. III.2 & III.3.2)
+    # smoothed left-handed maximum above f1/2 < 0.5 (sp_lh_mc < 0.5)
     qc_lowp = qc_all[qc_all["sp_lh_eff"] < 0.5].copy()
-    # Even stricter unsigned-coherent filter (immune to sign flips!)
+    # Legacy signed band-average proxy (< 0.5 over [0.15, 2.5]*f_rho_tot) for sensitivity comparison
+    qc_lowp_bandavg = qc_all[qc_all["sp_lh_band_avg"] < 0.5].copy()
+    # Absolute-polarization variant of McIntyre metric (Sec. III.2 Doppler-inversion cross-check)
+    qc_lowp_absmc = qc_all[qc_all["sp_abs_mc"] < 0.5].copy() if "sp_abs_mc" in qc_all.columns else qc_lowp.copy()
+    # Even stricter unsigned-coherent ion-band filter
     qc_strictp = qc_all[qc_all["sp_coh_max"] < 0.35].copy()
     # Also require a genuine transition range (aT - aI >= 0.4 and aT - aK >= 0.15)
     qc_clear = qc_lowp[(qc_lowp["sh07_aT"] - qc_lowp["sh07_aI"] >= 0.4) & (qc_lowp["sh07_aT"] >= qc_lowp["sh07_aK"] + 0.15)].copy()
 
     print(f"Dataset sizes: raw={len(df)} | qc_all={len(qc_all)} ({qc_all['enc'].nunique()} enc) | "
-          f"lowp(sp_LH<0.5)={len(qc_lowp)} | strictp(coh<0.35)={len(qc_strictp)} | clear_TR={len(qc_clear)}")
+          f"lowp(McIntyre sp_LH<0.5)={len(qc_lowp)} | abs_mc<0.5={len(qc_lowp_absmc)} | "
+          f"bandavg<0.5={len(qc_lowp_bandavg)} | strictp(coh<0.35)={len(qc_strictp)} | clear_TR={len(qc_clear)}")
     print(f"  lowp beta<=0.5: {(qc_lowp['beta_i']<=0.5).sum()} | |sc|>=0.4: {(qc_lowp['abs_sc']>=0.4).sum()} | "
           f"both: {((qc_lowp['beta_i']<=0.5)&(qc_lowp['abs_sc']>=0.4)).sum()} | "
           f"E01-10: {(qc_lowp['enc']<=10).sum()} | E11-24: {(qc_lowp['enc']>=11).sum()}")
@@ -494,6 +510,10 @@ def main():
             "qc_all": int(len(qc_all)),
             "qc_all_enc": int(qc_all["enc"].nunique()),
             "qc_lowp": int(len(qc_lowp)),
+            "qc_lowp_mc_w1": int((qc_all["sp_lh_mc_w1"] < 0.5).sum()) if "sp_lh_mc_w1" in qc_all.columns else int(len(qc_lowp)),
+            "qc_lowp_mc_w5": int((qc_all["sp_lh_mc_w5"] < 0.5).sum()) if "sp_lh_mc_w5" in qc_all.columns else int(len(qc_lowp)),
+            "qc_lowp_abs_mc": int(len(qc_lowp_absmc)),
+            "qc_lowp_bandavg": int(len(qc_lowp_bandavg)),
             "qc_strictp": int(len(qc_strictp)),
             "qc_clear": int(len(qc_clear)),
             "lowp_beta_le_05": int((qc_lowp["beta_i"] <= 0.5).sum()),
@@ -509,6 +529,11 @@ def main():
             "median_sh07_aK": float(qc_lowp["sh07_aK"].median()),
             "median_sh07_k1_rho": float(qc_lowp["sh07_k1_rho"].median()),
             "median_sh07_k2_rho": float(qc_lowp["sh07_k2_rho"].median()),
+            "median_sm2_aI": float(qc_lowp["sm2_aI"].median()),
+            "median_sm2_aT": float(qc_lowp["sm2_aT"].median()),
+            "median_sm2_aK": float(qc_lowp["sm2_aK"].median()),
+            "median_sm2_rmse": float(qc_lowp["sm2_rmse"].median()),
+            "median_sh07_rmse": float(qc_lowp["sh07_rmse"].median()),
         },
         "polarization_check": pol_check,
     }
@@ -516,9 +541,10 @@ def main():
     # --- 1. Positive controls reproducing McIntyre (2024/2025) PRX ---
     # 1a. alpha_T vs |sigma_c|, beta_i, sp_lh_eff (all qc_all)
     results["positive_controls"] = {
-        "aT_on_sc_beta_pol": run_reg(qc_all, "sh07_aT", ["abs_sc", "log_beta", "sp_lh_eff", "log_r"], "aT positive control", B=args.boot_B),
-        "k2_on_pol_sc_r_th_conv": run_reg(qc_all, "log_sh07_k2", ["sp_lh_eff", "abs_sc", "log_r", "log_sinth", "log_conv"], "k2 positive control", B=args.boot_B),
-        "k2_on_abs_pol_sc_r_th_conv": run_reg(qc_all, "log_sh07_k2", ["sp_abs_band", "abs_sc", "log_r", "log_sinth", "log_conv"], "k2 abs-pol control", B=args.boot_B),
+        "aT_on_sc_beta_pol": run_reg(qc_all, "sh07_aT", ["abs_sc", "log_beta", "sp_lh_eff", "log_r"], "aT positive control (McIntyre sp_LH)", B=args.boot_B),
+        "aT_on_sc_beta_pol_bandavg": run_reg(qc_all, "sh07_aT", ["abs_sc", "log_beta", "sp_lh_band_avg", "log_r"], "aT positive control (band-avg proxy)", B=args.boot_B),
+        "k2_on_pol_sc_r_th_conv": run_reg(qc_all, "log_sh07_k2", ["sp_lh_eff", "abs_sc", "log_r", "log_sinth", "log_conv"], "k2 positive control (McIntyre sp_LH)", B=args.boot_B),
+        "k2_on_abs_pol_sc_r_th_conv": run_reg(qc_all, "log_sh07_k2", ["sp_abs_mc" if "sp_abs_mc" in qc_all.columns else "sp_abs_band", "abs_sc", "log_r", "log_sinth", "log_conv"], "k2 abs-pol control", B=args.boot_B),
         # Also barrier transition index in low vs high beta bins
         "aT_by_beta": [
             {"beta_range": f"[{lo},{hi}]", "n": int(((qc_all["beta_i"]>=lo)&(qc_all["beta_i"]<hi)).sum()),
@@ -543,6 +569,22 @@ def main():
         f"nbins_{nb}": mcintyre_binned(qc_lowp, "log_sm2_k1", "log_1m_sc", n_bins=nb)
         for nb in (6, 8, 12)
     }
+    results["mcintyre_binned_sm4_8"] = mcintyre_binned(
+        qc_lowp, "log_sm4_k1", "log_1m_sc", n_bins=8
+    )
+    results["mcintyre_binned_bandavg_8"] = mcintyre_binned(
+        qc_lowp_bandavg, "log_sh07_k1", "log_1m_sc", n_bins=8
+    )
+    results["mcintyre_binned_abs_mc_8"] = mcintyre_binned(
+        qc_lowp_absmc, "log_sh07_k1", "log_1m_sc", n_bins=8
+    )
+    if "sp_lh_mc_w1" in qc_all.columns:
+        results["mcintyre_binned_mc_w1_8"] = mcintyre_binned(
+            qc_all[qc_all["sp_lh_mc_w1"] < 0.5], "log_sh07_k1", "log_1m_sc", n_bins=8
+        )
+        results["mcintyre_binned_mc_w5_8"] = mcintyre_binned(
+            qc_all[qc_all["sp_lh_mc_w5"] < 0.5], "log_sh07_k1", "log_1m_sc", n_bins=8
+        )
     results["mcintyre_binned_barrier_only"] = mcintyre_binned(
         qc_lowp[(qc_lowp["beta_i"] <= 0.5) & (qc_lowp["abs_sc"] >= 0.4)], "log_sh07_k1", "log_1m_sc", n_bins=8
     )
@@ -780,6 +822,10 @@ def main():
         ("perp_only_shp07",   qc_lowp, "log_shp07_k1",["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"]),
         ("strict_coh_lt035",  qc_strictp, "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"]),
         ("strict_sp_lh_lt02", qc_all[qc_all["sp_lh_eff"] < 0.2], "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"]),
+        ("pol_mc_w1_lt05",    qc_all[qc_all["sp_lh_mc_w1"] < 0.5] if "sp_lh_mc_w1" in qc_all.columns else qc_lowp, "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"]),
+        ("pol_mc_w5_lt05",    qc_all[qc_all["sp_lh_mc_w5"] < 0.5] if "sp_lh_mc_w5" in qc_all.columns else qc_lowp, "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"]),
+        ("pol_abs_mc_lt05",   qc_lowp_absmc, "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"]),
+        ("pol_bandavg_lt05",  qc_lowp_bandavg, "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"]),
         ("all_pol_no_cut",    qc_all,  "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"]),
         ("clear_TR",          qc_clear,"log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"]),
         ("theta_gt_30",       qc_lowp[qc_lowp["theta_bv_deg"] >= 30.0], "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"]),
@@ -812,6 +858,132 @@ def main():
     for Bchk in (500, 2000, 6000):
         rb = run_reg(qc_lowp, "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"], f"B={Bchk}", B=Bchk, seed=42)
         results["boot_convergence"][f"B_{Bchk}"] = rb["coefs"]["log_1m_sc"]
+
+    # --- 5b. Masked vs unmasked f1 break-shift audit, sp_lh_mc threshold sweep, & smooth own-QC ---
+    dlog_abs = np.log10(qc_all["sh07_f1"] / qc_all["sh10_f1"]).abs()
+    dlog_sgn = np.log10(qc_all["sh07_f1"] / qc_all["sh10_f1"])
+    mask_audit = {}
+    for lbl_m, m_s in [
+        ("sp_lh_mc_lt_05", qc_all["sp_lh_eff"] < 0.5),
+        ("sp_lh_mc_ge_05", qc_all["sp_lh_eff"] >= 0.5),
+        ("leaked_bandavg_only", (qc_all["sp_lh_band_avg"] < 0.5) & (qc_all["sp_lh_eff"] >= 0.5)),
+        ("sp_lh_bandavg_lt_05", qc_all["sp_lh_band_avg"] < 0.5),
+        ("sp_lh_mc_lt_03", qc_all["sp_lh_eff"] < 0.3),
+    ]:
+        sa = dlog_abs[m_s].dropna(); ss = dlog_sgn[m_s].dropna()
+        mask_audit[lbl_m] = {
+            "n": int(len(sa)),
+            "med_abs_dlog10_f1": float(sa.median()),
+            "p75_abs_dlog10_f1": float(sa.quantile(0.75)),
+            "frac_gt_01dex": float((sa > 0.1).mean()),
+            "med_signed_dlog10_f1": float(ss.median()),
+        }
+    thr_sweep = []
+    for thr in (0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 1.01):
+        sub_t = qc_all[qc_all["sp_lh_eff"] < thr].copy()
+        mc_t = mcintyre_binned(sub_t, "log_sh07_k1", "log_1m_sc", n_bins=8)
+        r2_t = run_reg(sub_t, "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"], f"M2_thr{thr}", B=200)
+        r4_t = run_reg(sub_t, "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V", "sh07_aT"], f"M4_thr{thr}", B=200)
+        r43_t = run_reg(sub_t, "log_sh07_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V", "log_tau", "sigma_r", "log_dbb", "sp_lh_eff", "icw_frac_rem", "sh07_aT"], f"M4M3_thr{thr}", B=200)
+        thr_sweep.append({
+            "thr": float(thr), "n": int(len(sub_t)),
+            "M1_re_b": float(mc_t["pooled_b"]), "M1_re_se": float(mc_t["pooled_se"]),
+            "M1_z025": float(mc_t["z_vs_025"]), "M1_Q": float(mc_t["Q"]),
+            "M2_b": float(r2_t["coefs"]["log_1m_sc"]["b"]), "M2_se": float(r2_t["coefs"]["log_1m_sc"]["se_cr"]),
+            "M4_b": float(r4_t["coefs"]["log_1m_sc"]["b"]), "M4_se": float(r4_t["coefs"]["log_1m_sc"]["se_cr"]),
+            "M4M3_b": float(r43_t["coefs"]["log_1m_sc"]["b"]), "M4M3_se": float(r43_t["coefs"]["log_1m_sc"]["se_cr"]),
+        })
+    smooth_own_qc = {}
+    for p_sm in ("sm2", "sm4"):
+        sub_s = qc_lowp[(qc_lowp[f"{p_sm}_aK"] <= qc_lowp[f"{p_sm}_aT"] + 0.1) & (qc_lowp[f"{p_sm}_rmse"] < 0.25)].copy()
+        mc_s = mcintyre_binned(sub_s, f"log_{p_sm}_k1", "log_1m_sc", n_bins=8)
+        r2_s = run_reg(sub_s, f"log_{p_sm}_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V"], f"{p_sm}_M2_ownQC", B=400)
+        r4_s = run_reg(sub_s, f"log_{p_sm}_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V", f"{p_sm}_aT"], f"{p_sm}_M4_ownQC", B=400)
+        r43_s = run_reg(sub_s, f"log_{p_sm}_k1", ["log_1m_sc", "log_beta", "log_r", "log_sinth", "log_V", "log_tau", "sigma_r", "log_dbb", "sp_lh_eff", "icw_frac_rem", f"{p_sm}_aT"], f"{p_sm}_M4M3_ownQC", B=400)
+        smooth_own_qc[p_sm] = {
+            "n": int(len(sub_s)),
+            "M1_re_b": float(mc_s["pooled_b"]), "M1_re_se": float(mc_s["pooled_se"]),
+            "M1_Q": float(mc_s["Q"]), "M1_z025": float(mc_s["z_vs_025"]),
+            "M2": r2_s["coefs"]["log_1m_sc"],
+            "M4": r4_s["coefs"]["log_1m_sc"],
+            "M4M3": r43_s["coefs"]["log_1m_sc"],
+        }
+    results["icw_mask_diagnostics"] = {"f1_mask_shift_audit": mask_audit, "sp_lh_mc_threshold_sweep": thr_sweep}
+    results["smooth_own_qc"] = smooth_own_qc
+
+    # --- 5c. Synthetic 3-axis time-series benchmark: Morlet sp_lh_mc vs McIntyre FFT sliding-window sigma_p^LH ---
+    rng_p = np.random.default_rng(2027)
+    fs_p = 73.2421875
+    N_p = int(round(fs_p * 360.0))
+    t_p = np.arange(N_p) / fs_p
+    f_rfft = np.fft.rfftfreq(N_p, d=1.0 / fs_p)
+    lf_rfft = np.log10(np.maximum(f_rfft, 1e-4))
+    freqs_m = np.geomspace(0.012, 24.0, 64)
+    p_recs = []
+    for k_p in range(48):
+        icw_a = float(rng_p.choice([0.0, 0.0, 0.8, 1.5, 2.5, 4.0, 6.0]))
+        duty = float(rng_p.choice([0.25, 0.5, 1.0])) if icw_a > 0 else 1.0
+        f1_p = float(rng_p.uniform(0.8, 2.2))
+        f2_p = f1_p * float(rng_p.uniform(2.5, 4.0))
+        icw_f = f1_p * float(rng_p.uniform(0.9, 1.8))
+        br_s = 1.0 if (k_p % 2 == 0) else -1.0
+        lp_p = eval_smooth_3pl(lf_rfft, 0.0, 1.65, 3.8, 2.6, np.log10(f1_p), np.log10(f2_p), n=2.0)
+        amp_p = np.sqrt(10.0 ** lp_p); amp_p[0] = 0.0
+        comps = []
+        for _ in range(3):
+            z_p = amp_p * np.exp(1j * rng_p.uniform(0.0, 2.0 * np.pi, size=len(f_rfft)))
+            z_p[0] = 0.0; z_p[-1] = np.abs(z_p[-1])
+            comps.append(np.fft.irfft(z_p, n=N_p))
+        b1_p, b2_p, bp_p = comps
+        if icw_a > 0:
+            env_f = np.exp(-0.5 * ((f_rfft - icw_f) / (0.22 * icw_f)) ** 2)
+            a_loc = float(np.interp(icw_f, f_rfft, amp_p))
+            W_sp = (icw_a * a_loc) * env_f * np.exp(1j * rng_p.uniform(0.0, 2.0 * np.pi, size=len(f_rfft)))
+            W_sp[0] = 0.0; W_sp[-1] = 0.0
+            w1_p = np.fft.irfft(W_sp, n=N_p)
+            w2_p = np.fft.irfft(1j * W_sp, n=N_p)
+            if duty < 1.0:
+                t_c = float(rng_p.uniform(72.0, 288.0))
+                win_t = np.exp(-0.5 * ((t_p - t_c) / (180.0 * duty)) ** 2)
+                w1_p *= win_t; w2_p *= win_t
+            b1_p = b1_p + w1_p; b2_p = b2_p + w2_p
+        B0_p = np.array([br_s * 40.0, 20.0, 5.0])
+        e1_p, e2_p, b0_p = field_aligned_basis(B0_p)
+        B_syn = B0_p[None, :] + np.outer(b1_p, e1_p) + np.outer(b2_p, e2_p) + np.outer(bp_p, b0_p)
+        wt_p = morlet_cwt_psd(B_syn, fs_p, freqs_m, spike_mask=False, sigma_p_thresh_list=(0.7,))
+        fmax_p = min(15.0, 3.0 * f2_p)
+        sp_w3 = compute_mcintyre_sp_lh(freqs_m, wt_p["sig_p_lh_f"], f1_p, f_max=fmax_p, smooth_win=3)
+        ib_p = (freqs_m >= max(0.05, 0.15 * f2_p)) & (freqs_m <= min(fmax_p, 2.5 * f2_p))
+        sp_ba = float(np.nanmean(wt_p["sig_p_lh_f"][ib_p]))
+        B0_m = B_syn.mean(axis=0); e1_m, e2_m, _ = field_aligned_basis(B0_m)
+        dB_m = B_syn - B0_m
+        F1_m = np.fft.rfft(dB_m @ e1_m); F2_m = np.fft.rfft(dB_m @ e2_m)
+        num_m = -2.0 * np.imag(F1_m * np.conj(F2_m)); den_m = np.abs(F1_m) ** 2 + np.abs(F2_m) ** 2
+        sp_raw_f = num_m / np.maximum(den_m, 1e-30)
+        bnd_f = (f_rfft > 0.5 * f1_p) & (f_rfft <= fmax_p)
+        s_pw61 = pd.Series(num_m).rolling(61, center=True).mean().to_numpy() / np.maximum(pd.Series(den_m).rolling(61, center=True).mean().to_numpy(), 1e-30)
+        s_sg61 = pd.Series(sp_raw_f).rolling(61, center=True).mean().to_numpy()
+        s_sg101 = pd.Series(sp_raw_f).rolling(101, center=True).mean().to_numpy()
+        p_recs.append({
+            "icw_a": icw_a, "sp_w3": sp_w3, "sp_ba": sp_ba,
+            "fft_pw61": float(np.nanmax(s_pw61[bnd_f])),
+            "fft_sg61": float(np.nanmax(s_sg61[bnd_f])),
+            "fft_sg101": float(np.nanmax(s_sg101[bnd_f])),
+        })
+    pdf_b = pd.DataFrame(p_recs)
+    pol_bench = {"n_windows": int(len(pdf_b)), "zero_icw_med_w3": float(pdf_b.loc[pdf_b["icw_a"] == 0, "sp_w3"].median())}
+    for fc_col in ("fft_pw61", "fft_sg61", "fft_sg101"):
+        pol_bench[fc_col] = {
+            "corr_w3": float(np.corrcoef(pdf_b["sp_w3"], pdf_b[fc_col])[0, 1]),
+            "agree_lt05_w3": float(((pdf_b["sp_w3"] < 0.5) == (pdf_b[fc_col] < 0.5)).mean()),
+            "agree_lt05_bandavg": float(((pdf_b["sp_ba"] < 0.5) == (pdf_b[fc_col] < 0.5)).mean()),
+            "med_diff_w3_minus_fft": float((pdf_b["sp_w3"] - pdf_b[fc_col]).median()),
+        }
+    n_hi_fft = int((pdf_b["fft_pw61"] >= 0.5).sum())
+    pol_bench["strong_icw_caught_w3_frac"] = float(((pdf_b["fft_pw61"] >= 0.5) & (pdf_b["sp_w3"] >= 0.5)).sum() / max(n_hi_fft, 1))
+    pol_bench["strong_icw_caught_bandavg_frac"] = float(((pdf_b["fft_pw61"] >= 0.5) & (pdf_b["sp_ba"] >= 0.5)).sum() / max(n_hi_fft, 1))
+    results["morlet_vs_fft_pol_benchmark"] = pol_bench
+    print("Morlet-vs-FFT synthetic polarization benchmark:", json.dumps(pol_bench))
 
     # --- 6. Attach synthetic calibration if available ---
     if args.syn and os.path.exists(args.syn):
@@ -946,13 +1118,16 @@ def make_figures(qc_all, qc_lowp, results, fig_dir):
         ("M6: Encounter FE", ("model_ladder", "M6_enc_FE", "log_1m_sc")),
         ("M7: β_i ≤ 0.5", ("model_ladder", "M7_barrier_beta05", "log_1m_sc")),
         ("M7: β_i≤0.5 & |σ_c|≥0.4", ("model_ladder", "M7_barrier_both", "log_1m_sc")),
-        ("Smooth 3PL (n=4)", ("sensitivity", "fitter_sm4", "log_1m_sc")),
+        ("Smooth 3PL (n=2, fixed)", ("sensitivity", "fitter_sm2", "log_1m_sc")),
+        ("Smooth 3PL (n=4, fixed)", ("sensitivity", "fitter_sm4", "log_1m_sc")),
         ("Slope=2.3 (all low-p)", ("sensitivity", "fitter_sl23_all", "log_1m_sc")),
         ("Slope=2.3 (β_i≤0.5)", ("sensitivity", "fitter_sl23_beta05", "log_1m_sc")),
         ("Single-break 2PL", ("sensitivity", "fitter_pl2", "log_1m_sc")),
         ("Mask |σ_p|≤0.5", ("sensitivity", "mask_sh05", "log_1m_sc")),
         ("Mask |σ_p|≤0.3", ("sensitivity", "mask_sh03", "log_1m_sc")),
         ("Unmasked (|σ_p|≤1)", ("sensitivity", "mask_unmasked_10", "log_1m_sc")),
+        ("Abs pol max <0.5", ("sensitivity", "pol_abs_mc_lt05", "log_1m_sc")),
+        ("Band-avg proxy <0.5", ("sensitivity", "pol_bandavg_lt05", "log_1m_sc")),
         ("Strict coh. pol <0.35", ("sensitivity", "strict_coh_lt035", "log_1m_sc")),
         ("θ_BV ≥ 30°", ("sensitivity", "theta_gt_30", "log_1m_sc")),
         ("θ_BV ≥ 45°", ("sensitivity", "theta_gt_45", "log_1m_sc")),
@@ -1027,8 +1202,10 @@ def make_figures(qc_all, qc_lowp, results, fig_dir):
             ax[0].legend(fontsize=7.2, loc="upper right")
 
             for j, (ft, lbl, clr) in enumerate([("log_k1_sh", "Sharp 3PL (M2)", "#1f77b4"),
+                                                 ("log_k1_sm2", "Smooth 3PL n=2 (M2)", "#d62728"),
                                                  ("log_k1_sm4", "Smooth 3PL n=4 (M2)", "#ff7f0e"),
                                                  ("log_k1_sl23", "Slope=2.3 (M2)", "#2ca02c")]):
+                w4 = 0.20
                 ys, es = [], []
                 for s in scens:
                     matches = [r for r in syn if r["scenario"] == s and r["fitter"] == ft]
@@ -1037,12 +1214,12 @@ def make_figures(qc_all, qc_lowp, results, fig_dir):
                         es.append(1.96 * matches[0]["mv_se"])
                     else:
                         ys.append(np.nan); es.append(0.0)
-                ax[1].bar(x + (j - 1) * w, ys, width=w, yerr=es, capsize=2, label=lbl, color=clr, alpha=0.85)
+                ax[1].bar(x + (j - 1.5) * w4, ys, width=w4, yerr=es, capsize=2, label=lbl, color=clr, alpha=0.85)
             ax[1].axhline(0.0, color="k", lw=1.0)
             ax[1].set_xticks(x); ax[1].set_xticklabels(s_lbls, fontsize=7.0)
             ax[1].set_ylabel(r"Estimator bias $\hat\gamma - \gamma_{\rm true}$")
             ax[1].set_title("(b) Fitter bias across break shapes, ICWs & EIV dilution")
-            ax[1].legend(fontsize=7.5, loc="lower left")
+            ax[1].legend(fontsize=7.2, loc="lower left")
             fig.tight_layout(); fig.savefig(os.path.join(fig_dir, "fig4_synthetic_calibration.png")); plt.close(fig)
 
     # Fig 7: Fixed-(2*pi*rho_i/V_rel) 8-bin heterogeneity & conversion-factor trend diagnostic
@@ -1055,6 +1232,9 @@ def make_figures(qc_all, qc_lowp, results, fig_dir):
     bs = np.array([b["b"] for b in b8], dtype=float)
     ses = np.array([b["se"] for b in b8], dtype=float)
     betas = np.array([b.get("beta_med", np.nan) for b in b8], dtype=float)
+
+    y_lo_fig7 = min(-0.55, float(np.nanmin(bs - ses)) - 0.14)
+    y_hi_fig7 = max(0.45, float(np.nanmax(bs + ses)) + 0.12)
 
     # Panel (a): 8 bin slopes vs median conversion factor, colored by median beta_i
     ax[0].axhspan(mc8["pooled_b"] - mc8["pooled_se"], mc8["pooled_b"] + mc8["pooled_se"],
@@ -1073,17 +1253,17 @@ def make_figures(qc_all, qc_lowp, results, fig_dir):
     sc_pts = ax[0].scatter(c_meds, bs, c=np.log10(betas), cmap="viridis", s=55, zorder=5, edgecolors="k", lw=0.6)
     ax[0].errorbar(c_meds, bs, yerr=ses, fmt="none", ecolor="k", capsize=3, lw=1.1, zorder=4)
     for b_rec in b8:
-        if b_rec["bin"] in (2, 4):
-            y_txt, va = b_rec["b"] - b_rec["se"] - 0.02, "top"
+        if b_rec["bin"] in (1, 3, 6):
+            y_txt, va = b_rec["b"] - b_rec["se"] - 0.025, "top"
         else:
-            y_txt, va = b_rec["b"] + b_rec["se"] + 0.02, "bottom"
+            y_txt, va = b_rec["b"] + b_rec["se"] + 0.025, "bottom"
         ax[0].annotate(rf"$\beta={b_rec['beta_med']:.2f}$",
                        (b_rec["c_med"], y_txt),
                        ha="center", va=va, fontsize=6.7, color="#333333")
     cbar = fig.colorbar(sc_pts, ax=ax[0], pad=0.02)
     cbar.set_label(r"$\log_{10}(\mathrm{median}\ \beta_i)$")
     ax[0].set_xscale("log")
-    ax[0].set_ylim(-0.52, 0.45)
+    ax[0].set_ylim(y_lo_fig7, y_hi_fig7)
     ax[0].set_xlabel(r"Bin median $2\pi\rho_i / V_{\rm rel}$ [s]")
     ax[0].set_ylabel(r"Within-bin exponent $\hat\gamma_k \pm \mathrm{SE}_k$")
     ax[0].set_title(rf"(a) 8-bin heterogeneity ($Q={mc8['Q']:.1f}$, $\mathrm{{df}}=7$, $I^2={100*mc8['I2']:.0f}\%$)")
@@ -1107,7 +1287,7 @@ def make_figures(qc_all, qc_lowp, results, fig_dir):
     ax[1].axhline(0.0, color="gray", ls=":", lw=1.1)
     ax[1].set_xticks(idx_b)
     ax[1].set_xticklabels([f"B{b['bin']}\n({b['c_med']:.2f}s)" for b in b8], fontsize=7.5)
-    ax[1].set_ylim(-0.52, 0.45)
+    ax[1].set_ylim(y_lo_fig7, y_hi_fig7)
     ax[1].set_xlabel(r"Equal-count $2\pi\rho_i / V_{\rm rel}$ quantile bin (median)")
     ax[1].set_ylabel(r"Within-bin exponent $\hat\gamma_k \pm \mathrm{SE}_k$")
     ax[1].set_title(r"(b) Role of $\sin\theta_{BV}$ projection & bin-7 tail span")

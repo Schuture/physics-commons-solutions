@@ -24,7 +24,7 @@ from scipy.ndimage import median_filter
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
-from spectral_engine import eval_sharp_3pl, eval_smooth_3pl, estimate_slope_crossing
+from spectral_engine import eval_sharp_3pl, eval_smooth_3pl, estimate_slope_crossing, compute_mcintyre_sp_lh
 
 RAW_CSV = os.path.join(SCRIPT_DIR, "data", "psp_spectra_E01_E23_n1800.csv.gz")
 RAW_NPZ = os.path.join(SCRIPT_DIR, "data", "psp_spectra_E01_E23_n1800_psd.npz")
@@ -182,8 +182,10 @@ def fit_2pl_clean(freqs, psd, f_max, smooth_n=None):
         else:
             def res(x):
                 c, aI, aT, lf1 = x
-                d = smooth_n * (aT - aI) * (lf - lf1) * np.log(10.0)
-                return c - aI * (lf - lf1) - np.logaddexp(0.0, d) / (smooth_n * np.log(10.0)) - lp
+                ln10 = np.log(10.0)
+                d1 = aT - aI
+                s1 = np.hypot(smooth_n * d1, 0.1)
+                return c - aI * (lf - lf1) - (d1 / (s1 * ln10)) * np.logaddexp(0.0, s1 * (lf - lf1) * ln10) - lp
         try:
             sol = least_squares(res, x0, bounds=(lb, ub), max_nfev=250)
             if best is None or sol.cost < best.cost:
@@ -220,9 +222,9 @@ def main():
     # Check if we still have raw f_rt & V_rel & rho & theta
     # Keep all original plasma/context/elsasser columns, overwrite spectral fit columns cleanly!
     keep_cols = [c for c in df.columns if not any(c.startswith(p) for p in (
-        "sh07_", "sm2_", "sm4_", "pl2_", "pl2s_", "sh05_", "sh03_", "sh10_", "shp07_",
-        "f1_sl", "sl21_", "sl23_", "sl25_", "sl23_10_", "f_max_snr", "n_rw_spikes",
-        "sp_lh_signed", "sp_lh_peak", "sp_mean_band", "sp_abs_band", "sp_abs_max", "sp_coh_max"
+        "sh07_", "sh07w30_", "sm2_", "sm4_", "pl2_", "pl2s_", "sh05_", "sh03_", "sh10_", "shp07_",
+        "f1_sl", "sl21_", "sl23_", "sl25_", "sl28_", "sl23_10_", "f_max_snr", "n_rw_spikes",
+        "sp_lh_signed", "sp_lh_peak", "sp_lh_mc", "sp_abs_mc", "sp_mean_band", "sp_abs_band", "sp_abs_max", "sp_coh_max"
     ))]
     base_cols = df[keep_cols].copy()
 
@@ -293,7 +295,8 @@ def main():
         if (i + 1) % 200 == 0 or i == len(df) - 1:
             print(f"  refit [{i+1:4d}/{len(df)}] elapsed={time.time()-t0:.1f}s", flush=True)
 
-        # Ion-band polarization (physical LH = splh > 0, verified!)
+        # Ion-band polarization proxies (physical LH = splh > 0, verified!)
+        # 1) Signed band average over [0.15, 2.5]*f_rho_tot (legacy proxy, kept for sensitivity)
         ib = (freqs >= max(0.05, 0.15 * f_rt)) & (freqs <= min(f_max_snr, 2.5 * f_rt)) & (~rw_m)
         if ib.sum() >= 3:
             sp_lh_signed = float(np.nanmean(splh[i, ib]))
@@ -304,6 +307,13 @@ def main():
             sp_coh_max = float(np.nanmax(np.abs(arr_lh))) if np.isfinite(arr_lh).any() else np.nan
         else:
             sp_lh_signed = sp_lh_peak = sp_abs_band = sp_abs_max = sp_coh_max = np.nan
+
+        # 2) McIntyre et al. (2024/2025, Secs. III.2 & III.3.2) smoothed LH maximum above f1/2
+        f1_ref = sh07["f1"] if sh07 is not None else np.nan
+        sp_lh_mc = compute_mcintyre_sp_lh(freqs, splh[i], f1_ref, f_max=f_max_snr, rw_flag=rw_m, smooth_win=3, use_abs=False)
+        sp_lh_mc_w1 = compute_mcintyre_sp_lh(freqs, splh[i], f1_ref, f_max=f_max_snr, rw_flag=rw_m, smooth_win=1, use_abs=False)
+        sp_lh_mc_w5 = compute_mcintyre_sp_lh(freqs, splh[i], f1_ref, f_max=f_max_snr, rw_flag=rw_m, smooth_win=5, use_abs=False)
+        sp_abs_mc = compute_mcintyre_sp_lh(freqs, splh[i], f1_ref, f_max=f_max_snr, rw_flag=rw_m, smooth_win=3, use_abs=True)
 
         def pack(pref, res):
             if res is None:
@@ -321,6 +331,8 @@ def main():
         row.update({
             "f_max_snr": f_max_snr, "n_rw_spikes": int(rw_m.sum()),
             "sp_lh_signed": sp_lh_signed, "sp_lh_peak": sp_lh_peak,
+            "sp_lh_mc": sp_lh_mc, "sp_lh_mc_w1": sp_lh_mc_w1,
+            "sp_lh_mc_w5": sp_lh_mc_w5, "sp_abs_mc": sp_abs_mc,
             "sp_mean_band": -sp_lh_signed, "sp_abs_band": sp_abs_band,
             "sp_abs_max": sp_abs_max, "sp_coh_max": sp_coh_max,
             "f1_sl21": f1_sl21, "f1_sl23": f1_sl23, "f1_sl25": f1_sl25, "f1_sl28": f1_sl28, "f1_sl23_10": f1_sl23_10,
