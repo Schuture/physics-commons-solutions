@@ -27,8 +27,9 @@ Includes:
 
 import json
 import time
+import warnings
 import numpy as np
-from scipy import optimize, stats
+from scipy import integrate, optimize, stats
 from numba import njit
 
 from data_tables import (
@@ -382,6 +383,10 @@ def D1GeV_from_fpar100(f_par_100, delta_par):
     return (f_par_100 * D_GAL_100TEV) / (1.0e5 ** delta_par)
 
 
+# 24-point Gauss-Legendre rule for composite Earth-flux time quadrature
+_EARTH_GL_X, _EARTH_GL_W = np.polynomial.legendre.leggauss(24)
+
+
 class PulsarHaloModel:
     def __init__(self, name="Geminga", B_uG=3.0, use_hawc_age=True, n_time=80, n_los=100,
                  alpha_e_override=None, Ec_TeV_override=None):
@@ -404,6 +409,7 @@ class PulsarHaloModel:
             self.edot, self.t_age_kyr, self.tau0_kyr, self.alpha_e, self.Ec_GeV, eta=1.0
         )
         self._time_quad_base = {}
+        self._earth_time_quad_base = {}
         self._cumI_cache = None
 
     def _get_time_quad_base(self, E_e_GeV):
@@ -542,24 +548,150 @@ class PulsarHaloModel:
         rel_rms = float(np.sqrt(losses[idx] / (np.sum((w * y) ** 2) + 1e-300)))
         return D0_best, D_E_best, float(eta_best), rel_rms
 
+    def _get_earth_time_quad_base(self, E_e_GeV):
+        """Composite 24-point Gauss-Legendre time quadrature for Earth-flux integrals.
+        Resolves sharp peaks near dt -> 0, near pulsar birth dt -> t_age (width tau0),
+        and near the cooling cutoff dt -> t_cool(E) - t_cool(Ec), independent of n_time.
+        Matches adaptive scipy.integrate.quad to <= 4e-6 across all 24 DAMPE bins.
+        """
+        key = float(E_e_GeV)
+        cached = self._earth_time_quad_base.get(key)
+        if cached is not None:
+            return cached
+        t_cool = float(self.ct.t_cool_s(key))
+        dt_max = min(self.t_age_s, 0.999999 * t_cool)
+        half = 0.5 * dt_max
+        tau = self.tau0_s
+        tc_Ec = float(self.ct.t_cool_s(self.Ec_GeV))
+        s_cool = max(0.0, t_cool - tc_Ec)
+
+        pts = [0.0, dt_max, half]
+        for frac in (1e-5, 1e-4, 1e-3, 1e-2, 0.05, 0.2):
+            pts.append(frac * half)
+        for mult in (1e-4, 1e-3, 1e-2, 0.05, 0.2, 0.7, 2.0, 6.0, 20.0):
+            v = dt_max - mult * tau
+            if v > 0.0:
+                pts.append(v)
+        if 0.0 < s_cool < dt_max:
+            pts.append(s_cool)
+            for mult in (0.1, 0.3, 1.0, 3.0, 8.0):
+                for sgn in (-1.0, 1.0):
+                    v = s_cool + sgn * mult * tc_Ec
+                    if 0.0 < v < dt_max:
+                        pts.append(v)
+        pts = sorted(set(pts))
+        keep = [pts[0]]
+        for p in pts[1:]:
+            if p - keep[-1] > 1e-12 * dt_max:
+                keep.append(p)
+        keep[-1] = dt_max
+
+        dt_list = []
+        w_list = []
+        for a, b in zip(keep[:-1], keep[1:]):
+            mid = 0.5 * (a + b)
+            rad = 0.5 * (b - a)
+            dt_list.append(mid + rad * _EARTH_GL_X)
+            w_list.append(rad * _EARTH_GL_W)
+        dt_arr = np.concatenate(dt_list)
+        w_dt = np.concatenate(w_list)
+
+        E_s = self.ct.E_initial(key, dt_arr)
+        valid = np.isfinite(E_s) & (E_s < self.ct.E_grid[-1])
+        dt_arr = dt_arr[valid]
+        w_dt = w_dt[valid]
+        E_s = E_s[valid]
+
+        b_E = float(self.ct.b(key))
+        b_Es = self.ct.b(E_s)
+        t0_arr = self.t_age_s - dt_arr
+        L_fac = (1.0 + t0_arr / self.tau0_s) ** (-2.0)
+        Q_Es_unit = self._Q0_unit * L_fac * (E_s ** (-self.alpha_e)) * np.exp(-E_s / self.Ec_GeV)
+        Q_weight_unit = (b_Es / b_E) * Q_Es_unit
+        lnE_e = float(np.log(key))
+        lnE_s_clip = np.log(np.minimum(E_s, self.ct.E_grid[-1]))
+        res = (w_dt, Q_weight_unit, lnE_e, lnE_s_clip)
+        self._earth_time_quad_base[key] = res
+        return res
+
     def earth_electron_flux_E3J(self, E_GeV_arr, D_par_1GeV, delta_par, M_A, phi_deg, eta=1.0):
         phi = np.deg2rad(phi_deg)
-        z_earth = self.d_cm * np.cos(phi)
-        rp_earth = self.d_cm * np.sin(phi)
+        z_earth2 = (self.d_cm * np.cos(phi)) ** 2
+        rp_earth2 = (self.d_cm * np.sin(phi)) ** 2
+        cumI = self._get_cumI(D_par_1GeV, delta_par)
+        ma4 = M_A ** 4
         E_arr = np.atleast_1d(np.asarray(E_GeV_arr, dtype=np.float64))
         out = np.zeros_like(E_arr)
         for i, E in enumerate(E_arr):
-            dt_arr, w_dt, Q_w, lam_perp2, lam_par2, _ = self._build_time_quadrature(
-                E, D_par_1GeV, delta_par, M_A, eta=eta
-            )
-            valid = (lam_par2 > 0.0) & (lam_perp2 > 0.0)
-            arg = (rp_earth ** 2) / lam_perp2[valid] + (z_earth ** 2) / lam_par2[valid]
-            mask = arg < 60.0
-            pref = Q_w[valid][mask] / (np.pi * lam_perp2[valid][mask] * np.sqrt(np.pi * lam_par2[valid][mask]))
-            ne = float(np.sum(w_dt[valid][mask] * pref * np.exp(-arg[mask])))
-            J_m2 = (C_LIGHT / (4.0 * np.pi)) * ne * 1e4
-            out[i] = (E ** 3) * J_m2
+            w_dt, Q_w_unit, lnE_e, lnE_s_clip = self._get_earth_time_quad_base(E)
+            I_E = np.interp(lnE_e, self.ct.lnE_grid, cumI)
+            I_Es = np.interp(lnE_s_clip, self.ct.lnE_grid, cumI)
+            lam_par2 = I_Es - I_E
+            valid = lam_par2 > 0.0
+            lp2 = lam_par2[valid]
+            lperp2 = ma4 * lp2
+            arg = rp_earth2 / lperp2 + z_earth2 / lp2
+            mask = arg < 70.0
+            if np.any(mask):
+                lp2_m = lp2[mask]
+                lperp2_m = lperp2[mask]
+                pref = (eta * Q_w_unit[valid][mask]) / (np.pi * lperp2_m * np.sqrt(np.pi * lp2_m))
+                ne = float(np.sum(w_dt[valid][mask] * pref * np.exp(-arg[mask])))
+                J_m2 = (C_LIGHT / (4.0 * np.pi)) * ne * 1e4
+                out[i] = (E ** 3) * J_m2
         return out
+
+    def find_dampe_phi_boundary(self, f_par_100, delta_par, M_A, eta_ref=0.10,
+                                phi_min=0.5, phi_max=85.0):
+        """Solve for the exact inclination phi_deg where max(E^3 J / DAMPE 1-sigma UL) = 1
+        at reference efficiency eta_ref, exploiting strict monotonicity in phi for M_A < 1.
+        Precomputes energy-level quadrature weights once before bisection.
+        """
+        D_par_1GeV = D1GeV_from_fpar100(f_par_100, delta_par)
+        cumI = self._get_cumI(D_par_1GeV, delta_par)
+        ma4 = M_A ** 4
+        E_arr = LOCAL_ELECTRON_CEILING["E_GeV"]
+        UL_arr = LOCAL_ELECTRON_CEILING["E3J_1sig_UL_GeV2_m2_s_sr"]
+        precomp = []
+        d2 = self.d_cm * self.d_cm
+        for i, E in enumerate(E_arr):
+            w_dt, Q_w_unit, lnE_e, lnE_s_clip = self._get_earth_time_quad_base(E)
+            I_E = np.interp(lnE_e, self.ct.lnE_grid, cumI)
+            I_Es = np.interp(lnE_s_clip, self.ct.lnE_grid, cumI)
+            lp2 = I_Es - I_E
+            valid = lp2 > 0.0
+            lp2_v = lp2[valid]
+            lperp2_v = ma4 * lp2_v
+            scale = (E ** 3) * (C_LIGHT / (4.0 * np.pi)) * 1e4 * eta_ref / UL_arr[i]
+            w_pref = scale * w_dt[valid] * Q_w_unit[valid] / (np.pi * lperp2_v * np.sqrt(np.pi * lp2_v))
+            precomp.append((w_pref, d2 / lp2_v, d2 / lperp2_v))
+
+        def max_ul_at_phi(phi_deg):
+            ph = np.deg2rad(phi_deg)
+            c2 = np.cos(ph) ** 2
+            s2 = np.sin(ph) ** 2
+            mx = 0.0
+            for w_pref, inv_lp2, inv_lperp2 in precomp:
+                arg = s2 * inv_lperp2 + c2 * inv_lp2
+                m = arg < 70.0
+                if np.any(m):
+                    val = float(np.sum(w_pref[m] * np.exp(-arg[m])))
+                    if val > mx:
+                        mx = val
+            return mx
+
+        if max_ul_at_phi(phi_min) <= 1.0:
+            return float(phi_min)
+        if max_ul_at_phi(phi_max) >= 1.0:
+            return float(phi_max)
+        lo, hi = float(phi_min), float(phi_max)
+        for _ in range(26):
+            mid = 0.5 * (lo + hi)
+            if max_ul_at_phi(mid) > 1.0:
+                lo = mid
+            else:
+                hi = mid
+        return float(hi)
 
     def xray_synchrotron_flux_0p23deg(self, D_par_1GeV, delta_par, M_A, phi_deg, chi_deg,
                                       r_max_pc, eta, use_bal, B0_uG=None, isotropic_field=False,
@@ -640,6 +772,52 @@ def run_module1_verifications():
     print(f"  [Check 5] XMM-Newton 0.9 keV sync (theta<=0.23 deg, Ec=200 TeV, iso D0=1.07e26): "
           f"B=2uG -> {x_m24_2:.2e}, B=3uG -> {x_m24_3:.2e} erg/cm^2/s (XMM UL ~ {XMM24_GEMINGA['E2Phi_UL_0p9keV_erg_cm2_s']:.1e})")
 
+    # Check 6: Converged Earth-flux quadrature vs adaptive scipy.integrate.quad across all 24 DAMPE bins
+    E_dampe = LOCAL_ELECTRON_CEILING["E_GeV"]
+    UL_dampe = LOCAL_ELECTRON_CEILING["E3J_1sig_UL_GeV2_m2_s_sr"]
+    Dp0_q = D1GeV_from_fpar100(1.0, 0.89)
+    e3j_gl = halo.earth_electron_flux_E3J(E_dampe, Dp0_q, 0.89, 0.159, 14.9, eta=0.1606)
+    cumI_q = halo._get_cumI(Dp0_q, 0.89)
+    phi_q = np.deg2rad(14.9)
+    z_q2 = (halo.d_cm * np.cos(phi_q)) ** 2
+    rp_q2 = (halo.d_cm * np.sin(phi_q)) ** 2
+    ma4_q = 0.159 ** 4
+    e3j_quad = np.zeros_like(E_dampe)
+    for i_e, E_v in enumerate(E_dampe):
+        tc_v = float(halo.ct.t_cool_s(E_v))
+        dt_mx = min(halo.t_age_s, 0.999999 * tc_v)
+        b_Ev = float(halo.ct.b(E_v))
+        I_Ev = float(np.interp(np.log(E_v), halo.ct.lnE_grid, cumI_q))
+        def _f_earth(dt_v):
+            if dt_v <= 0.0 or dt_v >= dt_mx:
+                return 0.0
+            Es_v = halo.ct.E_initial(E_v, dt_v)
+            if not np.isfinite(Es_v) or Es_v >= halo.ct.E_grid[-1]:
+                return 0.0
+            lp2_v = float(np.interp(np.log(Es_v), halo.ct.lnE_grid, cumI_q)) - I_Ev
+            if lp2_v <= 0.0:
+                return 0.0
+            lperp2_v = ma4_q * lp2_v
+            arg_v = rp_q2 / lperp2_v + z_q2 / lp2_v
+            if arg_v >= 70.0:
+                return 0.0
+            t0_v = halo.t_age_s - dt_v
+            Q_v = (0.1606 * halo._Q0_unit * ((1.0 + t0_v / halo.tau0_s) ** (-2.0))
+                   * (Es_v ** (-halo.alpha_e)) * np.exp(-Es_v / halo.Ec_GeV)
+                   * (float(halo.ct.b(Es_v)) / b_Ev))
+            return Q_v / (np.pi * lperp2_v * np.sqrt(np.pi * lp2_v)) * np.exp(-arg_v)
+        pts_q = [dt_mx - m * halo.tau0_s for m in (1e-2, 0.1, 0.5, 1.0, 3.0, 10.0) if dt_mx - m * halo.tau0_s > 0.0]
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", integrate.IntegrationWarning)
+            val_q, _ = integrate.quad(_f_earth, 0.0, dt_mx, points=pts_q, epsabs=0.0, epsrel=1e-9, limit=400)
+        e3j_quad[i_e] = (E_v ** 3) * (C_LIGHT / (4.0 * np.pi)) * val_q * 1e4
+    sig_mask = e3j_quad > 1e-4 * np.max(e3j_quad)
+    earth_quad_rel_err = float(np.max(np.abs(e3j_gl[sig_mask] - e3j_quad[sig_mask]) / e3j_quad[sig_mask]))
+    earth_gl_max_ul = float(np.max(e3j_gl / UL_dampe))
+    earth_quad_max_ul = float(np.max(e3j_quad / UL_dampe))
+    print(f"  [Check 6] Earth-flux composite GL vs adaptive quad (Geminga f=1, dp=0.89, MA=0.159, phi=14.9, eta=0.1606): "
+          f"max_rel_err={earth_quad_rel_err:.2e}, max_UL(GL)={earth_gl_max_ul:.6f}, max_UL(quad)={earth_quad_max_ul:.6f}")
+
     return {
         "rel_diff_iso": rel_diff_iso,
         "D0_recovery_rel_err": float(abs(D0_rec - 1.07e26) / 1.07e26),
@@ -647,6 +825,9 @@ def run_module1_verifications():
         "mc_checks": mc_checks,
         "xray_iso_Ec200_2uG": x_m24_2,
         "xray_iso_Ec200_3uG": x_m24_3,
+        "earth_flux_quad_max_rel_err": earth_quad_rel_err,
+        "earth_flux_gl_max_ul_check": earth_gl_max_ul,
+        "earth_flux_quad_max_ul_check": earth_quad_max_ul,
     }
 
 
@@ -843,7 +1024,8 @@ def analyze_anisotropic_joint():
                   f"(T5={v_iso['chi2_T5']:4.2f}, QD={v_iso['chi2_Q_D']:5.2f}, Qe={v_iso['chi2_Q_eta']:5.2f}), p={v_iso['chi2_p_value']:.2e}", flush=True)
 
         def eval_core(halo_obj, th_arr, ze_arr, n_per_q, f_par_100, delta_par, M_A, phi_deg, chi_deg,
-                      r_max_pc, use_bal, smooth_Lc_pc=0.0, full_diag=False, need_dampe=False):
+                      r_max_pc, use_bal, smooth_Lc_pc=0.0, full_diag=False, need_dampe=False,
+                      enforce_dampe_ul=False):
             D_par_0 = D1GeV_from_fpar100(f_par_100, delta_par)
             D_app_E = np.zeros(3)
             D0_q = np.zeros(4)
@@ -864,8 +1046,22 @@ def analyze_anisotropic_joint():
                         eta_q_unit[q] = eta_qf
 
             delta_app = float(np.polyfit(np.log([24.0, 100.0, 160.0]), np.log(D_app_E), 1)[0])
-            eta_true_opt = float(np.sum(eta_q_unit * t6["eta"] / (t6["eta_err"] ** 2)) /
+            eta_true_unc = float(np.sum(eta_q_unit * t6["eta"] / (t6["eta_err"] ** 2)) /
                                  np.sum((eta_q_unit / t6["eta_err"]) ** 2))
+            E3J_unit = None
+            if enforce_dampe_ul or need_dampe or full_diag:
+                E3J_unit = halo_obj.earth_electron_flux_E3J(
+                    LOCAL_ELECTRON_CEILING["E_GeV"], D_par_0, delta_par, M_A, phi_deg, eta=1.0
+                )
+            if enforce_dampe_ul:
+                ul_unit = float(np.max(E3J_unit / LOCAL_ELECTRON_CEILING["E3J_1sig_UL_GeV2_m2_s_sr"]))
+                if ul_unit > 0.0:
+                    eta_true_opt = min(eta_true_unc, (1.0 - 1e-9) / ul_unit)
+                else:
+                    eta_true_opt = eta_true_unc
+            else:
+                eta_true_opt = eta_true_unc
+
             eta_q_pred = eta_true_opt * eta_q_unit
             sig_T5 = np.where(D_app_E >= t5["D_E"], t5["D_E_err_p"], t5["D_E_err_m"])
             chi2_T5 = float(np.sum(((D_app_E - t5["D_E"]) / sig_T5) ** 2))
@@ -885,15 +1081,17 @@ def analyze_anisotropic_joint():
                 "chi2_T5": chi2_T5, "chi2_Q_D": chi2_Q_D, "chi2_Q_eta": chi2_Q_eta,
                 "chi2_total": chi2_T5 + chi2_Q_D + chi2_Q_eta,
             }
-            if need_dampe or full_diag:
-                E3J = halo_obj.earth_electron_flux_E3J(LOCAL_ELECTRON_CEILING["E_GeV"], D_par_0, delta_par,
-                                                       M_A, phi_deg, eta=eta_true_opt)
+            if enforce_dampe_ul:
+                res["eta_unconstrained"] = float(eta_true_unc)
+            if E3J_unit is not None:
+                E3J = eta_true_opt * E3J_unit
                 ratios_mean = E3J / LOCAL_ELECTRON_CEILING["E3J_GeV2_m2_s_sr"]
                 ratios_ul = E3J / LOCAL_ELECTRON_CEILING["E3J_1sig_UL_GeV2_m2_s_sr"]
-                i_pk = int(np.argmax(ratios_mean))
-                res["dampe_max_ratio"] = float(ratios_mean[i_pk])
-                res["dampe_max_ratio_1sig_ul"] = float(np.max(ratios_ul))
-                res["dampe_peak_E_GeV"] = float(LOCAL_ELECTRON_CEILING["E_GeV"][i_pk])
+                i_pk_m = int(np.argmax(ratios_mean))
+                i_pk_ul = int(np.argmax(ratios_ul))
+                res["dampe_max_ratio"] = float(ratios_mean[i_pk_m])
+                res["dampe_max_ratio_1sig_ul"] = float(ratios_ul[i_pk_ul])
+                res["dampe_peak_E_GeV"] = float(LOCAL_ELECTRON_CEILING["E_GeV"][i_pk_ul])
             if full_diag:
                 if 400e3 in halo_obj._template_bank:
                     m400 = halo_obj.anisotropic_map_1e(th_arr, ze_arr, 400.0e3, D_par_0, delta_par,
@@ -1018,33 +1216,60 @@ def analyze_anisotropic_joint():
                   f"eta={r_hi['eta_true']:.3f}, DAMPE={r_hi['dampe_max_ratio']:5.1f}{hstr}", flush=True)
 
         # 3) Single-domain (L_c > d) profile likelihood over f_par_100 (free delta_par + fixed Kolm check)
-        # Multi-start across full 360 deg + continuation + two-stage DAMPE penalty + mid/hi polish
+        # Strict DAMPE 2017 1-sigma UL <= 1 enforced via exact constrained eta_opt = min(eta_unc, 1/UL_1)
+        # and boundary-aligned multi-start optimization along phi = phi_boundary(delta_par, M_A) + dphi.
         def fit_single_domain_point(f_par_val, dp_fix=None, prev_sol=None):
-            ma_phys = min(0.98, max(0.10, (0.0027 / f_par_val) ** 0.25))
-            dp_grid = [dp_fix] if dp_fix is not None else [0.40, 0.65, 0.90]
-            ma_grid = sorted(set([min(0.99, max(0.085, ma_phys * m)) for m in [0.65, 0.85, 1.05]]))
+            eta_ref = 0.12 if name == "Geminga" else 0.08
+            ma_phys = min(0.98, max(0.10, (0.0020 / f_par_val) ** 0.25))
+            dp_grid = [dp_fix] if dp_fix is not None else [0.38, 0.65, 0.90, 1.12]
+            ma_grid = sorted(set([min(0.99, max(0.085, ma_phys * m)) for m in [0.65, 0.85, 1.05, 1.25]]))
             cands = []
             for dp0 in dp_grid:
                 for ma0 in ma_grid:
-                    for ph0 in [10.0, 16.0, 26.0, 45.0]:
-                        for ch0 in [45.0, 135.0, 210.0, 250.0, 270.0, 315.0]:
-                            r0 = eval_core(halo_fast, th_fast, ze_fast, 4, f_par_val, dp0, ma0, ph0, ch0, 500.0, True, 0.0, need_dampe=True)
-                            ex = max(0.0, r0["dampe_max_ratio_1sig_ul"] - 1.0)
-                            c = r0["chi2_total"] + 120.0 * ex * ex
-                            cands.append((c, dp0, ma0, ph0, ch0) if dp_fix is None else (c, ma0, ph0, ch0))
+                    ph_b = halo_fast.find_dampe_phi_boundary(f_par_val, dp0, ma0, eta_ref=eta_ref)
+                    dph_list = [-0.5, 0.0, 2.0, 15.0] if ph_b > 1.0 else [0.5, 5.0, 20.0, 45.0]
+                    for dph0 in dph_list:
+                        ph0 = min(85.0, max(0.5, ph_b + dph0))
+                        dph_eff = ph0 - ph_b
+                        for ch0 in [45.0, 135.0, 210.0, 245.0, 270.0, 315.0]:
+                            r0 = eval_core(halo_fast, th_fast, ze_fast, 4, f_par_val, dp0, ma0, ph0, ch0,
+                                           500.0, True, 0.0, enforce_dampe_ul=True)
+                            c = r0["chi2_total"]
+                            cands.append((c, dp0, ma0, dph_eff, ch0) if dp_fix is None else (c, ma0, dph_eff, ch0))
             cands.sort(key=lambda x: x[0])
-            scales_sd = np.array([0.15, 0.04, 6.0, 25.0]) if dp_fix is None else np.array([0.04, 6.0, 25.0])
+            scales_sd = np.array([0.15, 0.04, 5.0, 25.0]) if dp_fix is None else np.array([0.04, 5.0, 25.0])
             starts = []
             if prev_sol is not None:
                 dp_p, ma_p, ph_p, ch_p, fp_p = prev_sol
                 ma_sc = min(0.99, max(0.085, ma_p * ((fp_p / f_par_val) ** 0.25)))
-                starts.append((0.0, dp_p, ma_sc, ph_p, ch_p) if dp_fix is None else (0.0, ma_sc, ph_p, ch_p))
+                dp_c = dp_p if dp_fix is None else dp_fix
+                ph_b_c = halo_fast.find_dampe_phi_boundary(f_par_val, dp_c, ma_sc, eta_ref=eta_ref)
+                dph_c = 0.0 if ph_b_c > 1.0 else max(0.0, min(84.5, ph_p - ph_b_c))
+                starts.append((0.0, dp_c, ma_sc, dph_c, ch_p) if dp_fix is None else (0.0, ma_sc, dph_c, ch_p))
             for cand in _select_diverse(cands, 4, scales_sd):
                 if len(starts) < 5:
                     starts.append(cand)
 
-            def make_obj_sd(h_obj, th_a, ze_a, npq, pw):
+            def make_obj_sd_aligned(h_obj, th_a, ze_a, npq):
                 def obj_sd(vec):
+                    if dp_fix is None:
+                        dp, ma, dph, ch = vec
+                        if dp < 0.20 or dp > 1.20:
+                            return 1e9
+                    else:
+                        dp = dp_fix
+                        ma, dph, ch = vec
+                    if ma < 0.08 or ma > 1.0:
+                        return 1e9
+                    ph = h_obj.find_dampe_phi_boundary(f_par_val, dp, ma, eta_ref=eta_ref) + dph
+                    if ph < 0.5 or ph > 85.0:
+                        return 1e9
+                    return eval_core(h_obj, th_a, ze_a, npq, f_par_val, dp, ma, ph, ch % 360.0,
+                                     500.0, True, 0.0, enforce_dampe_ul=True)["chi2_total"]
+                return obj_sd
+
+            def make_obj_sd_direct(h_obj, th_a, ze_a, npq):
+                def obj_dir(vec):
                     if dp_fix is None:
                         dp, ma, ph, ch = vec
                         if dp < 0.20 or dp > 1.20:
@@ -1054,38 +1279,76 @@ def analyze_anisotropic_joint():
                         ma, ph, ch = vec
                     if ma < 0.08 or ma > 1.0 or ph < 0.5 or ph > 85.0:
                         return 1e9
-                    r = eval_core(h_obj, th_a, ze_a, npq, f_par_val, dp, ma, ph, ch % 360.0, 500.0, True, 0.0, need_dampe=True)
-                    ex = max(0.0, r["dampe_max_ratio_1sig_ul"] - 1.0)
-                    return r["chi2_total"] + pw * (ex ** 2)
-                return obj_sd
+                    return eval_core(h_obj, th_a, ze_a, npq, f_par_val, dp, ma, ph, ch % 360.0,
+                                     500.0, True, 0.0, enforce_dampe_ul=True)["chi2_total"]
+                return obj_dir
 
-            st_med = [0.08, 0.025, 2.0, 8.0] if dp_fix is None else [0.025, 2.0, 8.0]
-            st_tight = [0.04, 0.012, 0.8, 3.0] if dp_fix is None else [0.012, 0.8, 3.0]
-            st_hi = [0.02, 0.006, 0.4, 1.5] if dp_fix is None else [0.006, 0.4, 1.5]
+            st_med = [0.08, 0.025, 1.5, 8.0] if dp_fix is None else [0.025, 1.5, 8.0]
+            st_tight = [0.03, 0.010, 0.5, 3.0] if dp_fix is None else [0.010, 0.5, 3.0]
+            st_hi = [0.02, 0.006, 0.35, 1.5] if dp_fix is None else [0.006, 0.35, 1.5]
 
-            obj_f_soft = make_obj_sd(halo_fast, th_fast, ze_fast, 4, 150.0)
-            obj_f_strict = make_obj_sd(halo_fast, th_fast, ze_fast, 4, 5000.0)
+            obj_f = make_obj_sd_aligned(halo_fast, th_fast, ze_fast, 4)
             fast_opts = []
             for s in starts:
                 x0 = np.array(s[1:], dtype=np.float64)
-                r1 = optimize.minimize(obj_f_soft, x0, method="Nelder-Mead",
-                                       options={"initial_simplex": _make_simplex(x0, st_med), "maxfev": 220, "xatol": 1e-3, "fatol": 1e-2})
-                r2 = optimize.minimize(obj_f_strict, r1.x, method="Nelder-Mead",
-                                       options={"initial_simplex": _make_simplex(r1.x, st_tight), "maxfev": 160, "xatol": 5e-4, "fatol": 5e-3})
-                fast_opts.append((r2.fun, r2.x))
+                r1 = optimize.minimize(obj_f, x0, method="Nelder-Mead",
+                                       options={"initial_simplex": _make_simplex(x0, st_med), "maxfev": 200, "xatol": 1e-3, "fatol": 1e-2})
+                r2 = optimize.minimize(obj_f, r1.x, method="Nelder-Mead",
+                                       options={"initial_simplex": _make_simplex(r1.x, st_tight), "maxfev": 140, "xatol": 5e-4, "fatol": 5e-3})
+                best_x = r2.x if r2.fun < r1.fun else r1.x
+                best_f = min(r1.fun, r2.fun)
+                fast_opts.append((best_f, best_x))
             fast_opts.sort(key=lambda x: x[0])
 
-            obj_h = make_obj_sd(halo_hi, th_hi, ze_hi, 8, 5000.0)
-            oh1 = optimize.minimize(obj_h, fast_opts[0][1], method="Nelder-Mead",
-                                    options={"initial_simplex": _make_simplex(fast_opts[0][1], st_hi), "maxfev": 80, "xatol": 3e-4, "fatol": 3e-3})
-            oh2 = optimize.minimize(obj_h, oh1.x, method="Nelder-Mead",
-                                    options={"initial_simplex": _make_simplex(oh1.x, [0.4 * s for s in st_hi]), "maxfev": 45, "xatol": 2e-4, "fatol": 2e-3})
-            v = oh2.x if oh2.fun < oh1.fun else oh1.x
+            # Select up to 2 distinct promising fast optima for high-resolution polishing
+            hi_starts = [fast_opts[0][1]]
+            for f_val, x_val in fast_opts[1:]:
+                if f_val < fast_opts[0][0] + 3.5:
+                    diff = np.abs(x_val - hi_starts[0])
+                    if not np.all(diff < (0.5 * scales_sd)):
+                        hi_starts.append(x_val)
+                        break
+
+            obj_h_al = make_obj_sd_aligned(halo_hi, th_hi, ze_hi, 8)
+            obj_h_dir = make_obj_sd_direct(halo_hi, th_hi, ze_hi, 8)
+            best_hi = (1e30, None)
+            for x_init in hi_starts:
+                oh1 = optimize.minimize(obj_h_al, x_init, method="Nelder-Mead",
+                                        options={"initial_simplex": _make_simplex(x_init, st_hi), "maxfev": 85, "xatol": 3e-4, "fatol": 3e-3})
+                oh2 = optimize.minimize(obj_h_al, oh1.x, method="Nelder-Mead",
+                                        options={"initial_simplex": _make_simplex(oh1.x, [0.4 * s for s in st_hi]), "maxfev": 55, "xatol": 2e-4, "fatol": 2e-3})
+                v_al = oh2.x if oh2.fun < oh1.fun else oh1.x
+                dp_al = v_al[0] if dp_fix is None else dp_fix
+                off = 1 if dp_fix is None else 0
+                ma_al, dph_al, ch_al = v_al[off], v_al[off + 1], v_al[off + 2] % 360.0
+                ph_al = halo_hi.find_dampe_phi_boundary(f_par_val, dp_al, ma_al, eta_ref=eta_ref) + dph_al
+                v_dir0 = np.array([dp_al, ma_al, ph_al, ch_al] if dp_fix is None else [ma_al, ph_al, ch_al], dtype=np.float64)
+                st_dir = [0.008, 0.0025, 0.15, 0.6] if dp_fix is None else [0.0025, 0.15, 0.6]
+                oh3 = optimize.minimize(obj_h_dir, v_dir0, method="Nelder-Mead",
+                                        options={"initial_simplex": _make_simplex(v_dir0, st_dir), "maxfev": 40, "xatol": 1e-4, "fatol": 1e-3})
+                if oh3.fun < min(oh1.fun, oh2.fun):
+                    v_best = oh3.x
+                    f_best = oh3.fun
+                else:
+                    v_best = v_dir0
+                    f_best = min(oh1.fun, oh2.fun)
+                if f_best < best_hi[0]:
+                    best_hi = (f_best, v_best)
+
+            v = best_hi[1]
             dp = v[0] if dp_fix is None else dp_fix
             off = 1 if dp_fix is None else 0
             ma, ph, ch = v[off], v[off + 1], v[off + 2] % 360.0
             k_p = 5 if dp_fix is None else 4
-            return _attach_gof(eval_core(halo_hi, th_hi, ze_hi, 8, f_par_val, dp, ma, ph, ch, 500.0, True, 0.0, full_diag=True), k_params=k_p)
+            r_hi = _attach_gof(
+                eval_core(halo_hi, th_hi, ze_hi, 8, f_par_val, dp, ma, ph, ch, 500.0, True, 0.0,
+                          full_diag=True, enforce_dampe_ul=True),
+                k_params=k_p,
+            )
+            assert r_hi["dampe_max_ratio_1sig_ul"] <= 1.0 + 1e-12, (
+                f"DAMPE 1-sigma UL violated: {r_hi['dampe_max_ratio_1sig_ul']}"
+            )
+            return r_hi
 
         print(f"  --- {name}: Single-Domain (L_c > d) Profile Likelihood over f_par_100 (DAMPE 2017 1sUL <= 1, k=5) ---")
         prof_scan = []
