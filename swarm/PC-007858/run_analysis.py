@@ -35,6 +35,7 @@ Run with:
 """
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import hashlib
 import json
 import math
@@ -44,7 +45,7 @@ from pathlib import Path
 import numpy as np
 from numpy.polynomial.legendre import leggauss
 from scipy.integrate import solve_ivp
-from scipy.interpolate import CubicSpline
+from scipy.interpolate import CubicHermiteSpline, CubicSpline, PchipInterpolator
 from scipy.optimize import brentq, minimize, root
 
 # ---------------------------------------------------------------------------
@@ -893,119 +894,481 @@ def solve_rgnjl_phase_point(muq_eff, eta_D, phase, mesh, L_uv, vac_info, init_gu
     }
 
 
-def solve_rgnjl_curve(muq_grid, eta_D, mesh, L_uv, vac_info):
+def solve_rgnjl_branches(muq_grid, eta_D, mesh, L_uv, vac_info):
     """
-    Sweep muq_grid downwards from high density (ensuring smooth branch continuation
-    for 9D neutral CFL, 6D 2SC, and 4D NQM) and select the global minimum of Omega_0.
+    Solve ALL individual neutral beta-equilibrated phase branches ('NQM', '2SC', 'CFL')
+    across muq_grid at G_V = 0, keeping each smooth branch intact (including fine low-mu_q
+    extensions down to P_0 <= 0 or the branch spinodal) so exact equal-pressure phase
+    coexistence P^(A)(mu_B^tr) = P^(B)(mu_B^tr) can be solved at common physical mu_B
+    for any eta_V >= 0 before any interpolation across phase changes.
     """
-    phases = ["NQM"] if eta_D < 1e-9 else ["NQM", "2SC", "CFL"]
-    by_phase = {ph: [] for ph in phases}
+    # 1. Chirally-restored finite-density NQM branch downward from high density down to P_0 < 0
+    nqm_pts = []
+    g_n = [-0.05, -0.05, -0.9, 0.5]
+    for mq in reversed(muq_grid):
+        st = solve_rgnjl_phase_point(mq, eta_D, "NQM", mesh, L_uv, vac_info, init_guess=g_n)
+        if st["converged"] and st["nB_fm3"] > 0.05:
+            g_n = st["x_vec"]
+            nqm_pts.append(st)
+    if nqm_pts:
+        mq_lo = nqm_pts[-1]["muq_eff_MeV"]
+        g_lo = nqm_pts[-1]["x_vec"]
+        for dmq in (2.0, 4.0, 6.0, 8.0, 10.0):
+            if mq_lo - dmq < 355.0:
+                break
+            st = solve_rgnjl_phase_point(mq_lo - dmq, eta_D, "NQM", mesh, L_uv, vac_info, init_guess=g_lo)
+            if st["converged"] and st["nB_fm3"] > 0.05:
+                g_lo = st["x_vec"]
+                nqm_pts.append(st)
+                if st["P0_MeVfm3"] < -2.0:
+                    break
+            else:
+                break
+    nqm_pts = sorted({round(p["muq_eff_MeV"], 3): p for p in nqm_pts}.values(), key=lambda s: s["muq_eff_MeV"])
+    branches = {"NQM": nqm_pts}
 
-    rev_grid = list(reversed(muq_grid))
-    guesses = {
-        "NQM": [-0.05, -0.05, -0.9, 0.5],
-        "2SC": [-0.04, -0.04, -1.0, 1.5, 0.8, -0.2],
-        "CFL": [-0.03, -0.6, 1.3, 1.6, -0.25],
-    }
-
-    for ph in phases:
-        g = guesses[ph]
-        pts = []
+    if eta_D > 1e-9:
+        # 2. 2SC branch downward from high density (3-flavor high-gap branch)
+        s2_pts = []
+        g2 = [-0.04, -0.04, -1.0, 1.5, 0.8, -0.2]
         consec_fail = 0
-        for mq in rev_grid:
-            if ph in ("2SC", "CFL") and consec_fail >= 2:
-                # Below the paired-phase spinodal (2 consecutive non-existent points), skip dead branch
-                pts.append({"phase": ph, "converged": False, "Omega0_MeV4": 1e99, "res_norm": 1e6, "neut_err_fm3": 0.0})
-                continue
-            st = solve_rgnjl_phase_point(mq, eta_D, ph, mesh, L_uv, vac_info, init_guess=g)
+        for mq in reversed(muq_grid):
+            if consec_fail >= 2:
+                break
+            st = solve_rgnjl_phase_point(mq, eta_D, "2SC", mesh, L_uv, vac_info, init_guess=g2)
             if not st["converged"]:
-                alt = ([-1.6, -1.6, -2.1, 0.3] if ph == "NQM" else
-                       [-0.2, -0.2, -1.8, 0.8, 0.6, -0.1] if ph == "2SC" else
-                       [-0.08, -1.0, 0.9, 1.2, -0.25])
-                st2 = solve_rgnjl_phase_point(mq, eta_D, ph, mesh, L_uv, vac_info, init_guess=alt)
-                if st2["converged"] and (not st["converged"] or st2["Omega0_MeV4"] < st["Omega0_MeV4"]):
-                    st = st2
+                for alt in ([-0.08, -0.08, -1.8, 0.8, 0.6, -0.1], [-0.15, -0.15, -1.9, 0.5, 0.9, -0.1]):
+                    st2 = solve_rgnjl_phase_point(mq, eta_D, "2SC", mesh, L_uv, vac_info, init_guess=alt)
+                    if st2["converged"]:
+                        st = st2
+                        break
             if st["converged"]:
-                g = st["x_vec"]
+                g2 = st["x_vec"]
+                s2_pts.append(st)
                 consec_fail = 0
             else:
                 consec_fail += 1
-            pts.append(st)
-        pts.reverse()
-        by_phase[ph] = pts
-
-    # Sweep NQM upward from vacuum to capture the low-density chirally-broken branch accurately
-    g_up = [vac_info["su_vac"] / HC3, vac_info["su_vac"] / HC3, vac_info["ss_vac"] / HC3, 0.05]
-    for i, mq in enumerate(muq_grid):
-        st_up = solve_rgnjl_phase_point(mq, eta_D, "NQM", mesh, L_uv, vac_info, init_guess=g_up)
-        if st_up["converged"]:
-            g_up = st_up["x_vec"]
-            if (not by_phase["NQM"][i]["converged"]) or (st_up["Omega0_MeV4"] < by_phase["NQM"][i]["Omega0_MeV4"]):
-                by_phase["NQM"][i] = st_up
-
-    best = []
-    for i, mq in enumerate(muq_grid):
-        cands = [by_phase[ph][i] for ph in phases if by_phase[ph][i]["converged"]]
-        win = min(cands, key=lambda d: d["Omega0_MeV4"])
-        best.append(win)
-    return best, by_phase
-
-
-def map_rgnjl_to_eta_v(curve_gv0, eta_V):
-    """
-    EXACT thermodynamic mapping from G_V = 0 curve (parametrized by muq_eff) to
-    arbitrary eta_V = G_V / G_S:
-      mu_B = 3 (muq_eff + 2 G_V n_q),  n_B = n_q / 3,
-      P    = P_0 + G_V n_q^2,          eps = mu_B n_B - P = eps_0 + G_V n_q^2,
-      Theta = eps - 3 P = Theta_0 - 2 G_V n_q^2.
-    Because multiple muq_eff points can cross a first-order transition in P(mu_B),
-    we take the upper convex envelope of P(mu_B) to guarantee strict thermodynamic stability!
-    """
-    G_V = eta_V * G_S
-    rows = []
-    for st in curve_gv0:
-        nq = st["nq_MeV3"]
-        p0 = st["P0_MeVfm3"]
-        muq = st["muq_eff_MeV"]
-        gv_term_mevfm3 = (G_V * nq**2) / HC3
-        muB = 3.0 * (muq + 2.0 * G_V * nq)
-        nB = nq / (3.0 * HC3)
-        P = p0 + gv_term_mevfm3
-        eps0 = (3.0 * muq * nB) - p0
-        eps = muB * nB - P  # identically eps0 + gv_term_mevfm3
-        theta0 = eps0 - 3.0 * p0
-        theta_V = -2.0 * gv_term_mevfm3
-        theta = eps - 3.0 * P  # identically theta0 + theta_V
-        rows.append({
-            "muq_eff": muq, "muB": muB, "nB": nB, "P": P, "eps": eps,
-            "P0": p0, "eps0": eps0, "Theta0": theta0, "Theta_V": theta_V, "Theta": theta,
-            "T": (theta / (3.0 * eps)) if eps > 1e-6 else float("nan"),
-            "phase": st["phase"], "D1": st["D1"], "D3": st["D3"], "M_u": st["M_u"], "M_s": st["M_s"],
-        })
-
-    # Keep thermodynamically stable upper branch in P(mu_B) (monotone increasing muB and P)
-    rows.sort(key=lambda r: r["muB"])
-    # Enforce single-valued upper envelope on P(muB) by keeping points with strictly increasing P & muB
-    # and discarding metastable lower loops
-    stable = []
-    for r in rows:
-        while len(stable) >= 1 and r["P"] <= stable[-1]["P"] + 1e-7 and r["muB"] >= stable[-1]["muB"]:
-            # If current P is lower than an earlier point at smaller muB, skip (metastable!)
-            break
-        else:
-            # Also pop any previous points that have larger muB? Already sorted by muB.
-            # Check slope (dP/dmuB = nB >= 0): ensure convex P(muB) by upper hull!
-            while len(stable) >= 2:
-                r1, r2 = stable[-2], stable[-1]
-                # Slope (r2-r1) vs (r-r2): for convex P(muB), slope must be non-decreasing!
-                s1 = (r2["P"] - r1["P"]) / max(r2["muB"] - r1["muB"], 1e-9)
-                s2 = (r["P"] - r2["P"]) / max(r["muB"] - r2["muB"], 1e-9)
-                if s2 < s1 - 1e-9:
-                    stable.pop()
+        if s2_pts:
+            mq_lo = s2_pts[-1]["muq_eff_MeV"]
+            g_lo = s2_pts[-1]["x_vec"]
+            for dmq in (2.0, 4.0, 6.0, 8.0):
+                st = solve_rgnjl_phase_point(mq_lo - dmq, eta_D, "2SC", mesh, L_uv, vac_info, init_guess=g_lo)
+                if st["converged"]:
+                    g_lo = st["x_vec"]
+                    s2_pts.append(st)
                 else:
                     break
-            stable.append(r)
-    return stable
+        s2_pts = sorted({round(p["muq_eff_MeV"], 3): p for p in s2_pts}.values(), key=lambda s: s["muq_eff_MeV"])
+
+        # At eta_D = 0.75, 2SC splits into a 2-flavor low-gap branch (M_s > 440 MeV) and a
+        # 3-flavor high-gap branch (M_s <= 430 MeV) overlapping at muq in [425, 426] MeV.
+        has_2sc_split = any(abs(s2_pts[i + 1]["D3"] - s2_pts[i]["D3"]) > 25.0 for i in range(len(s2_pts) - 1))
+        if has_2sc_split:
+            sub_hi = [p for p in s2_pts if p["M_s"] <= 430.0]
+            sub_lo = [p for p in s2_pts if p["M_s"] > 430.0]
+            if sub_hi:
+                g_h = sub_hi[0]["x_vec"]
+                for mq in (428.0, 426.0, 425.0):
+                    if mq < sub_hi[0]["muq_eff_MeV"]:
+                        st = solve_rgnjl_phase_point(mq, eta_D, "2SC", mesh, L_uv, vac_info, init_guess=g_h)
+                        if st["converged"] and st["M_s"] <= 430.0:
+                            g_h = st["x_vec"]
+                            sub_hi.append(st)
+            if sub_lo:
+                g_l = sub_lo[-1]["x_vec"]
+                for mq in (420.0, 422.0, 424.0, 425.0, 426.0):
+                    st = solve_rgnjl_phase_point(mq, eta_D, "2SC", mesh, L_uv, vac_info, init_guess=g_l)
+                    if st["converged"] and st["M_s"] > 430.0:
+                        g_l = st["x_vec"]
+                        sub_lo.append(st)
+            branches["2SC_lo"] = sorted({round(p["muq_eff_MeV"], 3): p for p in sub_lo}.values(), key=lambda s: s["muq_eff_MeV"])
+            branches["2SC_hi"] = sorted({round(p["muq_eff_MeV"], 3): p for p in sub_hi}.values(), key=lambda s: s["muq_eff_MeV"])
+        else:
+            branches["2SC"] = s2_pts
+
+        # 3. CFL branch downward from high density down to spinodal / below 2SC-CFL crossing
+        cfl_pts = []
+        gc = [-0.03, -0.6, 1.3, 1.6, -0.25]
+        consec_fail = 0
+        for mq in reversed(muq_grid):
+            if consec_fail >= 2:
+                break
+            st = solve_rgnjl_phase_point(mq, eta_D, "CFL", mesh, L_uv, vac_info, init_guess=gc)
+            if not st["converged"]:
+                st2 = solve_rgnjl_phase_point(mq, eta_D, "CFL", mesh, L_uv, vac_info, init_guess=[-0.08, -1.0, 0.9, 1.2, -0.25])
+                if st2["converged"]:
+                    st = st2
+            if st["converged"]:
+                gc = st["x_vec"]
+                cfl_pts.append(st)
+                consec_fail = 0
+            else:
+                consec_fail += 1
+        if cfl_pts:
+            mq_lo = cfl_pts[-1]["muq_eff_MeV"]
+            g_lo = cfl_pts[-1]["x_vec"]
+            for dmq in (2.0, 4.0, 6.0, 8.0):
+                st = solve_rgnjl_phase_point(mq_lo - dmq, eta_D, "CFL", mesh, L_uv, vac_info, init_guess=g_lo)
+                if st["converged"]:
+                    g_lo = st["x_vec"]
+                    cfl_pts.append(st)
+                else:
+                    break
+        cfl_pts = sorted({round(p["muq_eff_MeV"], 3): p for p in cfl_pts}.values(), key=lambda s: s["muq_eff_MeV"])
+        branches["CFL"] = cfl_pts
+
+    return branches
+
+
+def _solve_etaD_worker(args_tuple):
+    """Top-level worker for 2-core parallel evaluation of RGNJL phase branches."""
+    ed, muq_grid, L_uv = args_tuple
+    mesh = build_gl_mesh(72, L_uv)
+    vac = compute_rkh_vacuum(mesh)
+    return ed, solve_rgnjl_branches(muq_grid, ed, mesh, L_uv, vac)
+
+
+def solve_2sc_lowP_phys_tail(eta_V, eta_D, start_pt, mesh, L_uv, vac_info):
+    """
+    For eta_V > 0 and strong pairing (eta_D >= 1.50), vector repulsion softens the
+    low-density 2SC chiral transition into a smooth crossover in physical mu_q = mu_B/3
+    down to P -> 0, eps -> 0 past the G_V = 0 spinodal. Solve the 7D physical-mu_q
+    coupled system (su, sd, ss, D3, mu_e, mu_8, muq_eff) downward from start_pt to P ~ 0.
+    """
+    G_V = eta_V * G_S
+    om_ref = vac_info["omega_vac_ref"]
+    s_sc, m_sc, om_sc = HC3, 100.0, 1e10
+
+    def eval_om(muq, mue, mu8, su, sd, ss, D3):
+        return omega_rgnjl_0(muq, mue, 0.0, mu8, su, sd, ss, 0.0, 0.0, D3, eta_D, mesh, L_uv, om_ref)
+
+    def solve_pt(muq_phys, guess7):
+        def res_fn(v):
+            su, sd, ss = v[0] * s_sc, v[1] * s_sc, v[2] * s_sc
+            D3 = max(abs(v[3]) * m_sc, 1e-3)
+            mue, mu8, muq_e = v[4] * m_sc, v[5] * m_sc, v[6] * m_sc
+            hs = 5e-4 * s_sc; hm = 2e-3 * m_sc; hd = 2e-3 * m_sc; hmu = 0.2
+            g = np.zeros(7)
+            g[0] = (eval_om(muq_e, mue, mu8, su + hs, sd, ss, D3) - eval_om(muq_e, mue, mu8, su - hs, sd, ss, D3)) / (2.0 * hs) * s_sc / om_sc
+            g[1] = (eval_om(muq_e, mue, mu8, su, sd + hs, ss, D3) - eval_om(muq_e, mue, mu8, su, sd - hs, ss, D3)) / (2.0 * hs) * s_sc / om_sc
+            g[2] = (eval_om(muq_e, mue, mu8, su, sd, ss + hs, D3) - eval_om(muq_e, mue, mu8, su, sd, ss - hs, D3)) / (2.0 * hs) * s_sc / om_sc
+            dl = max(D3 - hd, 0.0)
+            g[3] = (eval_om(muq_e, mue, mu8, su, sd, ss, D3 + hd) - eval_om(muq_e, mue, mu8, su, sd, ss, dl)) / (D3 + hd - dl) * m_sc / om_sc
+            g[4] = (eval_om(muq_e, mue + hm, mu8, su, sd, ss, D3) - eval_om(muq_e, mue - hm, mu8, su, sd, ss, D3)) / (2.0 * hm) * m_sc / om_sc
+            g[5] = (eval_om(muq_e, mue, mu8 + hm, su, sd, ss, D3) - eval_om(muq_e, mue, mu8 - hm, su, sd, ss, D3)) / (2.0 * hm) * m_sc / om_sc
+            nq = -(eval_om(muq_e + hmu, mue, mu8, su, sd, ss, D3) - eval_om(muq_e - hmu, mue, mu8, su, sd, ss, D3)) / (2.0 * hmu)
+            g[6] = (muq_e + 2.0 * G_V * nq - muq_phys) / m_sc
+            return g
+
+        sol = root(res_fn, guess7, method="hybr", tol=1e-9, options={"maxfev": 300, "eps": 1e-4})
+        r = float(np.max(np.abs(res_fn(sol.x))))
+        v = sol.x
+        su, sd, ss = v[0] * s_sc, v[1] * s_sc, v[2] * s_sc
+        D3 = abs(v[3]) * m_sc
+        mue, mu8, muq_e = v[4] * m_sc, v[5] * m_sc, v[6] * m_sc
+        om0 = eval_om(muq_e, mue, mu8, su, sd, ss, D3)
+        nq = -(eval_om(muq_e + 0.2, mue, mu8, su, sd, ss, D3) - eval_om(muq_e - 0.2, mue, mu8, su, sd, ss, D3)) / 0.4
+        P0 = -om0 / HC3
+        P = P0 + (G_V * nq**2) / HC3
+        nB = max(nq, 0.0) / (3.0 * HC3)
+        return {
+            "conv": bool(r < 1e-5 and D3 >= 2.0 and nq >= 0.0),
+            "x": v,
+            "muB": float(3.0 * muq_phys),
+            "P": float(P),
+            "nB": float(nB),
+            "D1": 0.0,
+            "D3": float(D3),
+        }
+
+    muq_p0 = start_pt["muq_eff_MeV"] + 2.0 * G_V * start_pt["nq_MeV3"]
+    g7 = list(start_pt["x_vec"]) + [start_pt["muq_eff_MeV"] / m_sc]
+    tail = []
+    mp = math.floor(muq_p0) - 2.0
+    while mp >= 260.0:
+        st = solve_pt(mp, g7)
+        if not st["conv"]:
+            break
+        g7 = st["x"]
+        tail.append(st)
+        if st["P"] < 1e-3 and st["nB"] < 1e-3:
+            break
+        mp -= 2.5
+    tail.reverse()
+    return tail
+
+
+def build_rgnjl_equilibrium_eos(raw_branches, eta_V, eta_D=0.0, mesh=None, L_uv=5000.0, vac_info=None, include_lowP_tail=False):
+    """
+    Construct the EXACT grand-canonical equilibrium EOS P_eq(mu_B) = max_b P^(b)(mu_B)
+    for arbitrary eta_V >= 0:
+      1. Map EVERY individual smooth phase branch ('NQM', '2SC', 'CFL') separately to
+         physical baryon chemical potential mu_B = 3*(muq_eff + 2 G_V n_q),
+         P = P_0 + G_V n_q^2, n_B = n_q/3, represented by exact CubicHermiteSpline(muB, P, nB)
+         so dP/dmu_B == n_B holds identically on every smooth branch.
+      2. Solve for EQUAL PRESSURE at a COMMON chemical potential P^(A)(mu_B^tr) = P^(B)(mu_B^tr)
+         via brentq (xtol = 1e-9 MeV) across every phase change BEFORE any interpolation.
+      3. Return alternating pure-phase segments and exact constant-pressure Maxwell
+         coexistence plateaus, together with piecewise-smooth arrays for TOV integration.
+    """
+    G_V = eta_V * G_S
+    smooth = []
+    # Check whether 2SC_lo and 2SC_hi overlap in physical mu_B (eta_V == 0) or form a
+    # single monotonic physical-mu_B crossover (eta_V > 0)
+    raw_items = list(raw_branches.items())
+    if "2SC_lo" in raw_branches and "2SC_hi" in raw_branches and eta_V > 1e-9:
+        pts_lo = raw_branches["2SC_lo"]
+        pts_hi = raw_branches["2SC_hi"]
+        mb_lo_end = 3.0 * (pts_lo[-1]["muq_eff_MeV"] + 2.0 * G_V * pts_lo[-1]["nq_MeV3"])
+        mb_hi_beg = 3.0 * (pts_hi[0]["muq_eff_MeV"] + 2.0 * G_V * pts_hi[0]["nq_MeV3"])
+        if mb_lo_end < mb_hi_beg - 1e-3:
+            merged_2sc = pts_lo + pts_hi
+            raw_items = [(k, v) for k, v in raw_items if k not in ("2SC_lo", "2SC_hi")] + [("2SC", merged_2sc)]
+
+    has_smooth_2sc_tail = False
+    for bname, pts in raw_items:
+        if len(pts) < 2:
+            continue
+        ph = "2SC" if bname.startswith("2SC") else bname
+        pts_s = sorted(pts, key=lambda s: s["muq_eff_MeV"])
+        muq = np.array([p["muq_eff_MeV"] for p in pts_s])
+        nq = np.array([p["nq_MeV3"] for p in pts_s])
+        p0 = np.array([p["P0_MeVfm3"] for p in pts_s])
+        muB = 3.0 * (muq + 2.0 * G_V * nq)
+        nB = nq / (3.0 * HC3)
+        P = p0 + (G_V * nq**2) / HC3
+        d1 = np.array([p["D1"] for p in pts_s])
+        d3 = np.array([p["D3"] for p in pts_s])
+
+        # Prepend exact physical-mu_q smooth low-P crossover tail for strong-pairing 2SC at eta_V > 0
+        if include_lowP_tail and ph == "2SC" and eta_V > 1e-9 and eta_D >= 1.49 and P[0] > 0.2 and mesh is not None:
+            # Pick a clean starting point above the G_V=0 spinodal (e.g. muq >= 280 for 1.70, >= 310 for 1.50)
+            idx_st = next((k for k in range(len(pts_s)) if pts_s[k]["P0_MeVfm3"] > 2.0), 0)
+            tail = solve_2sc_lowP_phys_tail(eta_V, eta_D, pts_s[idx_st], mesh, L_uv, vac_info)
+            if tail:
+                has_smooth_2sc_tail = True
+                muB = np.concatenate([[t["muB"] for t in tail], muB[idx_st:]])
+                P = np.concatenate([[t["P"] for t in tail], P[idx_st:]])
+                nB = np.concatenate([[t["nB"] for t in tail], nB[idx_st:]])
+                d1 = np.concatenate([[t["D1"] for t in tail], d1[idx_st:]])
+                d3 = np.concatenate([[t["D3"] for t in tail], d3[idx_st:]])
+
+        # Keep strictly increasing muB
+        keep = [0]
+        for i in range(1, len(muB)):
+            if muB[i] > muB[keep[-1]] + 1e-6:
+                keep.append(i)
+        if len(keep) < 2:
+            continue
+        muB, P, nB, d1, d3 = muB[keep], P[keep], nB[keep], d1[keep], d3[keep]
+        smooth.append({
+            "id": bname, "phase": ph,
+            "mu_min": float(muB[0]), "mu_max": float(muB[-1]),
+            "spl_P": CubicHermiteSpline(muB, P, nB),
+            "spl_d1": PchipInterpolator(muB, d1),
+            "spl_d3": PchipInterpolator(muB, d3),
+            "G_V": G_V,
+        })
+
+    def eval_br(br, mb):
+        Pv = float(br["spl_P"](mb))
+        nBv = float(br["spl_P"].derivative()(mb))
+        ev = mb * nBv - Pv
+        thV = -18.0 * br["G_V"] * HC3 * (nBv**2)
+        th = ev - 3.0 * Pv
+        th0 = th - thV
+        return {
+            "muB": float(mb), "P": Pv, "nB": nBv, "eps": ev,
+            "Theta": th, "Theta0": th0, "Theta_V": thV,
+            "T": (th / (3.0 * ev)) if ev > 1e-6 else float("nan"),
+            "phase": br["phase"], "branch_id": br["id"],
+            "D1": float(br["spl_d1"](mb)), "D3": float(br["spl_d3"](mb)),
+        }
+
+    # Scan union of branch domains on 0.5 MeV grid to locate global upper envelope P_eq(mu_B) = max_b P^(b)(mu_B)
+    mu_lo_all = min(b["mu_min"] for b in smooth)
+    mu_hi_all = max(b["mu_max"] for b in smooth)
+    grid = np.arange(mu_lo_all, mu_hi_all + 0.01, 0.5)
+    winners = []
+    for mb in grid:
+        best_p, best_b = 0.0, None  # None = vacuum (P = 0)
+        for idx, b in enumerate(smooth):
+            if b["mu_min"] - 1e-9 <= mb <= b["mu_max"] + 1e-9:
+                pv = float(b["spl_P"](mb))
+                if pv > best_p:
+                    best_p, best_b = pv, idx
+        winners.append(best_b)
+
+    raw_segs = []
+    i = 0
+    while i < len(grid):
+        j = i
+        while j + 1 < len(grid) and winners[j + 1] == winners[i]:
+            j += 1
+        raw_segs.append((winners[i], i, j))
+        i = j + 1
+
+    # Solve exact equal-pressure crossings at common mu_B for every transition
+    eq_segs = []
+    transitions = []
+    for k, (w_idx, i_s, i_e) in enumerate(raw_segs):
+        if w_idx is None:
+            continue
+        br = smooth[w_idx]
+        if k == 0:
+            mu_left = float(grid[i_s])
+        else:
+            prev_w = raw_segs[k - 1][0]
+            a_mb, b_mb = float(grid[i_s - 1]), float(grid[i_s])
+            if prev_w is None:
+                if br["mu_min"] <= a_mb + 1e-9 and float(br["spl_P"](max(a_mb, br["mu_min"]))) <= 0.0:
+                    mu_left = float(brentq(lambda m: float(br["spl_P"](m)), max(a_mb, br["mu_min"]), b_mb, xtol=1e-9))
+                else:
+                    mu_left = float(br["mu_min"])
+                st_R = eval_br(br, mu_left)
+                transitions.append({
+                    "from": "VAC", "to": br["phase"], "muB_tr_MeV": round(mu_left, 3),
+                    "P_tr_MeVfm3": round(max(st_R["P"], 0.0), 4),
+                    "eps_L_MeVfm3": 0.0, "eps_R_MeVfm3": round(st_R["eps"], 2),
+                })
+            else:
+                br_prev = smooth[prev_w]
+                lo_c = max(a_mb, br_prev["mu_min"], br["mu_min"])
+                hi_c = min(b_mb, br_prev["mu_max"], br["mu_max"])
+                if lo_c < hi_c and (float(br["spl_P"](lo_c) - br_prev["spl_P"](lo_c)) * float(br["spl_P"](hi_c) - br_prev["spl_P"](hi_c)) <= 0.0):
+                    mu_left = float(brentq(lambda m: float(br["spl_P"](m) - br_prev["spl_P"](m)), lo_c, hi_c, xtol=1e-9))
+                else:
+                    mu_left = float(max(br["mu_min"], a_mb))
+                if eq_segs and eq_segs[-1][0] == "pure":
+                    _, old_br, old_lo, _ = eq_segs[-1]
+                    eq_segs[-1] = ("pure", old_br, old_lo, mu_left)
+                    st_L = eval_br(old_br, mu_left)
+                    st_R = eval_br(br, mu_left)
+                    eq_segs.append(("coex", st_L, st_R))
+                    transitions.append({
+                        "from": old_br["phase"], "to": br["phase"],
+                        "muB_tr_MeV": round(mu_left, 3),
+                        "P_tr_MeVfm3": round(st_L["P"], 4),
+                        "eps_L_MeVfm3": round(st_L["eps"], 2),
+                        "eps_R_MeVfm3": round(st_R["eps"], 2),
+                    })
+        mu_right = float(min(grid[i_e], br["mu_max"]))
+        eq_segs.append(("pure", br, mu_left, mu_right))
+
+    # Build piecewise-smooth arrays for exact TOV and hybrid matching
+    pw_segments = []
+    for seg in eq_segs:
+        if seg[0] == "pure":
+            _, br, mlo, mhi = seg
+            if mhi <= mlo + 1e-5:
+                continue
+            npts = max(14, int((mhi - mlo) / 4.0) + 2)
+            mbs = np.linspace(mlo, mhi, npts)
+            ps = np.array([float(br["spl_P"](m)) for m in mbs])
+            ns = np.array([float(br["spl_P"].derivative()(m)) for m in mbs])
+            es = mbs * ns - ps
+            ps[0] = max(ps[0], 0.0)
+            es[0] = max(es[0], 0.0)
+            dedp = np.clip(np.gradient(es, ps), 1.0, 500.0)
+            pw_segments.append({
+                "muB": mbs, "P": ps, "eps": es, "nB": ns, "dedp": dedp,
+                "phase": br["phase"], "branch_id": br["id"],
+            })
+
+    return {
+        "eq_segs": eq_segs,
+        "transitions": transitions,
+        "pw_segments": pw_segments,
+        "eval_br": eval_br,
+        "has_smooth_2sc_tail": has_smooth_2sc_tail,
+    }
+
+
+def eval_rgnjl_eq_at_eps(eq_eos, eps_target):
+    """
+    Evaluate exact equilibrium RGNJL EOS at energy density eps_target [MeV/fm^3]:
+    - On a pure single-phase segment: invert eps(mu_B) = eps_target via brentq on the
+      exact CubicHermiteSpline branch (error < 5e-6 in T).
+    - Inside an exact equal-pressure Maxwell coexistence plateau: evaluate at constant
+      P = P_tr with exact volume-fraction lever rule for (n_B, Theta_0, Theta_V), so
+      Theta_0 + Theta_V == eps_target - 3 P_tr identically.
+    """
+    eval_br = eq_eos["eval_br"]
+    for seg in eq_eos["eq_segs"]:
+        if seg[0] == "pure":
+            _, br, mlo, mhi = seg
+            if mhi <= mlo + 1e-6:
+                continue
+            st_lo = eval_br(br, mlo)
+            st_hi = eval_br(br, mhi)
+            if st_lo["eps"] - 1e-6 <= eps_target <= st_hi["eps"] + 1e-6:
+                if abs(eps_target - st_lo["eps"]) < 1e-6:
+                    st = st_lo
+                elif abs(eps_target - st_hi["eps"]) < 1e-6:
+                    st = st_hi
+                else:
+                    mb_sol = float(brentq(lambda m: eval_br(br, m)["eps"] - eps_target, mlo, mhi, xtol=1e-9))
+                    st = eval_br(br, mb_sol)
+                return {
+                    "T_total": round(st["T"], 5),
+                    "T_from_Theta0": round(st["Theta0"] / (3.0 * eps_target), 5),
+                    "T_from_ThetaV_explicit": round(st["Theta_V"] / (3.0 * eps_target), 5),
+                    "nB_n0": round(st["nB"] / N0, 3),
+                    "P_MeVfm3": round(st["P"], 3),
+                    "muB_MeV": round(st["muB"], 2),
+                    "phase": st["phase"],
+                    "D3_MeV": round(st["D3"], 1),
+                    "D1_MeV": round(st["D1"], 1),
+                }
+        else:
+            _, st_L, st_R = seg
+            if st_L["eps"] <= eps_target <= st_R["eps"]:
+                f = (eps_target - st_L["eps"]) / max(st_R["eps"] - st_L["eps"], 1e-12)
+                P = st_L["P"]
+                nB = st_L["nB"] + f * (st_R["nB"] - st_L["nB"])
+                th0 = st_L["Theta0"] + f * (st_R["Theta0"] - st_L["Theta0"])
+                thV = st_L["Theta_V"] + f * (st_R["Theta_V"] - st_L["Theta_V"])
+                th = eps_target - 3.0 * P
+                ph_lbl = f"{st_L['phase']}+{st_R['phase']}" if st_L["phase"] != st_R["phase"] else f"{st_L['phase']}(2f+3f)"
+                return {
+                    "T_total": round(th / (3.0 * eps_target), 5),
+                    "T_from_Theta0": round(th0 / (3.0 * eps_target), 5),
+                    "T_from_ThetaV_explicit": round(thV / (3.0 * eps_target), 5),
+                    "nB_n0": round(nB / N0, 3),
+                    "P_MeVfm3": round(P, 3),
+                    "muB_MeV": round(st_L["muB"], 2),
+                    "phase": ph_lbl,
+                    "D3_MeV": None,
+                    "D1_MeV": None,
+                }
+    return None
+
+
+def find_first_T_zero_rgnjl(eq_eos):
+    """Find exact energy density eps(T = 0) [MeV/fm^3] where T = (eps - 3P)/(3 eps) first crosses 0."""
+    eval_br = eq_eos["eval_br"]
+    for seg in eq_eos["eq_segs"]:
+        if seg[0] == "pure":
+            _, br, mlo, mhi = seg
+            if mhi <= mlo + 1e-6:
+                continue
+            st_lo = eval_br(br, mlo)
+            st_hi = eval_br(br, mhi)
+            if st_lo["eps"] > 10.0 and st_lo["T"] > 0.0 and st_hi["T"] <= 0.0:
+                mb_z = float(brentq(lambda m: eval_br(br, m)["Theta"], mlo, mhi, xtol=1e-9))
+                return float(eval_br(br, mb_z)["eps"])
+            # Also check interior sign change if T is non-monotonic
+            mbs = np.linspace(mlo, mhi, 30)
+            ths = [eval_br(br, float(m))["Theta"] for m in mbs]
+            for j in range(len(mbs) - 1):
+                if ths[j] > 0.0 and ths[j + 1] <= 0.0:
+                    mb_z = float(brentq(lambda m: eval_br(br, m)["Theta"], float(mbs[j]), float(mbs[j + 1]), xtol=1e-9))
+                    return float(eval_br(br, mb_z)["eps"])
+        else:
+            _, st_L, st_R = seg
+            # On constant-pressure plateau, Theta(eps) = eps - 3 P increases with eps (cannot cross from + to -)
+            continue
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -1064,68 +1427,80 @@ def build_hadronic_eos(z_beta_path, high_cs2=0.65):
     return {"n": n_all, "eps": eps_all, "P": p_all, "muB": mu_all}
 
 
-def match_hybrid_eos(had_eos, q_stable):
+def match_hybrid_eos(had_eos, eq_eos):
     """
-    Exact Maxwell phase transition between hadronic EOS and RGNJL quark EOS:
-    finds mu_B^tr where P_Q(mu_B) crosses above P_H(mu_B) (with P_Q > 0 and n_Q > n_H).
-    Returns combined (eps, P, nB, muB, phase_flag) table and transition metadata.
+    Exact Maxwell phase transition between hadronic EOS and exact equilibrium RGNJL
+    piecewise EOS: finds mu_B^tr where P_Q(mu_B) crosses above P_H(mu_B) and returns
+    piecewise-smooth segments separated strictly at every first-order phase transition
+    (both hadron-quark and any subsequent quark-quark transitions).
     """
-    mu_q = np.array([r["muB"] for r in q_stable])
-    p_q = np.array([r["P"] for r in q_stable])
-    eps_q = np.array([r["eps"] for r in q_stable])
-    n_q = np.array([r["nB"] for r in q_stable])
-    ph_q = [r["phase"] for r in q_stable]
-
-    # Restrict strictly to deconfined finite-density quark matter (exclude vacuum roundoff P ~ 1e-4 at n_q = 0!)
-    m_pos = (p_q > 0.5) & (n_q > 0.16)
-    if np.sum(m_pos) < 3:
+    q_segs = eq_eos["pw_segments"]
+    if not q_segs:
         return None
-    mu_q, p_q, eps_q, n_q = mu_q[m_pos], p_q[m_pos], eps_q[m_pos], n_q[m_pos]
-    ph_q = [ph_q[i] for i in range(len(ph_q)) if m_pos[i]]
+    mu_all = np.concatenate([s["muB"] for s in q_segs])
+    p_all = np.concatenate([s["P"] for s in q_segs])
 
     # Start search above nuclear saturation density n_H >= n0 = 0.16 fm^-3
     idx_n0 = int(np.argmin(np.abs(had_eos["n"] - 0.16)))
-    mu_min = max(float(had_eos["muB"][idx_n0]), float(mu_q[0]))
-    mu_max = min(float(had_eos["muB"][-1]), float(mu_q[-1]))
+    mu_min = max(float(had_eos["muB"][idx_n0]), float(mu_all[0]))
+    mu_max = min(float(had_eos["muB"][-1]), float(mu_all[-1]))
     if mu_max <= mu_min + 5.0:
         return None
 
-    grid = np.linspace(mu_min, mu_max, 500)
-    dp_diff = np.interp(grid, mu_q, p_q) - np.interp(grid, had_eos["muB"], had_eos["P"])
-    # Check if quark matter is already preferred at lowest mu_min (bare quark matter / strange matter!)
+    grid = np.linspace(mu_min, mu_max, 1200)
+    dp_diff = np.interp(grid, mu_all, p_all) - np.interp(grid, had_eos["muB"], had_eos["P"])
     if dp_diff[0] >= 0.0:
         return {"type": "quark_preferred_everywhere", "mu_tr": float(mu_min)}
 
-    idx_cross = None
-    for i in range(len(grid) - 1):
-        if dp_diff[i] < 0.0 and dp_diff[i + 1] >= 0.0:
-            idx_cross = i
-            break
+    idx_cross = next((i for i in range(len(grid) - 1) if dp_diff[i] < 0.0 and dp_diff[i + 1] >= 0.0), None)
     if idx_cross is None:
         return {"type": "no_transition_below_mu_max", "mu_max": float(mu_max)}
 
-    mu_tr = brentq(
-        lambda m: float(np.interp(m, mu_q, p_q) - np.interp(m, had_eos["muB"], had_eos["P"])),
-        grid[idx_cross], grid[idx_cross + 1], xtol=1e-6,
-    )
+    mu_tr = float(brentq(
+        lambda m: float(np.interp(m, mu_all, p_all) - np.interp(m, had_eos["muB"], had_eos["P"])),
+        grid[idx_cross], grid[idx_cross + 1], xtol=1e-8,
+    ))
     p_tr = float(np.interp(mu_tr, had_eos["muB"], had_eos["P"]))
     eps_h_tr = float(np.interp(mu_tr, had_eos["muB"], had_eos["eps"]))
     n_h_tr = float(np.interp(mu_tr, had_eos["muB"], had_eos["n"]))
-    eps_q_tr = float(np.interp(mu_tr, mu_q, eps_q))
-    n_q_tr = float(np.interp(mu_tr, mu_q, n_q))
-    idx_q_tr = int(np.argmin(np.abs(mu_q - mu_tr)))
-    ph_tr = ph_q[idx_q_tr]
+
+    # Locate exact quark segment containing mu_tr (no interpolation across quark-quark jumps!)
+    qs_idx = next(i for i, s in enumerate(q_segs) if s["muB"][0] - 1e-6 <= mu_tr <= s["muB"][-1] + 1e-6)
+    s0 = q_segs[qs_idx]
+    eps_q_tr = float(np.interp(mu_tr, s0["muB"], s0["eps"]))
+    n_q_tr = float(np.interp(mu_tr, s0["muB"], s0["nB"]))
+    ph_tr = s0["phase"]
 
     if eps_q_tr < eps_h_tr - 1.0:
         return {"type": "inverted_transition", "mu_tr": float(mu_tr)}
 
-    m_h = had_eos["muB"] < mu_tr
-    m_q = mu_q > mu_tr
-    # Build strictly monotonic P table with exact Maxwell jump (tiny dP = 1e-4 MeV/fm^3 for ODE smoothness)
-    eps_hyb = np.concatenate([had_eos["eps"][m_h], [eps_h_tr, max(eps_q_tr, eps_h_tr + 0.1)], eps_q[m_q]])
-    p_hyb = np.concatenate([had_eos["P"][m_h], [p_tr, p_tr + 1e-4], p_q[m_q]])
-    n_hyb = np.concatenate([had_eos["n"][m_h], [n_h_tr, max(n_q_tr, n_h_tr)], n_q[m_q]])
+    m_h = had_eos["muB"] < mu_tr - 1e-6
+    p_h = np.concatenate([had_eos["P"][m_h], [p_tr]])
+    e_h = np.concatenate([had_eos["eps"][m_h], [eps_h_tr]])
+    n_h = np.concatenate([had_eos["n"][m_h], [n_h_tr]])
+    segments = [{
+        "P": p_h, "eps": e_h, "nB": n_h,
+        "dedp": np.clip(np.gradient(e_h, p_h), 1.0, 500.0),
+        "phase": "HAD",
+    }]
+    for si in range(qs_idx, len(q_segs)):
+        sq = q_segs[si]
+        if si == qs_idx:
+            mq = sq["muB"] > mu_tr + 1e-6
+            if np.sum(mq) < 1:
+                continue
+            pq = np.concatenate([[p_tr], sq["P"][mq]])
+            eq_a = np.concatenate([[max(eps_q_tr, eps_h_tr + 0.1)], sq["eps"][mq]])
+            nq_a = np.concatenate([[max(n_q_tr, n_h_tr)], sq["nB"][mq]])
+            segments.append({
+                "P": pq, "eps": eq_a, "nB": nq_a,
+                "dedp": np.clip(np.gradient(eq_a, pq), 1.0, 500.0),
+                "phase": sq["phase"],
+            })
+        else:
+            segments.append(sq)
 
+    jumps = [float(s["P"][0]) for s in segments[1:]]
     return {
         "type": "hybrid",
         "mu_tr_MeV": float(mu_tr),
@@ -1135,93 +1510,141 @@ def match_hybrid_eos(had_eos, q_stable):
         "eps_H_tr_MeVfm3": float(eps_h_tr),
         "eps_Q_tr_MeVfm3": float(eps_q_tr),
         "delta_eps_MeVfm3": float(max(eps_q_tr - eps_h_tr, 0.0)),
+        "seidov_ratio": float(max(eps_q_tr - eps_h_tr, 0.0) / eps_h_tr),
+        "seidov_limit": float(0.5 + 1.5 * p_tr / eps_h_tr),
         "onset_phase": ph_tr,
-        "eps": eps_hyb,
-        "P": p_hyb,
-        "n": n_hyb,
+        "segments": segments,
+        "jumps": jumps,
     }
 
 
-def solve_tov_star(p_c, p_tab, eps_tab, rtol=1e-6, compute_tidal=True, bare_surface_eps=None):
+def make_single_segment(p_tab, eps_tab, n_tab=None, phase="EOS"):
+    """Wrap a smooth single-segment (P, eps) table into a piecewise TOV segment list."""
+    p_a = np.asarray(p_tab, dtype=float)
+    e_a = np.asarray(eps_tab, dtype=float)
+    seg = {"P": p_a, "eps": e_a, "dedp": np.clip(np.gradient(e_a, p_a), 1.0, 500.0), "phase": phase}
+    if n_tab is not None:
+        seg["nB"] = np.asarray(n_tab, dtype=float)
+    return [seg]
+
+
+def solve_tov_piecewise(p_c, segments, rtol=1e-8, compute_tidal=True, bare_surface_eps=None):
     """
-    Solve exact Tolman-Oppenheimer-Volkoff equations + Hinderer (2008) tidal
-    Love number y(r) ODE for a given central pressure p_c [MeV/fm^3].
-    Uses continuous linearly-interpolated d(eps)/dP for fast smooth RK45 integration!
+    Exact discontinuity-aware Tolman-Oppenheimer-Volkoff + Hinderer (2008) tidal
+    Love number solver across piecewise-smooth EOS segments. Integrates each smooth
+    phase segment strictly down to its exact transition pressure P_jump via a terminal
+    ODE event, applies the exact Postnikov-Prakash-Lattimer (2010) density-jump shift
+    Delta y = -4 pi r^3 Delta_eps_geom / (G m / c^2) when compute_tidal=True, and
+    restarts cleanly on the outer segment down to the stellar surface.
     """
-    p_arr = np.asarray(p_tab, dtype=float)
-    e_arr = np.asarray(eps_tab, dtype=float)
-    p_min = max(float(p_arr[0]), 1e-9)
-    if p_c <= p_min * 1.1:
+    p_min = max(float(segments[0]["P"][0]), 1e-9)
+    if p_c <= p_min * 1.02:
         return None
+    seg_idx = len(segments) - 1
+    while seg_idx > 0 and p_c < segments[seg_idx]["P"][0]:
+        seg_idx -= 1
 
-    de_dp_arr = np.gradient(e_arr, p_arr)
-    de_dp_arr = np.clip(de_dp_arr, 1.0, 500.0)
+    def eval_seg(si, pv):
+        pa = segments[si]["P"]
+        ea = segments[si]["eps"]
+        da = segments[si]["dedp"]
+        if pv <= pa[0]:
+            return float(ea[0]), float(da[0])
+        if pv >= pa[-1]:
+            return float(ea[-1]), float(da[-1])
+        idx = int(np.searchsorted(pa, pv))
+        t = (pv - pa[idx - 1]) / max(pa[idx] - pa[idx - 1], 1e-15)
+        return float(ea[idx - 1] + t * (ea[idx] - ea[idx - 1])), float(da[idx - 1] + t * (da[idx] - da[idx - 1]))
 
-    def eos_eval(p_val):
-        if p_val <= p_arr[0]:
-            return float(e_arr[0]), float(de_dp_arr[0])
-        idx = int(np.searchsorted(p_arr, p_val))
-        if idx >= len(p_arr):
-            return float(e_arr[-1]), float(de_dp_arr[-1])
-        t = (p_val - p_arr[idx - 1]) / max(p_arr[idx] - p_arr[idx - 1], 1e-12)
-        e_v = e_arr[idx - 1] + t * (e_arr[idx] - e_arr[idx - 1])
-        dedp_v = de_dp_arr[idx - 1] + t * (de_dp_arr[idx] - de_dp_arr[idx - 1])
-        return float(e_v), float(dedp_v)
-
-    eps_c, _ = eos_eval(p_c)
-    r0 = 1e-3  # km
-    # Geometric conversion: dm/dr = 4 pi r^2 eps * (MEVFM3_TO_KM2 / G_MSUN_KM)
+    eps_c, _ = eval_seg(seg_idx, p_c)
     fac_m = 4.0 * PI * MEVFM3_TO_KM2 / G_MSUN_KM
-    m0 = (fac_m / 3.0) * eps_c * (r0**3)
-    p0 = p_c - (2.0 * PI / 3.0) * MEVFM3_TO_KM2 * (eps_c + p_c) * (eps_c + 3.0 * p_c) * (r0**2)
-    y0_t = 2.0
+    p_lo_start = float(segments[seg_idx]["P"][0]) if seg_idx > 0 else p_min
+    dp_avail = max(p_c - p_lo_start, 1e-12)
+    c2_p = (2.0 * PI / 3.0) * MEVFM3_TO_KM2 * (eps_c + p_c) * (eps_c + 3.0 * p_c)
+    r_cur = min(1e-3, max(1e-6, math.sqrt(0.1 * dp_avail / max(c2_p, 1e-30))))
+    m_cur = (fac_m / 3.0) * eps_c * (r_cur**3)
+    p_cur = p_c - c2_p * (r_cur**2)
+    st = [p_cur, m_cur, 2.0] if compute_tidal else [p_cur, m_cur]
+    r_core = 0.0
+    m_core = 0.0
 
-    def rhs(r, state):
-        p_v, m_v = state[0], state[1]
-        if p_v <= p_min:
-            return [0.0, 0.0, 0.0] if compute_tidal else [0.0, 0.0]
-        e_v, dedp_v = eos_eval(p_v)
-        gmr = G_MSUN_KM * m_v / r
-        denom = max(1.0 - 2.0 * gmr, 1e-6)
-        dm_dr = fac_m * (r**2) * e_v
-        dp_dr = -(e_v + p_v) * (gmr + 4.0 * PI * MEVFM3_TO_KM2 * (r**2) * p_v) / (r * denom)
-        if not compute_tidal:
-            return [dp_dr, dm_dr]
-        y_v = state[2]
-        # Hinderer (2008, ApJ 677, 1216) / Postnikov-Prakash-Lattimer (2010) tidal ODE
-        e_g = e_v * MEVFM3_TO_KM2
-        p_g = p_v * MEVFM3_TO_KM2
-        F_r = (1.0 - 4.0 * PI * (r**2) * (e_g - p_g)) / denom
-        Q_r = (
-            4.0 * PI * (5.0 * e_g + 9.0 * p_g + (e_g + p_g) * dedp_v) / denom
-            - 6.0 / (r**2 * denom)
-            - 4.0 * ((gmr + 4.0 * PI * (r**2) * p_g) / (r * denom)) ** 2
-        )
-        dy_dr = -(y_v**2 + y_v * F_r + (r**2) * Q_r) / r
-        return [dp_dr, dm_dr, dy_dr]
+    while seg_idx >= 0:
+        p_target = float(segments[seg_idx]["P"][0]) if seg_idx > 0 else p_min
+        if st[0] <= p_target + 1e-14:
+            if seg_idx > 0:
+                if seg_idx == 1:
+                    r_core = r_cur
+                    m_core = float(st[1])
+                if compute_tidal and st[1] > 1e-15:
+                    e_in = float(segments[seg_idx]["eps"][0])
+                    e_out = float(segments[seg_idx - 1]["eps"][-1])
+                    if abs(e_in - e_out) > 1e-9:
+                        st[2] -= 4.0 * PI * (r_cur**3) * ((e_in - e_out) * MEVFM3_TO_KM2) / (G_MSUN_KM * st[1])
+                seg_idx -= 1
+                continue
+            break
 
-    def surf_event(_r, state):
-        return state[0] - p_min
-    surf_event.terminal = True
-    surf_event.direction = -1
+        si_loc = seg_idx
 
-    init = [p0, m0, y0_t] if compute_tidal else [p0, m0]
-    sol = solve_ivp(rhs, [r0, 30.0], init, events=surf_event, method="RK45",
-                    rtol=rtol, atol=rtol * 1e-3, max_step=0.15)
-    if len(sol.t_events[0]) == 0:
-        return None
-    R = float(sol.t_events[0][0])
-    M = float(sol.y_events[0][0][1])
-    if M <= 0.1 or R <= 2.0:
+        def rhs(r, y):
+            p_v, m_v = y[0], y[1]
+            e_v, dedp_v = eval_seg(si_loc, max(p_v, p_target))
+            gmr = G_MSUN_KM * m_v / r
+            denom = max(1.0 - 2.0 * gmr, 1e-6)
+            dm_dr = fac_m * (r**2) * e_v
+            dp_dr = -(e_v + p_v) * (gmr + 4.0 * PI * MEVFM3_TO_KM2 * (r**2) * p_v) / (r * denom)
+            if not compute_tidal:
+                return [dp_dr, dm_dr]
+            y_v = y[2]
+            e_g = e_v * MEVFM3_TO_KM2
+            p_g = p_v * MEVFM3_TO_KM2
+            F_r = (1.0 - 4.0 * PI * (r**2) * (e_g - p_g)) / denom
+            Q_r = (
+                4.0 * PI * (5.0 * e_g + 9.0 * p_g + (e_g + p_g) * dedp_v) / denom
+                - 6.0 / (r**2 * denom)
+                - 4.0 * ((gmr + 4.0 * PI * (r**2) * p_g) / (r * denom)) ** 2
+            )
+            dy_dr = -(y_v**2 + y_v * F_r + (r**2) * Q_r) / r
+            return [dp_dr, dm_dr, dy_dr]
+
+        def stop_ev(_r, y):
+            return y[0] - p_target
+        stop_ev.terminal = True
+        stop_ev.direction = -1
+
+        step_cap = 0.08 if (seg_idx > 0 and (st[0] - p_target) < 5.0) else 0.40
+        sol = solve_ivp(rhs, [r_cur, 40.0], st, events=stop_ev, method="RK45",
+                        rtol=rtol, atol=rtol * 1e-3, max_step=step_cap)
+        if len(sol.t_events[0]) == 0:
+            return None
+        r_cur = float(sol.t_events[0][0])
+        st = list(sol.y_events[0][0])
+        if seg_idx > 0:
+            if seg_idx == 1:
+                r_core = r_cur
+                m_core = float(st[1])
+            if compute_tidal and st[1] > 1e-15:
+                e_in = float(segments[seg_idx]["eps"][0])
+                e_out = float(segments[seg_idx - 1]["eps"][-1])
+                if abs(e_in - e_out) > 1e-9:
+                    st[2] -= 4.0 * PI * (r_cur**3) * ((e_in - e_out) * MEVFM3_TO_KM2) / (G_MSUN_KM * st[1])
+            seg_idx -= 1
+        else:
+            break
+
+    R = r_cur
+    M = float(st[1])
+    if M <= 0.05 or R <= 2.0:
         return None
     C = G_MSUN_KM * M / R
-    res = {"M": M, "R": R, "C": C, "p_c": float(p_c), "eps_c": float(eps_c)}
+    res = {
+        "M": M, "R": R, "C": C, "p_c": float(p_c), "eps_c": float(eps_c),
+        "R_core": float(r_core), "M_core": float(m_core),
+    }
     if compute_tidal:
-        y_R = float(sol.y_events[0][0][2])
-        # Surface density discontinuity correction for bare quark stars (Postnikov-Prakash-Lattimer 2010)
+        y_R = float(st[2])
         if bare_surface_eps is not None and bare_surface_eps > 0.0:
             y_R -= 4.0 * PI * (R**3) * (bare_surface_eps * MEVFM3_TO_KM2) / (G_MSUN_KM * M)
-        # Exact Hinderer formula for k_2 and Lambda = (2/3) k_2 C^-5
         t1 = (8.0 / 5.0) * (C**5) * ((1.0 - 2.0 * C) ** 2) * (2.0 + 2.0 * C * (y_R - 1.0) - y_R)
         t2 = (
             2.0 * C * (6.0 - 3.0 * y_R + 3.0 * C * (5.0 * y_R - 8.0))
@@ -1235,16 +1658,45 @@ def solve_tov_star(p_c, p_tab, eps_tab, rtol=1e-6, compute_tidal=True, bare_surf
     return res
 
 
-def compute_mr_sequence(p_tab, eps_tab, n_tab=None, n_stars=18, rtol=1e-6, bare_surface_eps=None):
-    """Compute M-R-Lambda sequence and extract M_max, R_1.4, Lambda_1.4, and central densities."""
-    p_lo = max(float(p_tab[0]) * 5.0, 20.0)
-    p_hi = min(float(p_tab[-1]) * 0.95, 1100.0)
+def solve_tov_star(p_c, p_tab, eps_tab, rtol=1e-6, compute_tidal=True, bare_surface_eps=None):
+    """Backward-compatible single-segment TOV wrapper calling solve_tov_piecewise."""
+    return solve_tov_piecewise(
+        p_c, make_single_segment(p_tab, eps_tab), rtol=rtol,
+        compute_tidal=compute_tidal, bare_surface_eps=bare_surface_eps,
+    )
+
+
+def analyze_mr_stability(segments, p_tr_hq=None, rtol=1e-8, bare_surface_eps=None, p_cap=2200.0):
+    """
+    Resolve the stellar mass sequence densely on BOTH sides of every phase transition,
+    perform full Bardeen-Thorne-Meltzer (BTM) radial-mode stability counting (including
+    disconnected third-family branches), refine every stable branch maximum and every
+    1.4 M_sun crossing, and return complete branch and trace-anomaly diagnostics.
+    """
+    p_lo = max(float(segments[0]["P"][0]) * 5.0, 6.0)
+    p_hi = min(float(segments[-1]["P"][-1]) * 0.98, p_cap)
     if p_hi <= p_lo * 1.2:
         return None
-    pcs = np.geomspace(p_lo, p_hi, n_stars)
+
+    jumps = [float(s["P"][0]) for s in segments[1:] if p_lo < float(s["P"][0]) < p_hi]
+    pts = list(np.geomspace(p_lo, p_hi, 28))
+    for pj in jumps:
+        for dp in (-2.0, -0.4, -0.05, -1e-4, 0.01, 0.05, 0.2, 0.8, 2.5, 8.0, 20.0):
+            pv = pj + dp
+            if p_lo < pv < p_hi:
+                pts.append(pv)
+        for frac in (-0.06, 0.08, 0.25):
+            pv = pj * (1.0 + frac)
+            if p_lo < pv < p_hi:
+                pts.append(pv)
+    if p_tr_hq is not None and p_lo < p_tr_hq < p_hi:
+        pts.extend(list(np.geomspace(min(p_tr_hq + 1.0, p_hi * 0.99), p_hi, 14)))
+    pcs = np.unique(np.sort(pts))
+
+    rtol_scan = max(rtol, 1e-7)
     stars = []
     for pc in pcs:
-        st = solve_tov_star(pc, p_tab, eps_tab, rtol=rtol, compute_tidal=True, bare_surface_eps=bare_surface_eps)
+        st = solve_tov_piecewise(pc, segments, rtol=rtol_scan, compute_tidal=False, bare_surface_eps=bare_surface_eps)
         if st is not None:
             stars.append(st)
     if len(stars) < 5:
@@ -1252,45 +1704,199 @@ def compute_mr_sequence(p_tab, eps_tab, n_tab=None, n_stars=18, rtol=1e-6, bare_
 
     ms = np.array([s["M"] for s in stars])
     rs = np.array([s["R"] for s in stars])
-    lams = np.array([s["Lambda"] for s in stars])
-    eps_cs = np.array([s["eps_c"] for s in stars])
-    p_cs = np.array([s["p_c"] for s in stars])
+    ps = np.array([s["p_c"] for s in stars])
 
-    idx_max = int(np.argmax(ms))
-    # Stable branch up to first maximum
-    m_st = ms[: idx_max + 1]
-    r_st = rs[: idx_max + 1]
-    l_st = lams[: idx_max + 1]
-    e_st = eps_cs[: idx_max + 1]
-    p_st = p_cs[: idx_max + 1]
+    # Strict Bardeen-Thorne-Meltzer (BTM) stability counting starting at lowest p_c (n_unst = 0)
+    n_unst = 0
+    st_flags = np.zeros(len(stars), dtype=bool)
+    if ms[1] > ms[0]:
+        st_flags[0] = True
+    for i in range(1, len(stars) - 1):
+        dm_l = ms[i] - ms[i - 1]
+        dm_r = ms[i + 1] - ms[i]
+        if dm_l > 0.0 and dm_r <= 0.0:
+            if n_unst == 0:
+                st_flags[i] = True
+            dr = rs[i + 1] - rs[i - 1]
+            if dr < 0.0:
+                n_unst += 1
+            else:
+                n_unst = max(0, n_unst - 1)
+        elif dm_l <= 0.0 and dm_r > 0.0:
+            dr = rs[i + 1] - rs[i - 1]
+            if dr < 0.0:
+                n_unst = max(0, n_unst - 1)
+            else:
+                n_unst += 1
+            if n_unst == 0:
+                st_flags[i] = True
+        else:
+            if n_unst == 0 and dm_r > 0.0:
+                st_flags[i] = True
+    if n_unst == 0 and ms[-1] > ms[-2]:
+        st_flags[-1] = True
+
+    # Extract contiguous stable branches and refine each branch maximum
+    branches = []
+    i = 0
+    while i < len(stars):
+        if not st_flags[i]:
+            i += 1
+            continue
+        j = i
+        while j + 1 < len(stars) and st_flags[j + 1]:
+            j += 1
+        if j == i:
+            i = j + 1
+            continue
+        # Refine maximum mass on [i, j] (respecting any jump right above ps[j])
+        k_max = i + int(np.argmax(ms[i : j + 1]))
+        best_s = stars[k_max]
+        p_a = ps[max(i, k_max - 1)]
+        p_b = ps[min(len(stars) - 1, k_max + 1)]
+        # Keep refinement strictly inside the same smooth segment as best_s
+        for pj in jumps:
+            if p_a < pj < best_s["p_c"]:
+                p_a = pj + 1e-4
+            if best_s["p_c"] < pj < p_b:
+                p_b = pj - 1e-4
+        if p_b > p_a + 1e-3:
+            for pc_r in np.linspace(p_a, p_b, 7):
+                sr = solve_tov_piecewise(float(pc_r), segments, rtol=max(rtol, 1e-9), compute_tidal=False, bare_surface_eps=bare_surface_eps)
+                if sr is not None and sr["M"] > best_s["M"]:
+                    best_s = sr
+        # Reject spurious near-zero-width secondary glitches on already-unstable descending branches
+        if len(branches) >= 1 and (best_s["M"] <= ms[i] + 1e-5 or best_s["p_c"] <= ps[i] + 0.1):
+            i = j + 1
+            continue
+        has_q = False
+        disc = False
+        if p_tr_hq is not None:
+            disc = bool(len(branches) >= 1 and ps[i] > p_tr_hq - 1e-2)
+            has_q = bool(best_s["p_c"] > p_tr_hq + 1e-3)
+        branches.append({
+            "pc_lo": float(ps[i]),
+            "pc_hi": float(best_s["p_c"]),
+            "M_lo": float(ms[i]),
+            "M_max": float(best_s["M"]),
+            "R_Mmax": float(best_s["R"]),
+            "eps_c_Mmax": float(best_s["eps_c"]),
+            "R_core_Mmax": float(best_s["R_core"]),
+            "M_core_Mmax": float(best_s["M_core"]),
+            "has_quark_core": has_q,
+            "disconnected": disc,
+            "idx_range": (i, j),
+        })
+        i = j + 1
+
+    # Exact onset check at exact p_tr_hq on the pure-hadronic segment (zero -1e-4 downward bias)
+    m_onset = None
+    if p_tr_hq is not None and p_lo < p_tr_hq < p_hi:
+        s_on = solve_tov_piecewise(p_tr_hq, segments[:1], rtol=1e-10, compute_tidal=False)
+        if s_on is not None:
+            m_onset = float(s_on["M"])
+            # Double-check immediate quark-core onset at rtol=1e-10 for the connected branch
+            if branches and not branches[0]["disconnected"]:
+                b0 = branches[0]
+                if b0["pc_hi"] >= p_tr_hq - 1e-2:
+                    s_best_q = None
+                    for dp_chk in (0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 15.0):
+                        if p_tr_hq + dp_chk >= p_hi:
+                            break
+                        sq = solve_tov_piecewise(p_tr_hq + dp_chk, segments, rtol=1e-10, compute_tidal=False)
+                        if sq is None:
+                            break
+                        if sq["M"] > m_onset + 1e-8:
+                            if s_best_q is None or sq["M"] > s_best_q["M"]:
+                                s_best_q = sq
+                        elif s_best_q is not None and sq["M"] < s_best_q["M"] - 1e-5:
+                            break
+                        elif s_best_q is None and dp_chk >= 0.05 and sq["M"] < m_onset - 1e-7:
+                            break
+                    if s_best_q is not None and s_best_q["M"] >= b0["M_max"]:
+                        b0["pc_hi"] = float(s_best_q["p_c"])
+                        b0["M_max"] = float(s_best_q["M"])
+                        b0["R_Mmax"] = float(s_best_q["R"])
+                        b0["eps_c_Mmax"] = float(s_best_q["eps_c"])
+                        b0["R_core_Mmax"] = float(s_best_q["R_core"])
+                        b0["M_core_Mmax"] = float(s_best_q["M_core"])
+                        b0["has_quark_core"] = True
+                    elif s_best_q is None and b0["pc_hi"] <= p_tr_hq + 1.0:
+                        # Onset is strictly a descending instability; cap connected branch at p_tr_hq^-
+                        b0["pc_hi"] = float(p_tr_hq)
+                        b0["M_max"] = m_onset
+                        b0["R_Mmax"] = float(s_on["R"])
+                        b0["eps_c_Mmax"] = float(s_on["eps_c"])
+                        b0["R_core_Mmax"] = 0.0
+                        b0["M_core_Mmax"] = 0.0
+                        b0["has_quark_core"] = False
+
+    if not branches:
+        return None
+
+    # Exact 1.4 M_sun star(s) on every stable branch crossing 1.4 M_sun
+    stars_1p4 = []
+    for b in branches:
+        i0, i1 = b["idx_range"]
+        for k in range(i0, i1):
+            if ms[k] <= 1.4 <= ms[k + 1] and ms[k + 1] > ms[k]:
+                pc_14 = float(brentq(
+                    lambda p: solve_tov_piecewise(p, segments, rtol=rtol, compute_tidal=False, bare_surface_eps=bare_surface_eps)["M"] - 1.4,
+                    float(ps[k]), float(ps[k + 1]), xtol=1e-4,
+                ))
+                s14 = solve_tov_piecewise(pc_14, segments, rtol=rtol, compute_tidal=True, bare_surface_eps=bare_surface_eps)
+                if s14 is not None:
+                    stars_1p4.append({
+                        "p_c": round(pc_14, 3), "R": float(s14["R"]), "Lambda": float(s14["Lambda"]),
+                        "eps_c": float(s14["eps_c"]), "disconnected": b["disconnected"],
+                    })
+                break
+
+    best_br = max(branches, key=lambda b: b["M_max"])
+    q_brs = [b for b in branches if b["has_quark_core"]]
+    best_q_br = max(q_brs, key=lambda b: b["M_max"]) if q_brs else None
 
     out = {
-        "M_max": float(m_st[-1]),
-        "R_Mmax": float(r_st[-1]),
-        "eps_c_Mmax": float(e_st[-1]),
-        "p_c_Mmax": float(p_st[-1]),
+        "M_max": float(best_br["M_max"]),
+        "R_Mmax": float(best_br["R_Mmax"]),
+        "eps_c_Mmax": float(best_br["eps_c_Mmax"]),
+        "p_c_Mmax": float(best_br["pc_hi"]),
+        "M_onset": m_onset,
+        "has_stable_quark_core": bool(best_q_br is not None),
+        "M_max_quark_core": None if best_q_br is None else float(best_q_br["M_max"]),
+        "p_c_Mmax_qcore": None if best_q_br is None else float(best_q_br["pc_hi"]),
+        "eps_c_Mmax_qcore": None if best_q_br is None else float(best_q_br["eps_c_Mmax"]),
+        "R_core_max_km": 0.0 if best_q_br is None else float(best_q_br["R_core_Mmax"]),
+        "M_core_max_Msun": 0.0 if best_q_br is None else float(best_q_br["M_core_Mmax"]),
+        "dP_core_MeVfm3": 0.0 if (best_q_br is None or p_tr_hq is None) else float(max(best_q_br["pc_hi"] - p_tr_hq, 0.0)),
+        "R_1p4": None if not stars_1p4 else float(stars_1p4[0]["R"]),
+        "Lambda_1p4": None if not stars_1p4 else float(stars_1p4[0]["Lambda"]),
+        "stars_1p4_all_branches": stars_1p4,
+        "stable_branches": [
+            {k: (round(v, 5) if isinstance(v, float) else v) for k, v in b.items() if k != "idx_range"}
+            for b in branches
+        ],
+        "disconnected_branches": [
+            {k: (round(v, 5) if isinstance(v, float) else v) for k, v in b.items() if k != "idx_range"}
+            for b in branches if b["disconnected"]
+        ],
     }
-    if n_tab is not None:
-        out["n_c_Mmax_n0"] = float(np.interp(p_st[-1], p_tab, n_tab) / N0)
-    if float(np.min(m_st)) <= 1.4 <= float(np.max(m_st)):
-        # Ensure monotone slice for interp
-        idx_inc = np.argsort(m_st)
-        out["R_1p4"] = float(np.interp(1.4, m_st[idx_inc], r_st[idx_inc]))
-        out["Lambda_1p4"] = float(np.interp(1.4, m_st[idx_inc], l_st[idx_inc]))
-        out["eps_c_1p4"] = float(np.interp(1.4, m_st[idx_inc], e_st[idx_inc]))
-    else:
-        out["R_1p4"] = None
-        out["Lambda_1p4"] = None
-    if float(np.min(m_st)) <= 2.08 <= float(np.max(m_st)):
-        idx_inc = np.argsort(m_st)
-        out["R_2p08"] = float(np.interp(2.08, m_st[idx_inc], r_st[idx_inc]))
-        out["eps_c_2p08"] = float(np.interp(2.08, m_st[idx_inc], e_st[idx_inc]))
-        if n_tab is not None:
-            p208 = float(np.interp(2.08, m_st[idx_inc], p_st[idx_inc]))
-            out["n_c_2p08_n0"] = float(np.interp(p208, p_tab, n_tab) / N0)
-    else:
-        out["R_2p08"] = None
+    # Compute n_c at M_max if nB is available in segments
+    if all("nB" in s for s in segments):
+        pc_m = out["p_c_Mmax"]
+        for s in segments:
+            if s["P"][0] - 1e-6 <= pc_m <= s["P"][-1] + 1e-6:
+                out["n_c_Mmax_n0"] = float(np.interp(pc_m, s["P"], s["nB"]) / N0)
+                break
     return out
+
+
+def compute_mr_sequence(p_tab, eps_tab, n_tab=None, n_stars=18, rtol=1e-7, bare_surface_eps=None):
+    """Smooth single-segment M-R-Lambda wrapper using analyze_mr_stability."""
+    return analyze_mr_stability(
+        make_single_segment(p_tab, eps_tab, n_tab=n_tab),
+        p_tr_hq=None, rtol=rtol, bare_surface_eps=bare_surface_eps,
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1796,68 +2402,174 @@ def main():
                 "passing_central_details": pass_c_list,
             }
 
-    # Astrophysical TOV + exact Jensen enthalpy check on highest-mu_B causally passing eps = 900 states
-    # For any causal EOS connecting (mu_L, n_L, P_L) to (mu_2, n_2, P_2 = 300, eps_2 = 900):
-    #   (1) Exact Jensen lower bound: <eps>_P >= (P_2 - P_L)/ln(mu_2/mu_L) - (P_2 + P_L)/2.
-    #   (2) Direct TOV evaluation across strictly verified causal connectors g(x)=n(mu)/mu
-    #       (x = mu^2/2; g = g_bar constant + 2-step (g_a, g_2) sweep; cross-checked against
-    #       4-step free-knot optimization to <0.001 M_sun in M_max and <0.01 km in R_1.4).
+    # Astrophysical TOV + exact Jensen enthalpy check on the six highest-mu_B causally
+    # passing eps = 900 paired cases (plus two conformal-continuation reference points)
+    # across the evaluated constant (g = g_bar) + 2-step (g_a, g_2) causal connectors.
+    # Every stable branch (both low-pressure and disconnected high-pressure twin branches)
+    # is resolved via exact piecewise discontinuity-aware TOV + BTM mode counting.
     m_eft_11 = (arr_eft[:, 0] >= 0.002) & (arr_eft[:, 0] <= 0.1765) & np.isfinite(arr_eft[:, 8])
     eps_eft_c = arr_eft[m_eft_11, 2]
     p_eft_c = np.maximum.accumulate(arr_eft[m_eft_11, 8] + arr_eft[m_eft_11, 9])
     eps_eft_m1 = arr_eft[m_eft_11, 2] - arr_eft[m_eft_11, 0] * arr_eft[m_eft_11, 12]
     p_eft_m1 = np.maximum.accumulate(np.maximum(arr_eft[m_eft_11, 8] + arr_eft[m_eft_11, 9] - arr_eft[m_eft_11, 10], 1e-6))
 
-    def _build_verified_causal_mid(mu1, n1, p1, mu2, n2, p2, x_pts, g_vals):
-        segs = [(x_pts[i], x_pts[i + 1], g_vals[i]) for i in range(len(g_vals)) if x_pts[i + 1] > x_pts[i] + 1e-7]
+    def _build_verified_causal_segments(mu1, n1, p1, mu2, n2, p2, x_pts, g_vals, e_lo, p_lo, e_hi, p_hi):
+        """
+        Build piecewise-smooth causal EOS segments from chiral EFT up to (mu2, n2, p2)
+        and continued along (e_hi, p_hi), splitting strictly at every density jump so
+        solve_tov_piecewise resolves every stable branch without step-smearing.
+        """
+        segs_raw = [(x_pts[i], x_pts[i + 1], g_vals[i]) for i in range(len(g_vals)) if x_pts[i + 1] > x_pts[i] + 1e-7]
         e1 = mu1 * n1 - p1
-        es, ps = [e1], [p1]
+        # Start with chiral-EFT segment up to (p1, e1)
+        m_low = p_lo < p1 - 1e-6
+        p_cur_arr = list(p_lo[m_low]) + [p1]
+        e_cur_arr = list(e_lo[m_low]) + [e1]
+        out_segs = []
         P_cur = p1
-        for xa, xb, gi in segs:
+        for xa, xb, gi in segs_raw:
             ea = 2.0 * xa * gi - P_cur
-            if ea > es[-1] + 1e-6:
-                es.append(ea); ps.append(ps[-1] + 1e-5)
-            for frac in (0.25, 0.5, 0.75, 1.0):
+            if ea > e_cur_arr[-1] + 1e-3:
+                # Close current smooth segment at P_cur and start new segment after density jump
+                pa = np.array(p_cur_arr, dtype=float)
+                ea_a = np.array(e_cur_arr, dtype=float)
+                out_segs.append({"P": pa, "eps": ea_a, "dedp": np.clip(np.gradient(ea_a, pa), 1.0, 500.0)})
+                p_cur_arr = [P_cur]
+                e_cur_arr = [ea]
+            for frac in np.linspace(0.1, 1.0, 10):
                 xv = xa + frac * (xb - xa)
                 pv = P_cur + gi * (xv - xa)
                 ev = 2.0 * xv * gi - pv
-                if pv > ps[-1] + 1e-7:
-                    es.append(ev); ps.append(pv)
+                if pv > p_cur_arr[-1] + 1e-7:
+                    p_cur_arr.append(pv)
+                    e_cur_arr.append(ev)
             P_cur = P_cur + gi * (xb - xa)
-        e2 = mu2 * n2 - p2
-        if e2 > es[-1] + 1e-6:
-            es.append(e2); ps.append(max(p2, ps[-1] + 1e-5))
-        es_a, ps_a = np.array(es), np.array(ps)
-        assert float(np.max(np.diff(ps_a) / np.maximum(np.diff(es_a), 1e-9))) <= 1.0 + 1e-4
-        return es_a, ps_a
 
-    def _tov_max_m_r14(e_lo, p_lo, e_mid, p_mid, e_hi, p_hi):
-        et = np.concatenate([e_lo[:-1], e_mid, e_hi[1:]])
-        pt = np.concatenate([p_lo[:-1], p_mid, p_hi[1:]])
-        pcs = np.concatenate([np.geomspace(10.0, 180.0, 14), np.geomspace(200.0, min(pt[-1] * 0.96, 2200.0), 16)])
-        ms, rs = [], []
+        # Verify causality across mid-EOS segments
+        e2 = mu2 * n2 - p2
+        if e2 > e_cur_arr[-1] + 1e-3:
+            pa = np.array(p_cur_arr, dtype=float)
+            ea_a = np.array(e_cur_arr, dtype=float)
+            out_segs.append({"P": pa, "eps": ea_a, "dedp": np.clip(np.gradient(ea_a, pa), 1.0, 500.0)})
+            p_cur_arr = [p2]
+            e_cur_arr = [e2]
+        # Append high-density continuation as its own clean segment (or merged if continuous at p2)
+        pa = np.array(p_cur_arr, dtype=float)
+        ea_a = np.array(e_cur_arr, dtype=float)
+        if len(pa) >= 2:
+            out_segs.append({"P": pa, "eps": ea_a, "dedp": np.clip(np.gradient(ea_a, pa), 1.0, 500.0)})
+        p_hi_a = np.asarray(p_hi, dtype=float)
+        e_hi_a = np.asarray(e_hi, dtype=float)
+        out_segs.append({"P": p_hi_a, "eps": e_hi_a, "dedp": np.clip(np.gradient(e_hi_a, p_hi_a), 1.0, 500.0)})
+        for s in out_segs:
+            if len(s["P"]) >= 2:
+                assert float(np.max(np.diff(s["P"]) / np.maximum(np.diff(s["eps"]), 1e-9))) <= 1.0 + 1e-4
+        return out_segs
+
+    def _resolve_connector_branches(segs, p_mid_end=300.0, low_star_cache=None):
+        """
+        Resolve ALL BTM-stable branches (low-P below jump and high-P twin branches) for a
+        piecewise causal connector EOS; refine every branch M_max and every stable 1.4 M_sun star.
+        Stars with p_c <= p_mid_end depend only on the low/mid EOS and can be reused via low_star_cache.
+        """
+        p_hi = min(float(segs[-1]["P"][-1]) * 0.96, 2200.0)
+        jumps = [float(s["P"][0]) for s in segs[1:] if 4.0 < float(s["P"][0]) < p_hi]
+        pts = list(np.geomspace(8.0, p_hi, 26))
+        for pj in jumps:
+            for d in (-1.5, -0.4, -0.05, -1e-4, 0.01, 0.1, 0.5, 2.0, 6.0):
+                pv = pj + d
+                if 4.0 < pv < p_hi:
+                    pts.append(pv)
+        pcs = np.unique(np.sort(pts))
+        stars = []
         for pc in pcs:
-            s = solve_tov_star(pc, pt, et, rtol=1e-6, compute_tidal=False)
+            key_pc = round(float(pc), 7)
+            if low_star_cache is not None and pc <= p_mid_end - 1e-6 and key_pc in low_star_cache:
+                s = low_star_cache[key_pc]
+            else:
+                s = solve_tov_piecewise(pc, segs, rtol=1e-6, compute_tidal=False)
+                if low_star_cache is not None and pc <= p_mid_end - 1e-6:
+                    low_star_cache[key_pc] = s
             if s is not None:
-                ms.append(s["M"]); rs.append(s["R"])
-        ms_a, rs_a = np.array(ms), np.array(rs)
-        imax = int(np.argmax(ms_a))
-        mmax = float(ms_a[imax])
-        if 0 < imax < len(pcs) - 1:
-            for pc in np.linspace(pcs[imax - 1], pcs[imax + 1], 5):
-                s = solve_tov_star(pc, pt, et, rtol=1e-6, compute_tidal=False)
-                if s is not None and s["M"] > mmax:
-                    mmax = float(s["M"])
-        r14 = 0.0
-        for j in range(len(ms_a) - 1):
-            if ms_a[j] <= 1.4 <= ms_a[j + 1]:
-                f = (1.4 - ms_a[j]) / max(ms_a[j + 1] - ms_a[j], 1e-9)
-                r14 = max(r14, float(rs_a[j] + f * (rs_a[j + 1] - rs_a[j])))
-        return mmax, r14
+                stars.append(s)
+        if len(stars) < 4:
+            return 0.0, []
+        ms = np.array([s["M"] for s in stars])
+        rs = np.array([s["R"] for s in stars])
+        ps = np.array([s["p_c"] for s in stars])
+
+        # BTM mode counting
+        n_unst = 0
+        st_flags = np.zeros(len(stars), dtype=bool)
+        if ms[1] > ms[0]:
+            st_flags[0] = True
+        for i in range(1, len(stars) - 1):
+            dm_l = ms[i] - ms[i - 1]
+            dm_r = ms[i + 1] - ms[i]
+            if dm_l > 0.0 and dm_r <= 0.0:
+                if n_unst == 0:
+                    st_flags[i] = True
+                dr = rs[i + 1] - rs[i - 1]
+                n_unst = n_unst + 1 if dr < 0.0 else max(0, n_unst - 1)
+            elif dm_l <= 0.0 and dm_r > 0.0:
+                dr = rs[i + 1] - rs[i - 1]
+                n_unst = max(0, n_unst - 1) if dr < 0.0 else n_unst + 1
+                if n_unst == 0:
+                    st_flags[i] = True
+            else:
+                if n_unst == 0 and dm_r > 0.0:
+                    st_flags[i] = True
+        if n_unst == 0 and ms[-1] > ms[-2]:
+            st_flags[-1] = True
+
+        # Extract stable branch maxima and all stable 1.4 M_sun crossings
+        m_st_max = 0.0
+        r14_hits = []
+        i = 0
+        branch_idx = 0
+        while i < len(stars):
+            if not st_flags[i]:
+                i += 1
+                continue
+            j = i
+            while j + 1 < len(stars) and st_flags[j + 1]:
+                j += 1
+            kmax = i + int(np.argmax(ms[i : j + 1]))
+            m_b = float(ms[kmax])
+            p_a = float(ps[max(i, kmax - 1)])
+            p_b = float(ps[min(len(stars) - 1, kmax + 1)])
+            for pj in jumps:
+                if p_a < pj < ps[kmax]:
+                    p_a = pj + 1e-4
+                if ps[kmax] < pj < p_b:
+                    p_b = pj - 1e-4
+            if p_b > p_a + 1e-3:
+                for pcr in np.linspace(p_a, p_b, 7):
+                    sr = solve_tov_piecewise(float(pcr), segs, rtol=1e-7, compute_tidal=False)
+                    if sr is not None and sr["M"] > m_b:
+                        m_b = float(sr["M"])
+            m_st_max = max(m_st_max, m_b)
+            # Check for stable 1.4 M_sun crossing on this branch
+            for k in range(i, j):
+                if ms[k] <= 1.4 <= ms[k + 1] and ms[k + 1] > ms[k]:
+                    pc14 = float(brentq(
+                        lambda p: solve_tov_piecewise(p, segs, rtol=1e-7, compute_tidal=False)["M"] - 1.4,
+                        float(ps[k]), float(ps[k + 1]), xtol=1e-4,
+                    ))
+                    s14 = solve_tov_piecewise(pc14, segs, rtol=1e-7, compute_tidal=False)
+                    if s14 is not None:
+                        btype = "lowP_first_branch" if (branch_idx == 0 and any(pc14 < pj for pj in jumps if pj < p_mid_end - 1.0)) else "highP_branch"
+                        r14_hits.append({"R_1p4": float(s14["R"]), "p_c": pc14, "branch_type": btype})
+                    break
+            branch_idx += 1
+            i = j + 1
+        return m_st_max, r14_hits
 
     def _eval_passing_state_tov(anc, e_lo, p_lo, mu2_gev, e_hi_abpr, p_hi_abpr):
         mu1, n1, p1 = anc
-        mu2 = mu2_gev * 1e3; n2 = 1200.0 / mu2; p2 = 300.0
+        mu2 = mu2_gev * 1e3
+        n2 = 1200.0 / mu2
+        p2 = 300.0
         x1, x2 = 0.5 * mu1**2, 0.5 * mu2**2
         g1, g2 = n1 / mu1, n2 / mu2
         dp = p2 - p1
@@ -1865,25 +2577,40 @@ def main():
         jensen_eps = dp / math.log(mu2 / mu1) - 0.5 * (p2 + p1)
         e_hi_c1 = np.linspace(900.0, 3500.0, 50)
         p_hi_c1 = 300.0 + (e_hi_c1 - 900.0)
-        cands = [([x1, x2], [gbar])]
+        cands = [("gbar", [x1, x2], [gbar])]
         for fa in np.linspace(0.0, 0.90, 10):
             ga = g1 + fa * (gbar - g1)
             xt = max(x1, min(x2, (g2 * x2 - ga * x1 - dp) / (g2 - ga)))
-            cands.append(([x1, xt, x2], [ga, g2]))
-        m_abpr_max, m_c1_max, r14_max = 0.0, 0.0, 0.0
-        for xp, gv in cands:
-            em, pm = _build_verified_causal_mid(mu1, n1, p1, mu2, n2, p2, xp, gv)
-            ma, ra_ = _tov_max_m_r14(e_lo, p_lo, em, pm, e_hi_abpr, p_hi_abpr)
-            mc, rc_ = _tov_max_m_r14(e_lo, p_lo, em, pm, e_hi_c1, p_hi_c1)
+            cands.append((f"fa={fa:.1f}", [x1, xt, x2], [ga, g2]))
+        m_abpr_max, m_c1_max = 0.0, 0.0
+        r14_max, r14_best_info = 0.0, None
+        r14_lowP_max, r14_highP_max = None, None
+        for clbl, xp, gv in cands:
+            low_cache = {}
+            segs_ab = _build_verified_causal_segments(mu1, n1, p1, mu2, n2, p2, xp, gv, e_lo, p_lo, e_hi_abpr, p_hi_abpr)
+            segs_c1 = _build_verified_causal_segments(mu1, n1, p1, mu2, n2, p2, xp, gv, e_lo, p_lo, e_hi_c1, p_hi_c1)
+            ma, ra_hits = _resolve_connector_branches(segs_ab, low_star_cache=low_cache)
+            mc, rc_hits = _resolve_connector_branches(segs_c1, low_star_cache=low_cache)
             m_abpr_max = max(m_abpr_max, ma)
             m_c1_max = max(m_c1_max, mc)
-            r14_max = max(r14_max, ra_, rc_)
+            for h in ra_hits + rc_hits:
+                rv = h["R_1p4"]
+                if rv > r14_max:
+                    r14_max = rv
+                    r14_best_info = {"connector": clbl, "p_c_MeVfm3": round(h["p_c"], 2), "branch_type": h["branch_type"]}
+                if h["branch_type"] == "lowP_first_branch":
+                    r14_lowP_max = rv if r14_lowP_max is None else max(r14_lowP_max, rv)
+                else:
+                    r14_highP_max = rv if r14_highP_max is None else max(r14_highP_max, rv)
         return {
             "muB_GeV": round(mu2_gev, 4),
             "jensen_min_avg_eps_MeVfm3": round(jensen_eps, 1),
             "max_Mmax_ABPR_hi_Msun": round(m_abpr_max, 3),
             "max_Mmax_cs2eq1_hi_Msun": round(m_c1_max, 3),
             "max_R1p4_km": round(r14_max, 2),
+            "max_R1p4_source": r14_best_info,
+            "max_R1p4_lowP_branch_km": None if r14_lowP_max is None else round(r14_lowP_max, 2),
+            "max_R1p4_highP_branch_km": None if r14_highP_max is None else round(r14_highP_max, 2),
         }
 
     tov_check_out = {}
@@ -1910,7 +2637,7 @@ def main():
         e_lo_u, p_lo_u = (eps_eft_m1, p_eft_m1) if "minus1" in aname else (eps_eft_c, p_eft_c)
         tov_check_out[tkey] = _eval_passing_state_tov(anchor_map[aname][0], e_lo_u, p_lo_u, mu2_g, np.array(e_ab), np.array(p_ab))
 
-    # Also check conformal hi-branch threshold at mu_B = 1.44 and 1.46 GeV (central 1.1 n0)
+    # Illustrative conformal-continuation reference cases at mu_B = 1.44 and 1.46 GeV (central 1.1 n0)
     e_hi_conf = np.linspace(900.0, 3500.0, 50)
     p_hi_conf = 300.0 + (e_hi_conf - 900.0) / 3.0
     for mb_ref in [1.44, 1.46]:
@@ -1919,7 +2646,7 @@ def main():
         )
     kk_results["passing_eps900_astrophysical_tov_check"] = tov_check_out
 
-    # Sanity assertions on key Module 2 sensitivity & astrophysical TOV checks
+    # Sanity assertions on key Module 2 sensitivity & resolved Table 3c TOV checks
     s900 = kk_results["paired_state_sensitivity_matrix"]["eps_900"]
     s600 = kk_results["paired_state_sensitivity_matrix"]["eps_600"]
     assert abs(s900["cNQM_0.70"]["max_muB_GeV"] - 1.3628) < 5e-4
@@ -1931,6 +2658,7 @@ def main():
     assert s600["cNQM_0.60"]["by_anchor"]["1p1n0_minus2sigma"]["counts"]["cmax2_1.0"]["pass_total"] == 0
     assert tov_check_out["cNQM_0.60_1p1n0_cen_CFL_NLO_k0"]["max_Mmax_ABPR_hi_Msun"] < 2.00
     assert tov_check_out["cNQM_0.60_1p1n0_cen_CFL_NLO_k0"]["max_R1p4_km"] < 10.0
+    assert abs(tov_check_out["ref_conformal_muB_1.46GeV"]["max_R1p4_km"] - 13.90) < 0.02
 
     results["module2_causal_bounds"] = kk_results
 
@@ -1944,181 +2672,151 @@ def main():
     had_std_mr = compute_mr_sequence(had_std["P"], had_std["eps"], had_std["n"])
     had_soft_mr = compute_mr_sequence(had_soft["P"], had_soft["eps"], had_soft["n"])
 
-    # Solve exact RGNJL G_V = 0 base curves across eta_D in {0.0, 0.75, 1.00, 1.25, 1.50, 1.70}
-    # Extended down to muq = 260 MeV so P=0 surface of high-eta_D bare quark stars is captured cleanly!
-    muq_grid_std = np.arange(260.0, 600.1, 10.0)  # 35 points, Delta muq = 10 MeV (converged vs 5 MeV in Module 5!)
+    # Solve ALL individual RGNJL G_V = 0 phase branches across eta_D in {0.0, 0.75, 1.00, 1.25, 1.50, 1.70}
+    muq_grid_std = np.arange(260.0, 600.1, 10.0)
     eta_D_list = [0.0, 0.75, 1.00, 1.25, 1.50, 1.70]
     eta_V_list = [0.0, 0.25, 0.30, 0.50, 0.75, 1.00]
 
-    rgnjl_base_curves = {}
+    rgnjl_raw_branches = {}
     rgnjl_phase_summary = {}
     max_neut_err_all = 0.0
     max_thermo_rel_err_all = 0.0
+    max_thermo_rel_err_incl_gapless = 0.0
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        worker_args = [(ed, muq_grid_std, 5000.0) for ed in eta_D_list]
+        for ed, brs in pool.map(_solve_etaD_worker, worker_args):
+            rgnjl_raw_branches[ed] = brs
     for ed in eta_D_list:
-        best_c, by_ph = solve_rgnjl_curve(muq_grid_std, ed, mesh_std, 5000.0, vac_std)
-        rgnjl_base_curves[ed] = best_c
-        # Audit neutrality, gap-equation residuals, and thermodynamic consistency |dP/dmuB - nB|/nB
-        # on smooth single-branch segments (excluding first-order chiral/strange mass jumps where d^2P/dmu^2 diverges)
-        for r_pt in best_c:
+        brs = rgnjl_raw_branches[ed]
+        # Audit neutrality and smooth-branch |dP/dmuB - nB|/nB across all branches
+        all_pts = [pt for pts in brs.values() for pt in pts]
+        for r_pt in all_pts:
             max_neut_err_all = max(max_neut_err_all, r_pt["neut_err_fm3"])
-        for i in range(1, len(best_c) - 1):
-            a, b, c_ = best_c[i - 1], best_c[i], best_c[i + 1]
-            if (
-                a["phase"] == b["phase"] == c_["phase"]
-                and b["nB_fm3"] > 0.10
-                and abs(c_["M_u"] - a["M_u"]) < 30.0
-                and abs(c_["M_s"] - a["M_s"]) < 30.0
-                and abs(c_["nB_fm3"] - a["nB_fm3"]) / b["nB_fm3"] < 0.35
-            ):
-                dp_dmu = (c_["P0_MeVfm3"] - a["P0_MeVfm3"]) / (3.0 * (c_["muq_eff_MeV"] - a["muq_eff_MeV"]))
-                rel_e = abs(dp_dmu - b["nB_fm3"]) / b["nB_fm3"]
-                max_thermo_rel_err_all = max(max_thermo_rel_err_all, rel_e)
-        p_pos = [r for r in best_c if r["P0_MeVfm3"] > 0.5 and r["nB_fm3"] > 0.05]
+        for bname, pts in brs.items():
+            for i in range(1, len(pts) - 1):
+                a, b, c_ = pts[i - 1], pts[i], pts[i + 1]
+                if (
+                    b["nB_fm3"] > 0.10
+                    and (c_["muq_eff_MeV"] - a["muq_eff_MeV"]) >= 8.0
+                    and abs((c_["muq_eff_MeV"] - b["muq_eff_MeV"]) - (b["muq_eff_MeV"] - a["muq_eff_MeV"])) < 1e-3
+                    and abs(c_["M_u"] - a["M_u"]) < 30.0
+                    and abs(c_["M_s"] - a["M_s"]) < 30.0
+                    and abs(c_["nB_fm3"] - a["nB_fm3"]) / b["nB_fm3"] < 0.35
+                ):
+                    dp_dmu = (c_["P0_MeVfm3"] - a["P0_MeVfm3"]) / (3.0 * (c_["muq_eff_MeV"] - a["muq_eff_MeV"]))
+                    rel_e = abs(dp_dmu - b["nB_fm3"]) / b["nB_fm3"]
+                    max_thermo_rel_err_incl_gapless = max(max_thermo_rel_err_incl_gapless, rel_e)
+                    if bname != "2SC_lo" and abs(c_["D3"] - a["D3"]) < 15.0:
+                        max_thermo_rel_err_all = max(max_thermo_rel_err_all, rel_e)
+        eq_gv0 = build_rgnjl_equilibrium_eos(brs, 0.0, eta_D=ed)
+        tr_vac = [t for t in eq_gv0["transitions"] if t["from"] == "VAC"]
         rgnjl_phase_summary[f"etaD_{ed:.2f}"] = {
-            "muq_P0_MeV": round(p_pos[0]["muq_eff_MeV"], 1) if p_pos else None,
-            "E_per_B_at_P0_MeV": round(3.0 * p_pos[0]["muq_eff_MeV"], 1) if p_pos else None,
-            "phases_present": sorted(list({r["phase"] for r in p_pos})),
-            "max_D3_MeV": round(max(r["D3"] for r in best_c), 1),
-            "max_D1_MeV": round(max(r["D1"] for r in best_c), 1),
-            "max_neut_err_fm3": float(max(r["neut_err_fm3"] for r in best_c)),
-            "at_muq_450": next((
-                {"phase": r["phase"], "P0": round(r["P0_MeVfm3"], 2), "nB_n0": round(r["nB_fm3"] / N0, 2),
-                 "M_u": round(r["M_u"], 1), "M_s": round(r["M_s"], 1), "D1": round(r["D1"], 1), "D2": round(r["D2"], 1), "D3": round(r["D3"], 1),
-                 "mu_e": round(r["mu_e"], 1), "mu_3": round(r["mu_3"], 1), "mu_8": round(r["mu_8"], 1)}
-                for r in best_c if abs(r["muq_eff_MeV"] - 450.0) < 0.1
-            ), None),
-            "at_muq_520": next((
-                {"phase": r["phase"], "P0": round(r["P0_MeVfm3"], 2), "nB_n0": round(r["nB_fm3"] / N0, 2),
-                 "M_u": round(r["M_u"], 1), "M_s": round(r["M_s"], 1), "D1": round(r["D1"], 1), "D2": round(r["D2"], 1), "D3": round(r["D3"], 1),
-                 "mu_e": round(r["mu_e"], 1), "mu_3": round(r["mu_3"], 1), "mu_8": round(r["mu_8"], 1)}
-                for r in best_c if abs(r["muq_eff_MeV"] - 520.0) < 0.1
-            ), None),
+            "muB_P0_MeV": tr_vac[0]["muB_tr_MeV"] if tr_vac else None,
+            "E_per_B_at_P0_MeV": tr_vac[0]["muB_tr_MeV"] if tr_vac else None,
+            "phases_present": sorted(list({s["phase"] for s in eq_gv0["pw_segments"]})),
+            "gv0_transitions": eq_gv0["transitions"],
+            "max_D3_MeV": round(max(r["D3"] for r in all_pts), 1),
+            "max_D1_MeV": round(max(r["D1"] for r in all_pts), 1),
+            "max_neut_err_fm3": float(max(r["neut_err_fm3"] for r in all_pts)),
         }
     ut["rgnjl_max_neutrality_err_fm3"] = float(max_neut_err_all)
     ut["rgnjl_max_thermo_dPdmu_rel_err"] = float(max_thermo_rel_err_all)
+    ut["rgnjl_max_thermo_dPdmu_rel_err_incl_gapless_2sc"] = float(max_thermo_rel_err_incl_gapless)
     assert max_neut_err_all < 1e-3, f"Neutrality residual too large: {max_neut_err_all}"
     assert max_thermo_rel_err_all < 5e-3, f"Thermo consistency residual too large: {max_thermo_rel_err_all}"
 
-    # Exact ablation across 2D (eta_V, eta_D) grid:
-    # 1. Pure quark-matter trace-anomaly decomposition at eps = 450, 600, 750, 900, 1200 MeV/fm^3
-    # 2. Exact hybrid-star Maxwell matching + TOV + Lambda_1.4
-    # 3. Bare quark-star benchmark (Xie & Xia 2612.26189)
+    # Verify exact direct-solver coexistence vs CubicHermiteSpline at (eta_V=0, eta_D=1.70)
+    pts2_17 = {round(s["muq_eff_MeV"], 1): s for s in rgnjl_raw_branches[1.70]["2SC"]}
+    ptsc_17 = {round(s["muq_eff_MeV"], 1): s for s in rgnjl_raw_branches[1.70]["CFL"]}
+    g2_17, gc_17 = pts2_17[320.0]["x_vec"], ptsc_17[330.0]["x_vec"]
+    mq_tr_ex = float(brentq(
+        lambda m: solve_rgnjl_phase_point(m, 1.70, "CFL", mesh_std, 5000.0, vac_std, init_guess=gc_17)["P0_MeVfm3"]
+        - solve_rgnjl_phase_point(m, 1.70, "2SC", mesh_std, 5000.0, vac_std, init_guess=g2_17)["P0_MeVfm3"],
+        320.0, 330.0, xtol=1e-6,
+    ))
+    sc_tr_ex = solve_rgnjl_phase_point(mq_tr_ex, 1.70, "CFL", mesh_std, 5000.0, vac_std, init_guess=gc_17)
+    eps_cfl_tr_ex = float(3.0 * mq_tr_ex * sc_tr_ex["nB_fm3"] - sc_tr_ex["P0_MeVfm3"])
+    eq_0_17 = build_rgnjl_equilibrium_eos(rgnjl_raw_branches[1.70], 0.0, eta_D=1.70)
+    tr_2sc_cfl_17 = next(t for t in eq_0_17["transitions"] if t["from"] == "2SC" and t["to"] == "CFL")
+    ut["rgnjl_exact_vs_spline_epsCFL_coex_err"] = abs(tr_2sc_cfl_17["eps_R_MeVfm3"] - eps_cfl_tr_ex)
+    ut["rgnjl_0_1p70_epsCFL_coex_MeVfm3"] = round(eps_cfl_tr_ex, 2)
+    assert ut["rgnjl_exact_vs_spline_epsCFL_coex_err"] < 0.05
+
+    # Exact ablation across 2D (eta_V, eta_D) grid with common-mu_B equal-pressure coexistence
+    # and discontinuity-aware resolved stellar stability (including disconnected branches)
     ablation_grid = {}
     bare_qs_benchmarks = {}
     passing_hybrids_Tmin = []
 
-    # Pre-map eta_D = 0 curves for exact pairing-ablation difference at fixed eps
-    nqm_by_ev = {ev: map_rgnjl_to_eta_v(rgnjl_base_curves[0.0], ev) for ev in eta_V_list}
+    nqm_eq_by_ev = {ev: build_rgnjl_equilibrium_eos(rgnjl_raw_branches[0.0], ev, eta_D=0.0) for ev in eta_V_list}
 
     for ev in eta_V_list:
+        nqm_eq = nqm_eq_by_ev[ev]
+        nqm_at_eps = {et: eval_rgnjl_eq_at_eps(nqm_eq, et) for et in [450.0, 600.0, 750.0, 900.0, 1200.0]}
         for ed in eta_D_list:
             key = f"etaV_{ev:.2f}_etaD_{ed:.2f}"
-            st_q = map_rgnjl_to_eta_v(rgnjl_base_curves[ed], ev)
-            eps_a = np.array([r["eps"] for r in st_q])
-            p_a = np.array([r["P"] for r in st_q])
-            n_a = np.array([r["nB"] for r in st_q])
-            t_a = np.array([r["T"] for r in st_q])
-            th0_a = np.array([r["Theta0"] for r in st_q])
-            thv_a = np.array([r["Theta_V"] for r in st_q])
-            d3_a = np.array([r["D3"] for r in st_q])
-            d1_a = np.array([r["D1"] for r in st_q])
-            ph_a = [r["phase"] for r in st_q]
+            need_tail = bool(ev > 1e-9 and ed >= 1.49)
+            eq_eos = build_rgnjl_equilibrium_eos(
+                rgnjl_raw_branches[ed], ev, eta_D=ed,
+                mesh=mesh_std, L_uv=5000.0, vac_info=vac_std,
+                include_lowP_tail=need_tail,
+            )
+            eps_first_zero = find_first_T_zero_rgnjl(eq_eos)
 
-            # Unpaired reference at same eta_V for exact Delta T_pair(eps)
-            st_nqm = nqm_by_ev[ev]
-            eps_n = np.array([r["eps"] for r in st_nqm])
-            t_n = np.array([r["T"] for r in st_nqm])
-
-            # Exact Maxwell-aware evaluation on finite-density quark matter (n_B > 0.05 fm^-3, P > 0):
-            # Inside any first-order jump (e.g. 2SC -> CFL), P = P_tr is constant so T(eps) = 1/3 - P_tr/eps
-            # and Theta_0, Theta_V interpolate by exact lever rule so T_total == T_from_Theta0 + T_from_ThetaV identically!
-            m_pos = (p_a > 0.0) & (n_a > 0.05)
             qm_eval = {}
-            eps_first_zero = None
-            if np.sum(m_pos) >= 3:
-                ep, pp, np_, tp = eps_a[m_pos], p_a[m_pos], n_a[m_pos], t_a[m_pos]
-                th0p, thvp = th0_a[m_pos], thv_a[m_pos]
-                d3p, d1p = d3_a[m_pos], d1_a[m_pos]
-                php = [ph_a[i] for i in range(len(ph_a)) if m_pos[i]]
-                # Find exact first zero of T = (eps - 3P)/(3 eps) checking smooth AND Maxwell segments
-                for i_z in range(len(ep) - 1):
-                    t1 = (ep[i_z] - 3.0 * pp[i_z]) / (3.0 * ep[i_z])
-                    t2 = (ep[i_z + 1] - 3.0 * pp[i_z + 1]) / (3.0 * ep[i_z + 1])
-                    if t1 > 0.0 and t2 <= 0.0:
-                        # Solve eps - 3*(P1 + (P2-P1)*(eps-e1)/(e2-e1)) = 0 exactly
-                        slope = (pp[i_z + 1] - pp[i_z]) / max(ep[i_z + 1] - ep[i_z], 1e-9)
-                        if abs(1.0 - 3.0 * slope) > 1e-12:
-                            eps_first_zero = float((3.0 * (pp[i_z] - slope * ep[i_z])) / (1.0 - 3.0 * slope))
-                        else:
-                            eps_first_zero = float(ep[i_z + 1])
-                        break
+            for et in [450.0, 600.0, 750.0, 900.0, 1200.0]:
+                row_e = eval_rgnjl_eq_at_eps(eq_eos, et)
+                if row_e is not None:
+                    ref_n = nqm_at_eps[et]
+                    row_e["dT_pair_vs_unpaired_at_same_eps"] = (
+                        None if ref_n is None else round(row_e["T_total"] - ref_n["T_total"], 5)
+                    )
+                    qm_eval[f"eps_{int(et)}"] = row_e
 
-                def eval_eos_at_eps(et_val, e_arr, p_arr, n_arr, t0_arr, tv_arr, ph_arr, d3_arr, d1_arr):
-                    if et_val < e_arr[0] or et_val > e_arr[-1]:
-                        return None
-                    j = int(np.searchsorted(e_arr, et_val))
-                    j = max(1, min(j, len(e_arr) - 1))
-                    e1, e2 = e_arr[j - 1], e_arr[j]
-                    f = (et_val - e1) / max(e2 - e1, 1e-12)
-                    p_v = p_arr[j - 1] + f * (p_arr[j] - p_arr[j - 1])
-                    n_v = n_arr[j - 1] + f * (n_arr[j] - n_arr[j - 1])
-                    # Exact lever-rule Theta_0 and Theta_V => Theta_0 + Theta_V == et_val - 3*p_v identically!
-                    th0_v = t0_arr[j - 1] + f * (t0_arr[j] - t0_arr[j - 1])
-                    thv_v = tv_arr[j - 1] + f * (tv_arr[j] - tv_arr[j - 1])
-                    t_tot_v = (et_val - 3.0 * p_v) / (3.0 * et_val)
-                    t0_v = th0_v / (3.0 * et_val)
-                    tv_v = thv_v / (3.0 * et_val)
-                    is_mixed = (ph_arr[j - 1] != ph_arr[j])
-                    if is_mixed:
-                        ph_lbl = f"{ph_arr[j-1]}+{ph_arr[j]}"
-                        d3_out, d1_out = None, None
-                    else:
-                        ph_lbl = ph_arr[j - 1]
-                        d3_out = round(float(d3_arr[j - 1] + f * (d3_arr[j] - d3_arr[j - 1])), 1)
-                        d1_out = round(float(d1_arr[j - 1] + f * (d1_arr[j] - d1_arr[j - 1])), 1)
-                    return {
-                        "T_total": round(float(t_tot_v), 4),
-                        "T_from_Theta0": round(float(t0_v), 4),
-                        "T_from_ThetaV_explicit": round(float(tv_v), 4),
-                        "nB_n0": round(float(n_v) / N0, 2),
-                        "P_MeVfm3": round(float(p_v), 2),
-                        "phase": ph_lbl,
-                        "D3_MeV": d3_out,
-                        "D1_MeV": d1_out,
-                    }
-
-                m_nqm_pos = (np.array([r["P"] for r in st_nqm]) > 0.0) & (np.array([r["nB"] for r in st_nqm]) > 0.05)
-                en_p = eps_n[m_nqm_pos]
-                pn_p = np.array([r["P"] for r in st_nqm])[m_nqm_pos]
-                for et in [450.0, 600.0, 750.0, 900.0, 1200.0]:
-                    row_e = eval_eos_at_eps(et, ep, pp, np_, th0p, thvp, php, d3p, d1p)
-                    if row_e is not None:
-                        if len(en_p) >= 2 and en_p[0] <= et <= en_p[-1]:
-                            p_nqm_e = float(np.interp(et, en_p, pn_p))
-                            t_nqm_e = (et - 3.0 * p_nqm_e) / (3.0 * et)
-                            row_e["dT_pair_vs_unpaired_at_same_eps"] = round(row_e["T_total"] - t_nqm_e, 4)
-                        else:
-                            row_e["dT_pair_vs_unpaired_at_same_eps"] = None
-                        qm_eval[f"eps_{int(et)}"] = row_e
-
-            # Hybrid star matching against Hadronic-Std
-            hyb = match_hybrid_eos(had_std, st_q)
+            # Exact Maxwell hybrid-star matching against Hadronic-Std + resolved piecewise stability
+            hyb = match_hybrid_eos(had_std, eq_eos)
             hyb_info = None
             if hyb is not None and hyb.get("type") == "hybrid":
-                mr = compute_mr_sequence(hyb["P"], hyb["eps"], hyb["n"])
+                mr = analyze_mr_stability(hyb["segments"], p_tr_hq=hyb["P_tr_MeVfm3"], rtol=1e-8)
                 if mr is not None:
-                    # Check whether quark core actually appears inside M_max star!
-                    has_qcore = mr["p_c_Mmax"] > hyb["P_tr_MeVfm3"]
-                    # Minimum T reached inside stable star: separate hadronic side vs quark-core side!
-                    m_in = hyb["P"] <= mr["p_c_Mmax"] + 1e-6
-                    T_star_arr = (hyb["eps"][m_in] - 3.0 * hyb["P"][m_in]) / (3.0 * hyb["eps"][m_in])
-                    T_min_star = float(np.min(T_star_arr))
-                    eps_at_Tmin = float(hyb["eps"][m_in][int(np.argmin(T_star_arr))])
-                    m_qcore = m_in & (hyb["P"] > hyb["P_tr_MeVfm3"] + 5e-5)
-                    T_min_qcore = float(np.min((hyb["eps"][m_qcore] - 3.0 * hyb["P"][m_qcore]) / (3.0 * hyb["eps"][m_qcore]))) if np.any(m_qcore) else None
-                    # T at eps = 600 and 900 along hybrid EOS (if <= eps_c_Mmax)
-                    T_hyb_600 = float(np.interp(600.0, hyb["eps"], (hyb["eps"] - 3.0 * hyb["P"]) / (3.0 * hyb["eps"])))
-                    T_hyb_900 = float(np.interp(900.0, hyb["eps"], (hyb["eps"] - 3.0 * hyb["P"]) / (3.0 * hyb["eps"])))
+                    has_qcore = mr["has_stable_quark_core"]
+                    # Minimum T inside ALL stable stars (up to max stable central pressure across all branches)
+                    pc_max_all = max(b["pc_hi"] for b in mr["stable_branches"])
+                    t_min_star = 1e9
+                    eps_at_tmin = None
+                    for seg in hyb["segments"]:
+                        m_in = seg["P"] <= pc_max_all + 1e-6
+                        if np.any(m_in):
+                            t_arr = (seg["eps"][m_in] - 3.0 * seg["P"][m_in]) / (3.0 * seg["eps"][m_in])
+                            i_loc = int(np.argmin(t_arr))
+                            if float(t_arr[i_loc]) < t_min_star:
+                                t_min_star = float(t_arr[i_loc])
+                                eps_at_tmin = float(seg["eps"][m_in][i_loc])
+                    # Minimum T inside ANY stable quark core (connected or disconnected!)
+                    t_min_qcore = None
+                    q_br_list = [b for b in mr["stable_branches"] if b["has_quark_core"]]
+                    if has_qcore and q_br_list:
+                        pc_qmax = max(b["pc_hi"] for b in q_br_list)
+                        tqc_v = 1e9
+                        for seg in hyb["segments"][1:]:
+                            m_in = seg["P"] <= pc_qmax + 1e-6
+                            if np.any(m_in):
+                                t_arr = (seg["eps"][m_in] - 3.0 * seg["P"][m_in]) / (3.0 * seg["eps"][m_in])
+                                tqc_v = min(tqc_v, float(np.min(t_arr)))
+                        if tqc_v < 1e8:
+                            t_min_qcore = tqc_v
+                    # Hybrid EOS T at eps = 600, 900 (accounting for constant-P Maxwell jump)
+                    def _hyb_T_at_eps(et_v):
+                        for si, seg in enumerate(hyb["segments"]):
+                            if seg["eps"][0] <= et_v <= seg["eps"][-1]:
+                                pv = float(np.interp(et_v, seg["eps"], seg["P"]))
+                                return (et_v - 3.0 * pv) / (3.0 * et_v)
+                            if si + 1 < len(hyb["segments"]) and seg["eps"][-1] < et_v < hyb["segments"][si + 1]["eps"][0]:
+                                pv = float(seg["P"][-1])
+                                return (et_v - 3.0 * pv) / (3.0 * et_v)
+                        return None
+                    T_hyb_600 = _hyb_T_at_eps(600.0)
+                    T_hyb_900 = _hyb_T_at_eps(900.0)
                     passes_obs = (
                         mr["M_max"] >= 2.08
                         and (mr["R_1p4"] is not None and 10.7 <= mr["R_1p4"] <= 13.5)
@@ -2127,27 +2825,44 @@ def main():
                     hyb_info = {
                         "type": "hybrid",
                         "mu_tr_MeV": round(hyb["mu_tr_MeV"], 1),
+                        "P_tr_MeVfm3": round(hyb["P_tr_MeVfm3"], 2),
                         "n_H_tr_n0": round(hyb["n_H_tr_fm3"] / N0, 2),
                         "n_Q_tr_n0": round(hyb["n_Q_tr_fm3"] / N0, 2),
                         "delta_eps_MeVfm3": round(hyb["delta_eps_MeVfm3"], 1),
+                        "seidov_ratio": round(hyb["seidov_ratio"], 3),
+                        "seidov_limit": round(hyb["seidov_limit"], 3),
                         "onset_phase": hyb["onset_phase"],
+                        "M_onset": None if mr["M_onset"] is None else round(mr["M_onset"], 4),
+                        "has_stable_quark_core": bool(has_qcore),
                         "has_quark_core_in_Mmax": bool(has_qcore),
                         "M_max": round(mr["M_max"], 3),
+                        "M_max_quark_core": None if mr["M_max_quark_core"] is None else round(mr["M_max_quark_core"], 4),
+                        "dP_core_MeVfm3": round(mr["dP_core_MeVfm3"], 3),
+                        "R_core_max_km": round(mr["R_core_max_km"], 3),
+                        "M_core_max_Msun": round(mr["M_core_max_Msun"], 6),
                         "R_1p4": None if mr["R_1p4"] is None else round(mr["R_1p4"], 2),
                         "Lambda_1p4": None if mr["Lambda_1p4"] is None else round(mr["Lambda_1p4"], 1),
                         "eps_c_Mmax": round(mr["eps_c_Mmax"], 1),
-                        "n_c_Mmax_n0": round(mr["n_c_Mmax_n0"], 2),
-                        "T_min_inside_Mmax": round(T_min_star, 4),
-                        "T_min_quark_core": None if T_min_qcore is None else round(T_min_qcore, 4),
-                        "eps_at_Tmin": round(eps_at_Tmin, 1),
-                        "T_hyb_600": round(T_hyb_600, 4),
-                        "T_hyb_900": round(T_hyb_900, 4),
+                        "n_c_Mmax_n0": None if "n_c_Mmax_n0" not in mr else round(mr["n_c_Mmax_n0"], 2),
+                        "T_min_inside_Mmax": round(t_min_star, 4),
+                        "T_min_quark_core": None if t_min_qcore is None else round(t_min_qcore, 4),
+                        "eps_at_Tmin": None if eps_at_tmin is None else round(eps_at_tmin, 1),
+                        "T_hyb_600": None if T_hyb_600 is None else round(T_hyb_600, 4),
+                        "T_hyb_900": None if T_hyb_900 is None else round(T_hyb_900, 4),
                         "passes_obs": bool(passes_obs),
+                        "stable_branches": mr["stable_branches"],
+                        "disconnected_branches": mr["disconnected_branches"],
                     }
                     if passes_obs and has_qcore:
                         passing_hybrids_Tmin.append({
                             "key": key, "eta_V": ev, "eta_D": ed,
-                            "M_max": hyb_info["M_max"], "T_min_inside_Mmax": hyb_info["T_min_inside_Mmax"],
+                            "M_max": hyb_info["M_max"],
+                            "M_onset": hyb_info["M_onset"],
+                            "dP_core_MeVfm3": hyb_info["dP_core_MeVfm3"],
+                            "R_core_max_km": hyb_info["R_core_max_km"],
+                            "M_core_max_Msun": hyb_info["M_core_max_Msun"],
+                            "T_min_inside_Mmax": hyb_info["T_min_inside_Mmax"],
+                            "T_min_quark_core": hyb_info["T_min_quark_core"],
                             "T_hyb_600": hyb_info["T_hyb_600"], "T_hyb_900": hyb_info["T_hyb_900"],
                             "n_H_tr_n0": hyb_info["n_H_tr_n0"], "onset_phase": hyb_info["onset_phase"],
                         })
@@ -2157,26 +2872,26 @@ def main():
             ablation_grid[key] = {
                 "eta_V": ev, "eta_D": ed,
                 "eps_first_zero_QM_MeVfm3": None if eps_first_zero is None else round(eps_first_zero, 1),
+                "transitions": eq_eos["transitions"],
                 "QM_decomposition": qm_eval,
                 "hybrid_std": hyb_info,
             }
 
-            # Bare quark-star benchmark for high-eta_D models (P=0 surface strictly on finite-density branch!)
-            if ed in (1.50, 1.70) and ev in (0.0, 0.25, 0.30, 0.50) and np.sum(m_pos) >= 6:
-                ep, pp, np_ = eps_a[m_pos], p_a[m_pos], n_a[m_pos]
-                # Find P=0 surface by interpolating between last negative-P finite-density point and first positive-P point
-                m_fd = n_a > 0.05
-                e_fd, p_fd, n_fd = eps_a[m_fd], p_a[m_fd], n_a[m_fd]
-                eps_surf = float(ep[0])
-                for j_s in range(len(p_fd) - 1):
-                    if p_fd[j_s] <= 0.0 and p_fd[j_s + 1] > 0.0:
-                        f0 = -p_fd[j_s] / max(p_fd[j_s + 1] - p_fd[j_s], 1e-9)
-                        eps_surf = float(e_fd[j_s] + f0 * (e_fd[j_s + 1] - e_fd[j_s]))
-                        break
-                mr_qs = compute_mr_sequence(np.concatenate([[1e-5], pp]), np.concatenate([[eps_surf], ep]),
-                                            np.concatenate([[np_[0]], np_]), bare_surface_eps=eps_surf)
+            # Pure / bare quark-star benchmark for high-eta_D models (resolved across 2SC->CFL!)
+            if ed in (1.50, 1.70) and ev in (0.0, 0.25, 0.30, 0.50) and eq_eos["pw_segments"]:
+                q_segs = []
+                for idx_s, s in enumerate(eq_eos["pw_segments"]):
+                    ps = s["P"].copy()
+                    es = s["eps"].copy()
+                    if idx_s == 0:
+                        ps[0] = max(ps[0], 1e-5)
+                        es[0] = max(es[0], 0.1)
+                    q_segs.append({"P": ps, "eps": es, "nB": s["nB"], "dedp": np.clip(np.gradient(es, ps), 1.0, 500.0), "phase": s["phase"]})
+                eps_surf = 0.0 if eq_eos["has_smooth_2sc_tail"] else float(q_segs[0]["eps"][0])
+                mr_qs = analyze_mr_stability(q_segs, p_tr_hq=None, rtol=1e-7, bare_surface_eps=eps_surf if eps_surf > 1.0 else None)
                 if mr_qs is not None:
                     bare_qs_benchmarks[key] = {
+                        "self_bound_surface": bool(eps_surf > 1.0),
                         "eps_surface_MeVfm3": round(eps_surf, 1),
                         "eps_first_zero_MeVfm3": None if eps_first_zero is None else round(eps_first_zero, 1),
                         "T_600": qm_eval.get("eps_600", {}).get("T_total"),
@@ -2184,25 +2899,41 @@ def main():
                         "M_max": round(mr_qs["M_max"], 3),
                         "R_1p4": None if mr_qs["R_1p4"] is None else round(mr_qs["R_1p4"], 2),
                         "Lambda_1p4": None if mr_qs["Lambda_1p4"] is None else round(mr_qs["Lambda_1p4"], 1),
+                        "stable_branches": mr_qs["stable_branches"],
                     }
 
-    # Soft hadronic baseline sensitivity check for key hybrid models
+    # Soft hadronic baseline sensitivity check for key hybrid models (resolved stability)
     soft_had_check = {}
     for ev, ed in [(0.0, 1.25), (0.50, 1.25), (0.75, 1.25), (0.75, 1.50), (1.00, 1.25)]:
-        st_q = map_rgnjl_to_eta_v(rgnjl_base_curves[ed], ev)
-        hyb_s = match_hybrid_eos(had_soft, st_q)
+        eq_s = build_rgnjl_equilibrium_eos(rgnjl_raw_branches[ed], ev, eta_D=ed)
+        hyb_s = match_hybrid_eos(had_soft, eq_s)
         if hyb_s and hyb_s.get("type") == "hybrid":
-            mrs = compute_mr_sequence(hyb_s["P"], hyb_s["eps"], hyb_s["n"])
+            mrs = analyze_mr_stability(hyb_s["segments"], p_tr_hq=hyb_s["P_tr_MeVfm3"], rtol=1e-8)
             if mrs:
-                m_in = hyb_s["P"] <= mrs["p_c_Mmax"] + 1e-6
-                T_arr = (hyb_s["eps"][m_in] - 3.0 * hyb_s["P"][m_in]) / (3.0 * hyb_s["eps"][m_in])
+                pc_max_all = max(b["pc_hi"] for b in mrs["stable_branches"])
+                t_min_s = min(
+                    float(np.min((seg["eps"][seg["P"] <= pc_max_all + 1e-6] - 3.0 * seg["P"][seg["P"] <= pc_max_all + 1e-6]) / (3.0 * seg["eps"][seg["P"] <= pc_max_all + 1e-6])))
+                    for seg in hyb_s["segments"] if np.any(seg["P"] <= pc_max_all + 1e-6)
+                )
                 soft_had_check[f"etaV_{ev:.2f}_etaD_{ed:.2f}"] = {
                     "n_H_tr_n0": round(hyb_s["n_H_tr_fm3"] / N0, 2),
                     "M_max": round(mrs["M_max"], 3),
                     "R_1p4": None if mrs["R_1p4"] is None else round(mrs["R_1p4"], 2),
-                    "T_min_inside_Mmax": round(float(np.min(T_arr)), 4),
-                    "has_quark_core": bool(mrs["p_c_Mmax"] > hyb_s["P_tr_MeVfm3"]),
+                    "T_min_inside_Mmax": round(t_min_s, 4),
+                    "has_stable_quark_core": bool(mrs["has_stable_quark_core"]),
+                    "disconnected_branches": mrs["disconnected_branches"],
                 }
+
+    # Sanity assertions on Point 1 & Point 2 fixes
+    q017 = ablation_grid["etaV_0.00_etaD_1.70"]["QM_decomposition"]["eps_600"]
+    assert q017["phase"] == "CFL"
+    assert abs(q017["T_total"] - 0.23266) < 5e-5
+    assert abs(q017["dT_pair_vs_unpaired_at_same_eps"] - (-0.01465)) < 5e-5
+    assert ablation_grid["etaV_0.25_etaD_0.75"]["hybrid_std"]["has_stable_quark_core"] is False
+    assert ablation_grid["etaV_0.30_etaD_1.00"]["hybrid_std"]["has_stable_quark_core"] is False
+    assert ablation_grid["etaV_0.50_etaD_0.00"]["hybrid_std"]["has_stable_quark_core"] is False
+    assert len(ablation_grid["etaV_0.00_etaD_1.25"]["hybrid_std"]["disconnected_branches"]) >= 1
+    assert len(passing_hybrids_Tmin) == 9
 
     results["module3_4_rgnjl_ablation"] = {
         "hadronic_baselines": {"std_cs2_0p65": had_std_mr, "soft_cs2_0p45": had_soft_mr},
@@ -2248,31 +2979,28 @@ def main():
 
     # 5c. Chemical-potential / phase-transition grid convergence: dmuq = 20 -> 10 [relied-on] -> 5 MeV [finer]
     conv["muq_grid_and_matching"] = {}
+    dmu_levels = [5.0, 10.0, 20.0]
+    with ProcessPoolExecutor(max_workers=2) as pool:
+        dmu_jobs = [(1.25, np.arange(340.0, 560.1, dmu), 5000.0) for dmu in dmu_levels]
+        dmu_brs = {dmu: res_b for dmu, (_, res_b) in zip(dmu_levels, pool.map(_solve_etaD_worker, dmu_jobs))}
     for dmu in [20.0, 10.0, 5.0]:
-        grid_t = np.arange(340.0, 560.1, dmu)
-        bc, _ = solve_rgnjl_curve(grid_t, 1.25, mesh_std, 5000.0, vac_std)
-        st_m = map_rgnjl_to_eta_v(bc, 0.75)
-        hyb_t = match_hybrid_eos(had_std, st_m)
-        mr_t = compute_mr_sequence(hyb_t["P"], hyb_t["eps"], hyb_t["n"]) if (hyb_t and hyb_t.get("type") == "hybrid") else None
-        m_p = (np.array([r["P"] for r in st_m]) > 0.0) & (np.array([r["nB"] for r in st_m]) > 0.05)
-        ep = np.array([r["eps"] for r in st_m])[m_p]
-        pp = np.array([r["P"] for r in st_m])[m_p]
-        p_750 = float(np.interp(750.0, ep, pp))
-        t_750 = (750.0 - 3.0 * p_750) / (3.0 * 750.0)
+        eq_m = build_rgnjl_equilibrium_eos(dmu_brs[dmu], 0.75, eta_D=1.25)
+        hyb_t = match_hybrid_eos(had_std, eq_m)
+        mr_t = analyze_mr_stability(hyb_t["segments"], p_tr_hq=hyb_t["P_tr_MeVfm3"], rtol=1e-8) if (hyb_t and hyb_t.get("type") == "hybrid") else None
+        q750 = eval_rgnjl_eq_at_eps(eq_m, 750.0)
         conv["muq_grid_and_matching"][f"dmu_{dmu:.1f}MeV"] = {
-            "T_QM_750": round(t_750, 5),
+            "T_QM_750": None if q750 is None else round(q750["T_total"], 5),
             "mu_tr_MeV": None if not hyb_t or hyb_t.get("type") != "hybrid" else round(hyb_t["mu_tr_MeV"], 3),
             "M_max": None if mr_t is None else round(mr_t["M_max"], 4),
         }
 
-    # 5d. TOV + tidal ODE tolerance convergence: rtol = 1e-5 -> 1e-6 [relied-on] -> 1e-8 -> 1e-10 [finer]
+    # 5d. TOV + tidal ODE tolerance convergence: rtol = 1e-5 -> 1e-6 -> 1e-8 [relied-on] -> 1e-10 [finer]
     conv["tov_ode_rtol"] = {}
-    st_ref_q = map_rgnjl_to_eta_v(rgnjl_base_curves[1.25], 0.75)
-    hyb_ref = match_hybrid_eos(had_std, st_ref_q)
-    p_use = hyb_ref["P"] if (hyb_ref and hyb_ref.get("type") == "hybrid") else had_std["P"]
-    e_use = hyb_ref["eps"] if (hyb_ref and hyb_ref.get("type") == "hybrid") else had_std["eps"]
+    eq_ref_q = build_rgnjl_equilibrium_eos(rgnjl_raw_branches[1.25], 0.75, eta_D=1.25)
+    hyb_ref = match_hybrid_eos(had_std, eq_ref_q)
+    segs_use = hyb_ref["segments"] if (hyb_ref and hyb_ref.get("type") == "hybrid") else make_single_segment(had_std["P"], had_std["eps"])
     for tol in [1e-5, 1e-6, 1e-8, 1e-10]:
-        s_t = solve_tov_star(250.0, p_use, e_use, rtol=tol, compute_tidal=True)
+        s_t = solve_tov_piecewise(250.0, segs_use, rtol=tol, compute_tidal=True)
         conv["tov_ode_rtol"][f"rtol_{tol:.0e}"] = {
             "M": round(s_t["M"], 6), "R": round(s_t["R"], 6), "Lambda": round(s_t["Lambda"], 4)
         }
