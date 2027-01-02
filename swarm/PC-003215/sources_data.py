@@ -9,10 +9,14 @@ All brightness temperature conventions are explicitly tracked:
   - T_b_src : source-frame (redshift-corrected) brightness temperature = (1 + z) * T_b_obs
   - T_b_int : comoving (jet rest-frame) brightness temperature = T_b_src / delta = (1 + z) * T_b_obs / delta
 
-All high-energy ceilings use ONLY directly measured energy bands (None for unmeasured bands such
-as the MeV gap or unmeasured bolometric IC), converted transparently from published integrated
-band energy or photon fluxes and photon indices via exact power-law formulas below, with each
-band explicitly tagged as 'contemporaneous', 'archival_same_state', or 'long_term_avg'.
+All high-energy comparisons use ONLY directly measured energy bands (None for unmeasured bands such
+as the MeV gap or unmeasured bolometric IC). Primary constraints (`he_bands`) compare the model's
+exact band-integrated X-ray energy flux F(E1..E2) [erg cm^-2 s^-1] and Fermi-LAT photon flux
+F_ph(E_min..E_max) [ph cm^-2 s^-1] directly against the cited published band-integrated measurements
+(without assuming a fixed model photon index Gamma). Monochromatic single-energy ceilings (`he_bounds`)
+converted under fixed reference photon indices Gamma_X, Gamma_gamma are retained solely as conditional
+spectral-assumption cross-checks. Each band is explicitly tagged as 'contemporaneous',
+'archival_same_state', 'archival_same_state_decomp', or 'long_term_avg'.
 """
 
 import math
@@ -141,6 +145,34 @@ def madsen_3c273_jet_nuFnu_cgs(E_keV: float) -> float:
     return norm * E_keV * unnorm_E_N(E_keV)
 
 
+def madsen_3c273_jet_band_erg(E1_keV: float, E2_keV: float) -> float:
+    """
+    Integrate Madsen et al. (2015, arXiv:1506.06182) log-parabolic jet fit over [E1_keV, E2_keV]:
+      F(E1..E2) = int_{E1}^{E2} (nu F_nu(E) / E) dE = int_{ln E1}^{ln E2} nu F_nu(E) d(ln E) [erg cm^-2 s^-1].
+    """
+    n = 400
+    ln1, ln2 = math.log(E1_keV), math.log(E2_keV)
+    h = (ln2 - ln1) / n
+    s = 0.0
+    for i in range(n + 1):
+        E = math.exp(ln1 + i * h)
+        w = 1.0 if (i == 0 or i == n) else (4.0 if i % 2 == 1 else 2.0)
+        s += w * madsen_3c273_jet_nuFnu_cgs(E)
+    return s * (h / 3.0)
+
+
+def fermi_pl_band_ph(N0_MeV: float, E0_MeV: float, Gamma: float,
+                     E_min_GeV: float = 0.1, E_max_GeV: float = 1000.0) -> float:
+    """
+    Integrate a published power-law differential photon spectrum
+      dN/dE = N0_MeV * (E / E0_MeV)^(-Gamma)  [ph cm^-2 s^-1 MeV^-1]
+    over [E_min_GeV, E_max_GeV] to obtain integrated photon flux [ph cm^-2 s^-1].
+    """
+    E1 = E_min_GeV * 1.0e3
+    E2 = E_max_GeV * 1.0e3
+    return N0_MeV * (E0_MeV**Gamma) * (E1**(1.0 - Gamma) - E2**(1.0 - Gamma)) / (Gamma - 1.0)
+
+
 # Complete benchmark source catalog
 SOURCES = {
     "3C 273": {
@@ -185,6 +217,46 @@ SOURCES = {
             "Homan+21_MOJAVE_XIX": 20.0,
         },
         "delta_range": (12.6, 20.0),
+        "he_bands": {
+            "bands": [
+                {"name": "X_3_10keV_jet", "E1_keV": 3.0, "E2_keV": 10.0, "kind": "energy",
+                 "limit": madsen_3c273_jet_band_erg(3.0, 10.0),  # 1.564e-11 erg cm^-2 s^-1
+                 "status": "archival_same_state_decomp (Madsen+15 log-parabola jet fit, NuSTAR 3-10 keV, 2012 Jul)"},
+                {"name": "HX_80_150keV", "E1_keV": 80.0, "E2_keV": 150.0, "kind": "energy",
+                 "limit": 92.0e-12,  # erg cm^-2 s^-1
+                 "status": "archival_same_state (Madsen+15 Table 2 INTEGRAL 80-150 keV, 2011 Dec-2012 Jul)"},
+                {"name": "LAT_0.1_300GeV", "E1_keV": 1.0e5, "E2_keV": 3.0e8, "kind": "photon",
+                 "limit": 1.0e-6,  # ph cm^-2 s^-1
+                 "status": "contemporaneous (Bruni+17 Sec 4.3 weekly Fermi-LAT >100 MeV, 2010 Nov-2014)"},
+            ],
+            "ref": "Madsen+15 (1506.06182) Table 2, Sec 3.2 & Fig 8 [2012 Jul NuSTAR/INTEGRAL]; Bruni+17 (1707.01386) Sec 4.3 [2010-2014 Fermi-LAT]",
+        },
+        "he_bands_variants": {
+            "total_xray_plus_fermi": {
+                # Model-independent TOTAL observed X-ray band flux (zero coronal/jet decomposition!):
+                # Kalita+17 (arXiv:1705.02721) Table 3 2012-07-16 XMM-Newton 2.5-10 keV = 6.16e-11 erg cm^-2 s^-1
+                "bands": [
+                    {"name": "X_2.5_10keV_tot", "E1_keV": 2.5, "E2_keV": 10.0, "kind": "energy",
+                     "limit": 6.16e-11,
+                     "status": "archival_same_state (Kalita+17 Table 3 XMM-Newton 2.5-10 keV total, 2012-07-16)"},
+                    {"name": "HX_80_150keV", "E1_keV": 80.0, "E2_keV": 150.0, "kind": "energy",
+                     "limit": 92.0e-12,
+                     "status": "archival_same_state (Madsen+15 Table 2 INTEGRAL 80-150 keV)"},
+                    {"name": "LAT_0.1_300GeV", "E1_keV": 1.0e5, "E2_keV": 3.0e8, "kind": "photon",
+                     "limit": 1.0e-6,
+                     "status": "contemporaneous (Bruni+17 Sec 4.3 weekly Fermi-LAT >100 MeV)"},
+                ],
+                "ref": "Kalita+17 (1705.02721) Table 3 XMM 2.5-10 keV total + Madsen+15 INTEGRAL 80-150 keV + Bruni+17 Fermi-LAT",
+            },
+            "contemporaneous_fermi_only": {
+                "bands": [
+                    {"name": "LAT_0.1_300GeV", "E1_keV": 1.0e5, "E2_keV": 3.0e8, "kind": "photon",
+                     "limit": 1.0e-6,
+                     "status": "contemporaneous (Bruni+17 Sec 4.3 weekly Fermi-LAT 0.1-300 GeV)"},
+                ],
+                "ref": "Bruni+17 (1707.01386) Sec 4.3 strictly contemporaneous Fermi-LAT 0.1-300 GeV photon flux only",
+            },
+        },
         "he_bounds": {
             # Directly measured bands only (unmeasured 2 MeV & bol set to None!).
             # 10 keV & 100 keV: Madsen+15 (arXiv:1506.06182) Table 2, Sec. 3.2 & Fig. 8 (2012 Jul 14-19,
@@ -258,6 +330,17 @@ SOURCES = {
             "Homan+21_MOJAVE_XIX": 20.0,
         },
         "delta_range": (7.2, 20.0),
+        "he_bands": {
+            "bands": [
+                {"name": "X_2_10keV", "E1_keV": 2.0, "E2_keV": 10.0, "kind": "energy",
+                 "limit": 3.0e-11,  # erg cm^-2 s^-1
+                 "status": "contemporaneous (Sahakyan & Giommi 2022 Fig 1c Swift-XRT 2-10 keV, Nov 2013)"},
+                {"name": "LAT_0.1_500GeV", "E1_keV": 1.0e5, "E2_keV": 5.0e8, "kind": "photon",
+                 "limit": 1.0e-6,  # ph cm^-2 s^-1
+                 "status": "contemporaneous (Sahakyan & Giommi 2022 Fig 1b Fermi-LAT 3-day >100 MeV, Nov 2013)"},
+            ],
+            "ref": "Sahakyan & Giommi 2022 (2108.12232) Sec 2, Sec 2.1 & Fig 1b-d [2013 Nov Swift-XRT + Fermi-LAT]",
+        },
         "he_bounds": {
             # Sahakyan & Giommi (2022, MNRAS 513, 4645, arXiv:2108.12232) Sec. 2, Sec. 2.1 & Fig. 1b-d:
             # Strictly contemporaneous Nov 2013 (MJD 56606) monitoring!
@@ -305,6 +388,17 @@ SOURCES = {
             "Schinzel+12_max": 23.0,
         },
         "delta_range": (9.1, 23.0),
+        "he_bands": {
+            "bands": [
+                {"name": "X_0.3_10keV", "E1_keV": 0.3, "E2_keV": 10.0, "kind": "energy",
+                 "limit": 4.59e-12,  # erg cm^-2 s^-1
+                 "status": "contemporaneous (Berton+18 Table A.1 Swift-XRT 0.3-10 keV, 2016-05-27)"},
+                {"name": "LAT_0.1_500GeV", "E1_keV": 1.0e5, "E2_keV": 5.0e8, "kind": "photon",
+                 "limit": 1.15e-7,  # ph cm^-2 s^-1
+                 "status": "contemporaneous (Berton+18 Sec 2.4/3.1 & Fig 5 Fermi-LAT 0.1-500 GeV, 2016 Jan-Mar)"},
+            ],
+            "ref": "Berton+18 (1707.07681) Table A.1 [2016 Apr-May Swift-XRT], Sec 2.4, Sec 3.1 & Fig 5 [2016 Fermi-LAT]",
+        },
         "he_bounds": {
             # Berton et al. (2018, A&A 614, A148, arXiv:1707.07681):
             #   Swift-XRT 0.3-10 keV Table A.1: 2016-04-25 (26 d after RA) = 3.73e-12 (Gamma=1.42 -> 2.49e-12 at 10 keV);
@@ -357,6 +451,29 @@ SOURCES = {
             "Conservative_high": 25.0,
         },
         "delta_range": (12.0, 25.0),
+        "he_bands": {
+            "bands": [
+                {"name": "LAT_0.1_300GeV", "E1_keV": 1.0e5, "E2_keV": 3.0e8, "kind": "photon",
+                 "limit": 1.2e-7,  # ph cm^-2 s^-1
+                 "status": "contemporaneous (Pilipenko+18 Sec 2.3 & Fig 4 weekly Fermi-LAT 0.1-300 GeV, 2013-2014)"},
+            ],
+            "ref": "Pilipenko+18 (1711.06713) Sec 2.3 & Fig 4 [2013-2014 Fermi-LAT 0.1-300 GeV only; no X-ray assumed]",
+        },
+        "he_bands_variants": {
+            "with_assumed_xray_1e11": {
+                # Explicit sensitivity test adding an ASSUMED (unmeasured) 2-10 keV flux 1.609e-11 erg cm^-2 s^-1
+                # (= nuFnu(10 keV)=1.0e-11 for Gamma=2.0)
+                "bands": [
+                    {"name": "X_2_10keV_assumed", "E1_keV": 2.0, "E2_keV": 10.0, "kind": "energy",
+                     "limit": 1.0e-11 * math.log(10.0 / 2.0),  # 1.609e-11 erg cm^-2 s^-1
+                     "status": "assumed_unmeasured (sensitivity test equivalent to nuFnu(10keV)=1e-11 for Gamma=2)"},
+                    {"name": "LAT_0.1_300GeV", "E1_keV": 1.0e5, "E2_keV": 3.0e8, "kind": "photon",
+                     "limit": 1.2e-7,
+                     "status": "contemporaneous (Pilipenko+18 Fig 4 Fermi-LAT 0.1-300 GeV)"},
+                ],
+                "ref": "Pilipenko+18 Fig 4 Fermi-LAT + ASSUMED (unmeasured) 2-10 keV ceiling 1.61e-11 cgs",
+            },
+        },
         "he_bounds": {
             # Pilipenko+18 (arXiv:1711.06713) Sec. 2.3 & Fig. 4: strictly contemporaneous weekly Fermi-LAT
             # (100 MeV-300 GeV) during the entire 2013-2014 RadioAstron fringe-detection shaded window stays
@@ -413,6 +530,27 @@ SOURCES = {
             "Conservative_high": 30.0,
         },
         "delta_range": (18.0, 30.0),
+        "he_bands": {
+            "bands": [
+                {"name": "X_0.3_10keV", "E1_keV": 0.3, "E2_keV": 10.0, "kind": "energy",
+                 "limit": 2.0e-11,  # erg cm^-2 s^-1
+                 "status": "archival_same_state (Stroh & Falcone 2013 Table 3/5 & Fig 2 Swift-XRT 0.3-10 keV non-flare ceiling)"},
+                {"name": "LAT_0.1_100GeV", "E1_keV": 1.0e5, "E2_keV": 1.0e8, "kind": "photon",
+                 "limit": 1.0e-7,  # ph cm^-2 s^-1
+                 "status": "contemporaneous (Vlasyuk+24 Sec 3, Table 7, Fig 3-4 Fermi-LAT 0.1-100 GeV, Dec 2012 low state)"},
+            ],
+            "ref": "Vlasyuk+24 (2411.01497) Sec 3, Table 7, Fig 3-4 [2012 Dec Fermi-LAT]; Stroh & Falcone 2013 (1305.4949) Table 3/5, Sec 3.2.6 & Fig 2 [archival Swift-XRT]",
+        },
+        "he_bands_variants": {
+            "contemporaneous_fermi_only": {
+                "bands": [
+                    {"name": "LAT_0.1_100GeV", "E1_keV": 1.0e5, "E2_keV": 1.0e8, "kind": "photon",
+                     "limit": 1.0e-7,
+                     "status": "contemporaneous (Vlasyuk+24 Fig 3-4 Fermi-LAT 0.1-100 GeV, Dec 2012)"},
+                ],
+                "ref": "Vlasyuk+24 (2411.01497) Fig 3-4 strictly contemporaneous Dec 2012 Fermi-LAT 0.1-100 GeV only",
+            },
+        },
         "he_bounds": {
             # 1 GeV: Vlasyuk et al. (2024, arXiv:2411.01497) Sec. 3, Table 7, Fig. 3 & Fig. 4:
             #   Contemporaneous Dec 2012 (MJD 56276) lies inside AO 0235+164's historically quiet state
@@ -471,6 +609,30 @@ SOURCES = {
             "Canonical_misaligned_high": 3.5,
         },
         "delta_range": (1.5, 3.5),
+        "he_bands": {
+            "bands": [
+                {"name": "X_0.3_7keV", "E1_keV": 0.3, "E2_keV": 7.0, "kind": "energy",
+                 "limit": 8.35e-12,  # erg cm^-2 s^-1
+                 "status": "contemporaneous_inclusive (Sun+18 Fig 2 & Table 2 Chandra 0.3-7 keV max; 2014 pt ~4.5e-12)"},
+                {"name": "LAT_0.1_1000GeV", "E1_keV": 1.0e5, "E2_keV": 1.0e9, "kind": "photon",
+                 "limit": fermi_pl_band_ph(1.64e-12, 1000.0, 2.03, 0.1, 1000.0),  # 1.707e-8 ph cm^-2 s^-1
+                 "status": "long_term_avg (EHT MWL 2021 Sec 2.4.1 & Table A8 11-yr Fermi-LAT PL fit over 0.1-1000 GeV)"},
+            ],
+            "ref": "Sun+18 (1712.06390) Fig 2 & Table 2 [Chandra 0.3-7 keV]; EHT MWL 2021 (2104.06855) Sec 2.4.1 & Table A8 [Fermi-LAT 0.1-1000 GeV fit]",
+        },
+        "he_bands_variants": {
+            "chandra_2014_point": {
+                "bands": [
+                    {"name": "X_0.3_7keV", "E1_keV": 0.3, "E2_keV": 7.0, "kind": "energy",
+                     "limit": 4.5e-12,
+                     "status": "contemporaneous (Sun+18 Fig 2 Chandra 0.3-7 keV 2014 nuclear flux)"},
+                    {"name": "LAT_0.1_1000GeV", "E1_keV": 1.0e5, "E2_keV": 1.0e9, "kind": "photon",
+                     "limit": fermi_pl_band_ph(1.64e-12, 1000.0, 2.03, 0.1, 1000.0),
+                     "status": "long_term_avg (EHT MWL 2021 Sec 2.4.1 & Table A8 Fermi-LAT 0.1-1000 GeV fit)"},
+                ],
+                "ref": "Sun+18 Fig 2 2014 Chandra 0.3-7 keV nuclear flux ~4.5e-12 + EHT MWL Fermi-LAT",
+            },
+        },
         "he_bounds": {
             # 10 keV: Sun et al. (2018, A&A 612, A106, arXiv:1712.06390) Fig. 2 top panel & Table 2
             #   (explicitly cited by Kim+23 Sec. 5 for elevated 2014 nuclear X-ray state):
@@ -529,6 +691,17 @@ SOURCES = {
             "Jorstad+17_Weaver22_high": 30.0,
         },
         "delta_range": (15.0, 30.0),
+        "he_bands": {
+            "bands": [
+                {"name": "X_0.3_10keV", "E1_keV": 0.3, "E2_keV": 10.0, "kind": "energy",
+                 "limit": 8.06e-11,  # erg cm^-2 s^-1
+                 "status": "contemporaneous (Shah+19 Table 6 Swift-XRT 0.3-10 keV, 2018 Jan 17-21)"},
+                {"name": "LAT_0.1_500GeV", "E1_keV": 1.0e5, "E2_keV": 5.0e8, "kind": "photon",
+                 "limit": 17.09e-6,  # ph cm^-2 s^-1
+                 "status": "contemporaneous (Shah+19 Table 4 Fermi-LAT 0.1-500 GeV, 2018 Jan 17-21)"},
+            ],
+            "ref": "Shah+19 (1901.04184) Table 4 & Table 6 [2018 Jan Swift-XRT + Fermi-LAT]; Toscano+25 (2509.21987) Sec 3",
+        },
         "he_bounds": {
             # Shah et al. (2019, MNRAS 484, 3168, arXiv:1901.04184) Tables 4 & 6 (strictly contemporaneous
             # Jan 2018 flare MJD 58134-58138, contiguous with RadioAstron 2018-01-15 / MJD 58133):
