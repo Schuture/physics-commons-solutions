@@ -29,7 +29,7 @@ Analyses:
        - Exact minimum xi_LLD needed at B=0 (high-B + conservative/B=0 rollback checks) & IGMF quenching
   C. Degeneracy-Breaking 2D Observables (Spectra, Radial Profiles, PSF-Immune Dipole A_jet(E)):
        - Predictions across 0.5-300 GeV for Fermi-LAT, CTAO (100 GeV), and GRAINE (3 GeV)
-  D. 4-Level Convergence Suite (N_prim, f_step, N_psi; including 1 beyond production)
+  D. 4-Level Convergence Suite (N_prim, f_step, N_psi, PSF quadrature + 2D polar cross-check)
      + 3-Model EBL Systematic Bracket (Saldana-Lopez 2021, Dominguez 2011, Franceschini 2017)
 """
 import math
@@ -43,6 +43,8 @@ from cascade_mc import (
     project_cascade_jet_observables,
     project_cascade_multi_t_2spec,
     compute_psf_convolved_dipole,
+    compute_psf_convolved_dipole_multi_t,
+    compute_psf_convolved_dipole_polar2d,
 )
 from data_tables import (
     HESS_2023_SOURCES,
@@ -838,7 +840,12 @@ def run_analysis_A_tension_resolution(eng_s21, eng_d11=None, n_workers=1):
             )
             w5 = eng_s21.spectral_weights(s, 1e-12, 1.0, alp, 5.0)
             w10 = eng_s21.spectral_weights(s, 1e-12, 1.0, alp, 10.0)
-            fLE5_t, fLE10_t, A_ann5_t, th5_t = [], [], [], []
+            fLE5_t, fLE10_t, th5_t = [], [], []
+            _, A_ann5_arr, _ = compute_psf_convolved_dipole_multi_t(
+                s["Eobs"], s["dt_yr"], s["th_hit"], s["th1"], s["th2"], s["gen"],
+                w5, t_act_grid, 1, 1.0, 0.5, 30.0, 100.0, 0.4, 0.066, 0.08, 48,
+            )
+            A_ann5_t = [float(x) for x in A_ann5_arr]
             for ta in t_act_grid:
                 p5 = project_cascade_jet_observables(
                     s["E0"], s["Eobs"], s["dt_yr"], s["th_hit"], s["th1"], s["th2"], s["gen"],
@@ -848,13 +855,8 @@ def run_analysis_A_tension_resolution(eng_s21, eng_d11=None, n_workers=1):
                     s["E0"], s["Eobs"], s["dt_yr"], s["th_hit"], s["th1"], s["th2"], s["gen"],
                     w10, ta, 1, 1.0, 0.5, E_z26, 0.4, psf_z26, 48,
                 )
-                _, A_ann, _, _, _ = compute_psf_convolved_dipole(
-                    s["Eobs"], s["dt_yr"], s["th_hit"], s["th1"], s["th2"], s["gen"],
-                    w5, ta, 1, 1.0, 0.5, 30.0, 100.0, 0.4, 0.066, 0.08, 48,
-                )
                 fLE5_t.append(float(p5[2][0] / max(p5[0][0] + p5[2][0], 1e-30)))
                 fLE10_t.append(float(p10[2][0] / max(p10[0][0] + p10[2][0], 1e-30)))
-                A_ann5_t.append(float(A_ann))
                 th5_t.append(float(p5[6][0]))
             s_res["by_B"][f"{Bv:.2e}"] = {
                 "fLE_5TeV": fLE5_t, "fLE_10TeV": fLE10_t,
@@ -1204,6 +1206,67 @@ def run_analysis_D_convergence_and_ebl(eng_s21, eng_d11, eng_f17):
         print(f"    n_psi={np_q:3d}: f_halo={rec['f_halo_30_100']:.5f}, A_ann={rec['A_jet_ann_30_100']:+.5f}, "
               f"SED_3_10={rec['sed_psf_3_10_TeV']:.4e}")
 
+    # D3b. PSF Integration Quadrature Convergence & Direct 2D Polar Cross-Check on Table C1 1ES 0229+200 H1a
+    print("  --- D3b. PSF Integration Convergence (Table C1 1ES 0229+200 H1a, 30-100 GeV & GRAINE 3 GeV) ---")
+    s_c1 = eng_s21.simulate(
+        z_src=0.140, B0_G=2.8e-16, lamB_mpc=1.0, n_prim=25000,
+        E_min_prim=0.01, E_max_prim=35.0, E_min_obs=0.001, E_thin_tev=0.05,
+        f_step=0.05, xi_lld=0.0, L_ratio=1.0, q_mom=0.0, quench_mode=0, nl_feedback=1, seed=5000,
+    )
+    w_c1 = eng_s21.spectral_weights(s_c1, 2.19e-12, 1.0, 1.60, 10.72, 1.0)
+    psf_levels = []
+    for lbl_q, nqm, nqc in [("L1_4x8", 4, 8), ("L2_8x12", 8, 12), ("L3_prod_12x24", 12, 24), ("L4_beyond_24x48", 24, 48)]:
+        af_q, aa_q, fh_q, tf_q, ta_q = compute_psf_convolved_dipole(
+            s_c1["Eobs"], s_c1["dt_yr"], s_c1["th_hit"], s_c1["th1"], s_c1["th2"], s_c1["gen"],
+            w_c1, 1e7, 1, 1.0, 0.5, 30.0, 100.0, 0.40, 0.10 / 1.515, 0.10, 64,
+            nq_mid=nqm, nq_cap=nqc,
+        )
+        rec_q = {
+            "level": lbl_q, "nq_mid": nqm, "nq_cap": nqc,
+            "A_jet_full": float(af_q), "A_jet_annulus": float(aa_q), "f_halo_roi": float(fh_q),
+            "tot_full": float(tf_q), "tot_ann": float(ta_q),
+            "diff_full": float(af_q * tf_q), "diff_ann": float(aa_q * ta_q),
+        }
+        psf_levels.append(rec_q)
+        print(f"    {lbl_q:16s}: A_full={af_q:+.10f}, A_ann={aa_q:+.10f}, tot_ann={ta_q:.8e}")
+
+    af_p2d, aa_p2d, fh_p2d, tf_p2d, ta_p2d = compute_psf_convolved_dipole_polar2d(
+        s_c1["Eobs"], s_c1["dt_yr"], s_c1["th_hit"], s_c1["th1"], s_c1["th2"], s_c1["gen"],
+        w_c1, 1e7, 1, 1.0, 0.5, 30.0, 100.0, 0.40, 0.10 / 1.515, 0.10, 64,
+        nr_in=8, nr_ann=16, n_phi=16,
+    )
+    print(f"    Polar2D (8,16,16): A_full={af_p2d:+.10f}, A_ann={aa_p2d:+.10f}, "
+          f"|diff vs L3|={abs(aa_p2d - psf_levels[2]['A_jet_annulus']):.2e}")
+
+    # Sharpest PSF/ROI window (GRAINE_3GeV, R_out/sigma = 9.47) convergence check
+    af_g3, aa_g3, _, _, _ = compute_psf_convolved_dipole(
+        s_c1["Eobs"], s_c1["dt_yr"], s_c1["th_hit"], s_c1["th1"], s_c1["th2"], s_c1["gen"],
+        w_c1, 1e7, 1, 1.0, 0.5, 1.5, 6.0, 0.25, 0.04 / 1.515, 0.04, 64, nq_mid=12, nq_cap=24,
+    )
+    af_g4, aa_g4, _, _, _ = compute_psf_convolved_dipole(
+        s_c1["Eobs"], s_c1["dt_yr"], s_c1["th_hit"], s_c1["th1"], s_c1["th2"], s_c1["gen"],
+        w_c1, 1e7, 1, 1.0, 0.5, 1.5, 6.0, 0.25, 0.04 / 1.515, 0.04, 64, nq_mid=24, nq_cap=48,
+    )
+    print(f"    GRAINE_3GeV L3->L4: A_ann={aa_g3:+.10f}, |diff|={abs(aa_g3 - aa_g4):.2e}")
+
+    conv_psf = {
+        "target": "Table C1 1ES 0229+200 H1a (30-100 GeV, roi=0.40, sigma=0.10/1.515, r_in=0.10, n_psi=64)",
+        "levels_1d_erf_gl": psf_levels,
+        "polar2d_crosscheck": {
+            "nr_in": 8, "nr_ann": 16, "n_phi": 16,
+            "A_jet_full": float(af_p2d), "A_jet_annulus": float(aa_p2d),
+            "f_halo_roi": float(fh_p2d), "tot_full": float(tf_p2d), "tot_ann": float(ta_p2d),
+            "abs_diff_A_ann_vs_L3": float(abs(aa_p2d - psf_levels[2]["A_jet_annulus"])),
+            "abs_diff_A_full_vs_L3": float(abs(af_p2d - psf_levels[2]["A_jet_full"])),
+        },
+        "graine_3gev_check": {
+            "A_ann_L3_12x24": float(aa_g3), "A_ann_L4_24x48": float(aa_g4),
+            "abs_diff_A_ann": float(abs(aa_g3 - aa_g4)),
+            "A_full_L3_12x24": float(af_g3), "A_full_L4_24x48": float(af_g4),
+            "abs_diff_A_full": float(abs(af_g3 - af_g4)),
+        },
+    }
+
     ebl_bracket = {}
     print("  --- D4. 3-Model EBL Systematic Bracket (1ES 0229+200 z=0.140 & 1ES 0502+675 z=0.314) ---")
     for ebl_lbl, eng_e in [("Saldana21", eng_s21), ("Dominguez11", eng_d11), ("Franceschini17", eng_f17)]:
@@ -1229,5 +1292,6 @@ def run_analysis_D_convergence_and_ebl(eng_s21, eng_d11, eng_f17):
         "convergence_N_prim": conv_N,
         "convergence_f_step": conv_step,
         "convergence_n_psi": conv_psi,
+        "convergence_psf_quad": conv_psf,
         "ebl_systematic_bracket": ebl_bracket,
     }

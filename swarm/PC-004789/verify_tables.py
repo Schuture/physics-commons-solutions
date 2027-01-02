@@ -15,14 +15,20 @@ import json
 import os
 import sys
 import numpy as np
-from scipy import stats
+from scipy import integrate, stats
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 import analysis_populations as ap
-from cascade_mc import CascadeEngine, project_cascade_multi_t_2spec
+from cascade_mc import (
+    CascadeEngine,
+    project_cascade_multi_t_2spec,
+    compute_psf_convolved_dipole,
+    compute_psf_convolved_dipole_multi_t,
+    compute_psf_convolved_dipole_polar2d,
+)
 from data_tables import BLUNIER_2026_CONSTRAINING
 
 
@@ -104,12 +110,26 @@ def audit_results_json(res):
         print(f"  [PASS] HESS23 Fig.7c single-source {src}: ROI3d R=0.50 = {b_roi:.2e} G "
               f"vs pub {target_1e7:.2e} G (rel diff {100*rel:.1f}%)")
 
-    # Section D convergence check
+    # Section D convergence check (N_prim + PSF quadrature + 2D polar cross-check)
     sd = res["sectionD_convergence_ebl"]
     n3, n4 = sd["convergence_N_prim"][2], sd["convergence_N_prim"][3]
     shift_f = abs(n4["f_halo_30_100"] / n3["f_halo_30_100"] - 1.0) * 100.0
     assert shift_f < 2.0
     print(f"  [PASS] Convergence L3->L4 f_halo shift = {shift_f:.2f}% (< 2%)")
+
+    pq = sd["convergence_psf_quad"]
+    lv = pq["levels_1d_erf_gl"]
+    a_l3 = lv[2]["A_jet_annulus"]
+    a_l4 = lv[3]["A_jet_annulus"]
+    a_p2d = pq["polar2d_crosscheck"]["A_jet_annulus"]
+    a_c1 = res["sectionC_discriminants"]["predictions"]["1ES 0229+200"]["H1a_Coh_2p8e16_1e7yr"]["instruments"]["Fermi_30_100GeV"]["A_jet_annulus"]
+    assert abs(a_l3 - a_l4) < 1e-12, f"PSF L3->L4 not converged: {a_l3} vs {a_l4}"
+    assert abs(a_l3 - a_p2d) < 1e-12, f"PSF 1D-erf vs Polar2D mismatch: {a_l3} vs {a_p2d}"
+    assert abs(a_l3 - a_c1) < 1e-14, f"Section D3b vs Table C1 mismatch: {a_l3} vs {a_c1}"
+    assert pq["graine_3gev_check"]["abs_diff_A_ann"] < 1e-11
+    print(f"  [PASS] PSF quadrature convergence (1ES 0229 H1a 30-100 GeV): "
+          f"L3(12x24)={a_l3:+.10f}, |L3-L4|={abs(a_l3-a_l4):.2e}, "
+          f"|L3-Polar2D|={abs(a_l3-a_p2d):.2e}, GRAINE |L3-L4|={pq['graine_3gev_check']['abs_diff_A_ann']:.2e}")
 
 
 def run_ebl_shift_check():
@@ -170,10 +190,82 @@ def run_ebl_shift_check():
               f"ROI3d {b0r:.2e} -> {b5r:.2e} G ({shr:+.1f}%)")
 
 
+def run_psf_live_check():
+    print("\n=== 4. Live PSF Kernel, Multi-t, and Edge-Case Audit ===")
+    eng = CascadeEngine(ebl_model="saldana21", E_split_tev=0.00045)
+    s = eng.simulate(
+        z_src=0.140, B0_G=2.8e-16, lamB_mpc=1.0, n_prim=5000,
+        E_min_prim=0.03, E_max_prim=20.0, E_min_obs=0.005, E_thin_tev=0.05, seed=1020,
+    )
+    w = eng.spectral_weights(s, 1e-12, 1.0, 1.75, 10.0)
+
+    # 1. Single-pass multi-t dipole vs. individual calls
+    t_grid = np.array([10.0, 1e3, 1e4, 4.5e4, 1e7], dtype=np.float64)
+    af_mt, aa_mt, fh_mt = compute_psf_convolved_dipole_multi_t(
+        s["Eobs"], s["dt_yr"], s["th_hit"], s["th1"], s["th2"], s["gen"],
+        w, t_grid, 1, 1.0, 0.5, 30.0, 100.0, 0.40, 0.066, 0.08, 48,
+    )
+    max_mt = 0.0
+    for it, ta in enumerate(t_grid):
+        af1, aa1, fh1, _, _ = compute_psf_convolved_dipole(
+            s["Eobs"], s["dt_yr"], s["th_hit"], s["th1"], s["th2"], s["gen"],
+            w, ta, 1, 1.0, 0.5, 30.0, 100.0, 0.40, 0.066, 0.08, 48,
+        )
+        max_mt = max(max_mt, abs(af1 - af_mt[it]), abs(aa1 - aa_mt[it]), abs(fh1 - fh_mt[it]))
+    assert max_mt < 1e-14
+    print(f"  [PASS] multi-t dipole equivalence: max_abs_diff = {max_mt:.2e} (< 1e-14)")
+
+    # 2. Top-hat (jet_type=0) vs. Polar2D and r_inner=0 exact identity
+    af_th, aa_th, _, _, _ = compute_psf_convolved_dipole(
+        s["Eobs"], s["dt_yr"], s["th_hit"], s["th1"], s["th2"], s["gen"],
+        w, 1e7, 0, 1.5, 0.5, 30.0, 100.0, 0.40, 0.066, 0.10, 48,
+    )
+    af_tp, aa_tp, _, _, _ = compute_psf_convolved_dipole_polar2d(
+        s["Eobs"], s["dt_yr"], s["th_hit"], s["th1"], s["th2"], s["gen"],
+        w, 1e7, 0, 1.5, 0.5, 30.0, 100.0, 0.40, 0.066, 0.10, 48, nr_in=12, nr_ann=24, n_phi=24,
+    )
+    assert abs(af_th - af_tp) < 1e-14 and abs(aa_th - aa_tp) < 1e-14
+    af0, aa0, _, tf0, ta0 = compute_psf_convolved_dipole(
+        s["Eobs"], s["dt_yr"], s["th_hit"], s["th1"], s["th2"], s["gen"],
+        w, 1e7, 1, 1.0, 0.5, 30.0, 100.0, 0.40, 0.066, 0.0, 48,
+    )
+    assert abs(af0 - aa0) < 1e-15 and abs(tf0 - ta0) < 1e-25
+    print(f"  [PASS] jet_type=0 vs Polar2D diff = {abs(aa_th - aa_tp):.2e}; r_inner=0 |full-ann| = {abs(af0 - aa0):.2e}")
+
+    # 3. Single-photon kernel vs. scipy.integrate.dblquad on GRAINE_3GeV (R/sigma=9.47) & Fermi_30_100GeV
+    for lbl, x0, y0, rin, rout, sig in [
+        ("Fermi_30_100", 0.08, 0.06, 0.10, 0.40, 0.10 / 1.515),
+        ("GRAINE_3GeV",  0.12, 0.15, 0.04, 0.25, 0.04 / 1.515),
+    ]:
+        e_arr = np.array([0.05], dtype=np.float64)
+        dt_arr = np.array([1.0], dtype=np.float64)
+        th_h = np.array([0.0], dtype=np.float64)
+        t1 = np.array([np.deg2rad(x0)], dtype=np.float64)
+        t2 = np.array([np.deg2rad(y0)], dtype=np.float64)
+        gn = np.array([1], dtype=np.int32)
+        ws = np.array([1.0], dtype=np.float64)
+        # Single orientation (n_psi=1 -> psi=pi -> flips sign, so negate x0, y0)
+        af_s, aa_s, _, tf_s, ta_s = compute_psf_convolved_dipole(
+            e_arr, dt_arr, th_h, -t1, -t2, gn, ws,
+            1e7, 0, 10.0, 0.0, 1.0, 200.0, rout, sig, rin, 1,
+        )
+        def f_tot(r, phi):
+            x = r * np.cos(phi); y = r * np.sin(phi)
+            return r / (2.0 * np.pi * sig * sig) * np.exp(-((x - x0)**2 + (y - y0)**2) / (2.0 * sig * sig))
+        ref_ta, _ = integrate.dblquad(f_tot, 0.0, 2.0 * np.pi, rin, rout, epsabs=1e-12, epsrel=1e-11)
+        ref_p, _ = integrate.dblquad(f_tot, -0.5 * np.pi, 0.5 * np.pi, rin, rout, epsabs=1e-12, epsrel=1e-11)
+        ref_m, _ = integrate.dblquad(f_tot, 0.5 * np.pi, 1.5 * np.pi, rin, rout, epsabs=1e-12, epsrel=1e-11)
+        ref_aa = (ref_p - ref_m) / ref_ta
+        assert abs(ta_s - ref_ta) < 1e-10 and abs(aa_s - ref_aa) < 1e-10
+        print(f"  [PASS] scipy.dblquad {lbl:12s}: |ta-ref|={abs(ta_s-ref_ta):.2e}, |A_ann-ref|={abs(aa_s-ref_aa):.2e}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--ebl-check", action="store_true",
                         help="Also run live 3-EBL Monte Carlo cross-check (~20 s)")
+    parser.add_argument("--psf-check", action="store_true",
+                        help="Also run live PSF kernel, multi-t, edge-case & scipy.dblquad audit (~15 s)")
     args = parser.parse_args()
 
     with open(os.path.join(HERE, "results_summary.json")) as f:
@@ -181,6 +273,8 @@ def main():
     audit_results_json(res)
     if args.ebl_check:
         run_ebl_shift_check()
+    if args.psf_check:
+        run_psf_live_check()
     print("\nALL VERIFICATION CHECKS PASSED.")
 
 
