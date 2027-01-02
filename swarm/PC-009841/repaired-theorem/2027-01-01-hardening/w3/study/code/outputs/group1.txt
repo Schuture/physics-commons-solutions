@@ -1,0 +1,1 @@
+group 1 roots 4096 visits 8330 leaves 6213 failures 0 depth 6 panels 591809 attempted 813295 preliminary 815697 kept 348773 upper -0x1.daa5b0b43b98p-17 other -0x1.daa5b0b43b98p-17

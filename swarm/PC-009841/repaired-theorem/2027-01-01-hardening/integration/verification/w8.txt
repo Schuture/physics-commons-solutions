@@ -1,0 +1,5 @@
+Group 0   9596 leaves, max depth 12, 937089 panels, all vertices cancel, strict margins and printed ceilings pass
+Group 1   6213 leaves, max depth 6, 591809 panels, all vertices cancel, strict margins and printed ceilings pass
+Group 2   17862 leaves, max depth 2, 4143574 panels, all vertices cancel, strict margins and printed ceilings pass
+Group 3   132 leaves, max depth 2, 14487 panels, all vertices cancel, strict margins and printed ceilings pass
+33935 strict MPFR improvements; 5686959 accepted panels per arithmetic. Equality regression passes.

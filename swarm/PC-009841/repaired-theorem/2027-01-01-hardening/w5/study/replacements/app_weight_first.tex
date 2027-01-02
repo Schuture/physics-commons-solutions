@@ -1,0 +1,602 @@
+\section{Centered packets and the count window}\label{app:weights}\label{sec:weight}
+Continue at a strictly informative point with the scalars of F8.
+Use unscaled field $A=w/\sqrt d$ and trial tilt $0<v<1$.
+Write $\Pi_S$ for the threshold projector of mask $S$,
+$|h\rangle$ for the normalized coherent state and
+$|h))=\exp(h^T a^\dagger)|0\rangle$ for the unnormalized one.
+Put $t_v=1-v$, $u_v=v/t_v$, $\mathsf K=\lambda RR^T$ and
+$\mathcal K b=\mathsf K\bar b$. In this section
+\begin{gather*}
+ R_i=t_v e^{-t_v|A_i|^2},\qquad
+ M_i=\one_{i\in S} A_i/(1-R_i),\\
+ H_v=(\mathcal K-vI)[t_v I-c(\mathcal K-vI)]^{-1},\qquad
+ F_v=A-H_v(M-cA).
+\end{gather*}
+The frame $R$ and scalar $R_i$ are distinct. The denominator has
+eigenvalues at least $t_v-c(\lambda-v)=z(1-v)+c(1-\lambda)>0$.
+At $v=a$ the eigenvalues of $H_a$ are exactly $L_s$ in the input
+quadratures of F8, and $F_a$ is the F9 equation divided by $\sqrt d$.
+At other $v$ use $L_s(v)=(\lambda_s-v)/(t_v-c(\lambda_s-v))$.
+Keep $c$ fixed along this variation. In particular
+$1+cL_s(v)=t_v/(t_v-c(\lambda_s-v))>0$.
+
+\begin{plemma}{W1}{finite recentering}\label{lem:recenter}\label{lem:W1}
+Let $b=\mathcal K M-vM-t_v A$, let $P_i$ be $R_i$ on dark,
+$1-R_i$ on click, and set
+\[
+ G_0=\re(M^\dagger\mathcal K M)-v\|M\|^2-2t_v\re(A^\dagger M)+t_v\|A\|^2 .
+\]
+Then $b=0$ if and only if $F_v=0$. With normalized coherent states,
+unitary displacement $D_h$ by $h$, and thermal state
+$\vartheta_{u_v}=\sum_{j\ge0}t_v v^j |j\rangle\langle j|$,
+\begin{equation}
+ P_U(S)=(1+\nu)^{-k/2}e^{G_0}\prod_i(P_i/t_v)
+ \lim_{D\to\infty}
+ \langle\Xi_{\le D}|\bigotimes_i\varpi_i|\Xi_{\le D}\rangle .
+ \label{eq:W1}
+\end{equation}
+Here $\Xi_{\le D}$ uses total creation degree at most $D$ in
+$\exp((a^\dagger)^T\mathsf K a^\dagger/(2v)+b^Ta^\dagger/\sqrt v)|0\rangle$.
+On dark use vacuum for $\varpi_i$. On click put
+$\mu_i=\sqrt v(A_i-M_i)$, $\mu_{0i}=-\sqrt v M_i$ and
+\begin{equation}
+ \varpi_i=\frac{D_{\mu_i}\vartheta_{u_v}D_{\mu_i}^\dagger
+                    -R_i|\mu_{0i}\rangle\langle\mu_{0i}|}{1-R_i}.
+ \label{eq:nui}
+\end{equation}
+These are positive trace-one operators with zero mean annihilation.
+\end{plemma}
+\pf Multiplication by the denominator of $H_v$ gives $-b$.
+Use coherent resolution of identity by integration with $\dd^2\zeta/\pi$
+(which follows by integrating the monomials), subtracting the atom
+at zero on click and keeping only that atom on dark. At
+$Z=\sqrt v(\zeta-M)$ direct expansion gives
+\begin{align*}
+ -\|\zeta\|^2+\re(\zeta^\dagger\mathsf K\bar\zeta)
+ &=-t_v\|\zeta-A\|^2+G_0-\|Z\|^2\\
+ &\quad+\re(Z^\dagger\mathsf K\bar Z)/v+2\re(Z^\dagger b)/\sqrt v .
+\end{align*}
+The last three terms exponentiate to the squared modulus of the
+formal coherent overlap. Under the extracted Gaussian the continuous
+site measure has mass $1/t_v$ and $Z_i$ has circular variance $u_v$
+and mean $\mu_i$. A centered Gaussian mixture of coherent projectors
+has weights $u_v^j/(1+u_v)^{j+1}$ by angular integration and the radial
+gamma integral, and displacement translates coherent projectors.
+The atom has mass $R_i/t_v$ and image $\mu_{0i}$, zero on dark.
+Factoring the stated masses gives \eqref{eq:W1} at the limit. Indeed,
+grouping the overlap by numbers of quadratic and linear factors, every
+degree cutoff has absolute value bounded by
+\[
+ \exp[-\|Z\|^2/2+\lambda\|Z\|^2/(2v)+\|Z\|\|b\|/\sqrt v].
+\]
+After squaring and restoring the Gaussian the leading quadratic at
+infinity in $\zeta$ is $-(1-\lambda)\|\zeta\|^2$ on each coordinate
+subspace. This justifies dominated convergence on each of the finitely
+many signed terms at fixed $m$.
+
+The quadratic form of the inverse displaced thermal on the subtracted
+coherent state is
+$t_v^{-1}\exp[(v^{-1}-1)|\mu_i-\mu_{0i}|^2]=1/R_i$
+by its diagonal spectrum. Cauchy--Schwarz after inserting the positive
+square root and its inverse on this vector proves positivity.
+Trace and centering follow from $1-R_i$ and $\mu_i-R_i\mu_{0i}=0$.
+The cutoff is necessary in general. For one active mode at $A=0$ the
+uncut squared norm includes
+$\sum_{j\ge0}\binom{2j}j4^{-j}(\lambda/v)^{2j}$, divergent for
+$v\le\lambda$ by Stirling. \eop
+
+On a click set $T=t_v|A_i|^2$. Subtract the coherent number and
+anomalous moments from the displaced thermal ones, namely
+$u_v+|\mu_i|^2,\mu_i^2$ before subtraction. This gives
+\begin{equation}
+ n_i=\tr(\varpi_i a_i^\dagger a_i)
+ =u_v\left(\frac1{1-R_i}-\frac{T R_i}{(1-R_i)^2}\right),\qquad
+ s_i=\tr(\varpi_i a_i^2)=-\frac{v A_i^2R_i}{(1-R_i)^2}.
+ \label{eq:xmu}
+\end{equation}
+Both vanish on dark. Write $[h_i]=m^{-1}\sum_i h_i$, $x=[n_i]$ and
+at a root $Y=vM+t_v A=\mathcal K M,\ \mu=M^\dagger Y/m$.
+This $Y$ is the unscaled matched output, distinct from the F9 input.
+At the target $v=a,t_v=t$, $T$ has mean $\ell$ and exponential law.
+The limiting values are
+\[
+ x=cu,\qquad \mu=(1+u)\ell+u z=\rho-x .
+\]
+Indeed the conditional click probability $1-R$ gives
+$\E n_i=u(1-\E T r_1)$, $\E|M|^2=(\ell+z)/t$ and
+$\E\bar M A=\ell/t$. Use $(1+u)(1+\ell)=1/d$ for the sum identity.
+Both limits are strictly positive.
+
+\begin{plemma}{W7}{central inequalities}\label{lem:W7}
+For full readout define
+\[
+ F(y)=\tfrac12\Ent(\alpha,y)+\Ent(p,y)-\Ent(1,y),\qquad
+ f_0(y)=\tfrac12\Ent(\alpha,y)-\Ent(1,y)+y\log\lambda .
+\]
+At the limiting $x$ put
+\begin{gather*}
+ D_0=f_0''(x)=\frac1{x(1+x)}-\frac1{2x(1+x/\alpha)},\\
+ C_+=x+\E(n_i^2+|s_i|^2),\quad B_p=x(1+x/p),\quad G=1/l_2-d_2 .
+\end{gather*}
+Then $f_0'(x)=\log a$, $0<x<x_*<\rho$ with $x_*$ from W6 at $f=1$,
+and
+\begin{equation}
+ D_0^{-1}=C_++u^2G,\qquad B_p\le C_+<2B_p,\qquad
+ -F''(x)+1/C_+>1/B_p .
+ \label{eq:smallspin}
+\end{equation}
+\end{plemma}
+\pf Exponentiating $2 f_0'(x)$ and using \eqref{eq:xz} gives
+$a^2=x^2/(c+x)^2$. The strict projection comparison in the scalar
+updates gives $z>q/(\rho+q)$. Substituting $x=c(\gamma/d-1)$ shows
+$p+x-\omega(c+x)=d[z(\rho+q)-q]>0$. Therefore
+$e^{2F'(x)}=(1+\alpha/\rho)((p+x)/(c+x))^2>
+(1+\alpha/\rho)\omega^2=e^{2F'(\rho)}$.
+Since $F'=\log t(\cdot)$ in H at $f=1$ and $x<\rho$, the shape in W6
+implies $x<x_*$. Here $t(\cdot)$ denotes the spectral function of H.
+
+Square \eqref{eq:xmu} and multiply by the click probability before
+integrating. The two square terms in $TR/(1-R)^2$ add, giving
+\[
+ (C_+-x)/u^2=1+\E r_1-2C_1+2(K_2+K_3)=d_2+c^2
+\]
+by F8. On the input curve $x=cu$ and $\log a=f_0'(x)$.
+Differentiating with respect to $z$ gives
+$u'/[u(1+u)]=D_0(-u+cu')$.
+Using $\ell=1/[d(1+u)]-1$ and \eqref{eq:w5input} yields
+\[
+ \frac{\ell'}{1+\ell}=
+ \frac{u^2D_0}{1-x(1+u)D_0}=\frac{l_2}{1-zc l_2}.
+\]
+The first denominator cannot vanish by the preceding undivided equation
+and $u,D_0>0$. Hence $D_0^{-1}=x(1+u)+u^2(1/l_2-zc)=C_++u^2G$.
+F8 gives $G>0$. Cauchy--Schwarz on the clicks gives
+$\E n_i^2\ge x^2/p$. Since $\alpha\le1$,
+$D_0\ge1/[2x(1+x)]\ge1/(2B_p)$, proving the upper bound. Finally
+$F''(x)=D_0-1/B_p$, giving the strict inequality. \eop
+
+\subsection{Three matched modes and response}
+The algebraic equation alone gives
+$M^\dagger Y=v\|M\|^2+t_v M^\dagger A\ge0$
+at a root, since $M_i$ is a nonnegative multiple of $A_i$. This is
+strict unless $M=0$, equivalent at a root to $A=0$.
+For normalization one needs the three separate input lists below
+to be nonzero. Even regularity of the root does not imply this.
+
+For example $A=0$ solves the equation for every mask in every positive
+dimension, starting at $m=1$. There are nonzero regular counterexamples
+as well. Take $\alpha=1/2,\nu=1,U=I$, $S=\{1\}$, $v=a$.
+Then $\beta>1$, $v<p=1/3$ and $t_v^2>1-\lambda$.
+Set
+\[
+ A_1=\sqrt{t_v^{-1}\log(t_v^2/(1-\lambda))},\qquad A_i=0\ (i>1).
+\]
+This is a root since $1-R_1=(\lambda-v)/t_v$.
+For $b$ in W1 the derivative on each dark site is $-t_v I$, and
+on the first site's real and imaginary axes its values are
+$-2t_v T R_1/(1-R_1)$ and $(-\lambda-v)/(1-R_1)-t_v$ respectively,
+both strictly negative. The invertible change from $b$ to $F_v$
+preserves regularity. The active imaginary and inactive lists vanish.
+Here $a$ is computed at the fixed limiting point and used as a trial
+$v$ as allowed in W1. This works at $m=1$, the smallest size, and at
+$m=3$, the smallest size with two active and one inactive direction,
+and persists as an example in every larger dimension. If the scalar
+must instead be computed at an informative \emph{finite} ratio $k/m$,
+take even $m$. Already $m=2,k=1$ is informative, and $m=4,k=2$ is
+the smallest such example allowing all three directions. Indeed
+$m=1$ forces $k/m=1$, and $m=3$ with two active and one inactive
+forces $k/m=2/3$, outside the strict informative region for any
+$\nu>0$. Thus even a nonzero regular root can have a degenerate frame.
+
+For the frame and count analysis henceforth restrict to roots with
+$|v-a|$ and the F9 typicality error of $(\sqrt d A,S)$ sufficiently
+small and $m$ sufficiently large. All estimates below are on that locus. The real and imaginary active
+lists of $U^\dagger M$ are perpendicular by taking the imaginary part
+of $M^\dagger\mathcal K M$. Their lengths, and that of the inactive list,
+divided by $\sqrt m$ are denoted $b_1,b_2,b_3$. These stay bounded below
+by positive constants. Indeed the scaled input of $M$ is
+$(I+cL(v))U^\dagger\sqrt d(M-cA)$ at this root. The F9 Vandermonde
+calculation applies with $L(v)$ since the scaled root satisfies the
+corresponding exact match. Hence as the tolerances vanish the squared
+lengths tend to $(1+cL_s)^2 u_s/d>0$ in sector order.
+
+Normalize each list, with the first two taken real, and take their images
+$f_1,f_2,f_3$ under $U$. Their complex span is the F9 triple $P_0$,
+also denoting its projection. Put $Q_0=I-P_0$. Then
+\[
+ M=\sqrt m(b_1 f_1+i b_2 f_2+b_3 f_3),\quad
+ Y=\lambda\sqrt m(b_1 f_1-i b_2 f_2),\quad
+ \mu=\lambda(b_1^2-b_2^2).
+\]
+Call the real span of $f_1,if_2,f_3$ radial and its multiple by $i$
+the phase space within the triple. The two vectors $A,M$ are in the
+radial span with nonsingular limiting Gram after scaling, by F9.
+Take $e_3$ a radial unit vector perpendicular to them.
+Define
+\[
+ Z_1=\frac{\lambda}{\sqrt\mu}(b_1 f_1-i b_2 f_2),\qquad
+ Z_2=\frac{\lambda}{\sqrt\mu}(i b_2 f_1+b_1 f_2).
+\]
+Thus $Y=\sqrt{m\mu}\,Z_1$, $M^\dagger Z_2=0$ and the pair matrix on
+the three modes is
+$Z_1Z_1^T+Z_2Z_2^T=\lambda(f_1 f_1^T+f_2 f_2^T)$ by cancellation of
+cross terms. A record fixes the bit mask, field, parameter, input and
+output frames. Its remaining identification $V$ in dimension $m-3$ is
+Haar in the conditional \emph{reference} estimates. One must separately
+transfer such estimates when selecting a field under the true law.
+
+A good record to tolerance $e$ has $|v-a|\le e$ and empirical law of
+$(\sqrt d A_i,\one_{i\in S},\sqrt m\,e_{3,i})$ within $e$ of the F9
+target times an independent standard circular normal, in bounded
+Lipschitz distance and second moments. For count estimates impose also
+\begin{equation}
+ |\log v-f_0'(x)|\le C/m ,
+ \label{eq:align}
+\end{equation}
+where $C>0$ is fixed and $f_0$ uses actual $k/m$ and squeezing.
+The $x$ here is the empirical $[n_i]$. As the record errors tend to zero
+the scaled frame columns have uniformly integrable squared moduli, since
+they are bounded linear combinations of $A,M,\sqrt m\,e_3$ by the Gram
+bounds. To see that $\max_{i,j}|f_{j,i}|=o(1)$ along such sequences,
+truncate the scaled columns at fixed large norm. The contribution of a
+bounded entry after squaring and rescaling is $O(1/m)$, while any one
+remaining squared entry is bounded by the full normalized tail. For fixed small
+errors this yields a small fixed bound, with no stated decay in $m$.
+
+\begin{plemma}{F14}{alignment along the fitted branch}\label{lem:F14}
+The limiting matched count derivative along $v=ae^\sigma$ is
+\begin{equation}
+ x'=C_++u^2\frac{r_0G}{G+2r_0},\qquad
+ r_0=C_2K_2/K_1,\qquad 1-D_0 x'>0.
+ \label{eq:xprime}
+\end{equation}
+For every sufficiently small fixed record tolerance a prescribed
+polynomial grid near $a$ gives a good root meeting \eqref{eq:align}
+with the failure bounds of F12. The statement concerns exact roots
+located to polynomially many bits, with slack in the tests. In the
+estimates one can demand fixed margins for the derivative of the
+alignment mismatch throughout a short fixed interval of the local
+solution branch.
+\end{plemma}
+\pf First compute in the matched space $P_0$, holding it fixed during
+this calculation and projecting the response there. Evaluate the count
+on all sites. Then transfer the scalar derivative to the full branch.
+
+Write $D=M'_a-cI$, where the prime on $M$ means real amplitude derivative.
+Let $N=M-A$, $B_*=\dot M-uM'_a N$ with dot denoting the derivative
+in $\sigma$ at fixed $A$. Set $W'=A'+uN$ where $A'$ is the derivative
+along the solution. Differentiation of $(\mathcal K-vI)M=t_v A$ gives
+\[
+ (\mathcal K-aI)(M'_a A'+\dot M)=t A'+aN .
+\]
+Substitute $W'$ and multiply by the inverse tilt denominator. The full
+response and count derivative are
+\begin{equation}
+ (I-H_aD)W'=H_a B_*,\qquad
+ x'=V_0+\frac{2t}{m}\re(B_*^\dagger W').
+ \label{eq:E12}
+\end{equation}
+For the matched calculation project the right side and compress in the
+first equation. Here $V_0$ denotes the count derivative for variation
+$A'=-uN$. On dark $B_*=0$, and on click
+\[
+ B_*=-u\frac R{(1-R)^2}\left(2-T\frac{1+R}{1-R}\right)A .
+\]
+Indeed $\dot R=u(T-1)R$, $N=r_1 A$ and the radial derivative of $M$
+is $1/(1-R)-2TR/(1-R)^2$. Differentiating $n_i$ in $T$, with
+$\partial_T R=-R$, gives the same scalar multiplying $A$, hence the
+real gradient is $2t B_{*,i}$ and the count identity follows.
+
+\paragraph*{The reduced calculation.}
+For later use put
+\[
+ \Phi(v,\zeta,h)=\frac{v\|h\|^2}m+
+ \frac1m\sum_{i\in S}\log\!\left(\frac{e^{t_v|\widetilde A_i|^2}}{t_v}-1\right),
+ \qquad\widetilde A=(\zeta-vh)/t_v .
+\]
+At fixed $\zeta,h$ the derivative in $\log v$ equals
+$[n_i(v,\widetilde A)]+v\|M_v(\widetilde A)-h\|_m^2$.
+Indeed $\partial_{\log v}\widetilde A=u_v(\widetilde A-h)$, so the
+click log contributes
+$(u_v+v|\widetilde A_i|^2-2v\re\overline{\widetilde A_i}h_i)/(1-R_i)$
+which agrees after \eqref{eq:xmu} and completing the square.
+At $a,Y,M$ the displacement square and its first derivative vanish and
+$\widetilde A'=-uN$. Thus $V_0$ is the second derivative there.
+
+For $F_1(\sigma,b)=-b\mu+\Phi(ae^\sigma,\sqrt b Y,\sqrt b M)$,
+the limiting Hessian entries at $(0,1)$ are
+\begin{align*}
+ (F_1)_{bb}&=-K_1,\qquad (F_1)_{\sigma b}=-u(2z-K_1-2K_2),\\
+ (F_1)_{\sigma\sigma}&=V_0=x+u^2(1+5C_1-4z-z/\ell-K_1-4K_2-4K_3).
+\end{align*}
+For details, on clicks the argument of $s\mapsto\log(e^s-1)$ is
+$bL-\log(1-v)$ with $L=(1-tR-v)^2|M_i|^2/(1-v)$ and $R$ held at
+its central value. At zero, $L=T$, $L'=-uT(1+2r_1)$,
+$L''=L'+2u^2Tr_1^2$. The first two derivatives of the log map
+are $1/(1-R),-R/(1-R)^2$ there. Multiplying by $1-R$ to integrate
+over clicks gives, in the displayed order, the three expressions
+\[
+ -\E r_1 T^2,\quad
+ u(\ell+z)+\E[L'-r_1 T(L'+u)],\quad
+ u(\ell+z)+\E[L''+u+u^2-r_1(L'+u)^2].
+\]
+Use $\E r_1=C_1+z/\ell$, $\E Tr_1=z$ and
+$\E Tr_1^2=C_1-z$ to get the claimed entries.
+
+In the limiting triple the third column and row of the centered
+derivative compression vanish, and the third and phase projections
+of the forcing vanish. For the third coordinate this follows from
+independent circularity, zero normalized trace of $D$ and the joint
+empirical law. For the phase coordinates of $A,N$ use real site ratios.
+Consequently only the two radial coordinates of $W'$ enter the pairing,
+even though $H_a$ can also produce a third component. The effective
+equation there is $(H_r^{-1}-D_r)W'_{\rm rad}=B_{*,{\rm rad}}$ in
+the two orthonormal coordinates of F9. Indeed one can first project
+the equation in \eqref{eq:E12} to them, since the derivative is zero
+on the remaining third mode and the phase block is nonsingular.
+From F9,
+\[
+ H_r^{-1}=\begin{pmatrix} z&g_0\\g_0&(g_0^2-1/l_2)/z\end{pmatrix}.
+\]
+In the basis $A,N$ the normalized squared lengths are $\ell/t,z/t$
+and the limiting cross product is zero. Thus the bilinear form matrix
+of $H_r^{-1}-D_r$ and pairings with $B_*$, multiplied by $t/m$, are
+\[
+ \begin{pmatrix}2K_1&2K_2\\2K_2&2K_3+a_0-1/l_2\end{pmatrix},
+ \qquad
+ \binom{V_1}{V_N}=-u\binom{2z-K_1-2K_2}{2(C_1-z)-K_2-2K_3}.
+\]
+The matrix follows by multiplying both sides of $H_r^{-1}-D_r$
+by $\diag(\sqrt\ell,\sqrt z)$, and the vector by multiplying
+the site $B_*$ by $t\bar A$ and $t\bar N$ and integrating.
+To check the elimination substitute
+\[
+ C_2=K_1+K_2,\quad C_1=K_2+K_3+C_2/(2q),\quad
+ 2z=K_1/\ell+C_2,\quad 1/q=1+1/\ell.
+\]
+The Schur complement is
+$2K_3+a_0-1/l_2-2K_2^2/K_1=-G-2r_0$
+using $a_0=d_2-2(K_2+K_3)$. The eliminated forcing is
+$V_N-V_1K_2/K_1=-u r_0$. Moreover
+\begin{align*}
+ (V_0+V_1^2/K_1-C_+)/u^2
+ &=-4z-2z/\ell-K_1+3C_2/q+(2z-K_1-2K_2)^2/K_1\\
+ &=K_2+K_2^2/K_1=r_0 .
+\end{align*}
+The correction in \eqref{eq:E12} is
+$V_1^2/K_1-2u^2 r_0^2/(G+2r_0)$. This gives \eqref{eq:xprime},
+with strictness since $D_0^{-1}=C_++u^2G$, $G>0$ and $r_0>0$.
+
+\paragraph*{Transfer to the full response.}
+Here the full map cannot be replaced by its compression solely by
+invertibility. We spell out the required tests at a near match.
+Use the frames of F9 for $Y_{\rm in}=U^\dagger B$, $w'=ULY_{\rm in}$,
+where $B$ is in scaled variables at $a$. At an approximate match, take
+$\mathcal P$ to be the complex triple obtained from the two real active
+lists and inactive vector of $Y_{\rm in}$ as in F9. Orthogonalize the
+second active list against the first in their real coordinates.
+The prescribed images of $LY_{\rm in},Y_{\rm in}$ span a complex plane
+inside $\mathcal P$. Use the unit line $\mathcal P$ perpendicular to
+that plane for the additional image, testing all its phases. At a root
+these spaces are exactly the triple and plane above by $1+cL_s>0$.
+At nearby $v$ use $L(v)$ and $\sqrt d(M_v-cA)$ in these definitions.
+The two plane vectors in the image need only be $w',B$ before imposing
+a root. For the response statistic at nonroots use the two expressions
+in \eqref{eq:E12} as definitions, including $V_0$ computed from the
+site variation $-u_v(M_v-A)$. At $v$ replace $a,t,u$ there by
+$v,t_v,u_v$. At an exact root these are the derivatives along the branch.
+
+First fix the accuracy for the additional image. Conditional on the two
+constraints its empirical test holds except with probability $e^{-c m}$
+for all sufficiently typical bases. Indeed project an independent vector
+of standard circular entries off the two fixed vectors and normalize.
+The projected-away squared length has a sum of two exponential laws.
+The full squared length is a sum of $m$ such laws. Thus after multiplying
+the normalized column by $\sqrt m$, its normalized distance to the
+independent vector is small at any fixed tolerance with exponential
+tails by the exponential transforms. For bounded Lipschitz tests of
+the independent column and prescribed site data, independent summands
+in $[-1,1]$ have fixed-error deviations $\le2e^{-m s^2/2}$ at error
+$s$, by the exponential moment bound for bounded centered variables.
+Their expectation is the base average of the test integrated over one
+Gaussian coordinate, still bounded Lipschitz. A finite sup-norm net
+on a fixed large compact box suffices, by discretizing the box and
+test values using the Lipschitz bound. The omitted fractions are bounded
+by the second moments divided by the squared box radius. The column's
+second moment after scaling is one exactly. A fixed fine phase net
+works by circularity and the uniform second moment. This proves the
+empirical assertion. In particular all the quadratic-growth tests for
+the reduced calculation are available with any fixed errors after
+tightening tolerances.
+
+Next apply F9, adding $Q_0 B_*$ to the test directions, with
+$P_0=P_{\mathcal P}$ and $Q_0=I-P_0$. The matched block is uniformly
+invertible by \eqref{eq:blockdets}, including the third mode with the
+centered columns small. All finite-block quantities at near matches are
+as close to their limiting ones as required by the Gram estimates, since
+the normalized columns are close to their displayed formulas in F9
+and $D$ is bounded. For the actual linear solve the block equations are
+\begin{align*}
+ S_* P_0 W'&=H_1(P_0 B_*+P_0 D Q_0 R_* Q_0 B_*),\\
+ Q_0 W'&=R_* Q_0(B_*+D P_0 W') .
+\end{align*}
+The perturbation of the matched matrix and the normalized error in its
+right side versus the matched solve are $O(e)$ at complementary
+compression accuracy $e$. Hence the normalized difference of the
+matched solutions is $O(e)$, and $\|W'\|_m\le C$. The second equation
+gives
+\[
+ \frac{|B_*^\dagger Q_0 W'|_{\R}}m\le C e,\qquad
+ \sup_{|E|\le\delta m}\|P_E Q_0 W'\|_m\le C e ,
+\]
+where $|\cdot|_{\R}$ means absolute real part. For the second inequality
+test against real unit vectors supported on $E$, using that their $Q_0$
+projections and the two terms after $R_*$ are all in the tested space.
+The first uses the direction $Q_0B_*$ itself. The $P_0$ component has
+arbitrarily small normalized mass on all sufficiently small sets by
+the bounded coefficients in the empirical frame. Consequently the full
+scalar derivative has the required fixed-error comparison to
+\eqref{eq:xprime} with exponentially small failure. The response
+\emph{vector} need not be close in full norm to the reduced one.
+
+\paragraph*{Continuity with slack.}
+We record why these extra conclusions, including the small masses of
+$W'$, can be transferred from F9's completion law. For small changes
+of circuit in operator norm, scalar, field in normalized norm and bits in
+Hamming fraction, the scaled lists $B,Y_{\rm in},w'$ vary by small
+normalized norm. Use the bounded derivatives, linear growth and old
+field mass on the flipped set. Gram--Schmidt in the fixed number of
+coordinates is continuous in this metric when the normalized pivots
+are bounded below. Thus the projections on the matched triple and
+fixed plane vary by small operator norm. A unit vector in the remaining
+line can be chosen close by projection and normalization, and the
+empirical test is phase invariant with slack. The same argument works
+for the root frame using the separate input lists. Mass bounds on old
+columns follow from the empirical tests.
+
+For the full response, $B_*$ and the site variation in $V_0$ vary by
+small normalized vector norm and small scalar error, respectively,
+using the formulas involving $R,T$ and the uniform denominator bound.
+The change in $D$ splits into a small-norm part and a bounded map on
+a small site set by F9. Its application to the original $W'$ is therefore
+small in normalized norm, using the just established simultaneous
+small-mass test. Subtract the two linear equations in \eqref{eq:E12}
+and apply the perturbed inverse bound to see that $W'$ varies by a small
+normalized norm. This also preserves its mass tests with slack and
+controls the scalar response. Here one chooses the desired response
+error first, the allowed mass error small relative to it, the tested
+site fraction next and the field, bit and parameter change last.
+For finitely many enlargements use successively stronger starting
+thresholds. In transferring these consequences one need not transfer
+the entire family of complementary tests used to prove them.
+
+Apply the failure version of \eqref{eq:volref} at $a$ with these extra
+conclusions. Their joint conditional failure bound uses the minimum of
+the fixed exponents for the third image and the augmented F9 test,
+decreased to absorb prefactors. These exponents are fixed before choosing
+the small volume errors and residual radius. A center failing relaxed
+tests forces every point of the small ellipsoid to fail the strict
+tests by the continuity just proved. Thus F10 applies verbatim to give
+the simultaneous conclusions for near matches of the observed data
+with probability $1-o(1)$. Use a pilot meeting the tighter inner
+tolerances with arbitrarily high fixed probability by F6. F11 gives a
+root still in the margins, and the neighborhood argument of F12 applies
+using the stated continuity and extra mass tests. All subsequent uses
+are deterministic on this one enlarged success event.
+
+\paragraph*{The interval and grid.}
+At the limiting center choose $0<\eta<1-D_0 x'$ by \eqref{eq:xprime}.
+With the fixed errors just described sufficiently small, the derivative
+of
+$\Delta(\sigma)=\log(ae^\sigma)-f_0'(x(\sigma))$
+on any root branch staying in a sufficiently small neighborhood is
+between $\eta$ and a fixed finite constant. This follows from
+$\Delta'=1-f_0''(x)\,\dd x/\dd\sigma$, since $x$ stays near its
+positive target and $f_0$ has smooth derivatives there. The same tests
+give $\|A'\|_m\le C$ by $A'=W'-u_v(M_v-A)$. The implicit function
+theorem starts the branch at the center root with nonsingular Jacobian.
+Choose a fixed $h>0$ so that $Ch$ leaves the field strictly inside
+the neighborhood and $ae^{[-h,h]}$ stays in the allowed scalar
+neighborhood. Any endpoint of a maximal branch inside this interval
+has a limit by the derivative bound, still with invertible Jacobian,
+so the branch covers $[-h,h]$. Shrink $h$ first if needed so that
+the initial pilot has sufficiently small residual at every parameter
+there, by the uniform scalar derivative bounds and normalization.
+The same local solve at each parameter reaches this branch by uniqueness
+in the common ball, choosing the initial center residual small enough
+to keep the solver displacement in that ball.
+
+Only now tighten the center accuracy to have $|\Delta(0)|<\eta h/4$,
+using W7, continuity at the limiting empirical values and the solver
+displacement. The inner pilot accuracies and perturbation radii in the
+preceding probability argument can be chosen this small without changing
+the outer tests or $h$. Thus the signs straddle zero even at $\pm h/2$.
+Use predetermined rational grid endpoints in the outer portions of
+the interval in $v$, with their logarithmic coordinates strictly between
+$-h,-h/2$ and $h/2,h$, respectively. The endpoint signs and these
+choices persist for converging finite parameters. A mesh at most $m^{-2}$
+in $v$ yields $O(m^{-2})$ absolute mismatch at some grid point by
+the bounded derivative and the positive lower bound on $v$.
+This has slack for \eqref{eq:align} with any fixed $C>0$ at large $m$.
+F12 computes with enough guard bits to retain all fixed margins and
+this $1/m$ margin. For empirical tests at fixed tolerance use a finite
+net of piecewise linear tests with rational breakpoints on a large box
+together with separate second moment tests. Tail probabilities are bounded
+as above. Their target values are integrals against Gaussian densities
+and the explicit bit probabilities, computable to fixed slack by truncation
+and compact quadrature. No test of all sparse subspaces is required.
+These estimates concern existence and computation on the good event.
+An acceptance rule for arbitrary inputs and errors for weights selected
+by it require separate transfer estimates. \eop
+
+\paragraph*{Order of constants and local uniformity.}
+The role of the constants in E and G--J can be summarized as follows.
+The physical point is fixed before all accuracy choices. The grid
+estimate of E and the finite-order moment estimates for fixed
+polynomials in I use effective bounds on compact physical data.
+For I the constants also use the fixed degrees, coefficients, class
+fractions and moment orders. At positive noise the lower bounds on
+Schur pivots and finite upper bounds on moments make the interpolation
+constants effective, for example by using equally spaced distinct
+interior channel values and noise values between one and two.
+With only convergent input data the time of entry into a given
+parameter neighborhood need not be effective.
+
+For the operator estimates choose a strict product margin, the disk
+and the inverse constant of F7 before sparse accuracy. Its positive
+exponents can be bounded from below by finite inequalities from these
+data. The strong convergence input gives only existence of a sufficient
+size here. The edge, scalar slopes and limiting Gram pivots have
+effective positive margins at a strict point using the displayed
+formulas. In W6 and F4 a fixed gap or trace error is chosen before the
+mesh, count neighborhood and exponent. The onset is again existential.
+The same qualification holds for F9, with sparse accuracy before
+sparsity fraction, typicality tolerance and size. F10 takes the
+failure exponent before its volume errors. For F14 first reserve the
+inverse, response and empirical margins, choose the interval, then
+choose inner tolerances and the pilot. For F12 one may choose the
+extra small-set tests on the finite list of iterates after that choice,
+since these only affect the final neighborhood and amplification
+exponent. The amplification rate is explicit once the radii and
+the S1 constant are given. We use only existence of a joint choice
+of margins, a pilot and a size switch for the entire procedure.
+If the main theorem's accuracy floor is $c_{\rm acc}(m+1)^{-a_{\rm acc}}$,
+the failure rates of F12 and F14 are eventually below any fixed
+multiple of $(m+1)^{-D}$ for any fixed $D$, including
+$D>2a_{\rm acc}$. Only this comparison and any chosen precision
+budget need use $a_{\rm acc},c_{\rm acc}$ here.
+
+All these fixed-error fitting assertions with strict slack hold with
+common choices on a sufficiently small neighborhood of a strict
+informative point. To check this, fix the choices with extra slack at
+that point. Along any sequence of actual parameters converging to it,
+the F2 and F3 estimates apply with those limiting data, the F7 tests
+have the same fixed bounds, and the remaining inequalities on scalar
+parameters are continuous with strict margins. The sequential limits
+in I used to select a finite pilot are taken only at the center. The
+finite iterates for the varying data use the actual parameters or
+coefficients tending to the same ones. The preceding proof gives the
+same high fixed initial probability eventually on each such sequence.
+The concentration exponents after enlargement can use the same radii
+and compact physical bounds. If an onset and neighborhood with these
+choices failed, select a violating size $\ge j$ and parameter within
+$1/j$ for each $j$ to contradict this sequential assertion. Exact field
+and alignment equations always use the actual parameters when applying
+these conclusions at finite sizes. This argument supplies only the
+fitting part of local uniformity. The later bounds on weights and the
+coupling to finite external readings are separate.
+
+There is also a prescribed-total consequence for the fitting assertions.
+Let $k/m\to\alpha$, $n=2N$ and $n/k\to\nu$ at a strict informative
+point. Use the actual fitting parameters $(k/m,n/k)$ and the fixed design
+above, and use the sector mask law $P_{U,n}$ of
+Proposition~\ref{prop:w5sector}. At each circuit the sector has probability
+at least $c/\sqrt m$ in the auxiliary unconditional experiment of that
+mean. Thus on the same good Haar set, failure at that total costs at most
+$C\sqrt m\exp(-c'\sqrt m)$ by conditioning, still bounded by
+$C'\exp(-c''\sqrt m)$ after reducing the exponent. This uses that the
+pilot and aligned solve depend on the circuit, physical data and mask
+alone. For F4 the same division preserves an exponential tail in $m$.
+This consequence uses re-centering of the physical input mean at each
+prescribed total, with no estimates on a rare sector at a different
+fixed mean.

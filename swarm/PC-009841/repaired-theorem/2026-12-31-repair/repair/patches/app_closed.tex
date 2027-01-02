@@ -1,0 +1,115 @@
+
+\section{Exact sectors and two copies}\label{app:closed}\label{sec:closed}
+Write $n=2N$, $h=|S|$, $D_n(b)=\binom{n+b-1}n$, and $(x)_j=x(x+1)\cdots(x+j-1)$. Unless treating the vacuum separately assume $1\le h\le\min(n,m)$. A subscript $U$ on an expectation of circuit-dependent quantities means integration in Haar probability. Use $\Gamma$ for the action on symmetric tensors.
+
+\begin{plemma}{C1}{reference law}\label{lem:C1}
+The number and reference support laws are
+\begin{equation}
+ b_N=\Pr(n=2N)=(1+\nu)^{-k/2}\frac{(k/2)_N}{N!}\lambda^{2N},
+ \qquad \overline P(S\mid n)=\frac{\binom{n-1}{h-1}}{D_n(m)} .
+ \label{eq:pairlaw}
+\end{equation}
+At vacuum use $S=\varnothing$. On compact positive parameter sets the reference probability outside
+\[
+ |n-k\nu|+|h-m\rho_m^0/(1+\rho_m^0)|\le C_b\sqrt{m\log m}
+\]
+is at most $m^{-b}$ eventually, for any fixed $b>0$ and sufficiently large $C_b$. At fixed parameters with bounded count rounding, $n-\rho m,h-pm$ are tight on the scale $\sqrt m$.
+\end{plemma}
+\pf Expanding each squeezed mode gives a squared coefficient $\binom{2j}j4^{-j}\lambda^{2j}$ times $(1+\nu)^{-1/2}$. Multiply the generating functions. The passive rotation preserves $n$. Irreducibility of $\Sym^n\C^m$ gives uniform mean occupation, and there are $\binom{n-1}{h-1}$ positive compositions. The centered number log moment generating function is bounded by $Cmt^2$ for small $|t|$ by \eqref{eq:pairlaw}. Conditional on a central $n$, uniform compositions are independent geometric variables on $\{0,1,\ldots\}$ of mean $n/m$ conditioned on total $n$. The conditioning costs $O(\sqrt m)$ by Stirling. Apply the bounded-variable Chernoff bound to nonemptiness, using the Lipschitz center. For tightness use $\Var n=2k\nu(1+\nu)$ and the exact one- and two-site empty probabilities
+\[
+ \frac{m-1}{n+m-1},\qquad
+ \frac{(m-1)(m-2)}{(n+m-1)(n+m-2)}\quad(m\ge3).
+\]
+The pair covariance is nonpositive, so $\Var(h\mid n)\le m/4$.\eop
+
+\paragraph{Refutation of the unrestricted bit formulation.}\label{sec:countability}
+With $k=m$ and $\epsilon=\delta=1/10$, any single finite program receiving only the usual circuit bits at every size would have to give, on average, mass at least $0.8-o(1)$ to every fixed neighborhood of $\nu/(1+\nu)$ for $h/m$. This follows from C1, TV contraction and the exceptional-set budget. The input distribution and hence the averaged output law of a given program are the same at two different squeezings. Disjoint neighborhoods give a contradiction. Countably many programs cannot cover uncountably many such means. This uses a common input rounding protocol with no hidden advice. Even with a name for $\alpha$, any finite set of approximation answers at an interior point with $\alpha m$ integral can be chosen also consistent with slightly larger $\alpha$ and a different ceiling. We take the actual count as data.
+
+\paragraph{Refutation of TV optimality of the mean reference.}\label{sec:median}
+Take $m=k=2,\nu=1$ and denote the first row of $U$ by $(u_1,u_2)$. The variable $X=2\Im(u_1\bar u_2)$ is uniform on $[-1,1]$. Indeed it is the difference of squared moduli in a fixed orthonormal basis, whose first squared modulus is uniform by the normalized complex Gaussian construction. Both diagonal entries of the symmetric unitary $UU^T$ have squared modulus $1-X^2$. By the one-mode pair series the probability of avoiding a specified mode is $\frac12\sqrt{2/(1+X^2)}$. The mask law in order of increasing size is
+$(1/2,T,T,1/2-2T)$ where $T=(\sqrt{2/(1+X^2)}-1)/2$.
+Within this family the TV cost of a fixed reference parameter $t_0$ is $2|T-t_0|$. Its mean is uniquely minimized at the median $(\sqrt{8/5}-1)/2$ by integrating the sign derivative of absolute loss. This exceeds $\E T=(\sqrt2\log(1+\sqrt2)-1)/2$ since $\exp(0.89)>1+\sqrt2$ by the first six terms and $0.89^2<4/5$.
+
+\paragraph{Notation.}
+Let $I$ be the normalized pure input projector in the sector, $M$ the uniform mixture of basis vectors with support exactly $S$, and $F_b$ the normalized identity in $b$ modes, with $F_h$ on $S$. Put
+\[
+ L_T=D_n(m)\tr[T\Gamma(U) I\Gamma(U)^\dagger],\qquad
+ L=L_M=P_U(S\mid n)/\overline P(S\mid n).
+\]
+Use orthogonal projectors $Q_J$ onto the components with highest weights $(n+J,n-J)$ in two copies at equal counts, and $p_T(J)=\tr[(T\otimes T)Q_J]$. Write $p_b$ for $p_{F_b}$.
+
+\begin{plemma}{C2}{two-copy identity}\label{lem:C2}
+For $m\ge2$,
+\begin{equation}
+ \E_U L_T^2=\sum_{J=0}^n p_I(J)\frac{p_T(J)}{p_m(J)},\qquad
+ p_b(J)=\frac{D_{n+J}(b)D_{n-J}(b)}{D_n(b)^2}
+ \frac{(2J+1)(b-1)}{(n+J+1)(b+n-J-1)}\quad(b\ge2).
+ \label{eq:twocopy}
+\end{equation}
+This holds also for Hermitian $T$ of arbitrary trace. In one mode $p_1$ is concentrated at $n$.
+\end{plemma}
+\pf Model the copies as colors in $\Sym^{2n}(\C^m\otimes\C^2)$. Schur--Weyl duality in each tensor power followed by taking common permutation invariants pairs equal partitions once. The color module for this partition is $\det^{n-J}\otimes\Sym^{2J}\C^2$, with color weights $-J,\ldots,J$ once each. Equal counts select weight zero. Subtract the dimensions at weights $J$ and $J+1$ to obtain $D_{n+J}D_{n-J}-D_{n+J+1}D_{n-J-1}$, setting $D_{-1}=0$. On each irreducible summand the averaged pair of input projectors is $p_I(J)$ times normalized identity. This gives both formulas, and color projectors restrict compatibly on any subspace of modes.\eop
+
+\begin{plemma}{C3}{input spin distribution}\label{lem:C3}
+For $k\ge2$, put $K=k/2$. Odd spins vanish. At $J=2l$, $s=N-l$,
+\begin{equation}
+ p_I(J)=
+ \frac{(N!)^2\binom{2l}l^2(K-1/2)_s(K+N)_l}
+ {J!\,s!\binom{2J}J(J+3/2)_s(K)_N}.
+ \label{eq:pI}
+\end{equation}
+For $k=1$ only $J=n$ occurs.
+\end{plemma}
+\pf In the Fischer model creation multiplies by a variable, annihilation differentiates, and monomials are orthogonal with squared norms the multi-factorials. Work in the active modes and put $X=u^Tu,Y=v^Tv,Z=u^Tv,D=XY-Z^2$ for the two colors. The input polynomial is $X^NY^N$. By the first fundamental theorem for the orthogonal group the joint invariants are polynomials in $X,Y,Z$ (algebraically independent by real Gram matrices). The color raising kernel is invariant under $v\mapsto v+au$. Localizing at $X$ and taking $a=-Z/X$ shows this kernel is generated by $X,D$ with possible inverse powers of $X$. Such negative powers in reduced form are impossible since $D|_{X=0}=-Z^2$ is transcendental over the constants. Thus at total degree $2n$ the invariant highest vectors are $X^J D^s$, $J+2s=n$. The corresponding zero-weight vectors are
+\[
+ F_J=[b^J](X+2bZ+b^2Y)^J D^s .
+\]
+They have squared norm $\binom{2J}J\|X^JD^s\|^2$, by lowering in $\Sym^{2J}\C^2$.
+
+In fact
+\[
+ \|X^JD^s\|^2=4^n J!\,s!(J+3/2)_s(K-1/2)_s(K)_{J+s}.
+\]
+For $s=0$ use $\Delta_u X^j=4j(K+j-1)X^{j-1}$. The adjoint of multiplication by $D$ preserves highest weights and is $\Delta_u\Delta_v-(\partial_u\cdot\partial_v)^2$. Its multiplier to $X^JD^{s-1}$ is
+$16s(J+s+1/2)(s+K-3/2)(J+s+K-1)$. To compute it substitute
+\[
+ \Delta_u=2k\partial_X+4X\partial_{XX}+4Z\partial_{XZ}+Y\partial_{ZZ},\quad
+ \partial_u\cdot\partial_v=k\partial_Z+4Z\partial_{XY}
+ +2X\partial_{XZ}+2Y\partial_{YZ}+Z\partial_{ZZ}
+\]
+and interchange $X,Y$ for $\Delta_v$. Evaluate at $(1,1,0)$, retaining only $Z$ degrees $0,2,4$ of the input. This yields the norm by induction.
+
+On equal bidegrees, taking the inner product with $X^NY^N$ divided by its squared norm $4^n(N!)^2(K)_N^2$ amounts to averaging over two independent real unit vectors. Indeed rotating each vector independently projects to that line and evaluation there gives one. Thus $Z^2$ is beta with parameters $1/2,K-1/2$ by normalizing a real Gaussian vector. Expanding $F_J$, this average is
+\[
+ \binom{2l}l\frac{(K-1/2)_s}{(K)_s}
+ \sum_{j=0}^l\frac{(l!/(l-j)!)^2}{j!(K+s)_j}
+ =\binom{2l}l\frac{(K-1/2)_s(K+N)_l}{(K)_N}.
+\]
+The last equality is the finite Chu--Vandermonde identity. Squaring the projection and using the norms proves \eqref{eq:pI}.\eop
+
+\begin{plemma}{C7}{containment and conditional spin}\label{lem:C7}\label{prop:cond}
+Let $W$ be the plane of the rows indexed by $S$ (equivalently the preimage of their coordinate space under $U$). Define
+\begin{equation}
+ D_S=(RR^T)_{S,S},\quad
+ g_j=[u^j]\det(1-uD_S^\dagger D_S)^{-1/2},\quad
+ G_j=\frac{(k/2)_j}{j!}\frac{D_{2j}(h)}{D_{2j}(m)},\quad
+ T=L_0=g_N/G_N .
+ \label{eq:L0}
+\end{equation}
+Then $\E g_j=G_j$, $T=L_{F_h}=\E[L\mid W]$, and
+\begin{equation}
+ \E(L-T)^2=\sum_J p_I(J)\frac{p_M(J)-p_h(J)}{p_m(J)} .
+ \label{eq:variance}
+\end{equation}
+For $h\ge2$ let $\zeta_W$ be the normalized projected input on this plane in any basis chosen before its random orientation. Write $p_W=p_{\zeta_W}$ and $B_J=p_M(J)/p_h(J)$. Then
+\begin{equation}
+ L=T L_{\rm in},\quad
+ \E[L_{\rm in}\mid W]=1,\quad
+ \E[L_{\rm in}^2\mid W]=\sum_J p_W(J)B_J,\quad
+ \E_W T^2p_W(J)=p_I(J)p_h(J)/p_m(J).
+ \label{eq:plane}
+\end{equation}
+\end{plemma}
+\pf Projecting onto vacuum outside $S$ deletes the corresponding variables. A Takagi factorization and the one-mode series in C1 give probability $g_N N!/(k/2)_N$ for containment. Its Haar mean is $D_n(h)/D_n(m)$, giving the formula also at auxiliary counts. Haar rotation inside $S$ is uniform conditional on $W$, so that after containment the probability of exact support averages to $\binom{n-1}{h-1}/D_n(h)$. This proves the conditional expectation and the variance subtraction by C2. For the inner score $L_{\rm in}$ use C2 in dimension $h$ with input $\zeta_W$. Finally, project the averaged two-copy state onto both copies of the plane and spin $J$. Its trace is the averaged squared containment probability times the corresponding conditional spin weight, integrated jointly. By C2 it equals
+$p_I(J)D_n(h)^2p_h(J)/(D_n(m)^2p_m(J))$. This gives the last equality. At zero projection the product with $T$ is zero, with arbitrary normalized plane input. For $h=1$, $L=T$ identically.\eop
+

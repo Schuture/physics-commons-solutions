@@ -1,0 +1,4 @@
+1296 split Fourier ratios vs polynomial products, max absolute error 1.4988010832439613e-15
+n=2, l= 0 proposal count 1.0 direct [0.26774288 0.0669726 ] weighted Haar [0.26295531 0.06698174]
+n=2, l= 1 proposal count 1.9858 direct [0.22014653 0.07160932] weighted Haar [0.22093157 0.07178388]
+n=2, l= 2 proposal count 1.0 direct [0.08297936 0.02685182] weighted Haar [0.08329209 0.02705206]

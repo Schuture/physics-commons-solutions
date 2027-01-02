@@ -1,0 +1,4 @@
+W8 atom decomposition and log remainder checked
+W8 end-polynomial substitution checked
+W8 critical face and W8a approach coefficients checked
+T7 seven divergence entries and pivot checked

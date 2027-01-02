@@ -1,0 +1,16 @@
+FLINT 3.6.0 prec 128 workers 8
+  group 0 seconds 59.31
+  group 1 seconds 32.994
+  group 2 seconds 192.268
+  group 3 seconds 2.28422
+  total wall seconds for the four sweeps 286.85622
+b779eaffb6d9e518c6733f94f4fde68e7d0acc78dc46f6a71dab08f6a01f4935  libflint.so.24.0.0
+group0.tsv: OK
+group1.tsv: OK
+group2.tsv: OK
+group3.tsv: OK
+group0.txt: OK
+group1.txt: OK
+group2.txt: OK
+group3.txt: OK
+audit.txt: OK

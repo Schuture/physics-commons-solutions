@@ -1,0 +1,195 @@
+
+\section{Uniform spin estimates}\label{sec:rates}
+Put $a=k/m$, $r_0=n/m$, $b=h/m$. Use these \emph{actual} ratios in each sector. Assume they range over compact subsets of $a>0,\ 0<b<r_0$ with $a,b\le1$. Write
+\begin{align}
+ A_m&=r_0(1+r_0/a),\quad B_m=r_0(1+r_0),\quad C_m=r_0(1+r_0/b),\\
+ \Ent(c,r)&=(c+r)\log(c+r)-c\log c-r\log r,\\
+ I_c(x)&=2\Ent(c,r_0)-\Ent(c,r_0+x)-\Ent(c,r_0-x)
+\end{align}
+with $0\log0=0$. Unsubscripted $A,B,C$ refer to limiting values at $\alpha,\rho,p$.
+
+\subsection{The mask transform}
+For $T=M,F_h$ write $f_T(z)=\sum_Jp_T(J)P_J(\cosh z)$ with Legendre polynomials $P_J$. This equals the trace against $T\otimes T$ of the color action of $\exp(z\sigma_x/2)$, with $\sigma_x$ exchanging the colors. Indeed the weight-zero coefficient of that action in spin $J$ is
+\[
+ \sum_l\binom Jl^2 c^{2J-2l}s^{2l}
+ =P_J(\cosh z)=\pi^{-1}\int_0^\pi(\cosh z+\sinh z\cos t)^J\dd t ,
+\]
+where $c=\cosh(z/2),s=\sinh(z/2)$. Expand two monomials for the sum, and take the constant Fourier coefficient of $(c+s e^{it})^J(c+s e^{-it})^J$ for the integral. For real $z\ge0$, $P_J(\cosh z)\ge e^{Jz}/(2J+1)$, since the top exponential has coefficient $4^{-J}\binom{2J}J$ and all exponential coefficients are nonnegative by spectral resolution.
+
+For populations $i,j$ define
+\[
+ d_{ij}(z)=\sum_l\binom il\binom jl c^{i+j-2l}s^{2l},\qquad
+ H_T(u,v,z)=\sum_{i,j\ge b_T}u^iv^j d_{ij}(z)
+\]
+where $b_M=1,b_{F_h}=0$. The diagonal element $d_{ij}$ is a moment generating function of a spectral variable $R_0$ in $[-(i+j)/2,(i+j)/2]$. Then $f_T$ is $[u^nv^n]H_T^h$ divided by its value at zero tilt. For $0<t<e^{-z/2}$, $z\ge0$,
+\begin{equation}
+ H_M(t,t,z)=
+ \frac{1}{(1-te^{z/2})(1-te^{-z/2})}-\frac{2}{1-tc}+1 ,
+ \label{eq:Hsite}
+\end{equation}
+by the trace in the color eigenbasis and subtraction of the axes. The first term alone gives $H_{F_h}$. Define
+\[
+ g_T(z)=\min_{0<t<e^{-z/2}}\{b\log H_T(t,t,z)-2r_0\log t\}
+             -\text{minimum at zero},\quad
+ I_M(x)=\sup_{z\ge0}(xz-g_M(z)).
+\]
+The tilted site law uses weights $t^{i+j}e^{zR_0}$ times the spectral masses. At the saddle its means of $i,j$ are $n/h$. It exists uniquely since the mean sum increases strictly from $2b_T$ to infinity. The covariance of $(i,j,R_0)$ is positive definite (the counts are not confined to a line and $R_0$ varies at fixed counts). Differentiation gives $g_T'=b\E R_0$ and $g_T''$ equal to $b$ times the Schur complement variance of $R_0$ after linear regression on the counts, by symmetry. Thus $g_T''>0$. The slope increases to $r_0$ since $g_T'\le r_0$ and $g_T(z)\ge r_0z-O(1)$ by retaining the highest exponential at two integer site totals bracketing $2n/h$ and taking a weighted geometric mean to cancel $\log t$. These exponentials have positive mass by expansion into the symmetric color. The transform is finite and continuous at $r_0$ by monotonicity and lower semicontinuity.
+
+\begin{plemma}{C4a}{complex coefficient estimate}\label{lem:C4a}
+In a fixed complex disk about zero,
+\begin{equation}
+ f_T(z)=e^{m g_T(z)}d_T(z),\qquad g_T(z)=C_m z^2/4+O(z^4),\qquad
+ d_T(z)=\sqrt{\det V_T(0)/\det V_T(z)}+o(1).
+ \label{eq:analytic}
+\end{equation}
+Here $V_T$ is the covariance of $(i,j)$ at the saddle, continued analytically, and the factors $g_T,d_T$ are even analytic and uniformly bounded on a smaller disk, with $|d_T|$ bounded below. For real $\sigma$ in a fixed compact interval and $|\theta|\le\pi$,
+\begin{equation}
+ |f_T(\sigma+i\theta)|\le C_1 e^{m g_T(\sigma)-c_1 m\theta^2}
+ \label{eq:decay}
+\end{equation}
+using even continuation. Constants can be chosen locally uniformly in the ratios.
+\end{plemma}
+\pf The site series converges analytically near each real saddle by the spectral bound. Apply the analytic implicit function theorem to the log radius equation using the positive variance of $i+j$. At zero the counts are independent positive or ordinary geometric variables, each of mean $n/h$. Since $d_{ij}''(0)=(i+j+2ij)/4$ and the tilt is even, this gives the curvature.
+
+Around a compact family of real saddles take small complex neighborhoods and write $t=t(z)$ for the continued radius. After removing $H_T(t,t,z)^h t^{-2n}$ the exact bivariate coefficient integral is
+\[
+ (2\pi)^{-2}\int_{[-\pi,\pi]^2}
+ \left(\frac{H_T(te^{i\phi_1},te^{i\phi_2},z)}{H_T(t,t,z)}
+ e^{-i(n/h)(\phi_1+\phi_2)}\right)^h\dd^2\phi .
+\]
+At real tilt three neighboring atoms bound the modulus inside parentheses strictly below one off any fixed neighborhood of zero, uniformly by compactness. This persists for complex tilts close enough. At zero phase the log starts with $-\phi^TV_T(z)\phi/2$ with uniform remainder $O(|\phi|^3)$, and $\re V_T$ uniformly positive. On $|\phi|\le h^{-2/5}$ the exponent remainder is $O(h^{-1/5})$ and the rest costs $O(e^{-c h^{1/5}})$ by the local quadratic bound and gap. Scaling by $\sqrt h$ gives $(1+o(1))/(2\pi h\sqrt{\det V_T(z)})$ by the analytic Gaussian integral. Divide by the untilted coefficient to prove \eqref{eq:analytic} with the analytic exact prefactor defined by multiplying $f_T$ by $e^{-m g_T}$.
+
+For \eqref{eq:decay} use the real saddle at $\sigma$. The joint characteristic function of $(i,j,R_0)$ has modulus bounded by $\exp[-c_0'(|\phi|^2+\theta^2)]$ for all three frequencies in $[-\pi,\pi]$. Indeed at $(1,2)$ the spectral values include consecutive points ($d_{12}=(3\cosh(3z/2)+\cosh(z/2))/4$), forcing $\theta=0$ at modulus one, then neighboring counts force zero phases. Positive definite covariance handles small frequencies. Integrating the $h$th power in the count phases costs $O(1/h)$, canceled by the zero-tilt center probability.\eop
+
+\begin{plemma}{C4}{spin scales}\label{lem:C4}
+Write $x=J/m$. For $J=o(m)$,
+\begin{align}
+ p_m(J)&=(1+o(1))\frac{2J+1}{mB_m}e^{-mI_1(x)},&
+ p_h(J)&=(1+o(1))\frac{2J+1}{mC_m}e^{-mI_b(x)},\nonumber\\
+ p_M(J)&=(1+o(1))\frac{2J+1}{mC_m}e^{-mI_M(x)},&
+ p_I(J)&=(1+o(1))\sqrt{\frac8{\pi m A_m}}e^{-mI_a(x)/2}
+ \label{eq:local}
+\end{align}
+where the last formula requires $J$ even and $J\to\infty$. The first two right sides without $1+o(1)$ give two-sided bounds up to constant factors through $J\le c_0 m$ for sufficiently small $c_0>0$, and the other two give upper bounds including bounded $J$. For sequences with $x\to x_0$ and ratios converging, the log rates $m^{-1}\log p$ are respectively $-I_1,-I_b,-I_M,-I_a/2$ at the limits for $0<x_0<\lim r_0$ (even $J$ for the input). At the endpoints the upper bounds in log rate hold, with equality for the two flat distributions.
+\end{plemma}
+
+\pf Stirling in C2 gives the flat estimates. Specifically, for ratios away from zero the dimension prefactor in $D_{um}(cm)$ is $\sqrt{c/(2\pi m u(c+u))}$ times $1+O(m^{-1})$, leaving $e^{m\Ent(c,u)}$. At the endpoint the log error is still $O(\log m)$ uniformly. Duplication in \eqref{eq:pI} gives, for $c_l=4^{-l}\binom{2l}l$,
+\[
+ \sqrt{\pi}(J+1/2)c_l^2
+ \frac{\Gamma(N+1)^2}{\Gamma(N-l+1)\Gamma(N+l+3/2)}
+ \frac{\Gamma(K)}{\Gamma(K-1/2)}
+ \frac{\Gamma(K+N-l-1/2)\Gamma(K+N+l)}{\Gamma(K+N)^2}.
+\]
+For $l=o(m)$ removing the entropy factor gives $(1+o(1))N^{-1/2}\sqrt{K/(K+N)}$ by Stirling at the shifted arguments. They are comparable to this expression after extraction on $J\le c_0 m$ and give log errors $O(\log m)$ on the full interval (use $\Gamma(1)=1$ at the end). The factor $(J+1/2)c_l^2$ is bounded and tends to $2/\pi$ as $l\to\infty$. At $J=0$ it is $1/2$. Thus $\sqrt m\,p_I(0)\to\sqrt{\pi/(2A)}$, so \eqref{eq:local} fails at fixed spin zero.
+
+For $J/\sqrt m\to v<\infty$ apply real inversion
+\[
+ \frac{p_M(J)}{2J+1}=\frac12\int_0^\pi f_M(i\theta)P_J(\cos\theta)\sin\theta\,\dd\theta.
+\]
+At $\theta=u/\sqrt m$ the transform tends to $e^{-Cu^2/4}$ and the Legendre factor tends by its integral to the angular average of $e^{ivu\cos t}$. Its modulus is bounded by one. By \eqref{eq:decay} the limiting integral after multiplication by $m$ is the radial two-dimensional Gaussian Fourier integral $C^{-1}e^{-v^2/C}$. Here and in this proof one takes limits along convergent subsequences, writing $C$ for the limit of $C_m$.
+
+For $J/\sqrt m\to\infty$ with $x$ bounded away from the right endpoint let $\sigma>0$ solve $g_M'(\sigma)=x$. It stays bounded and $\sigma\sqrt m\to\infty$. For $w=\cosh z$, set $Q_J^*(w)=\frac12\int_{-1}^1P_J(t)/(w-t)\,\dd t$. Cauchy's formula gives
+\begin{equation}
+ \frac{p_M(J)}{2J+1}=\frac1{2\pi}\int_{-\pi}^\pi
+ f_M(\sigma+i\theta) Q_J^*(\cosh(\sigma+i\theta))
+ \sinh(\sigma+i\theta)\,\dd\theta.
+ \label{eq:legendreinv}
+\end{equation}
+For $\re z>0$ the kernel is
+\[
+ Q_J^*(\cosh z)=
+ \frac{\sqrt\pi J!}{\Gamma(J+3/2)}e^{-(J+1)z}
+ \sum_{l\ge0}\frac{(1/2)_l(J+1)_l}{l!(J+3/2)_l}e^{-2lz}.
+\]
+Indeed the Legendre differential operator in $w$ on $(w-t)^{-1}$ equals that in $t$. Integration by parts gives the equation $y''+\coth z\,y'-J(J+1)y=0$. The leading term at infinity follows by Rodrigues' formula, $\frac12\int P_J(t)t^J\dd t=2^J(J!)^2/(2J+1)!$ on $[-1,1]$. Substitution gives successive coefficient ratio $(l+1/2)(J+1+l)/((l+1)(J+3/2+l))$, determining the convergent series. Thus the kernel modulus is bounded by
+\[
+ \frac{C_2 e^{-(J+1)\sigma}}{\sqrt{(J+1)(1-e^{-2\sigma})}} .
+\]
+For $\theta=u/\sqrt m$ with $u$ bounded, the sum is $(1+o(1))(1-e^{-2\sigma})^{-1/2}$. In fact the error from replacing the ratio of rising factorials involving $J$ by one is at most
+$O((1-e^{-2\sigma})^{-1/2}/(J\sigma))$ by the bound $l/(2J+2)$ for the defect and differentiation of the binomial series. Also $\theta/\sigma\to0$.
+
+By the complex saddle proof of C4a at $\sigma$, on this scale the transform is
+\[
+ e^{mg_M(\sigma)+iJ\theta}\sqrt{\det V_M(0)/\det V_M(\sigma)}
+ \left(e^{-g_M''(\sigma)u^2/2}+o(1)\right).
+\]
+Inserting both expansions gives
+\begin{equation}
+ \frac{p_M(J)}{2J+1}
+ =(1+o(1))\sqrt{\frac{\det V_M(0)}{\det V_M(\sigma)}}
+ \frac{\sqrt{1-e^{-2\sigma}}}{2\sqrt{2Jm g_M''(\sigma)}}e^{-mI_M(x)} .
+ \label{eq:moderate}
+\end{equation}
+The majorant after extracting the displayed scale is $C_3(1+|u|)e^{-c_1u^2}$ by \eqref{eq:decay}, the kernel bound and $|\sinh(\sigma+i\theta)|\le C_4(\sigma+|\theta|)$. For $x\to0$, $\sigma\sim2x/C_m$, giving the claimed prefactor. For $J\ge\sqrt m$ up to $c_0m$ the bounds alone give the required envelope since $(\sigma/\sqrt m+1/m)/\sqrt{J\sigma}=O(1/m)$. At the right endpoint apply $p_M(J)\le(2J+1)e^{-Jz} f_M(z)$ at each fixed $z\ge0$, then take the infimum. The preceding subsequence arguments give uniformity, including through $J=m^{19/25}$.\eop
+
+\subsection{A sign certificate}\label{app:certC}
+\begin{plemma}{C5}{computer-assisted global rate comparison}\label{lem:C5}
+At limiting ratios $a=\alpha,r_0=\rho,b=p$ satisfying \eqref{eq:closed},
+\begin{equation}
+ \Psi(x):=I_M(x)+I_\alpha(x)/2-I_1(x)>0
+ \quad(0<x\le\rho).
+ \label{eq:rateineq}
+\end{equation}
+Its quadratic coefficient is $1/C+1/(2A)-1/B$. At equality in \eqref{eq:closed} the quartic coefficient is
+$\mu=(2\rho^2+4\rho+1)/(2\rho^2(1+\rho)^3(2+\rho)^4)>0$.
+\end{plemma}
+\pf $I_c'=2[\atanh(x/\rho)-\atanh(x/(\rho+c))]$ increases with $c$. Set $\alpha=2/(3+\rho)$, $w=\rho/(\rho+\alpha)$, $u=x/\rho$. With $g_M'(z)=x$, it suffices to prove
+\[
+ z>\atanh u-2\atanh(pu)+\atanh(wu).
+\]
+Put $H=tc/(1-tc)$, $E=ts/(1-tc)$ with $t$ the optimizing radius and $c,s$ as in the site formula. Then $0<E<1,\ H>E$, $e^z=(H+E)/(H-E)$, and \eqref{eq:Hsite} becomes $Z=(H^2+(1+2H)E^2)/(1-E^2)$. By differentiation
+\[
+ 2N_0=(1+H)(H\partial_H+E\partial_E)\log Z,\qquad
+ 2X_0=(E(1+H)\partial_H+(H+E^2)\partial_E)\log Z.
+\]
+Here $N_0=1+\rho$, $X_0=x/p$, $u=X_0/N_0$, $p=(N_0-1)/N_0$, $w=(N_0-1)(N_0+2)/(N_0(N_0+1))$.
+
+Use positive variables $B_0,y$ by $A_0=1+B_0$, $h_0=B_0+y$, $H=h_0/A_0$, $E=B_0/A_0$. Form the integer polynomials
+\[
+ D=A_0(A_0^2-B_0^2)(A_0 h_0^2+(A_0+2h_0)B_0^2),\quad T=D N_0,\quad V=D X_0 .
+\]
+Exponentiating twice the derivative inequality and clearing positive denominators gives $W(1)>W(-1)$ with
+\[
+ W(j)=(h_0+jB_0)^2[T^2+j(T-D)V]^2(T-jV)
+       [T^2(T+D)-j(T-D)(T+2D)V].
+\]
+
+Here are reproducible exact instructions (implemented in \texttt{code/exact\_sign.py}, function \texttt{spin}). Differentiate the rational $Z$ above, substitute $H,E$, cancel the denominators in $T,V$, then compute $W(1)-W(-1)$ in $\mathbb Z[B_0,y]$. Equivalently represent each polynomial by its array of coefficients and multiply by convolution, adding exponents. All nonzero entries are positive. There are 637 entries of total degrees at most 47, with minimum 4, maximum 63180258621935104 and sum 2265159627984863232. This is the only sign computation needed for the closed part of Theorem~\ref{thm:main}. The check also gives
+\[
+ W(1)-W(-1)=4B_0^3 y^{16}(1+y)^4(2y^2+4y+1)+O(B_0^4),
+ \quad W(1)|_{B_0=0}=y^{18}(1+y)^7(2+y).
+\]
+At the boundary $\Psi'(x)=\frac12\log(W(1)/W(-1))$. Since $y\to\rho$ and $B_0\sim\rho z/2\sim x/(2+\rho)$, integration gives the stated $\mu$. The quadratic term follows from C4a and the second derivatives of $\Ent$. Integrate strict positivity of the derivative and use endpoint continuity to conclude.\eop
+
+\paragraph{Flat comparison (proved).}
+Replacing $I_M$ with $I_p$ gives the same strict positivity off zero. Indeed its derivative at the boundary is
+\[
+ \atanh u+2\atanh(pu)-\atanh(wu)-2\atanh(q_0u),\qquad q_0=(1+\rho)/(2+\rho).
+\]
+Here $1+2p=w+2q_0$, $p\le\min(w,q_0)$ and $1>\max(w,q_0)$. Thus $(1,p,p)$ majorizes $(w,q_0,q_0)$ strictly. Use convexity of all positive odd powers on $[0,1]$ and strict convexity of the cubic. This also shows that the flat quartic rate coefficient is positive at equality.
+
+\begin{plemma}{C6}{second moments, computer-assisted}\label{lem:C6}
+Let the ratios tend to $(\alpha,\rho,p)$. Then
+\[
+ \lim m^{-1}\log\E_U L^2=-\min_{[0,\rho]}\Psi .
+\]
+In the strict interior $\alpha(3+\rho)>2$,
+\[
+ \E L^2,\ \E L_0^2\longrightarrow
+ \Lambda=\frac BC[1-2A(1/B-1/C)]^{-1/2}.
+\]
+At equality set $\theta_m=1/C_m+1/(2A_m)-1/B_m$. If $\sqrt m\,\theta_m\to\ell$ then
+\begin{equation}
+ m^{-1/4}\E L^2\ \longrightarrow\
+ \frac BC\sqrt{\frac{2}{\pi A}}\int_0^\infty e^{-\ell y^2-\mu y^4}\dd y .
+ \label{eq:crit}
+\end{equation}
+In particular for bounded $\sqrt m\theta_m$ the second moment is $\Theta(m^{1/4})$.
+\end{plemma}
+\pf The log rate follows from C2 and C4 by taking a subsequence of largest terms for the upper bound, and approaching any interior ratio with even spins for the lower bound. Continuity handles the endpoints. When $\alpha(3+\rho)<2$ the quadratic coefficient is negative, so this rate is strictly positive. Otherwise all $J\ge c_0 m$ contribute exponentially little by C5 and compactness, also with $M$ replaced by $F_h$ by flat comparison. Below $c_0 m$ the summands are bounded by $C' m^{-1/2}e^{-m\Psi_m(x)}$, with actual ratios. By analytic implicit inversion near zero the rate expands as $\theta_m x^2+\mu_m x^4+O(x^6)$ with locally uniform remainder and continuous coefficients. In the strict interior reduce $c_0$ to get Gaussian decay in $J/\sqrt m$. C4 then gives, including any fixed polynomial multiplier in $J/\sqrt m$, convergence of the two weighted spin sums to integration against
+\[
+ (B/C)\sqrt{2/(\pi A)}e^{-v^2/(2\sigma^2)}\dd v\quad(v\ge0),
+ \qquad \sigma^{-2}=1/A+2/C-2/B.
+\]
+This has mass $\Lambda$. At equality $\mu_m\to\mu>0$ for the mask. Use $y=J/m^{3/4}$ and bound the exponential by $e^{C'y^2-\mu y^4/2}$. Both limits are Riemann sums by \eqref{eq:local} off zero with spacing two in $J$, and the envelopes make the omitted neighborhood of zero arbitrarily small after scaling. This proves \eqref{eq:crit}. The same bounds with the flat quartic coefficient apply to $L_0$. Compactness in $\ell$ proves the last assertion.\eop
+

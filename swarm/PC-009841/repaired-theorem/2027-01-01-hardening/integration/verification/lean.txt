@@ -1,0 +1,35 @@
+Lean (version 4.35.0, x86_64-unknown-linux-gnu, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+Checking Five
+'W2.same_coefficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Freeze
+'Frozen.one_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frozen.suffix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frozen.pay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frozen.tagged' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Polar
+'W2.polar_fourth_order' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Slots
+'W2.corrections' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W2.occupations' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Tags
+'LocalTags.boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LocalTags.absorb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LocalTags.goRight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LocalTags.goLeft' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LocalTags.all_tags' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking W3
+'W3.counts_equal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W3.tiling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W3.pointwise' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W3.final_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W3.corner_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking W6
+'W6.conditional_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.fiber' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.positive_redraw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.list_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.norm_J' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.lowering_J' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checked all seven files.

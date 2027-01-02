@@ -1,0 +1,1808 @@
+[
+ {
+  "m": 8,
+  "k": 2,
+  "nu": 2.0,
+  "eta": 1e-09,
+  "nit": 250,
+  "selected": {
+   "seed": 1638028,
+   "smoothed": 0.06147843380438467,
+   "initial": 0.08944824400782048,
+   "steps": 15,
+   "evals": 16,
+   "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+   "gradinf": 8.031403302827256e-10
+  },
+  "ns": 64,
+  "digits": 80,
+  "gap": 0.0614784337516433,
+  "residual": 7.666493687222615e-16,
+  "min_p": 6.394617379818512e-35,
+  "draft": 2.5042503310324462e-09,
+  "improved": 0.0024509803921568627,
+  "unitarity": 1.2424964502918237e-15,
+  "all": [
+   {
+    "seed": 1638000,
+    "smoothed": 0.061478433804385335,
+    "initial": 0.08201604199007428,
+    "steps": 14,
+    "evals": 15,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.4786635051312483e-09
+   },
+   {
+    "seed": 1638001,
+    "smoothed": 0.061478433804385224,
+    "initial": 0.09133221615713982,
+    "steps": 20,
+    "evals": 35,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.542555597052215e-09
+   },
+   {
+    "seed": 1638002,
+    "smoothed": 0.06147843380438567,
+    "initial": 0.08478024764009284,
+    "steps": 23,
+    "evals": 27,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.238594171670826e-09
+   },
+   {
+    "seed": 1638003,
+    "smoothed": 0.061478433804385,
+    "initial": 0.0891001145004876,
+    "steps": 23,
+    "evals": 66,
+    "message": "ABNORMAL: ",
+    "gradinf": 1.6200680874947637e-09
+   },
+   {
+    "seed": 1638004,
+    "smoothed": 0.06289813703209357,
+    "initial": 0.08910543800498538,
+    "steps": 18,
+    "evals": 20,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.648555205974872e-09
+   },
+   {
+    "seed": 1638005,
+    "smoothed": 0.0628981370320929,
+    "initial": 0.08269919327074693,
+    "steps": 16,
+    "evals": 17,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.1580567017485666e-09
+   },
+   {
+    "seed": 1638006,
+    "smoothed": 0.06289813703209246,
+    "initial": 0.0948915045890224,
+    "steps": 17,
+    "evals": 18,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 7.341431074170401e-10
+   },
+   {
+    "seed": 1638007,
+    "smoothed": 0.061478433804385446,
+    "initial": 0.09442741274361333,
+    "steps": 18,
+    "evals": 19,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 3.5795346547962126e-10
+   },
+   {
+    "seed": 1638008,
+    "smoothed": 0.06289813703209379,
+    "initial": 0.0868931910117956,
+    "steps": 20,
+    "evals": 22,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 9.402435809102716e-10
+   },
+   {
+    "seed": 1638009,
+    "smoothed": 0.06147843380438478,
+    "initial": 0.0960417228354492,
+    "steps": 24,
+    "evals": 32,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 3.758634358613788e-10
+   },
+   {
+    "seed": 1638010,
+    "smoothed": 0.06147843380438511,
+    "initial": 0.10130360886486733,
+    "steps": 19,
+    "evals": 23,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 5.098903070599459e-10
+   },
+   {
+    "seed": 1638011,
+    "smoothed": 0.0628981370320929,
+    "initial": 0.09255123385353015,
+    "steps": 16,
+    "evals": 23,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.6533818619768326e-09
+   },
+   {
+    "seed": 1638012,
+    "smoothed": 0.06289813703209357,
+    "initial": 0.10607458648244195,
+    "steps": 21,
+    "evals": 23,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.6350835003602358e-09
+   },
+   {
+    "seed": 1638013,
+    "smoothed": 0.061478433804385446,
+    "initial": 0.09345749313855378,
+    "steps": 18,
+    "evals": 19,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.772365517711428e-09
+   },
+   {
+    "seed": 1638014,
+    "smoothed": 0.06289813703209357,
+    "initial": 0.1032188452681232,
+    "steps": 19,
+    "evals": 20,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 9.91534272222483e-10
+   },
+   {
+    "seed": 1638015,
+    "smoothed": 0.06147843380438689,
+    "initial": 0.0985441842426239,
+    "steps": 20,
+    "evals": 21,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.561875204505238e-09
+   },
+   {
+    "seed": 1638016,
+    "smoothed": 0.061478433804385,
+    "initial": 0.0941002596245627,
+    "steps": 23,
+    "evals": 32,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.906196731710219e-09
+   },
+   {
+    "seed": 1638017,
+    "smoothed": 0.06147843380438511,
+    "initial": 0.08871258104775126,
+    "steps": 16,
+    "evals": 39,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 8.953135004208246e-10
+   },
+   {
+    "seed": 1638018,
+    "smoothed": 0.06147843380438578,
+    "initial": 0.09959567243298495,
+    "steps": 17,
+    "evals": 18,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 3.1586596706267844e-10
+   },
+   {
+    "seed": 1638019,
+    "smoothed": 0.06289813703209235,
+    "initial": 0.09797528643779108,
+    "steps": 21,
+    "evals": 22,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 4.219109844480484e-10
+   },
+   {
+    "seed": 1638020,
+    "smoothed": 0.061478433804386445,
+    "initial": 0.08853805214298116,
+    "steps": 17,
+    "evals": 20,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.6336373319956206e-09
+   },
+   {
+    "seed": 1638021,
+    "smoothed": 0.06147843380438556,
+    "initial": 0.08445307455248974,
+    "steps": 20,
+    "evals": 22,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 6.494797763836879e-10
+   },
+   {
+    "seed": 1638022,
+    "smoothed": 0.061478433804385446,
+    "initial": 0.1033438218299817,
+    "steps": 23,
+    "evals": 30,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.847402873830182e-09
+   },
+   {
+    "seed": 1638023,
+    "smoothed": 0.06289813703209424,
+    "initial": 0.0892658533263554,
+    "steps": 18,
+    "evals": 19,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.4577292197930367e-09
+   },
+   {
+    "seed": 1638024,
+    "smoothed": 0.06289813703209335,
+    "initial": 0.1099234776181035,
+    "steps": 18,
+    "evals": 22,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.509042054509413e-09
+   },
+   {
+    "seed": 1638025,
+    "smoothed": 0.06289813703209401,
+    "initial": 0.08368362904169202,
+    "steps": 18,
+    "evals": 20,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.011435184552269e-09
+   },
+   {
+    "seed": 1638026,
+    "smoothed": 0.0628981370320929,
+    "initial": 0.1026273618833552,
+    "steps": 20,
+    "evals": 25,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.387703100341365e-09
+   },
+   {
+    "seed": 1638027,
+    "smoothed": 0.06147843380438567,
+    "initial": 0.09423908048203211,
+    "steps": 18,
+    "evals": 20,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.1607780904011877e-09
+   },
+   {
+    "seed": 1638028,
+    "smoothed": 0.06147843380438467,
+    "initial": 0.08944824400782048,
+    "steps": 15,
+    "evals": 16,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 8.031403302827256e-10
+   },
+   {
+    "seed": 1638029,
+    "smoothed": 0.061478433804386,
+    "initial": 0.09440209136645639,
+    "steps": 16,
+    "evals": 17,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.7311863582367424e-09
+   },
+   {
+    "seed": 1638030,
+    "smoothed": 0.06147843380438556,
+    "initial": 0.09145769473140597,
+    "steps": 20,
+    "evals": 23,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.309789799189276e-09
+   },
+   {
+    "seed": 1638031,
+    "smoothed": 0.06147843380438567,
+    "initial": 0.08742701078473769,
+    "steps": 16,
+    "evals": 17,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.867875168339722e-09
+   },
+   {
+    "seed": 1638032,
+    "smoothed": 0.061478433804385224,
+    "initial": 0.09963261931334477,
+    "steps": 19,
+    "evals": 20,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.0746847144832428e-09
+   },
+   {
+    "seed": 1638033,
+    "smoothed": 0.06147843380438578,
+    "initial": 0.08305892971338902,
+    "steps": 17,
+    "evals": 18,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.7221515358673287e-09
+   },
+   {
+    "seed": 1638034,
+    "smoothed": 0.06289813703209302,
+    "initial": 0.08485579360038464,
+    "steps": 18,
+    "evals": 33,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.034045334942114e-09
+   },
+   {
+    "seed": 1638035,
+    "smoothed": 0.06289813703209357,
+    "initial": 0.09123608882808787,
+    "steps": 17,
+    "evals": 19,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.1132446214867642e-09
+   },
+   {
+    "seed": 1638036,
+    "smoothed": 0.06147843380438478,
+    "initial": 0.10962176102709686,
+    "steps": 20,
+    "evals": 23,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.6850041101995616e-09
+   },
+   {
+    "seed": 1638037,
+    "smoothed": 0.06147843380438578,
+    "initial": 0.08136174733019819,
+    "steps": 16,
+    "evals": 17,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.8453210201205272e-09
+   },
+   {
+    "seed": 1638038,
+    "smoothed": 0.06147843380438589,
+    "initial": 0.0915126254885551,
+    "steps": 20,
+    "evals": 23,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.6364544553590663e-09
+   },
+   {
+    "seed": 1638039,
+    "smoothed": 0.06147843380438467,
+    "initial": 0.0899440651301201,
+    "steps": 15,
+    "evals": 17,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.2533511103973716e-09
+   },
+   {
+    "seed": 1638040,
+    "smoothed": 0.06289813703209224,
+    "initial": 0.09080828963403942,
+    "steps": 19,
+    "evals": 21,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.0409746216064053e-09
+   },
+   {
+    "seed": 1638041,
+    "smoothed": 0.06147843380438489,
+    "initial": 0.09739378058131365,
+    "steps": 21,
+    "evals": 24,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.1370380297026639e-09
+   },
+   {
+    "seed": 1638042,
+    "smoothed": 0.061478433804386334,
+    "initial": 0.10031309080981243,
+    "steps": 21,
+    "evals": 23,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 4.931921312317789e-10
+   },
+   {
+    "seed": 1638043,
+    "smoothed": 0.061478433804385446,
+    "initial": 0.08158625932421826,
+    "steps": 19,
+    "evals": 21,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 5.578087974161816e-10
+   },
+   {
+    "seed": 1638044,
+    "smoothed": 0.06147843380438478,
+    "initial": 0.09028876266543295,
+    "steps": 18,
+    "evals": 20,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 4.3574644500304904e-10
+   },
+   {
+    "seed": 1638045,
+    "smoothed": 0.06289813703209368,
+    "initial": 0.08777459099208129,
+    "steps": 16,
+    "evals": 17,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 3.354883836015343e-10
+   },
+   {
+    "seed": 1638046,
+    "smoothed": 0.061478433804385446,
+    "initial": 0.09860291707400226,
+    "steps": 16,
+    "evals": 17,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.207469813371831e-09
+   },
+   {
+    "seed": 1638047,
+    "smoothed": 0.06289813703209302,
+    "initial": 0.0957945269735323,
+    "steps": 17,
+    "evals": 18,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 4.022232547029603e-10
+   },
+   {
+    "seed": 1638048,
+    "smoothed": 0.06147843380438567,
+    "initial": 0.08397886442328573,
+    "steps": 18,
+    "evals": 19,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 6.679474751081216e-10
+   },
+   {
+    "seed": 1638049,
+    "smoothed": 0.06147843380438478,
+    "initial": 0.08668617673014412,
+    "steps": 26,
+    "evals": 36,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.3766118236654967e-09
+   },
+   {
+    "seed": 1638050,
+    "smoothed": 0.06289813703209435,
+    "initial": 0.08393137647863691,
+    "steps": 22,
+    "evals": 28,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.16687274060784e-09
+   },
+   {
+    "seed": 1638051,
+    "smoothed": 0.06289813703209313,
+    "initial": 0.09069742812165316,
+    "steps": 22,
+    "evals": 25,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 6.086504191274433e-10
+   },
+   {
+    "seed": 1638052,
+    "smoothed": 0.06147843380438489,
+    "initial": 0.09587419002148523,
+    "steps": 16,
+    "evals": 17,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.066251308166205e-09
+   },
+   {
+    "seed": 1638053,
+    "smoothed": 0.061478433804385446,
+    "initial": 0.09046447031486582,
+    "steps": 16,
+    "evals": 17,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 6.390599639099007e-10
+   },
+   {
+    "seed": 1638054,
+    "smoothed": 0.06289813703209313,
+    "initial": 0.08456961671183316,
+    "steps": 21,
+    "evals": 27,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.9456234223551305e-09
+   },
+   {
+    "seed": 1638055,
+    "smoothed": 0.06147843380438578,
+    "initial": 0.08438833075460017,
+    "steps": 17,
+    "evals": 18,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 7.422068324519637e-10
+   },
+   {
+    "seed": 1638056,
+    "smoothed": 0.0628981370320929,
+    "initial": 0.08704035579594982,
+    "steps": 20,
+    "evals": 23,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 6.012283678726027e-10
+   },
+   {
+    "seed": 1638057,
+    "smoothed": 0.06289813703209313,
+    "initial": 0.08266664204883023,
+    "steps": 21,
+    "evals": 23,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 5.371098600603919e-10
+   },
+   {
+    "seed": 1638058,
+    "smoothed": 0.06147843380438567,
+    "initial": 0.11363896466833645,
+    "steps": 17,
+    "evals": 19,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 9.155339732863643e-10
+   },
+   {
+    "seed": 1638059,
+    "smoothed": 0.06289813703209202,
+    "initial": 0.08557383484324432,
+    "steps": 22,
+    "evals": 24,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 5.436254385017547e-10
+   },
+   {
+    "seed": 1638060,
+    "smoothed": 0.0628981370320929,
+    "initial": 0.09664946884708259,
+    "steps": 18,
+    "evals": 22,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.1246837558487321e-09
+   },
+   {
+    "seed": 1638061,
+    "smoothed": 0.06147843380438567,
+    "initial": 0.08415590443654186,
+    "steps": 21,
+    "evals": 24,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 1.4528536750393894e-10
+   },
+   {
+    "seed": 1638062,
+    "smoothed": 0.061478433804385224,
+    "initial": 0.07969633396166509,
+    "steps": 17,
+    "evals": 20,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 5.111649701607102e-10
+   },
+   {
+    "seed": 1638063,
+    "smoothed": 0.061478433804385224,
+    "initial": 0.0862945570431739,
+    "steps": 20,
+    "evals": 25,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.871415715535424e-09
+   }
+  ]
+ },
+ {
+  "m": 8,
+  "k": 4,
+  "nu": 2.0,
+  "eta": 1e-09,
+  "nit": 250,
+  "selected": {
+   "seed": 1658004,
+   "smoothed": 0.06706413003458112,
+   "initial": 0.11676209813458682,
+   "steps": 72,
+   "evals": 85,
+   "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+   "gradinf": 3.004842010628783e-09
+  },
+  "ns": 64,
+  "digits": 80,
+  "gap": 0.06706412996796851,
+  "residual": 4.975109219232873e-16,
+  "min_p": 5.431736876783408e-35,
+  "draft": 2.5042503310324462e-09,
+  "improved": 0.0024509803921568627,
+  "unitarity": 1.6374910638888061e-15,
+  "all": [
+   {
+    "seed": 1658000,
+    "smoothed": 0.067064130034584,
+    "initial": 0.10465725832415285,
+    "steps": 186,
+    "evals": 232,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 5.8229609897981e-09
+   },
+   {
+    "seed": 1658001,
+    "smoothed": 0.0788802410653181,
+    "initial": 0.10936724678412335,
+    "steps": 70,
+    "evals": 89,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 5.8967088451683525e-09
+   },
+   {
+    "seed": 1658002,
+    "smoothed": 0.0873400620561986,
+    "initial": 0.11026513670415428,
+    "steps": 41,
+    "evals": 46,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.6155977578051423e-09
+   },
+   {
+    "seed": 1658003,
+    "smoothed": 0.08005171593811833,
+    "initial": 0.1127405367774913,
+    "steps": 110,
+    "evals": 121,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.1903147651614226e-08
+   },
+   {
+    "seed": 1658004,
+    "smoothed": 0.06706413003458112,
+    "initial": 0.11676209813458682,
+    "steps": 72,
+    "evals": 85,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.004842010628783e-09
+   },
+   {
+    "seed": 1658005,
+    "smoothed": 0.07888024106531655,
+    "initial": 0.11021491657309868,
+    "steps": 64,
+    "evals": 81,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.113676566053215e-09
+   },
+   {
+    "seed": 1658006,
+    "smoothed": 0.07259509613614801,
+    "initial": 0.11355714912402037,
+    "steps": 198,
+    "evals": 225,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 6.4588706839494026e-09
+   },
+   {
+    "seed": 1658007,
+    "smoothed": 0.07888024106531688,
+    "initial": 0.108749094592819,
+    "steps": 52,
+    "evals": 66,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 5.4397094424382675e-09
+   },
+   {
+    "seed": 1658008,
+    "smoothed": 0.0873400620561996,
+    "initial": 0.11421870075675655,
+    "steps": 40,
+    "evals": 44,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.6343697730673898e-09
+   },
+   {
+    "seed": 1658009,
+    "smoothed": 0.08906312402494887,
+    "initial": 0.09980638060695424,
+    "steps": 51,
+    "evals": 56,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.598766805173667e-09
+   },
+   {
+    "seed": 1658010,
+    "smoothed": 0.08005171593813343,
+    "initial": 0.11166735879648249,
+    "steps": 124,
+    "evals": 138,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.4672604378387503e-08
+   },
+   {
+    "seed": 1658011,
+    "smoothed": 0.0786876941143344,
+    "initial": 0.10624203168586055,
+    "steps": 40,
+    "evals": 43,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.334468109413146e-09
+   },
+   {
+    "seed": 1658012,
+    "smoothed": 0.07888024106531577,
+    "initial": 0.10739272206996164,
+    "steps": 60,
+    "evals": 72,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 5.492704898985706e-09
+   },
+   {
+    "seed": 1658013,
+    "smoothed": 0.08906312402495298,
+    "initial": 0.10760535311090869,
+    "steps": 65,
+    "evals": 68,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 6.737485003498883e-09
+   },
+   {
+    "seed": 1658014,
+    "smoothed": 0.08906030918797425,
+    "initial": 0.11125779230355859,
+    "steps": 62,
+    "evals": 69,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.2276301092378353e-09
+   },
+   {
+    "seed": 1658015,
+    "smoothed": 0.06706413003458112,
+    "initial": 0.11105751957181231,
+    "steps": 130,
+    "evals": 156,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 5.177232280037525e-09
+   },
+   {
+    "seed": 1658016,
+    "smoothed": 0.07888024106531855,
+    "initial": 0.11562773494887701,
+    "steps": 66,
+    "evals": 83,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 7.0248432284961485e-09
+   },
+   {
+    "seed": 1658017,
+    "smoothed": 0.08005171593811233,
+    "initial": 0.10892081927768815,
+    "steps": 111,
+    "evals": 124,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.4210727606700328e-08
+   },
+   {
+    "seed": 1658018,
+    "smoothed": 0.08906312402495398,
+    "initial": 0.11648443667394504,
+    "steps": 59,
+    "evals": 68,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.9306534094029196e-09
+   },
+   {
+    "seed": 1658019,
+    "smoothed": 0.08906030918797647,
+    "initial": 0.11099806575826121,
+    "steps": 49,
+    "evals": 56,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.2601618699747434e-09
+   },
+   {
+    "seed": 1658020,
+    "smoothed": 0.08734006205620048,
+    "initial": 0.10960756650789971,
+    "steps": 104,
+    "evals": 115,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 7.237581868622511e-09
+   },
+   {
+    "seed": 1658021,
+    "smoothed": 0.08005171593810034,
+    "initial": 0.11198422674280628,
+    "steps": 80,
+    "evals": 93,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 5.815340148990732e-09
+   },
+   {
+    "seed": 1658022,
+    "smoothed": 0.07888024106531721,
+    "initial": 0.10752756987032808,
+    "steps": 76,
+    "evals": 95,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.213587165811938e-09
+   },
+   {
+    "seed": 1658023,
+    "smoothed": 0.07888024106531755,
+    "initial": 0.10755000415950033,
+    "steps": 68,
+    "evals": 87,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 6.793678128521816e-09
+   },
+   {
+    "seed": 1658024,
+    "smoothed": 0.07888024106531588,
+    "initial": 0.11331401842609534,
+    "steps": 63,
+    "evals": 76,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.717938571394652e-09
+   },
+   {
+    "seed": 1658025,
+    "smoothed": 0.07259509613614334,
+    "initial": 0.11126397732943027,
+    "steps": 114,
+    "evals": 137,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.1786302820294484e-09
+   },
+   {
+    "seed": 1658026,
+    "smoothed": 0.0788802410653191,
+    "initial": 0.11294136579226555,
+    "steps": 70,
+    "evals": 92,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 8.228015516099571e-09
+   },
+   {
+    "seed": 1658027,
+    "smoothed": 0.08734006205619804,
+    "initial": 0.10730632386114325,
+    "steps": 76,
+    "evals": 88,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.5180030646275095e-09
+   },
+   {
+    "seed": 1658028,
+    "smoothed": 0.08906312402494987,
+    "initial": 0.11820129289720926,
+    "steps": 58,
+    "evals": 69,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.9048077211830947e-09
+   },
+   {
+    "seed": 1658029,
+    "smoothed": 0.06706413003458567,
+    "initial": 0.10182568775306633,
+    "steps": 62,
+    "evals": 71,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.9038479130879804e-08
+   },
+   {
+    "seed": 1658030,
+    "smoothed": 0.07887635402093629,
+    "initial": 0.10158544355199595,
+    "steps": 193,
+    "evals": 213,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 9.402474296057225e-09
+   },
+   {
+    "seed": 1658031,
+    "smoothed": 0.07887635402093474,
+    "initial": 0.13110411641984798,
+    "steps": 157,
+    "evals": 183,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 7.956091832225787e-09
+   },
+   {
+    "seed": 1658032,
+    "smoothed": 0.08906312402495076,
+    "initial": 0.10480309621590234,
+    "steps": 60,
+    "evals": 67,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.848951645683135e-09
+   },
+   {
+    "seed": 1658033,
+    "smoothed": 0.06706413003458234,
+    "initial": 0.10591717327137395,
+    "steps": 180,
+    "evals": 219,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 5.298067562789499e-09
+   },
+   {
+    "seed": 1658034,
+    "smoothed": 0.08734006205620226,
+    "initial": 0.10705526261624987,
+    "steps": 46,
+    "evals": 51,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.0009804738721467e-08
+   },
+   {
+    "seed": 1658035,
+    "smoothed": 0.078880241065315,
+    "initial": 0.11706859343338505,
+    "steps": 52,
+    "evals": 62,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.265911830378388e-09
+   },
+   {
+    "seed": 1658036,
+    "smoothed": 0.07888024106532232,
+    "initial": 0.12446875168954963,
+    "steps": 61,
+    "evals": 80,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.0545220779646586e-08
+   },
+   {
+    "seed": 1658037,
+    "smoothed": 0.0788802410653201,
+    "initial": 0.10972000703967932,
+    "steps": 77,
+    "evals": 97,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.0724503961105636e-08
+   },
+   {
+    "seed": 1658038,
+    "smoothed": 0.07888024106531744,
+    "initial": 0.11904623818592286,
+    "steps": 63,
+    "evals": 77,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 5.93785278189601e-09
+   },
+   {
+    "seed": 1658039,
+    "smoothed": 0.07259509613615545,
+    "initial": 0.10975260908338569,
+    "steps": 184,
+    "evals": 219,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.0010551266832063e-08
+   },
+   {
+    "seed": 1658040,
+    "smoothed": 0.067064130034587,
+    "initial": 0.11051909659853765,
+    "steps": 77,
+    "evals": 95,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.0160632967312214e-08
+   },
+   {
+    "seed": 1658041,
+    "smoothed": 0.08906030918797225,
+    "initial": 0.10916539831413707,
+    "steps": 57,
+    "evals": 63,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.5614778139586865e-09
+   },
+   {
+    "seed": 1658042,
+    "smoothed": 0.07868769411433474,
+    "initial": 0.10996430636122956,
+    "steps": 33,
+    "evals": 35,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.39656456693066e-09
+   },
+   {
+    "seed": 1658043,
+    "smoothed": 0.07259509624906868,
+    "initial": 0.10563134867203372,
+    "steps": 250,
+    "evals": 283,
+    "message": "STOP: TOTAL NO. OF ITERATIONS REACHED LIMIT",
+    "gradinf": 3.5135257509758683e-07
+   },
+   {
+    "seed": 1658044,
+    "smoothed": 0.08005171593812455,
+    "initial": 0.1058026520122276,
+    "steps": 76,
+    "evals": 83,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.8885483078686623e-08
+   },
+   {
+    "seed": 1658045,
+    "smoothed": 0.08906312402495664,
+    "initial": 0.11224324229744975,
+    "steps": 65,
+    "evals": 72,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.0009761875098304e-09
+   },
+   {
+    "seed": 1658046,
+    "smoothed": 0.07888024106532787,
+    "initial": 0.10875472431171118,
+    "steps": 77,
+    "evals": 92,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.111032604102772e-08
+   },
+   {
+    "seed": 1658047,
+    "smoothed": 0.08906312402494965,
+    "initial": 0.11669909050099891,
+    "steps": 61,
+    "evals": 65,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.4596061334408439e-09
+   },
+   {
+    "seed": 1658048,
+    "smoothed": 0.07888024106531655,
+    "initial": 0.10767291525981759,
+    "steps": 70,
+    "evals": 90,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 5.298566799726012e-09
+   },
+   {
+    "seed": 1658049,
+    "smoothed": 0.067064130034586,
+    "initial": 0.10768437058230629,
+    "steps": 56,
+    "evals": 70,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 8.281444473538443e-09
+   },
+   {
+    "seed": 1658050,
+    "smoothed": 0.06706413003458345,
+    "initial": 0.10469400143251117,
+    "steps": 179,
+    "evals": 210,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 8.250093927898022e-09
+   },
+   {
+    "seed": 1658051,
+    "smoothed": 0.07888024106531533,
+    "initial": 0.11048306451889045,
+    "steps": 69,
+    "evals": 91,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.121818904852942e-09
+   },
+   {
+    "seed": 1658052,
+    "smoothed": 0.08734006205619904,
+    "initial": 0.1073437647726968,
+    "steps": 36,
+    "evals": 39,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.2381572756973497e-09
+   },
+   {
+    "seed": 1658053,
+    "smoothed": 0.07888024106531588,
+    "initial": 0.1065856643525318,
+    "steps": 82,
+    "evals": 101,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.6220149331515038e-09
+   },
+   {
+    "seed": 1658054,
+    "smoothed": 0.08005171593812999,
+    "initial": 0.10910247897808145,
+    "steps": 79,
+    "evals": 86,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 6.794787217254128e-09
+   },
+   {
+    "seed": 1658055,
+    "smoothed": 0.08005171593811566,
+    "initial": 0.10667055556300287,
+    "steps": 118,
+    "evals": 140,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 9.809821644671951e-09
+   },
+   {
+    "seed": 1658056,
+    "smoothed": 0.06706413003459077,
+    "initial": 0.11342929416211889,
+    "steps": 86,
+    "evals": 105,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.563488704220452e-08
+   },
+   {
+    "seed": 1658057,
+    "smoothed": 0.08005171593811045,
+    "initial": 0.11016224299821942,
+    "steps": 93,
+    "evals": 104,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 5.658419475107392e-09
+   },
+   {
+    "seed": 1658058,
+    "smoothed": 0.06979369707413019,
+    "initial": 0.1087009521100204,
+    "steps": 78,
+    "evals": 96,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 7.77172365351575e-09
+   },
+   {
+    "seed": 1658059,
+    "smoothed": 0.08734006205619926,
+    "initial": 0.10505636986217382,
+    "steps": 59,
+    "evals": 67,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.6113122876216958e-09
+   },
+   {
+    "seed": 1658060,
+    "smoothed": 0.08906312402495387,
+    "initial": 0.1100684090696108,
+    "steps": 52,
+    "evals": 58,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.062843244560105e-09
+   },
+   {
+    "seed": 1658061,
+    "smoothed": 0.06706413003458755,
+    "initial": 0.11305883794665816,
+    "steps": 106,
+    "evals": 124,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.0832972576705485e-08
+   },
+   {
+    "seed": 1658062,
+    "smoothed": 0.07888024106531744,
+    "initial": 0.10997012493070923,
+    "steps": 45,
+    "evals": 54,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 8.56571204135674e-09
+   },
+   {
+    "seed": 1658063,
+    "smoothed": 0.07888024106532099,
+    "initial": 0.11608561327182132,
+    "steps": 51,
+    "evals": 61,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.1178765944169777e-08
+   }
+  ]
+ },
+ {
+  "m": 8,
+  "k": 8,
+  "nu": 2.0,
+  "eta": 1e-09,
+  "nit": 250,
+  "selected": {
+   "seed": 1698054,
+   "smoothed": 0.11677377865883132,
+   "initial": 0.15487025529591048,
+   "steps": 49,
+   "evals": 65,
+   "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+   "gradinf": 3.3300328652874876e-09
+  },
+  "ns": 64,
+  "digits": 80,
+  "gap": 0.11677377855022653,
+  "residual": 5.555502877832857e-16,
+  "min_p": 3.1083220211196115e-36,
+  "draft": 2.5042503310324462e-09,
+  "improved": 0.0024509803921568627,
+  "unitarity": 1.3354915733552803e-15,
+  "all": [
+   {
+    "seed": 1698000,
+    "smoothed": 0.12500000007701006,
+    "initial": 0.1564074969493522,
+    "steps": 16,
+    "evals": 25,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 9.233678437731683e-09
+   },
+   {
+    "seed": 1698001,
+    "smoothed": 0.11802460586430552,
+    "initial": 0.1548122563745613,
+    "steps": 99,
+    "evals": 117,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 7.992949194467235e-09
+   },
+   {
+    "seed": 1698002,
+    "smoothed": 0.12500000007700884,
+    "initial": 0.15616389288135246,
+    "steps": 21,
+    "evals": 28,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 6.184221207428944e-10
+   },
+   {
+    "seed": 1698003,
+    "smoothed": 0.12215192936493191,
+    "initial": 0.15836377042640126,
+    "steps": 85,
+    "evals": 101,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 7.941169588419504e-09
+   },
+   {
+    "seed": 1698004,
+    "smoothed": 0.12500000007700918,
+    "initial": 0.1608431837414669,
+    "steps": 19,
+    "evals": 25,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.7542692168236997e-09
+   },
+   {
+    "seed": 1698005,
+    "smoothed": 0.11677377865885097,
+    "initial": 0.15903160752913648,
+    "steps": 58,
+    "evals": 72,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.7752148660457453e-08
+   },
+   {
+    "seed": 1698006,
+    "smoothed": 0.12500000007700918,
+    "initial": 0.15649394846336706,
+    "steps": 14,
+    "evals": 20,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 4.773611649109323e-10
+   },
+   {
+    "seed": 1698007,
+    "smoothed": 0.12500000007700907,
+    "initial": 0.15602734079691094,
+    "steps": 28,
+    "evals": 42,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 5.900154479211304e-10
+   },
+   {
+    "seed": 1698008,
+    "smoothed": 0.12500000007700818,
+    "initial": 0.15568343709622423,
+    "steps": 28,
+    "evals": 53,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.2662480289233173e-09
+   },
+   {
+    "seed": 1698009,
+    "smoothed": 0.1250000000770094,
+    "initial": 0.15879984401404912,
+    "steps": 23,
+    "evals": 30,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 6.569660863657801e-09
+   },
+   {
+    "seed": 1698010,
+    "smoothed": 0.12500000007700907,
+    "initial": 0.15569518196578525,
+    "steps": 17,
+    "evals": 24,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 2.058055958050154e-10
+   },
+   {
+    "seed": 1698011,
+    "smoothed": 0.1250000000770093,
+    "initial": 0.152655960797887,
+    "steps": 15,
+    "evals": 19,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 8.715942593087065e-10
+   },
+   {
+    "seed": 1698012,
+    "smoothed": 0.12500000007700784,
+    "initial": 0.15613673899565272,
+    "steps": 17,
+    "evals": 48,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.327345714840063e-09
+   },
+   {
+    "seed": 1698013,
+    "smoothed": 0.11677377865883265,
+    "initial": 0.15526842205651326,
+    "steps": 48,
+    "evals": 61,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 5.0898077515784115e-09
+   },
+   {
+    "seed": 1698014,
+    "smoothed": 0.12500000007700807,
+    "initial": 0.15415127724832312,
+    "steps": 14,
+    "evals": 19,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 2.6102804872341364e-10
+   },
+   {
+    "seed": 1698015,
+    "smoothed": 0.11802460586429486,
+    "initial": 0.1596596864079297,
+    "steps": 109,
+    "evals": 121,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.270618870352654e-09
+   },
+   {
+    "seed": 1698016,
+    "smoothed": 0.12500000007700862,
+    "initial": 0.15578599954181105,
+    "steps": 15,
+    "evals": 20,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 9.149416928943404e-10
+   },
+   {
+    "seed": 1698017,
+    "smoothed": 0.12500000007700873,
+    "initial": 0.15775133609217495,
+    "steps": 18,
+    "evals": 24,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.7590696315922429e-09
+   },
+   {
+    "seed": 1698018,
+    "smoothed": 0.1250000000770083,
+    "initial": 0.15716850017907957,
+    "steps": 22,
+    "evals": 32,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 5.483021689614498e-10
+   },
+   {
+    "seed": 1698019,
+    "smoothed": 0.11795247186701341,
+    "initial": 0.15395793833730675,
+    "steps": 54,
+    "evals": 62,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 7.588443640740026e-09
+   },
+   {
+    "seed": 1698020,
+    "smoothed": 0.1250000000770075,
+    "initial": 0.15719388244326116,
+    "steps": 28,
+    "evals": 55,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.449336734954776e-09
+   },
+   {
+    "seed": 1698021,
+    "smoothed": 0.1250000000770085,
+    "initial": 0.15618330495140198,
+    "steps": 19,
+    "evals": 37,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.068067245211045e-08
+   },
+   {
+    "seed": 1698022,
+    "smoothed": 0.12181449610235018,
+    "initial": 0.1606806025671298,
+    "steps": 49,
+    "evals": 54,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 9.275150330369025e-09
+   },
+   {
+    "seed": 1698023,
+    "smoothed": 0.12500000007700818,
+    "initial": 0.1567028051402387,
+    "steps": 13,
+    "evals": 59,
+    "message": "ABNORMAL: ",
+    "gradinf": 2.5652785425683207e-09
+   },
+   {
+    "seed": 1698024,
+    "smoothed": 0.12500000007700884,
+    "initial": 0.1569374734363188,
+    "steps": 16,
+    "evals": 22,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 1.2815382631392007e-10
+   },
+   {
+    "seed": 1698025,
+    "smoothed": 0.12500000007700973,
+    "initial": 0.15684224894421706,
+    "steps": 13,
+    "evals": 18,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 2.5859581547021153e-10
+   },
+   {
+    "seed": 1698026,
+    "smoothed": 0.11795247186700442,
+    "initial": 0.15829904190377042,
+    "steps": 57,
+    "evals": 64,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.6884085014482022e-08
+   },
+   {
+    "seed": 1698027,
+    "smoothed": 0.12500000007700884,
+    "initial": 0.1579132333967953,
+    "steps": 18,
+    "evals": 24,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.545110081812304e-09
+   },
+   {
+    "seed": 1698028,
+    "smoothed": 0.12500000007701006,
+    "initial": 0.1588201379298526,
+    "steps": 19,
+    "evals": 22,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 5.867858896872745e-09
+   },
+   {
+    "seed": 1698029,
+    "smoothed": 0.12500000007700918,
+    "initial": 0.15646397799373268,
+    "steps": 17,
+    "evals": 24,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 1.0739191409626595e-10
+   },
+   {
+    "seed": 1698030,
+    "smoothed": 0.12181449610234962,
+    "initial": 0.15515768637691907,
+    "steps": 62,
+    "evals": 75,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.196160919829015e-09
+   },
+   {
+    "seed": 1698031,
+    "smoothed": 0.1250000000770083,
+    "initial": 0.15608873258139866,
+    "steps": 15,
+    "evals": 23,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 3.081344405409541e-10
+   },
+   {
+    "seed": 1698032,
+    "smoothed": 0.12500000007700873,
+    "initial": 0.15715019338641756,
+    "steps": 22,
+    "evals": 41,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.1023136285336192e-09
+   },
+   {
+    "seed": 1698033,
+    "smoothed": 0.12500000007700862,
+    "initial": 0.15713114688053964,
+    "steps": 17,
+    "evals": 22,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 4.732724682138942e-09
+   },
+   {
+    "seed": 1698034,
+    "smoothed": 0.11802460586429697,
+    "initial": 0.15512320236704868,
+    "steps": 98,
+    "evals": 114,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.2323089043230102e-08
+   },
+   {
+    "seed": 1698035,
+    "smoothed": 0.1250000000770095,
+    "initial": 0.1576528633195755,
+    "steps": 19,
+    "evals": 25,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 9.034793631995407e-11
+   },
+   {
+    "seed": 1698036,
+    "smoothed": 0.1250000000770095,
+    "initial": 0.15498211277743856,
+    "steps": 16,
+    "evals": 21,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 3.220246459077204e-10
+   },
+   {
+    "seed": 1698037,
+    "smoothed": 0.11677377865883343,
+    "initial": 0.15861267550186153,
+    "steps": 43,
+    "evals": 54,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 7.720341691462573e-09
+   },
+   {
+    "seed": 1698038,
+    "smoothed": 0.12500000007700918,
+    "initial": 0.1556954518909882,
+    "steps": 32,
+    "evals": 48,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 3.169349679879735e-10
+   },
+   {
+    "seed": 1698039,
+    "smoothed": 0.12500000007700862,
+    "initial": 0.1588388150873391,
+    "steps": 16,
+    "evals": 22,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 5.437554076495356e-10
+   },
+   {
+    "seed": 1698040,
+    "smoothed": 0.11677377865883465,
+    "initial": 0.1558898258322312,
+    "steps": 87,
+    "evals": 110,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.3616654976093476e-08
+   },
+   {
+    "seed": 1698041,
+    "smoothed": 0.1250000000770075,
+    "initial": 0.1622557210847443,
+    "steps": 16,
+    "evals": 30,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.618660992221207e-09
+   },
+   {
+    "seed": 1698042,
+    "smoothed": 0.11795247186700997,
+    "initial": 0.1569487075643189,
+    "steps": 67,
+    "evals": 77,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.9607338919581246e-08
+   },
+   {
+    "seed": 1698043,
+    "smoothed": 0.11677377865883265,
+    "initial": 0.15614639060937685,
+    "steps": 45,
+    "evals": 54,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 8.819030800082358e-09
+   },
+   {
+    "seed": 1698044,
+    "smoothed": 0.1250000000770084,
+    "initial": 0.15650117273062347,
+    "steps": 19,
+    "evals": 24,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 2.4010952663407715e-09
+   },
+   {
+    "seed": 1698045,
+    "smoothed": 0.12500000007700762,
+    "initial": 0.1557984148966084,
+    "steps": 20,
+    "evals": 25,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 7.030893177505342e-10
+   },
+   {
+    "seed": 1698046,
+    "smoothed": 0.1250000000770084,
+    "initial": 0.15781604650639292,
+    "steps": 16,
+    "evals": 22,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.7253802618958998e-09
+   },
+   {
+    "seed": 1698047,
+    "smoothed": 0.1250000000770095,
+    "initial": 0.15350475842945965,
+    "steps": 18,
+    "evals": 21,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.0731507387369762e-09
+   },
+   {
+    "seed": 1698048,
+    "smoothed": 0.1250000000770095,
+    "initial": 0.15871564568137675,
+    "steps": 16,
+    "evals": 21,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.2147972517348795e-09
+   },
+   {
+    "seed": 1698049,
+    "smoothed": 0.12215192936493391,
+    "initial": 0.15821623485848946,
+    "steps": 52,
+    "evals": 59,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 6.720849761236139e-09
+   },
+   {
+    "seed": 1698050,
+    "smoothed": 0.1250000000770085,
+    "initial": 0.15644446936134793,
+    "steps": 18,
+    "evals": 25,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 1.2566656396551143e-10
+   },
+   {
+    "seed": 1698051,
+    "smoothed": 0.12500000007700873,
+    "initial": 0.15917501410277546,
+    "steps": 17,
+    "evals": 30,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.1805395908034204e-09
+   },
+   {
+    "seed": 1698052,
+    "smoothed": 0.12500000007700962,
+    "initial": 0.15618967147293394,
+    "steps": 15,
+    "evals": 19,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 8.332490916929661e-09
+   },
+   {
+    "seed": 1698053,
+    "smoothed": 0.12215192936495611,
+    "initial": 0.15781890544587684,
+    "steps": 68,
+    "evals": 81,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 6.321790414857151e-09
+   },
+   {
+    "seed": 1698054,
+    "smoothed": 0.11677377865883132,
+    "initial": 0.15487025529591048,
+    "steps": 49,
+    "evals": 65,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 3.3300328652874876e-09
+   },
+   {
+    "seed": 1698055,
+    "smoothed": 0.12500000007700796,
+    "initial": 0.15364085609594225,
+    "steps": 22,
+    "evals": 32,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 7.231066701474126e-10
+   },
+   {
+    "seed": 1698056,
+    "smoothed": 0.1250000000770085,
+    "initial": 0.1594045708374643,
+    "steps": 19,
+    "evals": 23,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.407963773609197e-09
+   },
+   {
+    "seed": 1698057,
+    "smoothed": 0.1250000000770094,
+    "initial": 0.15565062419251519,
+    "steps": 15,
+    "evals": 21,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 3.3303311492563864e-10
+   },
+   {
+    "seed": 1698058,
+    "smoothed": 0.11677377865883198,
+    "initial": 0.1572369310680859,
+    "steps": 69,
+    "evals": 82,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 5.884947260528643e-09
+   },
+   {
+    "seed": 1698059,
+    "smoothed": 0.1250000000770103,
+    "initial": 0.15726766077016452,
+    "steps": 17,
+    "evals": 20,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 4.668609297261356e-10
+   },
+   {
+    "seed": 1698060,
+    "smoothed": 0.12500000007701018,
+    "initial": 0.15824276389562264,
+    "steps": 16,
+    "evals": 22,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 1.1163605598764506e-08
+   },
+   {
+    "seed": 1698061,
+    "smoothed": 0.1167737786588322,
+    "initial": 0.1543533160834818,
+    "steps": 51,
+    "evals": 65,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 9.041949001868405e-10
+   },
+   {
+    "seed": 1698062,
+    "smoothed": 0.13116966956243237,
+    "initial": 0.1533495202905153,
+    "steps": 49,
+    "evals": 55,
+    "message": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+    "gradinf": 9.161327003221961e-09
+   },
+   {
+    "seed": 1698063,
+    "smoothed": 0.12500000007700873,
+    "initial": 0.16113328687517614,
+    "steps": 20,
+    "evals": 23,
+    "message": "CONVERGENCE: NORM OF PROJECTED GRADIENT <= PGTOL",
+    "gradinf": 5.729441452362736e-10
+   }
+  ]
+ }
+]

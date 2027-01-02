@@ -1,0 +1,7 @@
+zero-fuzz patch reproduces all five companion files
+writeup pass 1 auxiliary file changes []
+writeup pass 2 auxiliary file changes []
+writeup pages 62 stable text, no unresolved TeX references or overfull boxes
+main pass 1 auxiliary file changes []
+main pass 2 auxiliary file changes []
+main pages 113 stable text, no unresolved TeX references or overfull boxes

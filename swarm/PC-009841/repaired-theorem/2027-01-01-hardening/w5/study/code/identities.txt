@@ -1,0 +1,28 @@
+F1 input substitution OK
+F1 w derivative OK
+F1 implicit derivative OK
+F1 second sign polynomial OK
+F1 rectangle bound OK
+F1 first sign polynomial OK
+F1 sign coefficients [[16, 48, 72, 112, 112, 32], [24, 84, 188, 336, 320, 112], [16, 74, 210, 400, 408, 160], [9, 38, 113, 260, 296, 120], [3, 6, 31, 105, 127, 50], [0, -1, 6, 26, 30, 11], [0, 0, 1, 3, 3, 1]]
+F1 linear variant OK
+H decreasing comparison OK
+W6 second moment OK
+W6 sign at rho OK
+W6 exact factorization OK
+F8 centering OK
+F8 xz OK
+F9 phase determinant OK
+F9 radial determinant OK
+F8 slope OK
+F9 strict margin OK
+W7 input identity OK
+F14 gradient OK
+F14 source OK
+F14 stationary bb OK
+F14 stationary sb OK
+F14 stationary ss OK
+F14 count Hessian formula OK
+F14 Schur curvature OK
+F14 Schur forcing OK
+F14 reduced response OK

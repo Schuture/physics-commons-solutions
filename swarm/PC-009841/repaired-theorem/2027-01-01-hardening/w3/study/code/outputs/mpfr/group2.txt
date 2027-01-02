@@ -1,0 +1,1 @@
+group 2 roots 16864 visits 18860 leaves 17862 failures 0 depth 2 panels 4143574 attempted 4587115 preliminary 4599804 kept 3637152 upper -0x1.7e565f017219fp-75 other -0x1.7e565f017219fp-75

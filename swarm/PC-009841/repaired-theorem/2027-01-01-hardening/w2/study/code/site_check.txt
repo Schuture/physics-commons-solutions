@@ -1,0 +1,9 @@
+Fock cut 24, 16 tests, max absolute difference 3.6406e-11
+Fock cut 48, 16 tests, max absolute difference 1.2413e-15
+Fock cut 72, 16 tests, max absolute difference 1.2413e-15
+Centered coefficients through cubic checked in the following tests
+r=2, s=0, terms=384, direct=-0.03423293+0.03130613j, abs error=7.633e-15, cumulative s=1.286
+r=0, s=2, terms=384, direct=0.006331249+0.01254533j, abs error=5.916e-15, cumulative s=1.461
+r=2, s=2, terms=384, direct=0.02272387+0.0439095j, abs error=5.69e-15, cumulative s=5.589
+r=4, s=2, terms=384, direct=-0.009619961+0.004329943j, abs error=3.23e-15, cumulative s=17.662
+Passed in 17.662 s

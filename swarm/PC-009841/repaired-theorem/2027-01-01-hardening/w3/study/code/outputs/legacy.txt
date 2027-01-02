@@ -1,0 +1,31 @@
+All counters and hexadecimal bounds match the archived run.
+critical boxes 512 largest derivative bounds -0x1.264ae7ed264bep-5 -0x1.9a711b76737d1p-6 failed 0
+group 0 initial 4352 tests 78149 accepted leaves 36803 integration intervals 7154987 failed 0
+largest upper -0x1.5cb07b290bfffp-21
+group 1 initial 4096 tests 89347 accepted leaves 46524 integration intervals 5695796 failed 0
+largest upper -0x1.4fa50cfd57fffp-20
+group 2 initial 15872 tests 66264 accepted leaves 41068 integration intervals 29452158 failed 0
+largest upper -0x1.30d9f6b91e7ffp-81
+PASS
+group 0  boxes 36803  deepest 13  panels 4233502  volume 4095/4096
+  unmatched corners 0, all upper endpoints strictly negative
+  modes D=3673 DJ=461 DRU=25 DRUJ=4 F=26510 FJ=2294 FT=3836
+  worst line 26074, -0x1.5cb07b290bfffp-21, F, [1/64,3/128] [83/128,21/32] [15/64,1/4]
+  optional operations {'D unresolved': 29, 'loss panels': 1962930, 'lowered argument': 219, 'prefactor t cancelled': 3165, 'weak divided difference': 1608}
+group 1  boxes 46524  deepest 16  panels 5372341  volume 63/64
+  unmatched corners 0, all upper endpoints strictly negative
+  modes D=63 DRU=1 F=46145 FRU=91 S=224
+  worst line 25639, -0x1.4fa50cfd57fffp-20, F, [1/64,1/32] [123/128,31/32] [11/64,3/16]
+  optional operations {'D unresolved': 1, 'loss panels': 3636434, 'lowered argument': 961, 'prefactor t cancelled': 50, 'weak divided difference': 31}
+group 2  boxes 41068  deepest 10  panels 29049655  volume 4611686018427387903/295147905179352825856
+  unmatched corners 0, all upper endpoints strictly negative
+  modes F=14899 FRU=63 S=26106
+  worst line 33478, -0x1.30d9f6b91e7ffp-81, S, [0,1/128] [3/590295810358705651712,7/1180591620717411303424] [3/32,7/64]
+  optional operations {'D unresolved': 0, 'loss panels': 26897228, 'lowered argument': 63, 'prefactor t cancelled': 0, 'weak divided difference': 0}
+group 3  boxes 512  deepest 0  panels 181248  volume 1/2048
+  unmatched corners 0, all upper endpoints strictly negative
+  modes C=512
+  worst line 4, -0x1.264ae7ed264bep-5, C, [0,1/64] [3/256,1/64] [1/64,1/32]
+  worst line 4, -0x1.9a711b76737d1p-6, C, [0,1/64] [3/256,1/64] [1/64,1/32]
+accepted ordinary panels 38655498
+PASS archived coverage and thresholds

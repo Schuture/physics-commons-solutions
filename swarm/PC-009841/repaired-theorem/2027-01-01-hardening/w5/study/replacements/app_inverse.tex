@@ -1,0 +1,1001 @@
+\section{Stability of the field inverse}\label{app:field}\label{sec:field}
+A paired diagonal is a real symmetric map on $\C^m\simeq\R^{2m}$ diagonal
+on the two real quadratures of each site in a unitary basis. Write
+$\langle T\rangle=(2m)^{-1}\tr_{\R}T$ and use the same brackets for a
+limiting trace. We complexify the real matrices when evaluating a scalar
+resolvent at complex $v$. Coordinate subspaces indexed by sites include
+both quadratures.
+
+\begin{plemma}{F7}{Haar inverse and compressions}\label{lem:F7}
+Let $L,D$ be deterministic real symmetric maps of norm at most $K_0$
+and $\langle L^2\rangle\langle D^2\rangle\le\chi<1$.
+Let $H=VLV^\dagger$ for a complex Haar unitary between the spaces.
+Admissibility at $\tau$ requires
+$|\langle L\rangle|,|\langle D\rangle|\le\tau$, and each map equal to
+a paired diagonal plus a symmetric map of real rank at most $\tau m$.
+There exist $B>1,C<\infty,\tau_*,c_*>0$, depending only on $K_0,\chi$,
+such that for admissibility at $\tau_*$ and all sufficiently large $m$
+\[
+ \sup_{|v|\le B}\|(I-vHD)^{-1}\|\le C
+ \quad\text{except with probability at most }e^{-c_*m}.
+\]
+Fix $1<b<B$. There is $c_1>0$ depending only on the same data and $b$
+such that for each fixed $0<\varepsilon<1$ one can choose
+$0<\tau\le\tau_*$ and then $m_0$, with the following consequence for
+all admissible lists at $\tau$ and $m\ge m_0$. For any predetermined
+family of at most $\exp(c_1\varepsilon^2 m)$ subspaces of dimension at most
+$c_1\varepsilon^2 m$ each,
+\[
+ \sup_{E,\ |v|\le b}
+ \|P_E(I-vHD)^{-1}H P_E\|\le\varepsilon
+\]
+together with the inverse bound, except with probability at most
+$\exp(-c_1\varepsilon^2m)$. Real subspaces are complexified in this formula.
+
+For any fixed $0<\kappa<1/C$, then any fixed $\omega>0$, sufficiently small
+$\tau$ gives
+\begin{equation}
+ \left|\frac1{2m}\sum_{i=1}^{2m}\log\max(s_i(I-HD),\kappa)\right|\le\omega
+ \label{eq:logint}
+\end{equation}
+outside a set of probability $\le\exp(-c_\omega m^2)$ at large $m$, where
+$s_i$ are singular values. This last event is simultaneous for admissible
+$D$ diagonal in real symmetric two-by-two blocks in one prescribed basis,
+up to the rank error. $L$ remains deterministic. Here $c_\omega$ may also
+depend on $\kappa,K_0,\chi$.
+\end{plemma}
+\pf We take $0\le\chi<1$ since the other case is empty.
+
+\paragraph*{Finite words.}
+For a fixed length use centered bounded symmetric factors alternately of
+the form $V T V^\dagger$ and $T'$ with deterministic multipliers.
+For words beginning and ending with the conjugated side the bilinear
+means on deterministic unit vectors are $O(m^{-1/2})$ uniformly.
+Here and below constants for a word can depend on its length and a common
+operator norm bound. To prove this, transport the vector from right to
+left, revealing the image of one new complex direction at a time.
+Conditional on the pairs already exposed, the unused map is Haar on the
+complex complements, by invariance under their unitaries. Ignore queries
+of zero fresh length. For a fresh image direction $u$, uniform on a
+complement of complex dimension $M=m-O(1)$,
+\[
+ \E(u^\dagger T u)=O(1/m),\qquad
+ \E |u^\dagger T u|^2=O(1/m).
+\]
+The real mean is the real normalized trace on that complement and the
+imaginary mean vanishes because the complex structure is skew and the
+compression symmetric. The second bound follows by \eqref{eq:w5haar}
+on real and imaginary parts with Lipschitz constant at most $2\|T\|$.
+For every previously exposed unit vector $p$,
+$\E|p^\dagger T u|^2\le 2\|T\|^2/M$ by isotropy in the real sphere.
+Each step transports the old-span part isometrically and the fresh part
+to a bounded length times $u$. After the next multiplier the expected
+norm of the projection on the enlarged exposed span is at most the old
+expected error times the norm bound plus $O(m^{-1/2})$, by these estimates
+on an orthonormal basis. Starting with zero error proves the induction
+without dividing by a small fresh length. The final fresh image has mean
+absolute overlap $O(m^{-1/2})$ with the test vector, which proves the claim.
+Splitting complexified tests into real and imaginary parts only changes
+the constant. Interchanging the spaces is allowed since $V^\dagger$ is Haar.
+
+Summing over a deterministic orthonormal basis gives vanishing mean
+normalized trace for every alternating centered word, absorbing one
+deterministic endpoint into a test for an even word. This proves scalar
+freeness in moments when the separate moments converge, by applying it
+to centered powers. Telescoping bounds the Lipschitz constants for fixed
+bilinear words and normalized trace words by $O(1)$ and $O(m^{-1/2})$
+respectively, since normalized trace costs at most $1/\sqrt{2m}$ times
+Frobenius norm. Hence fixed deviations cost $\exp(-c m)$ and
+$\exp(-c m^2)$. If the traces of the factors are at most $\tau$ in
+absolute value, subtracting them changes any of these fixed words by
+$O(\tau)$ in operator norm. These statements apply without any paired
+diagonal hypothesis.
+
+\paragraph*{Strong convergence for continuous profiles.}
+First let the two pairs of quadrature lists be fixed continuous functions
+of $j/m$, $1\le j\le m$, centered in the limit. We need norm convergence
+for the pair $(H,D)$, in addition to moment convergence. The external
+input here is Theorem A of H. Schultz,
+\emph{Non-commutative polynomials of independent Gaussian random matrices.
+The real and symplectic cases},
+\href{https://arxiv.org/abs/math/0308192}{arXiv:math/0308192},
+with three GOE variables and no imaginary ones. In its notation independent
+real symmetric $X,Y,Z$ with independent centered Gaussian upper triangles,
+variance $1/m$ off the diagonal and $2/m$ on it, have polynomial operator
+norms converging almost surely to those of a free semicircular triple of
+variance one in a faithful tracial model.
+
+Here are the trace and extension details. In the expected normalized
+trace of a word of length $2s$, Gaussian pairings require equal colors
+and identify endpoints of each paired edge of the trace cycle in one
+of the two possible orders, from the covariance
+$(\delta_{ik}\delta_{jl}+\delta_{il}\delta_{jk})/m$ for entries $ij,kl$.
+There are at most $s+1$ free vertices since the quotient graph is
+connected with at most $s$ edges. The power of $m$ is the number of
+vertices minus $s+1$. Equality requires a tree traversed twice,
+necessarily in opposite directions on each edge. Cutting at a leaf
+removes two adjacent paired steps, so the leading pairings are exactly
+the noncrossing equal-color pairings, each with coefficient one by the
+reverse construction. Odd moments vanish. In the variance expansion only
+pairings connecting the two cycles remain and the same connected bound
+with two trace divisors gives $O(m^{-1})$. These are the moments of the
+free semicircular triple (equivalently the recursion pairing the first
+letter and independently matching the two resulting intervals).
+In particular the empirical cdf of each variable tends in probability
+to the semicircle cdf $F_{\rm sc}$, by polynomial approximation on a
+fixed compact spectral interval using the norm theorem. Trace and norm
+convergence extend to continuous functions of individual variables by
+that approximation. For norm convergence with fixed matrix coefficients,
+the polynomial evaluation map into bounded matrix sequences modulo
+norm-null sequences is an isometric $*$-homomorphism on the generated
+limiting algebra by the norm theorem. On every fixed matrix amplification
+it remains injective entry by entry, hence isometric by the $C^*$ identity.
+Repeating on every subsequence gives convergence, since the quotient norm
+is the limsup. One can work throughout on probability-one subsequences
+with all the required trace convergences.
+
+Apply the two profiles of $D$ to $F_{\rm sc}(X)$ and those of $L$ to
+$F_{\rm sc}(Y)$ in the two-by-two real representation. Conjugate the latter
+by the realification of $\exp(i\pi F_{\rm sc}(Z))$, using cosine and
+sine in the two-by-two blocks. The resulting pair therefore has a joint
+norm and trace limit with faithful trace, in a matrix algebra over the
+semicircular model. In the real eigenbases of $X,Y$ the lists approach
+the prescribed lists in supremum norm. Indeed the empirical cdfs converge
+uniformly in probability by monotonicity on a finite mesh and continuity
+of the limit, so the ordered transformed eigenvalues differ uniformly from
+$j/m$ by $o_P(1)$. The connecting unitary is
+$O_1\diag(e^{i\theta_j})O_2$, where, conditional on the ordered
+eigenvalues and the eigenbasis of $Z$, the orthogonals are independent
+Haar by orthogonal invariance of the independent GOEs and random eigenvector
+signs. Repeated eigenvalues have zero probability by the nonzero
+discriminant polynomial. Also $\max_j|\theta_j-\pi j/m|=o_P(1)$.
+
+For a complex Haar $V$, the real and imaginary parts of $V^T V$ are
+commuting symmetric matrices, since it is symmetric unitary. Diagonalize
+them simultaneously and take ordered square-root angles in $[0,\pi)$.
+Removing those phases and the right orthogonal leaves a unitary complex
+orthogonal matrix, hence a real orthogonal. Independent external Haar
+orthogonals on the two sides preserve the law and angles, so both factors
+in this representation can be taken independent Haar given the angles.
+For each fixed positive $r$, $m^{-1}\tr_{\C}(V^T V)^r$ has mean zero
+by phase invariance and Lipschitz constant at most $2r/\sqrt m$.
+Equation~\eqref{eq:w5haar} and trigonometric approximation give convergence
+of the angle empirical law to uniform on $[0,\pi)$ in probability,
+as the cut point is null in the limit. A finite mesh gives the same
+quantile estimate. Couple the two representations using the same
+orthogonals. The operator-norm difference is $o_P(1)$ by the angle bound
+and continuity of the profiles. This proves the required strong limit in
+probability. Its two variables are scalar free by the centered word proof,
+which is essential because the two-by-two representation by itself gives
+no such inference.
+
+\paragraph*{A norm estimate.}
+For centered factors $T_1,\ldots,T_l$ from alternating free algebras
+with faithful trace, denote the trace norm of degree two by $\|\cdot\|_2$.
+Then
+\begin{equation}
+ \|T_1\cdots T_l\|\le(l+1)\prod_i\|T_i\|_2+
+                      \sum_i\|T_i\|\prod_{j\ne i}\|T_j\|_2 .
+ \label{eq:word}
+\end{equation}
+In the trace Hilbert space of the generated algebra the vacuum and
+alternating tensors of centered factors span densely by successive
+centering. Their inner products are tensor inner products for matching
+sequences and zero otherwise. To see this, multiply the adjoint of the
+first word by the second. Different adjacent algebras at the junction
+give a centered alternating trace, zero. For matching algebras split
+the product at the junction into its trace and centered part. Only the
+trace contributes, giving the recursion. Left multiplication by a
+centered factor creates on the vacuum or a word starting on the other
+side. On a matching first slot it contracts to the scalar part or
+multiplies and projects to the centered part. Creation and contraction
+have norm at most $\|T_i\|_2$ by the tensor formula and trace
+Cauchy--Schwarz, and centered multiplication at most $\|T_i\|$.
+In a product read from the right, after the first creation or centered
+multiplication all later steps create by alternation. Thus there are
+$l+1$ possible splits into contractions and creations, or one centered
+multiplication at a specified position. Summing the norm bounds gives
+\eqref{eq:word} since the left representation is faithful.
+
+Put $K=2(1+K_0)$, $\chi_1=(1+\chi)/2$ and choose
+$1<B<b_1<b_0$ with $b_0\sqrt{\chi_1}<1$, for example by
+dividing the interval from one to $1/\sqrt{\chi_1}$ into four
+equal parts. Now fix $1<b<B$ for the compression claim.
+For limits with norm bounds $K$ and product of second moments at most
+$\chi_1$, \eqref{eq:word} bounds $b_0^l\|(HD)^l\|$ by
+\[
+ b_0^l\{(2l+1)\chi_1^{l/2}+2lK^2\chi_1^{(l-1)/2}\}.
+\]
+Consequently, with $r_0=b_0\sqrt{\chi_1}$ in this paragraph, the sum
+of all the power bounds, including the zeroth, is at most
+\[
+ S_0=\frac{1+r_0+2b_0 K^2}{(1-r_0)^2}.
+\]
+Indeed sum $(2l+1)r_0^l+2l b_0 K^2 r_0^{l-1}$ over $l\ge0$.
+The series for the inverse in the limiting algebra converges absolutely
+and uniformly for $|v|\le b_0$ and has norm at most $S_0$.
+
+To transfer this estimate use the statistic
+$Z=\min_{|v|\le b_0}s_{\min}(I-vHD)$. At fixed $v$ the least
+singular value converges in probability to the corresponding lower
+spectral bound in the limiting model. Indeed if $T=I-vHD$ and
+$M=(1+b_0 K^2)^2$, its square is $M-\|MI-T^*T\|$ by positivity.
+This uses only polynomial norm convergence. The finite and limiting
+lower bounds are $K^2$-Lipschitz in $v$, by testing on all unit vectors
+in the respective faithful representations. A finite mesh gives
+convergence of the minima. In particular for fixed profiles
+$\E Z\ge3/(4S_0)$ eventually by boundedness. The minimum itself is
+$2b_0 K^2$-Lipschitz in $V$ by telescoping. Hence
+\[
+ \Pr\{Z<1/(2S_0)\}\le
+           2\exp[-m/(768 b_0^2 K^4 S_0^2)]
+\]
+by \eqref{eq:w5haar}. The constants in the exponent depend only on
+$K_0,\chi$. The onset for a particular pair of profiles is qualitative.
+
+\paragraph*{Uniform reduction to finitely many profiles.}
+We give the order of choices to handle possible outliers of the lists.
+For small $\zeta>0$ assume $\tau_*\le\zeta$. Clip the paired parts to
+$[-K_0,K_0]$. If the exceptional rank is $r$, at most $r$ eigenvalues
+can lie above the interval and at most $r$ below, by the min--max principle
+on the kernel of the perturbation. The new rank error is at most $3r$
+and has norm at most $2K_0$. Reorder pairs in a square grid of cells
+of diameter $\le\zeta$ in $[-K_0,K_0]^2$. If there are $N$ cells, replace
+their fractions by multiples of $1/J$ summing to one, each changed by
+at most $1/J$, where $J\ge 4N/\zeta$. This is done by rounding down,
+then rounding up the largest remainders. Use constant representatives
+on successive intervals of the specified lengths. Interpolate linearly
+just across their boundaries on intervals of total length at most $\zeta$
+and subtract the limiting scalar trace from both profiles. This is a
+finite set of choices fixed independently of $m$.
+
+After a permutation, for all but $O(\zeta m)+O(N)$ pairs the list and
+the profile before centering differ by at most $\zeta$, by matching
+within cells and discarding interpolation sites. The trace subtracted is
+$O_K(\zeta+N/m)$ from the trace and rank bounds. Consequently each actual
+map is the corresponding centered profile at the mesh, plus an error of
+norm $O_K(\zeta+N/m)$ and a symmetric error of bounded norm supported
+on a deterministic subspace of real dimension $O_K(\zeta m+N)$.
+The bounds here can for example be obtained by counting $2N$ endpoint
+roundings for the original intervals and $2N$ for the interpolations,
+then adding $N m/J+\zeta m$ unmatched sites and the clipped rank.
+The mesh moments of the finite profiles approach their integrals.
+Telescoping the squares and bounding the normalized trace of a rank $r$
+map by $r\|\cdot\|/(2m)$ shows that the limiting profile second-moment
+product is $\le\chi_1$ for all pairs used, by taking $\zeta$ sufficiently
+small and $m$ sufficiently large. Absorb the norm errors first into the
+profile matrices. By telescoping $HD$ the minimum
+singular value changes by at most $O_K(b_0(\zeta+N/m))$, which we
+make at most $1/(4S_0)$. Thus on $|v|\le b_0$ the inverse norm with
+these intermediate matrices is at most $C_0=4S_0$.
+We may take the maximum onset of the finitely many norm estimates.
+
+\paragraph*{A compression estimate given an inverse bound.}
+Suppose a deterministic pair of multipliers of norms $\le K$ has inverse
+bound $A$ on a disk of radius $r_2$, with failure probability at most
+$e^{-c m}$. Take $r_1<r_2$ fixed. On the good set, Cauchy's formula gives
+$\|(HD)^j\|\le A r_2^{-j}$. Thus
+$R_v=(I-vHD)^{-1}H$ on $|v|\le r_1$ is approximated through degree $d_0$
+by $\sum_{j=0}^{d_0}v^j(HD)^jH$, with error at most
+$AK(r_1/r_2)^{d_0+1}/(1-r_1/r_2)$. For an accuracy $0<e<1$ make this
+$<e/100$. For fixed unit tests the real and imaginary parts of the
+bilinear form of $R_v$ are bounded by $AK$ and Lipschitz on this good
+set with constant at most
+$2K(A+r_1 A^2K^2)$ in $V$. This follows from the inverse identity between
+the two endpoints, without requiring a path in the good set. Extend each
+part with the same Lipschitz constant by the infimum of its values plus
+that constant times distance, then clip to $[-AK,AK]$. Its mean has
+magnitude $<e/25$ for sufficiently small absolute trace bounds and large
+$m$. Indeed the polynomial terms have mean $O_{d_0,K,r_1}(m^{-1/2}+
+|\langle L\rangle|+|\langle D\rangle|)$ by the odd word estimate, and
+outside the good set the bounded extension and the fixed polynomial cost
+$O_{d_0,K,A,r_1}(e^{-c m})$ in expectation (here the exponential is in
+base $\mathrm e$).
+
+Equation~\eqref{eq:w5haar} now gives an exponent proportional to $e^2 m$
+with constant independent of $d_0$. A $1/4$-net of the complexified unit
+sphere in dimension $s$ has size $\le9^{2s}$ by disjoint balls, and
+testing on both nets bounds the operator norm by twice the largest
+bilinear value, by two triangle inequalities. Take deviations $e/12$ on
+each real and imaginary part. A disk mesh of spacing at most
+$e/[8(1+A^2K^3)]$ suffices, since the inverse identity gives Lipschitz
+constant $A^2K^3$ in $v$ for $R_v$. The mesh size is independent of $m$.
+Union bounding gives compression $\le e$ on any predetermined family
+of size $\le\exp(c' e^2 m)$ and dimensions $\le c'e^2 m$, except with
+probability $\le\exp(-c'e^2m)$, at large $m$. Take $c'$ small compared
+to $c$ and to the concentration coefficient divided by $2+4\log9$.
+This separates the accuracy dependence of the trace tolerances and size
+threshold from the coefficient in the exponent.
+
+\paragraph*{Restoring the rank errors.}
+Apply the preceding estimate with $(r_1,r_2)=(b_1,b_0)$ on the output
+exceptional space $P$ (also denoting its projection) at fixed accuracy
+$e<1/(4Kb_0)$. Write $D_{\rm new}=D+E$, $E=PEP$ and $\|E\|\le 2K$.
+For $u=(I-vH D_{\rm new})^{-1}f$ the defining equation is equivalent to
+\[
+ u=(I-vHD)^{-1}f+vR_v E Pu .
+\]
+After projection it has a unique solution for $Pu$ of norm $\le2C_0\|f\|$,
+since $\|v P R_v P E\|\le1/2$. Substitution gives a full inverse bound
+$C_1=C_0(1+4b_0 C_0 K^2)$. For the input rank error use
+$(I-v V^\dagger D_{\rm new} V L)^{-1}$, which has the same uniform bound
+on the disk by adjoint and conjugation. Here $L$ still denotes the
+intermediate list and $D_{\rm new}$ is deterministic. Apply the compression
+estimate in these reversed coordinates with $(r_1,r_2)=(B,b_1)$
+on the deterministic input exceptional space at the same fixed accuracy.
+Restoring that rank term gives $C_2=C_1(1+4b_0 C_1 K^2)$ on $|v|\le B$.
+All length, trace and dimension requirements in these two uses are fixed
+independently of $\zeta$. Choose it small enough for them, for the singular value perturbation and for the
+second moments, then $\tau_*\le\zeta$ and the common onset.
+
+For an explicit exponent after these restorations take $C=2C_2$.
+Uniformly over the lists just considered, the minimum singular value
+on $|v|\le B$ is at least $1/C_2$ with probability at least $3/4$
+eventually. Apply the same Lipschitz estimate for this minimum as for
+$Z$, with $S_0$ replaced by $C_2$ and $b_0$ by $B$. This gives
+the first assertion with
+$c_*=1/(1536 B^2 K^4 C_2^2)$ at large $m$, absorbing the factor two.
+Now apply the compression estimate to the actual lists at $(b,B)$ for
+the requested $\varepsilon$. For example with
+$L_*=2K(C+b C^2K^2)$ one may take
+\[
+ c_1=\frac{\min(c_*,1/(1728 L_*^2))}{8(2+4\log9)} .
+\]
+Indeed the deviations $\varepsilon/12$ in \eqref{eq:w5haar} have
+coefficient $1/(1728 L_*^2)$, the log cost of the sphere and family
+nets is at most $c_1(1+4\log9)\varepsilon^2m$, and the disk mesh and
+constant factors are absorbed eventually at each fixed accuracy.
+This proves the first two claims and explains why the inverse constant
+precedes the compression accuracy.
+
+\paragraph*{The simultaneous clipped log.}
+For fixed deterministic admissible lists, on the inverse event all singular
+values at $v=1$ exceed $\kappa$ and
+\[
+ \frac{1}{2m}\log|\det_{\R}(I-HD)|
+ =-\sum_{j\ge1}\frac{\langle(HD)^j\rangle}{j}.
+\]
+Indeed the spectral radius is $\le 1/B$ and the series tail is bounded by
+$\sum_{j>J} CB^{-j}/j$ by Cauchy's formula. One can also obtain the
+identity by summing the scalar log series over complex eigenvalues with
+multiplicity and taking real parts. The clipped functional is bounded
+everywhere. Discard a fixed small series tail and use the even word
+estimate on the finite sum, adding the bounded costs on the exceptional
+set. Thus its mean is within $\omega/4$ of zero by choosing $\tau$ small
+and $m$ large. For singular values in decreasing order,
+$\sum_i (s_i(A)-s_i(B'))^2\le\|A-B'\|_{\rm F}^2$.
+For example, apply the eigenvalue inequality to symmetric dilations with
+off-diagonal blocks $A,A^*$ and $B',B'^*$. The eigenvalue inequality
+follows by expanding the squared difference in the two eigenbases and
+bounding the mixed term by its ordered pairing, since squared overlaps
+form a doubly stochastic matrix. Hence the clipped functional has Lipschitz
+constant $O_K(1/(\kappa\sqrt m))$ in $V$, giving tails
+$\exp(-c_{\omega,\kappa,K}m^2)$ by \eqref{eq:w5haar}.
+
+For simultaneity, clip the block part as before. Cover its bounded
+two-by-two symmetric blocks in operator norm to fixed error $\eta$ on
+each site, using at most $(1+C_K/\eta)^{3m}$ cells. Use as representative
+in each nonempty cell an actual admissible $D$ including its rank error.
+Two members differ by a map of norm $\le2\eta$ and a map of rank
+$\le6\tau m$ and norm $\le4K$. Thus the functional changes by
+$O_K((\eta+\sqrt\tau)/\kappa)$ by the same singular value inequality.
+Choose $\eta,\tau$ small and union bound on the representatives. This
+proves \eqref{eq:logint} also for a choice of $D$ depending on $V$.
+The proof works for any prescribed block basis in the statement.
+\eop
+
+For sparse site sets of size $\le s m$, $s\le1/2$, the logarithm of their
+number is at most $m[-s\log s-(1-s)\log(1-s)]$, by the binomial expansion.
+Thus one may take $s=c_2\varepsilon^2/\log(\mathrm e/\varepsilon)$ with
+sufficiently small $c_2$ in the compression claim. Projecting to a fixed
+complement and adjoining finitely many fixed test vectors costs at most
+that fixed number in dimension. The exponents here are obtained by fixed
+inequalities, while the onset for strong norm convergence is existential.
+No estimate with a positive trace tolerance independent of accuracy is
+possible for F7 compressions. For $K_0=1,\chi=1/2$ take $L=sI,D=0$,
+$0<s<\min(1,\tau)$, so each singleton compression is $sI$.
+Nor would weak convergence of the diagonal laws suffice for norm
+convergence. One exceptional pair of height one in a list otherwise zero,
+centered by its mesh average, tends to zero in law and to one in norm.
+Continuous profiles varying with $m$ can realize this by a triangular
+bump centered on a mesh point of width $1/(2m)$.
+
+\subsection{The conditioned block}\label{sec:F9}
+For the rest of the field analysis suppose $\beta>1$, so $\alpha<1$.
+Take the F1 maximizer at $(1,0)$, and define
+\[
+ q=1-e^{-K'(z)},\quad\gamma=1-q,\quad c=1-z,\quad
+ t=d/\gamma,\quad a=1-t,\quad u=a/t,\quad\ell=q/\gamma .
+\]
+Thus $0<q<p$, $0<a<p<\lambda$ and the density in \eqref{eq:xz} is $cu$.
+The symbol $a$ now describes a tilt. On active real, active imaginary
+and inactive quadratures the input covariance (in the $\sqrt2$
+convention), limiting fractions and filter are
+\[
+ C=(d/(1-\lambda),d/(1+\lambda),d),\quad
+ f_s=(\alpha/2,\alpha/2,1-\alpha)_s,\quad
+ L_s=\frac{C_s-\gamma}{zC_s+c\gamma}.
+\]
+The three $L_s$ are distinct by strict monotonicity in $C_s$ and nonzero
+by $0<a<\lambda$. Brackets for these lists use the weights $f_s$ at
+the limit. At finite size $L$ acts on the actual quadratures.
+For a scaled field $w\in\C^m$ and bits $S$ define
+\begin{gather*}
+ T_i=|w_i|^2/\gamma,\quad R_i=t e^{-T_i},\qquad
+ M_i=\one_{i\in S}\,w_i/(1-R_i),\quad B=M-cw,\\
+ H=ULU^\dagger,\quad F=w-HB,\quad D=B'(w),\quad J=I-HD .
+\end{gather*}
+$J$ here is a real Jacobian, distinct from \eqref{eq:J}. All site derivatives
+through order two are bounded at this point and on a small fixed parameter
+neighborhood since $1-R_i\ge a>0$ and polynomials times $e^{-T_i}$ are
+bounded. The site maps have at most linear growth. Write
+$\|w\|_m=\|w\|/\sqrt m$.
+The target law is $w\sim\mathcal{CN}(0,q)$ with conditional dark
+probability $R=t e^{-|w|^2/\gamma}$. Its marginal dark probability is $d$.
+A record is typical at tolerance $e$ if its site empirical law of field
+and bit has bounded Lipschitz distance $\le e$ from this law and second
+moment error $\le e$. The tests in the distance have sup norm and Lipschitz
+constant $\le1$ with Euclidean plus discrete distance. Weak convergence
+and convergence of second moments imply convergence for every continuous
+test of at most quadratic growth. Indeed use the bounded truncations
+$\min(|w|^2,A)$ and then let $A$ increase to bound the remaining squared
+mass. Every use at a fixed tolerance with strict slack follows by this
+truncation and compact approximation or by contradiction along tolerances
+tending to zero. The same convention applies to tuples of scaled columns.
+
+\begin{plemma}{F8}{input and output identities}\label{lem:F8}
+Write $l_2=\langle L^2\rangle$ at the limit and $d_2$ for the limiting
+normalized real trace of $D^2$. For tolerances tending to zero,
+\begin{gather*}
+ \langle L\rangle=0,\quad \langle D\rangle\to0,\quad l_2d_2<1,\\
+ \E\bar wB=zq,\qquad \E|B|^2=b_0=z(z+c\gamma),\qquad
+ K(z)-zK'(z)=\log\gamma-\langle\log(zC+c\gamma)\rangle .
+\end{gather*}
+\end{plemma}
+\pf The input identities hold on the interior input curve
+$Q(z)=1-e^{-K'(z)}$, $\gamma=1-Q(z)$, $c=1-z$, with $a,u$ varying
+accordingly. In fact $L_s=(\lambda_s-a)/(1-az-c\lambda_s)$,
+$\lambda_s=\lambda,-\lambda,0$. Putting $b=1-az$ gives
+\[
+ b(b^2-c^2\lambda^2)\langle L\rangle
+ =\alpha c\lambda^2 b-ab^2+(1-\alpha)ac^2\lambda^2=0
+\]
+by \eqref{eq:xz} at $x=ca/(1-a)$, after multiplying by
+$a b^2\lambda^2$ in that equality. Thus
+$\langle\gamma/(zC+c\gamma)\rangle=1$, from
+$1-zL=\gamma/(zC+c\gamma)$. Also $1+cL=C/(zC+c\gamma)$ and
+$\langle C\rangle=1$. Both sides of the last identity in the lemma
+vanish at zero and have derivative $z\gamma'/\gamma$. Differentiating
+$\langle L\rangle=0$ gives
+\begin{equation}
+ Q'(z)=\frac{\gamma l_2}{1-zc l_2},\qquad
+ 1-zc l_2=\langle(1-zL)(1+cL)\rangle
+         =\langle\gamma C/(zC+c\gamma)^2\rangle>0 .
+ \label{eq:w5input}
+\end{equation}
+
+At full readout write $h=\one_{\rm click}/(1-R)-1$ and
+$r_1=R/(1-R)$. Under the target $T=\ell X$ with $X$ unit exponential,
+and $h$ takes values $-1,r_1$ of probabilities $R,1-R$. Its conditional
+mean is zero and second moment $r_1$. Then $B=(z+h)w$ gives the stated
+moments since $\E T r_1=z$ by \eqref{eq:J}. The tangential and radial
+eigenvalues of $D$ in the site phase are $z+h$ and
+$z+h-2\one_{\rm click}TR/(1-R)^2$. Their mean gives limiting trace zero.
+For a uniform norm estimate note that
+$TR/(1-R)\le T/(e^T-1)\le1$ with the continuous convention at zero.
+Thus on a click the radial entry before subtracting $c$ has modulus
+at most $1/(1-R)$ and $\|D\|\le c+1/a$ for all records.
+For the square use
+\[
+ C_j=\E[T^jR/(1-R)^2]\quad(j=1,2),\qquad K_i=\E[T^2r_1^i]\quad(1\le i\le3),
+ \qquad C_2=K_1+K_2.
+\]
+Here $C_j$ with a numerical index denotes an integral. A sector index on $C$ denotes the input variance.
+For $J_{\rm out}(\ell)=\phi'(\log(1+\ell))$,
+\begin{align*}
+ \ell J_{\rm out}'(\ell)&=z+qC_1-C_2,\qquad
+ \E r_1=C_1+z/\ell,\\
+ 2(K_2+K_3)&=2C_1-C_2/q,\qquad K_1=\ell(2z-C_2).
+\end{align*}
+The first derivative holds by $\ell\partial_\ell R=(q-T)R$ at fixed
+$X,d$. For the other three identities apply $\E f'(T)=\E f(T)/\ell$
+to $Tr_1,T^2r_1(1+r_1),T^2r_1$, which vanish at zero, using
+$r_1'=-r_1(1+r_1)$ at fixed $t$. The integrals have exponential tails
+and bounded denominators locally. Squaring the eigenvalues and averaging
+gives
+\begin{align*}
+ d_2&=z^2+\E r_1-2[z^2+(C_1-z)]+2(K_2+K_3)\\
+    &=2z-z^2-C_1+z/\ell+2(K_2+K_3)
+     =zc+\gamma\partial_q[\phi'(-\log(1-q))].
+\end{align*}
+Combining \eqref{eq:w5input} with F1's strict derivative bound proves
+$l_2d_2<1$. \eop
+
+\begin{plemma}{F9}{conditional inverse at fixed accuracy}\label{lem:F9}
+There are $C_0,c_3,c_4>0$ depending only on the strictly informative
+physical point such that for every sufficiently small fixed
+$\varepsilon>0$ one can take
+$\delta=c_3\varepsilon^2/\log(\mathrm e/\varepsilon)$, a sufficiently small
+fixed $e_0>0$ and then $m_0$. For each $m\ge m_0$, fix any record
+$(w,S)$ typical to $e_0$ and any feasible complex Gram data for
+\[
+ Y=U^\dagger B,\qquad w'=ULY,\qquad \|w'-w\|_m\le e_0 .
+\]
+Precisely, prescribe $Y,w'$ for which $(Y,LY)$ and $(B,w')$ have
+identical complex Gram matrices. Use the uniform completion of the
+isometry between these pairs. Then, except with conditional probability
+at most $\exp(-c_4\varepsilon^2 m)$,
+\begin{equation}
+ \|J^{-1}\|\le C_0,\qquad
+ \max_{|E|\le\delta m}\|P_E J^{-1}H P_E\|\le\varepsilon .
+ \label{eq:F9}
+\end{equation}
+The second test ranges over all site sets in one draw. The probability
+bound is uniform in the fixed data. The event is not asserted simultaneously
+over all records. A fixed finite list of test directions can be added to
+the complementary compression below. The conclusions persist with slack
+in a fixed neighborhood in normalized field norm, Hamming fraction and
+circuit operator norm, including segment averages of derivatives at fixed
+bits and circuit.
+\end{plemma}
+\pf Put $Y_+=\re Y_{1:k}$, $Y_-=\im Y_{1:k}$, and let $Y_0$ be the
+inactive vector. In the limit of vanishing tolerances the three squared
+lengths divided by $m$ and the active cross term satisfy
+\[
+ \|Y_s\|_m^2\to u_s=f_s z(zC_s+c\gamma),\qquad
+ Y_+^T Y_-/m\to0 .
+\]
+Indeed the moments of the lengths with rows $1,L_s,L_s^2$ are
+$\|B\|_m^2,\re(B^\dagger w')/m,\|w'\|_m^2$ tending to $b_0,zq,q$ by F8.
+For the proposed lengths these moments follow from $\langle C\rangle=1$,
+$\langle L\rangle=0$ and $zC+c\gamma=\gamma/(1-zL)$, using
+$zL=Cz/(zC+c\gamma)-z\gamma/(zC+c\gamma)$ or
+$L/(1-zL)=(C-\gamma)/\gamma$.
+The Vandermonde is invertible. The imaginary part of $Y^\dagger LY$
+is $(L_--L_+)Y_+^T Y_-$ and that of $B^\dagger w$ is zero.
+All $u_s>0$. The limiting complex Gram determinant divided by $m^2$
+is $b_0q-(zq)^2=\gamma z q>0$.
+
+The complex span of the two real active lists and the inactive vector
+reduces $L$ and has dimension three eventually. On the output take
+$e_1,e_2$ by complex Gram--Schmidt of $w',B$ in that order. These are
+within $o(1)$ in Euclidean norm of
+\[
+ w/\sqrt{mq},\qquad (B-zw)/\sqrt{m\gamma z}
+\]
+respectively. Reveal the remaining image $e_3$ in the triple by
+choosing a unit completion on the input side using only the prescribed
+data. Its output law is uniform on the unit sphere perpendicular to
+$e_1,e_2$. Conditional on it, the remaining unitary is Haar on the
+complements. Let $P$ be the output triple projection, $Q_0=I-P$,
+$H_1=PHP$. Then $H$ has zero off-blocks for this splitting.
+The entries of $PDP$ involving $e_3,ie_3$ have arbitrarily small
+fixed absolute value except with probability $\exp(-c m)$ for sufficiently
+small tolerances. For a diagonal entry its expectation is the normalized
+trace up to $O(1/m)$. For the mixed entry on the third line it is zero by
+skew symmetry, and the remaining entries have zero mean by symmetry of
+the vector. Apply \eqref{eq:w5haar} to each entry with Lipschitz constants
+at most $2\|D\|$.
+
+\paragraph*{The two nontrivial blocks.}
+The first two modes of the limiting compressions split into radial
+$(e_1,e_2)$ and phase $(ie_1,ie_2)$ pairs. For $D$ the site ratios are
+real, while for $H$ all mixed entries are multiples of the active cross
+term or vanish on the inactive space. Let $g_0=\sqrt{\gamma z/q}$,
+$u_1=(1,0)^T$ and $v_1=(g_0,-z)^T$. In this paragraph $L_r=L$
+and $L_t$ exchanges the active entries of $L$. On the two pairs the
+limiting matrices of $H$ are
+\[
+ H_s=(a_s u_1u_1^T-l_s v_1v_1^T)/z,\quad
+ l_s=\langle L L_s\rangle,\qquad
+ a_s=g_0^2\langle LL_s/(1-zL)\rangle,\quad s=r,t .
+\]
+Indeed substitute $LY/\sqrt{mq}$ and $(1-zL)Y/\sqrt{m\gamma z}$ for
+the input basis, using $u_s=f_s z\gamma/(1-zL_s)$ with the sector
+index in this last identity. The entries are
+$g_0^2\langle L^2L_s/(1-zL)\rangle,g_0 l_s,\langle(1-zL)L_s\rangle$,
+giving the matrix. Multiplication by $i$ exchanges the active quadratures.
+The length moment $q$ gives $a_r=1$, $l_r=l_2$ and
+$|l_t|\le l_2$ by Cauchy--Schwarz. Also $a_t<1$ since the active
+weights are equal and $l/(1-zl)$ is strictly increasing on the list range.
+
+For $D$ the two blocks are
+\[
+ D_t=\begin{pmatrix}z&g_0\\g_0&v\end{pmatrix},\quad zv=z^2+C_1-2z,\qquad
+ D_r=D_t-R_0,\quad R_0=
+ 2\begin{pmatrix}\gamma K_1/q&\sqrt{\gamma/(qz)}K_2\\
+ \sqrt{\gamma/(qz)}K_2&K_3/z\end{pmatrix}.
+\]
+For example, the phase entries use $\E Th=0$, $\E Th^2=z$ and
+$\E Th^3=\E T(r_1^2-r_1)=C_1-2z$ in the two coordinates $w,hw$.
+For the radial correction only clicks contribute, with $h=r_1$,
+giving the three integrals $K_i$. Set $a_0=g_0^2-zv$.
+For $T_*=(u_1,v_1)$ one has $T_*^TD_t T_*=\diag(z,-za_0)$.
+Using $\det(I-AB)=\det(I-BA)$ gives
+\begin{align}
+ \det(I-H_tD_t)&=(1-a_t)(1-l_t a_0),\nonumber\\
+ \det(I-H_rD_r)&=\frac{(R_0)_{11}}{z}
+ \left[1-l_2\{a_0+2(K_3-K_2^2/K_1)\}\right].
+ \label{eq:blockdets}
+\end{align}
+In the second computation the Schur remainder for $T_*^T R_0 T_*$
+is $z^2((R_0)_{22}-(R_0)_{12}^2/(R_0)_{11})$.
+F8 gives
+\[
+ d_2-a_0=2(K_2+K_3),\qquad d_2-(K_2+K_3)=zc+K_1/(2\ell q)>0 .
+\]
+Thus $|a_0|<d_2$ and the expression in braces is below $d_2$.
+Both determinants are strictly positive. In $I_P-H_1PDP$ the last two
+real columns approach identity columns, so the determinant approaches
+the product just proved, up to the arbitrarily small errors indicated
+above. A fixed inverse bound follows, for instance by bounding the other
+five singular values by $1+\|H\|\|D\|$.
+
+\paragraph*{The complementary block.}
+Let $H_0=Q_0 H Q_0$ on the complement, $D_{00}=Q_0 D Q_0$ there,
+and $R_*=(I-H_0D_{00})^{-1}H_0$. The multipliers for this Haar map
+are paired up to bounded rank. To remove three complex directions, use
+a unitary taking them to three coordinate axes in a paired basis, equal
+to identity off their combined span with those axes. Conjugating and
+deleting the axes changes the paired form by bounded rank and normalized
+traces of the first two powers by $O(1/m)$. The strict second moment
+margin follows from F8. Given all three images apply F7 to
+\[
+ Q_0\ran P_E+\ran(Q_0DP)+\mathcal T
+\]
+for all $|E|\le\delta m$, where $\mathcal T$ is the span of any fixed
+number of additional directions determined before the complementary
+unitary. Thus $I-H_0D_{00}$ has bounded inverse and the compressions of
+$R_*$ have norm at most $e$ with failure at most $\exp(-c e^2 m)$
+for each sufficiently small fixed $e$, with $\delta$ as in F7. The
+dimension $m-3$ only changes the constants. Since
+\[
+ S_*=I_P-H_1(PDP+PDQ_0 R_* Q_0DP)
+\]
+differs from the preceding finite block by at most
+$\|H_1\|\|D\|^2 e$, its inverse is bounded uniformly for small $e$.
+In $Ju=f$ the complementary equation gives
+$Q_0u=(I-H_0D_{00})^{-1}Q_0 f+R_*Q_0DPu$. Substitution gives a
+bounded inverse on the whole space, with constant independent of $e$,
+and
+\[
+ J^{-1}H=Q_0 R_* Q_0+
+ (P+Q_0R_*Q_0DP) S_*^{-1}H_1(P+PDQ_0R_*Q_0).
+\]
+Here $R_*$ is real symmetric by the identity moving $H_0$ across its
+resolvent. The compression to $E$ has norm at most
+$e+C'(\|P_E P\|+\|D\| e)^2$ by the same complementary test.
+
+For the first two columns $\|P_E e_j\|\le C''e$ simultaneously after
+taking $\delta$ sufficiently small as above and typicality sufficiently
+strict. Indeed for any $A>0$,
+\[
+ m^{-1}\sum_{i\in E}|w_i|^2\le A\delta+
+                       m^{-1}\sum_i (|w_i|^2-A)_+ .
+\]
+The target excess is $q e^{-A/q}$, so take $A$ of order
+$1+\log(1/e)$, then use typicality, $|B_i|\le C|w_i|$, the bound on
+$w'-w$ and the Gram pivots. For $e_3$,
+$\E\|P_E e_3\|^2\le |E|/(m-2)$. Apply \eqref{eq:w5haar} to the norm,
+which is 1-Lipschitz, and take the union bound from F7. Taking $e$ a
+small constant times $\varepsilon$ and reducing $c_3,c_4$ gives the
+stated claim. This proof also gives the complementary estimate
+conditionally on a \emph{fixed} third image meeting the finite block
+and column bounds. Under that conditioning one must check those bounds
+or impose the extra image tests. The sphere draw has already been made.
+
+\paragraph*{Neighborhoods.}
+Small operator changes in $H,D$ preserve inverse bounds with a factor
+of two and change $J^{-1}H$ by at most a constant times the change by
+the inverse identity. For changed bits and fields discard the flipped
+sites and those where either endpoint of the proposed segment differs
+from the old field in modulus of the difference by more than $b_2$.
+At most the Hamming fraction plus the sum of the normalized squared
+distances divided by $b_2^2$ is discarded. Off these sites the derivative
+changes by $O(b_2)$ also on the segment. The remaining change $E_0$
+is supported on $P_0'$ of size at most $\delta m/2$, with norm at most
+twice a fixed multiplier bound $K$. Write $R=J^{-1}H$ after the small
+operator changes. Solve for the $P_0'$ component first as in F7. If
+$2K\|P_0' R P_0'\|\le1/2$, the new inverse has norm bounded by a fixed
+constant and the correction to $R$ is
+\[
+ R P_0' E_0 (I_{P_0'}-P_0' R P_0' E_0)^{-1}P_0' R .
+\]
+Testing on sets of size $\le\delta m/2$ costs at most $4K$ times the
+squared old compression bound on the union. Thus for sufficiently small
+initial $\varepsilon$ one can allow, for example, three times that
+accuracy at half the fraction and a larger fixed inverse constant.
+Choose operator and $b_2$ thresholds small first and then normalized
+distances and Hamming fraction. The same holds for averaged $D$ on
+segments, so integrating $F'$ between two zeros in a small common ball
+proves local uniqueness. Finitely many perturbations are allowed with
+prior slack. Scalar parameters varying in a small neighborhood are covered
+by the same proof since the derivatives of $D$ in those parameters are
+bounded. \eop
+
+\subsection{Sharp dependence of the conditional exponent}\label{sec:seven}
+Take $\alpha=1/10,\nu=1$ and multiples of ten. Here
+$\beta=2.9/1.21>1$ and the limiting dark fraction is $10/11$.
+Choose records converging to the target with a designated dark coordinate
+zero. For instance use conditional quantiles of $|w|^2$ in the two
+groups with independent uniform phases, fixing one typical realization
+and changing one bounded coordinate. Alternatively take an infinite
+independent sample from the target and replace the first site.
+The constraints $w'=w$ are feasible at all sufficiently large sizes.
+Indeed $B^\dagger w$ is real, and the unique finite solution for the three
+squared lengths in F9 stays strictly positive. Choose the active lists
+orthogonal of those lengths, with an inactive vector of the remaining
+length. Equal complex Gram matrices give an isometry of the pairs,
+extendible to a unitary.
+
+Let $\mathcal D$ be the complex subspace of dark sites orthogonal to the
+dark restriction of $w$. Its complex dimension $b$ satisfies $b/m\to10/11$.
+All its unitaries acting on the left fix $B,w'$ and commute with $D$, which
+equals $-cI$ on the dark block. They preserve the uniform completion law
+and conjugate the real symmetric
+\[
+ R=J^{-1}H=(H^{-1}-D)^{-1}
+\]
+when defined. The event $\|J^{-1}\|\le C_0$ is invariant. On it
+$\|R\|\le K$ and $s_{\min}(R)\ge l=(\|L^{-1}\|+\|D\|)^{-1}$
+with a common positive lower bound, since $L$ has no zero sector value.
+We can use a smaller fixed $l>0$ here and below.
+
+In fact the fixed real singleton in this subspace has conditional failure
+probability for the joint tests of \eqref{eq:F9} at least
+$\exp(-C\varepsilon^2m)$ for every sufficiently small fixed $\varepsilon$
+and then large $m$. To prove this let $n=2b$ and compress $R$ to $\mathcal D$.
+On the intersection $\mathcal D\cap R^{-1}\mathcal D$, of real dimension
+at least $2n-2m$, the compression has norm on every vector at least $l$
+times its length. By min--max that many eigenvalues have absolute value
+at least $l$. Changing the sign of the form if necessary, we can select
+$k'=\lfloor n/8\rfloor$ eigenvalues $\ge l$. Independently rotate the
+designated real unit vector by Haar on $\mathcal D$. Its law is uniform
+on the real sphere, realized by normalizing $n$ independent real normals.
+The quadratic form has mean $\mu$ equal to the eigenvalue average and
+variance at most $2K^2/n$ by the sphere fourth moment. For $|\mu|>2\varepsilon$
+Chebyshev suffices. Otherwise put $r=k'/n$, and write $\mu_1,\mu_2$ for
+the means inside and outside the selected eigenspace. Then
+$\mu_1-\mu_2=(\mu_1-\mu)/(1-r)\ge l/2$.
+The squared mass $T$ on the selected space is
+$\mathrm{Beta}(k'/2,(n-k')/2)$ and independent of both normalized
+directions, by the independent normal decomposition. Given $T$ the mean
+is $\mu+(T-r)(\mu_1-\mu_2)$ and variance $O(K^2/n)$ by the same fourth
+moment on each space. For
+$8\varepsilon/l\le T-r\le9\varepsilon/l$ the conditional mean is at
+least $2\varepsilon$. The interval is inside a fixed compact subinterval
+of $(0,1)$ for sufficiently small fixed $\varepsilon$. Its beta density
+has log
+$-(n/2)D_{\rm b}(r\|T)+O(\log n)$ by Stirling there, and the divergence
+is $O((T-r)^2)$ by Taylor's formula. Integrating and applying Chebyshev
+gives the claimed lower bound after increasing $C$, with the onset allowed
+to depend on $\varepsilon$. Averaging over the original completion is
+legitimate by the invariance, and singularity or failure of the inverse
+bound already counts as failure. For nearby feasible $w'$ fix two zero
+dark sites, intersect $\mathcal D$ with $(w')^\perp$ and use a unit
+vector supported on those two sites orthogonal to $w'$. This costs at
+most one complex dimension and proves the version for a two-site
+compression on a neighborhood of constraints. Feasibility persists since
+the length solutions remain positive and the required active cross cosine
+stays near zero. Thus an exponent independent of accuracy is impossible,
+even for sparse sets of constant size. This does not obstruct F9 with
+the stated quantifiers.
+
+\paragraph*{Necessary size of the sparse fraction.}
+The logarithm in the fraction in F9 is also necessary up to constants
+at this point. Return to the exact match with one zero dark site.
+Fix $0<\delta\le1/16$ and take $m$ large. With conditional probability
+at least $1-Ce^{-c\delta m}$, either the inverse bound fails or
+\[
+ \max_{|E|\le\delta m}\|P_E R P_E\|
+       \ \ge\ \frac l8\sqrt{\delta\log(1/\delta)} .
+\]
+Here $C,c>0$ can be fixed independently of $\delta$, depending on
+the physical point and inverse cutoff. First work at any successful
+inverse and rotate independently on $\mathcal D$. Write $x$ for the
+first real unit vector of the distinguished site and $P$ for the
+projection onto $\mathcal D$. The mean of $\|P R x\|^2$ over the
+rotation is at least $(2n-2m)l^2/n\ge3l^2/4$ eventually by the compression
+dimension bound and $b\ge4m/5$. It is a $2K^2$-Lipschitz function of
+the uniformly rotated unit vector, since the left rotation preserves the
+projected norm. Equation~\eqref{eq:w5haar} in dimension $b$ gives
+$\|P R x\|^2\ge l^2/2$ off probability $e^{-c m}$.
+The projection on $\C x$ either already has length at least $l/2$,
+in which case the singleton works, or leaves length at least $l/2$
+on $\mathcal D'=\mathcal D\cap(\C x)^\perp$.
+
+Apply a further independent rotation on $\mathcal D'$, fixing $x$
+and preserving the completion law. The latter projection now has
+uniform direction there. Partition the other dark sites into disjoint
+pairs, dropping one if needed. In each pair choose a complex unit vector
+orthogonal to the restriction of $w$. These give $N\ge m/3$ complex
+orthonormal directions in $\mathcal D'$ eventually. The squared
+coordinates of the uniform direction in a basis extending them are
+independent unit exponentials divided by their sum over all $b-1$
+coordinates. With $r=\lfloor\delta m/3\rfloor$, set
+$T=\log(N/(2r))\ge\frac12\log(1/\delta)$.
+The number among the first $N$ exponentials at least $T$ has binomial
+mean $2r$. Its probability of being below $r$ is at most
+$\exp[-(1-\log2)r]$, by testing $2^{-\mathrm{count}}$.
+The full sum exceeds $2m$ with probability $\le e^{-m}2^{b-1}$ by
+exponential Markov at $1/2$. On the remaining event take $E$ to
+contain the distinguished site and $r$ such pairs. Then
+$|E|\le1+2r\le\delta m$ and
+\[
+ \|P_E R P_E x\|\ge(l/2)\sqrt{rT/(2m)}
+          \ge (l/8)\sqrt{\delta\log(1/\delta)}
+\]
+because $r\ge\delta m/4$ eventually. Testing directions orthogonal
+to $w$ avoids any cancellation by the component discarded from
+$\mathcal D$. Integrating the two rotations proves the assertion.
+
+It follows that any fraction giving the F9 event probability tending
+to one on this sequence must satisfy
+$\delta\log(1/\delta)\le(8\varepsilon/l)^2$ at small fixed accuracy
+(restrict a larger fraction first to $1/16$). This implies
+$\delta=O(\varepsilon^2/\log(\mathrm e/\varepsilon))$ by first
+using $\log(1/\delta)\ge1$ and then substituting the resulting bound.
+Conversely F9 supplies this order with a sufficiently small constant.
+These conclusions compare fixed accuracies followed by the size limit.
+
+For a numerical check of the direction argument, the mean fraction
+of the squared norm in the largest $r$ of the $N$ tested coordinates
+is exactly $r(1+H_N-H_r)/(b-1)$, where $H_j=\sum_{i=1}^j1/i$.
+The sum of all $b-1$ exponentials is independent of the normalized
+coordinates by the gamma change of variables and has mean $b-1$.
+Of the first $N$, the expected $j$th largest is $H_N-H_{j-1}$ by
+successively removing the smallest of the remaining exponentials,
+whose mean minimum is the reciprocal of the remaining count.
+The excesses are again independent exponentials by memorylessness.
+Sum over $j\le r$ and divide by $b-1$.
+
+\begin{plemma}{F10--F11}{transfer and local solver}\label{lem:F10}\label{lem:F11}
+Fix a small compression accuracy and reserve the slack in F9. There
+exist fixed positive typicality and normalized residual tolerances such
+that, with probability $1-o(1)$ in the true experiment, every field
+meeting these two tests satisfies the relaxed inverse and compression
+bounds. With tolerances sufficiently small, the iterates
+$w\gets w-J^{-1}F/m$ from any such field converge to a locally unique
+zero at normalized distance $O(\|F\|_m)$ from the start.
+\end{plemma}
+\pf Use the product of Haar probability, reference bits of dark
+probability $d$, and Lebesgue measure on $\C^m$. Given any
+$\omega\in(0,1/4)$, for sufficiently small fixed typicality tolerance
+$e$ and sufficiently small fixed $\sigma>0$, then all sufficiently large
+$m$, the measure of the typical fields with $\|F\|_m\le\sigma$ is at most
+\begin{equation}
+ (\pi\mathrm e\,\sigma^2)^m\exp[m(-\mathcal I+\omega)] .
+ \label{eq:volref}
+\end{equation}
+If failure of the stronger F9 tests is imposed, multiply the right side
+by $\exp(-c_F m)$, with $c_F>0$ fixed before $\omega,e,\sigma$.
+This also holds for additional fixed-error tests with uniform exponential
+failure under the same completion law, reducing $c_F$ if necessary.
+
+First compare the field and bit reference to the product target density.
+The mean under the target of the per-site log ratio of conditional label
+probability to reference is $\phi(-\log\gamma)$ by \eqref{eq:phi}.
+The field density has target log mean $-\log(\pi\mathrm e q)$.
+These log functions are continuous of at most quadratic growth, so
+on the indicated set the reference volume is bounded by
+$(\pi\mathrm e q)^m\exp[m(-\phi(-\log\gamma)+o_e(1))]$.
+
+Next $Y=U^\dagger B$ at fixed record is uniform on the sphere of radius
+$\|B\|$. Its three fractional squared lengths have Dirichlet parameters
+$k/2,k/2,m-k$ by normalizing independent squared real normals.
+A feasible near match requires fractions close to
+$u_s/b_0=f_s(zC_s+c\gamma)/(z+c\gamma)$ by F9. Their density at
+fractions $r_s$ is
+$\Gamma(m)\prod_s r_s^{m f_{s,m}-1}/\Gamma(m f_{s,m})$
+where $f_{s,m}$ uses $k/m$ (the product includes the denominators).
+On this compact interior neighborhood Stirling bounds the supremum
+of its log divided by $m$ by
+\[
+ \left\langle\log\frac{zC+c\gamma}{z+c\gamma}\right\rangle+
+ o_{e,\sigma}(1)+o_m(1).
+\]
+Drop the cross condition in bounding this probability. Given $Y$, the
+parallel component of $w'=ULY$ along $B$ is fixed, and the perpendicular
+component is uniform on a sphere in complex dimension $m-1$ with squared
+radius $m r_*$. For $Y$ allowing a near match, including its cross condition,
+\[
+ r_*=\|LY\|_m^2-\frac{|Y^\dagger LY/m|^2}{\|B\|_m^2}
+ =q-(zq)^2/b_0+o_{e,\sigma}(1)
+ =q\gamma/(z+c\gamma)+o_{e,\sigma}(1)
+\]
+with vanishing finite parameter errors understood. Project off the line
+through the target perpendicular component. The remaining fraction of
+squared length has law $\mathrm{Beta}(m-2,1)$, so the near-match
+probability is at most $(\sigma^2/r_*)^{m-2}$. The two missing powers
+cost $O_\sigma(1)$ in log at fixed $\sigma$. Only after revealing both
+constraints do we charge conditional failure. Adding the normalized logs,
+the term in addition to $\log(\pi\mathrm e\sigma^2)$ is, up to the
+specified errors,
+\[
+ -\phi(-\log\gamma)+\langle\log(zC+c\gamma)\rangle-\log\gamma
+ =-\mathcal I
+\]
+by F8 and F2. This proves \eqref{eq:volref}. No estimate uniform in
+$\sigma\downarrow0$ at fixed $m$ is used.
+
+\paragraph*{From volume to existence.}
+Take $7\omega<c_F$. By F7 with error $\omega/2$ one can fix $\kappa>0$
+such that outside $\exp(-\Omega(m^2))$ Haar probability the clipped log
+bound holds for every sufficiently typical field and every mask meeting
+that typicality. Here $D$ has symmetric two-by-two site blocks,
+$\langle D\rangle$ is small and F8 supplies the product margin.
+Consider a putative center $w_0$ failing the relaxed conclusions with
+$\|F(w_0)\|_m\le\omega\sigma/4$. For real SVD
+$J(w_0)=O_1\diag(s_i)O_2^T$ let
+\[
+ G=O_2\diag(1/\max(s_i,\kappa))O_1^T.
+\]
+Then $\|J(w_0)G\|\le1$, $\|G\|\le1/\kappa$ and
+$|\det G|\ge e^{-\omega m}$. Consider $w_0+Gv$ for $v$ uniform on
+$\|v\|_m\le(1-\omega)\sigma$. Fix outer typicality for \eqref{eq:volref}
+and the clipped log, then take $\sigma$ small for $\kappa$, the
+robustness radius and those outer tests, then tighten center typicality.
+The entire ellipsoid is in the outer tests by Cauchy--Schwarz and norm
+continuity. Every point there fails the stronger conclusions, since
+a passing point transfers its relaxed bounds back to the center by
+the deterministic neighborhood argument.
+
+For a row $a$ the fourth moment of $a^Tv$ is at most
+$3\|a\|^4 m^2\sigma^4/[(2m)(2m+2)]$, by rotational invariance and
+normalizing real Gaussians. Each complex site of $Gv$ thus has fourth
+moment $O(\sigma^4/\kappa^4)$. The bounded second site derivatives
+and $\|H\|=O(1)$ give expected squared normalized Taylor remainder
+$O(\sigma^4/\kappa^4)$. Markov bounds its norm by $\omega\sigma/2$
+on at least half the ball for sufficiently small $\sigma$. There the
+normalized residual is $\le\sigma$. Its image has volume at least
+\[
+ \tfrac12 e^{-\omega m}
+ \frac{\pi^m m^m ((1-\omega)\sigma)^{2m}}{m!}
+ \ge(\pi\mathrm e\,\sigma^2)^m e^{-5\omega m}
+\]
+eventually by Stirling. This gives a pointwise volume charge for the
+existence of any failing center. The event may be taken in the completed
+measure, since projections of these Borel tests are analytic sets.
+
+Divide the failure version of \eqref{eq:volref} by this charge. By F2
+the likelihood relative to the bit product with dark probability $d$
+is at most $\exp[m(\mathcal I+\omega)]$ outside $o(1)$ true probability
+(the change from $d_m$ costs $o(m)$ uniformly). The remaining bound
+is $\exp[(7\omega-c_F)m]$. The clipped-log exception has the same Haar
+probability in the true experiment. This proves F10. In particular the
+all-fields conclusion is for a typical \emph{observed mask and circuit}
+and is obtained by a volume argument, without any union bound over
+possible fitted fields.
+
+There is an optional direct refinement using \eqref{eq:w5bits}.
+Let $\mathcal B$ be the event of a failing center. Split it according
+as the true log likelihood relative to the product is at most or above
+$m(\mathcal I+\omega)$. The first piece, including any clipped-log
+exception, has joint true probability at most
+$e^{(7\omega-c_F)m}+e^{-c_\omega m^2}$. Thus its conditional probability
+is exponentially small off an exponentially small Haar set by Markov.
+For the second piece the product-reference estimate in the proof of
+\eqref{eq:w5bits} gives conditional probability $\le C e^{-c\sqrt m}$
+off a Haar set of probability $\le C e^{-c m}$. Here the change of
+reference parameter and target costs $o(m)$ in the log. This proves
+the two rates for the same all-fields event without changing the
+tolerances. The argument applies also to the additional stable tests
+of F14 once the ellipsoid implication is checked. The proof in I
+using enlargement and extra slack does not require this refinement.
+
+\paragraph*{Local solve.}
+Let $A$ bound the inverse in a reserved neighborhood. In Euclidean norm
+the site Taylor remainder for a step $h$ is at most
+$C(\sum_i|h_i|^4)^{1/2}\le C\|h\|^2$. A damped step therefore leaves
+residual at most
+\[
+ (1-1/m)\|F\|+C A^2\|F\|^2/m^2\le(1-1/(2m))\|F\|
+\]
+for large $m$ since the initial norm is $O(\sqrt m)$. The total step
+length is at most $2A$ times that initial norm. Tighten the initial
+normalized bound to keep this strictly inside the neighborhood, closing
+the induction. Completeness gives a zero, unique locally by the segment
+test of F9. The remaining path length from any iterate obeys the same
+bound with its current residual. Thus $O(m(D'+\log(m+1)))$ steps suffice
+for Euclidean error $2^{-D'}$ with an effective count once the inverse
+bound and initial slack are fixed. \eop

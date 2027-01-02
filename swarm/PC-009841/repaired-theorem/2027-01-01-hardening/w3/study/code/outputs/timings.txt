@@ -1,0 +1,12 @@
+FLINT 3.6.0 prec 128 workers 8
+  group 0 seconds 57.8246
+  group 1 seconds 32.6126
+  group 2 seconds 189.698
+  group 3 seconds 2.37143
+  total wall seconds for the four sweeps 282.50663
+MPFR 4.2.2 prec 160 workers 8
+  group 0 seconds 93.8712
+  group 1 seconds 52.7148
+  group 2 seconds 299.185
+  group 3 seconds 3.4155
+  total wall seconds for the four sweeps 449.1865

@@ -1,0 +1,7 @@
+REJECTED delete one
+REJECTED duplicate one
+REJECTED equal-volume gap and excess
+REJECTED first partial zero
+REJECTED second partial positive
+REJECTED wrong depth
+PASS

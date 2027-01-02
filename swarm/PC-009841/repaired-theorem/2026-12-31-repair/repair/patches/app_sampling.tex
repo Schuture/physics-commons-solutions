@@ -1,0 +1,127 @@
+
+\section{Evaluation, local sampling, and bit implementation}\label{app:sampling}\label{sec:sampling}
+
+\subsection{Computing a projected score}\label{sec:evaluation}
+The diagonal of $D M^{[j]}$ is the least-squares projection, for uniform weak compositions of $n$ into $h$ parts, of
+\[
+ \frac{D}{\binom{n-1}{h-1}}\one_{\{x_i>0\ \forall i\}}
+\]
+onto degree $\le j$ polynomials of occupations $x$. Indeed the projection commutes with diagonal phases, and lifting the diagonal unit of occupation $\gamma$ at total $l\le j$ gives $\prod_i\binom{x_i}{\gamma_i}/\binom nl$, by choosing particles without replacement. These functions span the indicated space. Eliminate the last coordinate using the total. Products of binomials on the other coordinates at total order through $j$ are independent by evaluation on the integer simplex up to $j$ (triangular with diagonal one). Solve the rational Gram system in this basis. Every inner product or right side is a sum over weak or positive compositions divided by their number, computed by multiplying one-variable polynomials for successive sites, truncating at $n$.
+
+Let $c_\gamma$ be the resulting coefficients, with $\gamma_h=0$. Put $A=\diag(1+y_i)$. Then
+\begin{equation}
+ L_j=\frac1{G_N}\sum_\gamma c_\gamma[z^N y^\gamma]
+           \det(1-z D_S^\dagger A D_S A)^{-1/2}.
+ \label{eq:eval}
+\end{equation}
+For nonnegative real markers the pair amplitudes acquire the factors $\sqrt{1+y_i}$ at each creation. Cycle the determinant of the squared pair matrix to get the series. Equality as polynomials at fixed $N$ follows, and division is only by the known $G_N$. Use the exponential of $\sum_{l=1}^N z^l\tr[(D_S^\dagger A D_S A)^l]/(2l)$, truncated in $z$ and total marker degree. This costs $m^{O(j+1)}$ operations for $n\le m^2$. In fact the symmetric subspace of observables has a smaller basis. On fixed sum the symmetric polynomials are spanned by products of power sums of orders at least two, of total order at most $j$, since the first power sum is constant. For fixed $j$ there are $O_j(1)$ of these. Drop dependencies by exact Gram elimination. Expanding each product visits at most $\lfloor j/2\rfloor$ sites, hence takes $m^{\lfloor j/2\rfloor+O(1)}$ arithmetic operations using just these markers. This last count is an arithmetic bound only.
+
+All finite spin probabilities are rational and computable without listing occupations. For example, multiply $h$ copies of the bivariate site series keeping counts at most $n$ and the number of transfers $l$ at most $n$. The sum of the coefficients at counts $(n,n)$ with $l$ transfers, divided by the squared number of compositions, multiplies $u^l(1+u)^{n-l}$. Invert the triangular Legendre coefficient system in \eqref{eq:lifts} or integrate polynomials exactly on $[-1,1]$. Project $B$ by ordinary weighted least squares in unscaled $Y_J$. This computes \eqref{eq:P1} and \eqref{eq:finite} with polynomial-size systems.
+
+\subsection{An optical variance bound}
+\begin{theorem}[F12(a,b) and S1, local chain]\label{thm:gap}\label{lem:S1}
+For every passive circuit with input squeezings at most $r$, write $\pi$ for its click law. From $S$ form an auxiliary $t$ by staying with probability $1/2$ or flipping one uniformly chosen bit otherwise. From $t$ select a neighbor $s$ with weight $\pi(s)$ or $t$ with weight $m\pi(t)$, normalizing these $m+1$ weights. Denote the kernel by $K_\pi$, using arbitrary fallback on zero normalizers. On the support this is reversible, positive semidefinite and has gap at least $1/(2G_r m)$ for an explicit $G_r$ independent of $U$.
+\end{theorem}
+\pf We first show that the total physical photon number $\mathsf N$ conditional on \emph{any} positive-probability record has expectation $\le C_r m$. Project the specified dark modes onto vacuum, leaving a squeezed vacuum $\psi_0$ with compressed pair matrix and Takagi amplitudes $\le\tanh r$. Apply one physical annihilator per required click, say $l$ annihilators, and normalize to obtain $\Phi$. The occupation law in $\Phi$ after adding back the removed photons is the record-conditioned law biased by $W_0=\prod_{i\text{ clicked}}n_i$ (empty product one). In the Bogoliubov modes with vacuum $\psi_0$, $\Phi$ has at most $l$ excitations. The physical number is a quadratic in these modes. On excitation support through $j$ it maps into support through $j+2$ with norm at most $C_0(j+m)$, $C_0=8e^{2r}$. In detail its quadratic form through $j+2$ is bounded by $e^{2r}(2j+4+m)$ by the norm bound on the linear transformation of creation and annihilation operators. Compress to that larger space and use positivity. Thus
+\[
+ \E_{\rm biased}\mathsf N^{2m}=\|(\mathsf N+l)^m\Phi\|^2
+ \le (C_1m)^{2m},\qquad C_1=5C_0+1 .
+\]
+The biased mass below $2C_1m$ is at least $1/2$, and there $1\le W_0\le e^{2C_1m}$ using $\log x\le x$. Reweighting by $1/W_0$ gives
+\[
+ \Pr(\mathsf N>tm\mid S)\le 2 e^{2C_1m}(C_1/t)^{2m}.
+\]
+Integrate above $L=2 C_1 e^{C_1+2}$ and bound by one below it to take $C_r=2L$. For polynomial rational upper bounds as functions of $\nu$ one can instead use $W_0\le(2C_1 m/l)^l\le(2C_1)^m$ there by monotonicity for $1\le l\le m$ (use one at $l=0$), and take $L=4C_1^2$. The last choice works by the same integral since $2C_1(C_1/L)^2\le1/8$.
+
+Let $\psi$ be the full unconditioned circuit state, $\Pi_s$ its measurement projectors, $b_i$ the canonical annihilators for its vacuum, and $\hat f=\sum f(s)\Pi_s$ for real $f$. The number gap gives, for arbitrary $x_t$,
+\begin{align}
+ \Var_\pi f&\le\sum_{i,t}\|\Pi_t b_i(\hat f-x_t)\psi\|^2\nonumber\\
+ &\le G_r\sum_t\left[m\pi(t)(f(t)-x_t)^2+
+                    \sum_{s\sim t}\pi(s)(f(s)-x_t)^2\right],
+ \qquad G_r=e^{2r}(2C_r+1).
+ \label{eq:nbhd}
+\end{align}
+Indeed $b_i\psi=0$. Replace the $b_i$ by all physical annihilators and creators at squared cost at most $e^{2r}$. For each, occupancy images of different inputs remain orthogonal after projection by injectivity on nonzero monomials. A changed bit involves only $0\leftrightarrow1$ and costs at most $\pi(s)$. For an unchanged record the cost is at most $\pi(t)\E[2\mathsf N+m\mid t]$. The conditional energy bound justifies the forms.
+
+The second draw is the conditional law of the first record given $t$ in stationarity. Thus the operator is conditional expectation followed by its adjoint, and the Dirichlet form equals the mean conditional variance. This is $1/(2m)$ times the minimum of the sum in \eqref{eq:nbhd}. The result follows, with the singleton case trivial.\eop
+
+\begin{plemma}{S3}{average perturbation}\label{lem:S3}
+Let $w$ be nonnegative and $\delta_w=\sum|w-\pi|$. Then
+\[
+ \sum_s\pi(s)\|K_w(s,\cdot)-K_\pi(s,\cdot)\|_{\TV}\le\delta_w.
+\]
+For a subprobability $\mu\le b\pi$,
+$\|\mu K_\pi^l-\mu(1)\pi\|_1\le b(1-1/(2G_rm))^l$.
+\end{plemma}
+\pf If nonnegative vectors $v,\hat v$ have sums $s,\hat s$, then $s\|v/s-\hat v/\hat s\|_{\TV}\le\sum|v-\hat v|$ by triangle inequality, with arbitrary fallback. Apply this on each auxiliary fiber of the joint masses and sum over $t$. The mixing inequality follows by $L^2(\pi)$ contraction for the density, whose norm is at most $b$. The first bound also holds on averaging independent fresh evaluator coins, by drawing a conceptual full table before each step. Domination persists through the exact chain. Consequently the TV cost of replacing $l$ steps from $\mu$ is at most $bl\delta_w$ by telescoping with the exact steps first.\eop
+
+
+\subsection{Rejection and tests}
+\begin{plemma}{C10}{capped rejection}\label{lem:C10}
+Propose $(n,S)$ from C1. With $0\le f\le M$, accept with probability $f/M$. Let $Z=\E_{\overline P}f$ and $e_U=\E_{\overline P}|L-f|$. For $Z>0$ unlimited rejection has TV error at most $e_U$, with mean $M/Z$ trials. Only for $e_U<1$ do we use the upper bound $M/(1-e_U)$. With at most $R$ attempts and any timeout output, error is at most $2e_U+(1-1/(2M))^R$ for $M\ge1$, even at $Z=0$.
+\end{plemma}
+\pf The unconditional density after eventual acceptance is $f/Z$ for given circuit, and $|1-Z|\le e_U$. This proves the assertion by triangle inequality, splitting at $e_U=1/2$ for timeout. For $f=\min(T,M)$ before any number cutoff,
+\begin{equation}
+ \E_U e_U\le
+ \E_{\overline P}\left[
+ \min\{2,\sqrt{\E_U(L-T)^2}\}+
+ \min\{1,\E_U T^2/(4M)\}\right],
+ \label{eq:openerror}
+\end{equation}
+since $(y-M)_+\le y^2/(4M)$ for $y\ge0$. The first term is $O(m^{-1/2})$ in the strict interior by C8 and C1. For $M=m$ both terms tend to zero there. At equality replace the first by the minimum also with \eqref{eq:finite} at $j=0$, then apply C9, C6 and tightness in C1, first on bounded standard-deviation windows then enlarging them. For the general projected score clipped to $[0,M]$, use the $L^1$ error bound for $L_j$ plus $\min(1,\E L^2/(4M))$ by nonexpansiveness of clipping. All formulas here are for feasible sectors, with exact treatment at vacuum.\eop
+
+\paragraph{Refutation of the unconditional reciprocal bound.}
+Take $U=1,k=m,\nu=1,M=m$. On feasible proposals
+$T=\prod_{i=0}^{N-1}(m+2i+1)/(h+2i+1)\ge1$ by cancellation in \eqref{eq:L0}. Thus $Z\ge1$. Under the true law $h$ is binomial with success probability $1-1/\sqrt2$. Let $E$ be a fixed small neighborhood of this density disjoint from $1/2$. By C1 with power three, $m\overline P(E)=o(1)$, whereas $P_U(E^c)=o(1)$. The common mass of $P_U$ and $f\overline P$ is at most their sum on these two small events, so $e_U=1+Z-o(1)>1$ eventually. The same holds with cutoff $n\le m^2$, since then $Z\ge1-o(1)$.
+
+A finite computer-assisted check uses $m=512$, $E=\{h\le190\}$. Under the reference sum \eqref{eq:pairlaw} through $N=2m$, rounding each joint event mass up within $2^{-128}$, and charge the remaining tail by $2^{m/2}(2/3)^{2m}$ using the moment at $3/2$. This gives $\overline P(E)<2.14\cdot10^{-6}$. The binomial upper bound with parameter $3/10$ gives $P_U(E^c)<0.000239$. Thus $2-2(m\overline P(E)+P_U(E^c))>1.99$. The integer calculation is in \texttt{code/audit.py} and is independent of the proof for large sizes.
+
+\paragraph{Precomputation for all sizes.}\label{sec:finite}
+Choose a power of two $\tau$ with $\epsilon\delta/512<\tau\le\epsilon\delta/256$. Round $\nu$ to a positive dyadic $v$ with error $\le\tau^2/(m+1)^4$, using $O(1+\log((m+1)/\tau))$ fractional bits (replace a nonpositive approximation by one unit in its last place, with extra guard bits). This costs at most $\tau$ in TV on any circuit. Indeed the pure input overlap is $(\cosh(r-r'))^{-k/2}$ by the pair series, so that the trace distance is at most $\sqrt{k/2}|r-r'|\le\sqrt{k|\nu-v|}$, using $\log\cosh t\le t^2/2$. The joint measurement contracts trace distance. Test the following plans in order using $v$, with no dependence on $U$. In each score set all $n>m^2$ to zero and charge their total mass once. Infeasible evaluations ($m,k,h<2$ as applicable or $j>n$) may use the zero estimate with charge one per conditional sector, except vacuum where the score is one. On any other sector one may also choose zero if this improves the bound. Average all sector bounds using the count law \eqref{eq:pairlaw} times $\binom mh\binom{n-1}{h-1}/D_n(m)$ for $n>0$. The resulting bound is on the Haar expectation of the $\ell^1$ error of unnormalized joint weights.
+\begin{enumerate}
+\item Test the determinant plan $M=m$, $j=0$ by C10 including C9. Use it if the bound is at most $\tau$. Take $R$ to be the floor of a certified lower bound on $2m\log(1/(32\tau))$ within one of its true value, losing at most two trials, giving timeout term at most $32\mathrm e\,\tau$. This choice of $R$ is at most the trial count in Proposition~\ref{prop:degree} for any $\tau_0<\epsilon\delta/20$ since $32\tau>\epsilon\delta/16$. This test passes eventually at every fixed tuple of \eqref{eq:closed} with fixed tolerances since rounding shifts the centers by $o(1)$.
+\item Otherwise test the following path, trying degrees $j=0,1,\ldots,m$ in turn. Write $a_0=k/m$ and use $J_*=m^2$ equally spaced intervals from $v_0=v+3/a_0^2$ down to $v_{J_*}=v$ at fixed $k$. At the initial point use the projected rejection plan of C10 with $M=\lceil m^2/\tau^2\rceil$ and at most $\lceil 2M\rceil(1+\log_2(1/\tau))$ trials. Require the mean pre-normalization bound to be $\le\tau$. At each later point $i$ use positive parts of the projected weights, tested by \eqref{eq:P1} and \eqref{eq:finite} without a cap. Call the mean joint error bound $e_i$ and the corresponding approximating click weights (sum over retained totals) $w_i$. Starting with the previous string, run $l=m^2$ steps of $K_{w_i}$. Put
+\[
+ B_i=\max\left(1,\max_{2N\le m^2} b_N(v_{i-1})/b_N(v_i)\right),
+ \qquad u_i=\Pr_{v_{i-1}}(n>m^2).
+\]
+Use a common rational $G\ge G_r$ from S1 at $v_0$, using $e^{2r}\le4(1+v_0)$ and the polynomial choice for $L$ there. Require the sum
+\begin{equation}
+ e_{J_*}+\sum_{i=1}^{J_*}
+ \left\{u_i+B_i(1-1/(2Gm))^l+lB_i e_i\right\}
+ \label{eq:pathbudget}
+\end{equation}
+to be at most $\tau$. At the end draw the total from the normalized joint estimates on the obtained string, with any fallback if all are zero.
+\item If no plan passes, use finite enumeration. This option can be taken immediately for $m<2$.
+\end{enumerate}
+
+
+\paragraph{Why the path test works.}\label{lem:S4}
+In a single stage compare from the exact previous click law. Removing the part from $n>m^2$ leaves a measure dominated by $B_i\pi_i$, with $\pi_i$ the next ideal law, since the support law given total does not depend on squeezing. The removed part costs at most $u_i$. S3 bounds the rest by the other terms in the braces of \eqref{eq:pathbudget}, in Haar mean. The stage errors add by TV contraction. The last conditional draw costs at most $e_{J_*}$ from a true final string by the fiber normalization inequality of S3. This proves the test, including correlations of errors through the common circuit. The initial plan costs at most $3\tau$ by C10.
+
+To show eventual passing along \eqref{eq:strip}, all means on this path remain in a compact positive interval and
+\[
+ 2-a_0(3+a_0v_i)\le 2-a_0(3+a_0v).
+\]
+The positive part of the right side is $O(m^{-1/4-\xi'} )$ with $\xi'=\min(\xi,1/8)$ by the identity for $1-\beta$ and the rounding accuracy. At the central ratio $b=r_0/(1+r_0)$ the curvature in C9 is
+\[
+ \frac{2-a_0(3+r_0)}{2(1+r_0)(a_0+r_0)(2+r_0)}
+\]
+by substitution. In the C1 windows it changes from its center by $O(\sqrt{\log m/m})$. Every subsequence of points on the paths has a further subsequence limiting to a critical or strictly closed triple. Hence C9 applies uniformly on the windows, with $\eta=\min(\xi'/2,1/24)$ (if the bounds fail, take such a subsequence). The initial points stay strictly inside by a fixed margin, so their second moments are uniformly bounded on those windows. The $B_i$ are bounded since $\partial_v\log b_N=O(m+n)$ on this compact interval and the step size is $O(m^{-2})$. The $u_i$ are smaller than every inverse power by C1 or the number generating function. With tolerances bounded below by $c(m+1)^{-a}$ take C1 power $2a+10$ and any fixed $j$ with $\eta(j+1)>2a+8$. The untruncated score errors on the windows are then $o(m^{-2a-8})$. The initial cap cost there is $O(\tau^2/m^2)$, and \eqref{eq:pathbudget} is $o(\tau)$. At fixed \eqref{eq:closed} with bounded rounding error one can always use $\xi=1/8$. These arguments concern the actual finite bounds, so the finite tests pass eventually. They also cover moving tolerances with the prescribed lower bounds.
+
+\paragraph{Bits, ties, draws and fallback.}\label{sec:bits}
+Here are explicit implementation rules. All error tests can be performed with upward bias of at most $\tau/4$ per complete test. Compute rationals first, retaining the probability factors $(1+v_i)^{-k/2}$ as common positive square roots of rationals. Use integer comparisons and bisection to enclose radicals in the bounds. In comparisons for the minimum use the smallest upper bound and its indicated estimator, so no equality test on sums of radicals is required. To quantify rounding, denominators and numerators of each rational have easily computed bit lengths. Take an integer $H\ge1$ larger than these lengths, the logarithms base two of the number of terms and the sizes of all non-radical factors (use their bit lengths), and $\log_2(1/\tau)$. For example use their sum plus 20. With roots of rational inputs computed to $2^{-20H}$ absolute error, products of up to five such roots and rational factors of combined bit length $\le H$ and their sums have absolute error $<\tau/4$ by telescoping. In \eqref{eq:finite} the square roots have rational radicands. Evaluate $B_i$ by squaring the candidates and taking a maximum first, use exact gap bounds, and sum over counts before multiplying by the common factor where convenient. Thus only a bounded number of roots per expanded term is needed. The logarithm of two for the trial cap can use $2\sum_{t\ge0}3^{-2t-1}/(2t+1)$ with geometric tail to round downward.
+
+For use with circuit bits let $C_*$ be the maximum over retained sectors of $1$ and $\sum_\gamma |c_\gamma|(1+n)^j$ (take 1 for the determinant plan). This bounds the norm of the projected diagonal observable. Evaluating \eqref{eq:eval} at a rounded circuit is evaluation of the same observable on the tensor power of that matrix applied to the normalized input, multiplied by $D_n(m)/D_n(h)\le 2^{m+n}$. If the operator error is $u\le(1+m^2)^{-1}$, telescoping gives vector error at most $enu$ and each vector norm at most $e$. Thus the absolute likelihood error is at most $16 C_*2^{m+m^2}m^2 u$ for every score. The same holds after clipping or taking positive parts. Use $b_U$ fractional bits per part, taking
+\[
+ 2m\,2^{-b_U}\le
+ \frac{\tau}{2^{m+m^2+10}C_*(1+m^2)^4(1+\max_i B_i)}
+\]
+with $\max B_i=1$ if unused. This also bounds the extra unnormalized joint $\ell^1$ error by the individual bound, since reference masses sum to one. By C10 and \eqref{eq:pathbudget} the additional error charge is less than $\tau$. It is not necessary to preserve ratios at tiny denominators.
+
+The circuit calculation itself may be exact rational arithmetic. For fixed $j$, the Gram equations for occupations have dimension at most $(m+j)^j$ and rational entries of bit length polynomial in $m$ and $j$ by the composition formulas. Clearing denominators and the determinant bound give solution bit lengths $m^{O(j+1)}$ by minors, attainable by fraction-free elimination or reduced rational elimination (pivots and Schur entries are ratios of minors). For the spin and cutoff tests all arrays have polynomial size at $n\le m^2$, and products such as \eqref{eq:Ul} and the grid powers use polynomially many factors of polynomial bit length. The inversion matrix of Legendre coefficients also has polynomial bit lengths by binomial bounds and minors. In \eqref{eq:eval} use the trace powers and the finite exponential through $N$. A common denominator for the exponential coefficients can include $2^{4b_UN}$, $2^N(N!)^2$ (the product of part sizes in a partition divides $N!$ by the multinomial formula). Absolute numerators have polynomial bit lengths: before division there are at most $(m+N+2)^{O(N+j+1)}$ monomial summands per determinant series coefficient by expanding the trace products and marker factors, each of bit length $O((N+1)(b_U+\log(m+N+2)))$ up to the same denominator. Additional rational factors from the projection and $G_N$ have already bounded bit lengths. Use reduced fractions throughout. Thus at degree $j$ all precomputation, precision sizes and single evaluations have bit costs $m^{O(j+1)}$ apart from input access and reading tolerances, with dependence polynomial in $\log(1/\tau)$ here. For long tolerance encodings select the dyadic $\tau$ by first locating the leading binary places, or multiply exactly at polynomial cost in their lengths. Over the bounded degree search and trial caps the claimed degrees follow, charging additionally $O(m^2(m+b_U+1)^s)$ for circuit bits, and polynomial access for the mean.
+
+Sample from C1 using the finite table of totals through $m^2$ with a residual reject atom, then a count $h$ and a uniform subset (sequential inclusion by remaining counts). All local or posterior weights are rationals after canceling a common square root. For finite choices compare cumulative probabilities against a uniform dyadic of mesh $\le\tau/(4D_{\max}N_{\rm draw})$, with upper bounds on alphabet size and total number of draws from the loop caps. Cumulative comparisons involving one common radical can be done exactly by squaring with signs checked. A union bound on the coupled draws costs at most $\tau$. This avoids any unbounded rejection subroutine.
+
+At fallback truncate $n$ at $\lceil k v/\tau\rceil+2$ by Markov, assign the removed mass to vacuum, and enumerate the finite occupation probabilities by expanding the pair polynomial. For a sector up to this cutoff $n_{\max}$ take circuit operator error $\le\tau/[32(1+n_{\max})]$. Telescoping normalized sector vectors as above and Cauchy--Schwarz for the difference of their squared coordinates give total mass error $\le\tau$ before normalization. Normalize and sample with the same finite draw rule, allowing the enumerated alphabet size. All work is finite and bounded independently of the input circuit, and this fallback occurs at only finitely many sizes on the stated families. Together the budgets (even $110\tau$ suffices) and Markov's inequality prove the closed and strip cases of Theorem~\ref{thm:main} and Proposition~\ref{prop:degree}.\eop
+

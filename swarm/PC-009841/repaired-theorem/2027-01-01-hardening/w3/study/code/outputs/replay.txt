@@ -1,0 +1,29 @@
+group 0  boxes 9596  deepest 12  panels 937089  volume 4095/4096
+  unmatched corners 0, all upper endpoints strictly negative
+  modes D=527 DJ=24 DRU=73 DU=10 F=7855 FJ=219 FR=8 FT=880
+  worst line 3217, -0x1.23131ba721829p-17, F, [1/16,5/64] [3/16,7/32] [7/32,1/4]
+group 1  boxes 6213  deepest 6  panels 591809  volume 63/64
+  unmatched corners 0, all upper endpoints strictly negative
+  modes D=43 DRU=6 F=5882 FR=59 S=223
+  worst line 235, -0x1.daa5b0b43b98p-17, F, [0,1/32] [1/8,5/32] [0,1/32]
+group 2  boxes 17862  deepest 2  panels 4143574  volume 4611686018427387903/295147905179352825856
+  unmatched corners 0, all upper endpoints strictly negative
+  modes F=10788 FR=186 S=6888
+  worst line 17580, -0x1.7e55aec68f83dp-75, S, [0,1/64] [1/295147905179352825856,3/590295810358705651712] [3/16,1/4]
+group 3  boxes 132  deepest 2  panels 14487  volume 1/2048
+  unmatched corners 0, all upper endpoints strictly negative
+  modes C=132
+  worst line 6, -0x1.436661ce299e2p-5, C, [1/64,1/32] [1/128,1/64] [1/64,1/32]
+  worst line 5, -0x1.9d4fa5231bee7p-6, C, [0,1/64] [3/256,1/64] [1/64,1/32]
+charts agree at H=K=1, corner reaches 1/32 > 127/4096, analytic overlap through 2^-60
+ordinary boxes 33671
+accepted panels including corner 5686959
+PASS
+FLINT 3.6.0 group 0
+PASS 9596 bounds, 937089 panels
+FLINT 3.6.0 group 1
+PASS 6213 bounds, 591809 panels
+FLINT 3.6.0 group 2
+PASS 17862 bounds, 4143574 panels
+FLINT 3.6.0 group 3
+PASS 132 bounds, 14487 panels

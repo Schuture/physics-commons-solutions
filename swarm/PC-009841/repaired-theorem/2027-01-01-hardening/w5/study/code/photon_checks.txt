@@ -1,0 +1,8 @@
+1 n=2 both in 0:5 measured 0.461250 ref 0.464425 abs_z 0.986
+2 n=2 both in 0:5 measured 0.584833 ref 0.585456 abs_z 0.196
+3 n=2 both in 0:5 measured 0.249833 ref 0.251483 abs_z 0.589
+4 n=2 both in 0:5 measured 0.369208 ref 0.363851 abs_z 1.725
+5 n=2 both in 0:5 measured 0.238917 ref 0.235788 abs_z 1.142
+6 n=2 both in 0:5 measured 0.309167 ref 0.304916 abs_z 1.431
+8 n=2 both in 0:5 measured 0.223417 ref 0.227702 abs_z 1.583
+normalization for n=4,6,8,10,12 ok

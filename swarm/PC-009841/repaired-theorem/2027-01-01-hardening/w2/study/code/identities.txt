@@ -1,0 +1,4 @@
+Flat recurrence cases passed = 280
+Rectangular cases passed = 15
+Equal-count cases passed = 10
+All exact checks passed in 8.684 s

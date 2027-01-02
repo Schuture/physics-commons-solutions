@@ -1,0 +1,1 @@
+m= 6 n=6 word=123xy123x    362880 forests 357120 distinct  |unfrozen|=4.4764e-01 |edge sum|=4.4764e-01 err/L1=1.07e-16 757.83s

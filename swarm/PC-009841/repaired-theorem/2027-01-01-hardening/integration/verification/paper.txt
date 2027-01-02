@@ -1,0 +1,12 @@
+Main theorem bytes 1143 SHA-256 19e0c52cad3a20231d5c2c01eb10ead3b01961048cdcf0bd9307c049f8f6a9fb
+Preamble and authors unchanged. Abstract whitespace tokens 216
+258 original labels retained, 442 unique labels, 325 distinct targets, 46 cited keys
+Physics Commons keys ['physicscommons:PC-9841', 'physicscommons:PC-9841:10746', 'physicscommons:PC-9841:12365']
+TODOs retained by file {'review': 23, 'authors': 4}
+119 requested changes mapped. The 27 source comments are reproduced in the change record.
+Table and style checks passed, 262 distinct documented labels, 39 review resolutions
+Source archive verified, 44 files
+Original figures, 5 numerical figure PDFs, 6 tables and 25 archived data files match. Only 12 missing-value dashes became blank cells.
+Appendix start pages A 11, B 17, C 24, D 30, E 49, F 62, G 64, H 74, I 80, J 89, K 99, L 125, M 131, N 138, O 152, P 165, Q 177, R 179, S 182
+Final aux and TeX checks passed. Last page 205
+BibTeX style messages ['Warning--jnrlst (dependency: not reversed) set 1']

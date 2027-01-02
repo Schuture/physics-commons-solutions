@@ -1,0 +1,7 @@
+k 1 direct versus experiment numerical max abs gap 4.441e-16
+k 2 direct versus experiment numerical max abs gap 8.882e-16
+k 3 direct versus experiment numerical max abs gap 8.882e-16
+k 4 direct versus experiment numerical max abs gap 3.331e-15
+Exact unmarked and diagonal-marker comparisons 2304
+Signed example m=h=3 k=1 U=I n=4 score -8/7
+C10 m=2 identity strict lower bound for e_U 229/210

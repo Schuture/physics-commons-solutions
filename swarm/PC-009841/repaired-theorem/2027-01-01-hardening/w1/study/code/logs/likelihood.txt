@@ -1,0 +1,21 @@
+m= 5 k=2 nu=0.3 diagonal gdot error=2.78e-11 edge/L=0.142 KL loss=0.6451 |dP|_1=0 g=-0.3026
+m= 5 k=2 nu=0.3 mixed    gdot error=2.29e-11 edge/L=0.230 KL loss=0.515 |dP|_1=0.1285 g=-0.2315
+m= 5 k=2 nu=1.0 diagonal gdot error=2.78e-12 edge/L=0.140 KL loss=0.5683 |dP|_1=0 g=0.4414
+m= 5 k=2 nu=1.0 mixed    gdot error=4.42e-11 edge/L=0.253 KL loss=0.332 |dP|_1=0.3804 g=0.2069
+m= 6 k=3 nu=0.3 diagonal gdot error=3.19e-11 edge/L=0.101 KL loss=0.5752 |dP|_1=0 g=-0.1551
+m= 6 k=3 nu=0.3 mixed    gdot error=8.97e-12 edge/L=0.276 KL loss=0.4393 |dP|_1=0.1164 g=-0.07356
+m= 6 k=3 nu=1.0 diagonal gdot error=5.55e-12 edge/L=0.232 KL loss=0.4862 |dP|_1=0 g=0.7415
+m= 6 k=3 nu=1.0 mixed    gdot error=1.88e-11 edge/L=0.252 KL loss=0.243 |dP|_1=0.3698 g=0.3013
+m= 8 k=4 nu=0.3 diagonal gdot error=1.71e-10 edge/L=0.077 KL loss=0.5678 |dP|_1=0 g=-0.007771
+m= 8 k=4 nu=0.3 mixed    gdot error=5.26e-11 edge/L=0.266 KL loss=0.4161 |dP|_1=0.2235 g=0.04638
+m= 8 k=4 nu=1.0 diagonal gdot error=9.99e-11 edge/L=0.278 KL loss=0.4905 |dP|_1=0 g=1.146
+m= 8 k=4 nu=1.0 mixed    gdot error=3.6e-11 edge/L=0.406 KL loss=0.2301 |dP|_1=0.3795 g=0.4886
+m=10 k=5 nu=0.3 diagonal gdot error=1.12e-10 edge/L=0.062 KL loss=0.5611 |dP|_1=0 g=0.139
+m=10 k=5 nu=0.3 mixed    gdot error=4.54e-11 edge/L=0.315 KL loss=0.4319 |dP|_1=0.2421 g=0.1938
+m=10 k=5 nu=1.0 diagonal gdot error=2.22e-11 edge/L=0.310 KL loss=0.4929 |dP|_1=0 g=1.553
+m=10 k=5 nu=1.0 mixed    gdot error=3.18e-11 edge/L=0.315 KL loss=0.1521 |dP|_1=0.3578 g=0.484
+m=12 k=6 nu=0.3 diagonal gdot error=1.82e-09 edge/L=0.078 KL loss=0.5552 |dP|_1=0 g=0.2848
+m=12 k=6 nu=0.3 mixed    gdot error=6.48e-13 edge/L=0.282 KL loss=0.3401 |dP|_1=0.2616 g=0.1817
+m=12 k=6 nu=1.0 diagonal gdot error=1.58e-08 edge/L=0.334 KL loss=0.4944 |dP|_1=0 g=1.961
+m=12 k=6 nu=1.0 mixed    gdot error=6.43e-11 edge/L=0.393 KL loss=0.1493 |dP|_1=0.4289 g=0.6298
+elapsed 2.47s

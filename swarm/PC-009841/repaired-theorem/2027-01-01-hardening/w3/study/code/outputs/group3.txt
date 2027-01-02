@@ -1,0 +1,1 @@
+group 3 roots 128 visits 136 leaves 132 failures 0 depth 2 panels 14487 attempted 15010 preliminary 15010 kept 0 upper -0x1.436661ce299e2p-5 other -0x1.9d4fa5231bee7p-6

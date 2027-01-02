@@ -1,0 +1,4 @@
+205 pages with text
+939 internal links with valid destinations, 109 external links, left unopened
+All text and link rectangles inside pages. Word bounding box (points) 51.38 28.35 564.16 727.07
+No unresolved cross-reference markers detected.

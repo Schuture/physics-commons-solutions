@@ -1,0 +1,48 @@
+Casimir n h dim blocks projected 2 1 1 1 0
+Casimir n h dim blocks projected 2 2 3 5 3
+Casimir n h dim blocks projected 2 3 6 15 0
+Casimir n h dim blocks projected 2 4 10 35 0
+Casimir n h dim blocks projected 2 5 15 70 0
+Casimir n h dim blocks projected 2 6 21 126 0
+Casimir n h dim blocks projected 4 1 1 1 0
+Casimir n h dim blocks projected 4 2 5 9 5
+Casimir n h dim blocks projected 4 3 15 45 5
+Casimir n h dim blocks projected 4 4 35 165 5
+Casimir n h dim blocks projected 6 1 1 1 0
+Casimir n h dim blocks projected 6 2 7 13 7
+Casimir n h dim blocks projected 6 3 28 91 7
+Casimir n h dim blocks projected 8 1 1 1 0
+Casimir n h dim blocks projected 8 2 9 17 9
+Haar n m k entries var0 var2 2 2 1 19 1/5 0
+Haar n m k entries var0 var2 2 2 2 19 4/5 0
+Haar n m k entries var0 var2 2 3 1 19 4/15 0
+Haar n m k entries var0 var2 2 3 2 19 28/45 0
+Haar n m k entries var0 var2 2 3 3 19 20/27 0
+Haar n m k entries var0 var2 2 4 1 19 20/63 0
+Haar n m k entries var0 var2 2 4 2 19 110/189 0
+Haar n m k entries var0 var2 2 4 3 19 380/567 0
+Haar n m k entries var0 var2 2 4 4 19 5/7 0
+Haar n m k entries var0 var2 2 5 1 19 5/14 0
+Haar n m k entries var0 var2 2 5 2 19 4/7 0
+Haar n m k entries var0 var2 2 5 3 19 9/14 0
+Haar n m k entries var0 var2 2 5 4 19 19/28 0
+Haar n m k entries var0 var2 2 5 5 19 7/10 0
+Haar n m k entries var0 var2 4 2 1 85 103/567 1/3969
+Haar n m k entries var0 var2 4 2 2 85 4/21 4/441
+Haar n m k entries var0 var2 4 3 1 85 103/315 1/2205
+Haar n m k entries var0 var2 4 3 2 85 116/525 22/3675
+Haar n m k entries var0 var2 4 3 3 85 667/3375 1/125
+Haar n m k entries var0 var2 4 4 1 85 721/1485 1/1485
+Haar n m k entries var0 var2 4 4 2 85 6398/22275 113/22275
+Haar n m k entries var0 var2 4 4 3 85 233107/1002375 6667/1002375
+Haar n m k entries var0 var2 4 4 4 85 560/2673 20/2673
+Haar n m k entries var0 var2 6 2 1 231 3043/21450 383/128700
+Haar n m k entries var0 var2 6 2 2 231 1084/10725 392/32175
+Haar n m k entries var0 var2 6 3 1 231 24344/75075 1532/225225
+Haar n m k entries var0 var2 6 3 2 231 183944/1194375 39892/3583125
+Haar n m k entries var0 var2 6 3 3 231 122648/1071875 12788/1071875
+Haar n m k entries var0 var2 8 2 1 489 67219/595595 46353/6551545
+Haar n m k entries var0 var2 8 2 2 489 7916/119119 16356/1310309
+Haar n m k entries var0 var2 8 3 1 489 336095/1072071 77255/3930927
+Haar n m k entries var0 var2 8 3 2 489 58635530/472783311 26232740/1733538807
+All exact equalities passed.

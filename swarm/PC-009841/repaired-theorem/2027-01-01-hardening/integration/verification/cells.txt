@@ -1,0 +1,20 @@
+Arb
+0 leaves 9596 panels 937089 depth 12 partition [51, 62, 67] maxima [(3217, '-0x1.23131ba721829p-17')]
+    {'D': 527, 'DJ': 24, 'DRU': 73, 'DU': 10, 'F': 7855, 'FJ': 219, 'FR': 8, 'FT': 880}
+1 leaves 6213 panels 591809 depth 6 partition [33, 39, 28] maxima [(235, '-0x1.daa5b0b43b98p-17')]
+    {'D': 43, 'DRU': 6, 'F': 5882, 'FR': 59, 'S': 223}
+2 leaves 17862 panels 4143574 depth 2 partition [19, 124, 29] maxima [(17580, '-0x1.7e55aec68f83dp-75')]
+    {'F': 10788, 'FR': 186, 'S': 6888}
+3 leaves 132 panels 14487 depth 2 partition [35, 3, 2] maxima [(6, '-0x1.436661ce299e2p-5'), (5, '-0x1.9d4fa5231bee7p-6')]
+    {'C': 132}
+Independent compressed-cell check passed.
+MPFR
+0 leaves 9596 panels 937089 depth 12 partition [51, 62, 67] maxima [(3217, '-0x1.231cb7ad5b576p-17')]
+    {'D': 527, 'DJ': 24, 'DRU': 73, 'DU': 10, 'F': 7855, 'FJ': 219, 'FR': 8, 'FT': 880}
+1 leaves 6213 panels 591809 depth 6 partition [33, 39, 28] maxima [(235, '-0x1.dac0076360703p-17')]
+    {'D': 43, 'DRU': 6, 'F': 5882, 'FR': 59, 'S': 223}
+2 leaves 17862 panels 4143574 depth 2 partition [19, 124, 29] maxima [(17580, '-0x1.7e565f017219fp-75')]
+    {'F': 10788, 'FR': 186, 'S': 6888}
+3 leaves 132 panels 14487 depth 2 partition [35, 3, 2] maxima [(6, '-0x1.436662d64f754p-5'), (5, '-0x1.9d4fa53637a7ep-6')]
+    {'C': 132}
+Independent compressed-cell check passed.

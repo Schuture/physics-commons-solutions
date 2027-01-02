@@ -1,0 +1,5 @@
+42 frame, top table, scalar weight and stopping record bindings checked
+84 endpoint intervals nested
+Archive audit matches the saved output.
+All integer charges and interval endpoints match the archive
+The six tables and all five plots from a clean numerical build match the manuscript byte for byte.

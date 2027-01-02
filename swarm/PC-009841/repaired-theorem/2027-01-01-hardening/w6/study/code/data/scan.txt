@@ -1,0 +1,8 @@
+settings 80376 extra False
+k2 hitting prefixes (before choice to restart or continue) 266
+k2 and k4 hitting prefixes 2
+triple hits [((491, 0, 0, 0, 0), 3, True)]
+settings 51840 extra True
+k2 hitting prefixes (before choice to restart or continue) 166
+k2 and k4 hitting prefixes 0
+triple hits []

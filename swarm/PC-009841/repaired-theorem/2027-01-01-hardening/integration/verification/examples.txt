@@ -1,0 +1,15 @@
+auto 8 [(34, 247), (4, 97), (26, 189)]
+path 8 [(20, 118), (12, 238), (28, 127)]
+integer 8 [(36, 95), (10, 87), (22, 239)]
+auto 6 [(0, 0), (2, 8), (12, 57)]
+fixed 6 [(0, 0), (0, 0), (0, 0)]
+warm 6 [(2, 4), (2, 6), (8, 62)]
+integer 6 [(0, 0), (0, 0), (2, 24)]
+All 21 end-to-end examples, including attempt counts, agree.
+42 frame, top table, scalar weight and stopping record bindings checked
+84 endpoint intervals nested
+Detected change to rows
+Detected change to frame
+Detected change to sums
+Detected change to attempts
+Detected change to hits

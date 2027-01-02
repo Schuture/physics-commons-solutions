@@ -1,0 +1,140 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+\input{macros}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\supp}{\mathrm{supp}}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\haar}{\mathrm{Haar}}
+\newcommand{\Vol}{\operatorname{vol}}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\spec}{\operatorname{spec}}
+\newcommand{\Lip}{\operatorname{Lip}}
+\newcommand{\rank}{\operatorname{rank}}
+\setlength{\emergencystretch}{3em}
+\allowdisplaybreaks
+\title{Polynomial-time classical sampling of threshold Gaussian boson patterns for Haar interferometers}
+\author{<user> Chen}
+\date{Proposed revision}
+\begin{document}
+\maketitle
+\begin{abstract}
+\textbf{Computer-assisted theorem.}
+Consider $k=\lceil\alpha m\rceil$ equal single-mode squeezers of strength $r$, vacuum elsewhere, lossless Haar mixing and ideal threshold detection. We give a classical sampler for the entire click mask and the photon total for every fixed $0<\alpha\le1$ and $0<r<\infty$. The algorithm receives $k$ and finite readings of the mean occupation and the circuit. Logarithmically many fractional bits per entry suffice. For fixed total variation error and fixed excluded Haar fraction the bit cost is polynomial in $m$, including data access under a polynomial access promise. Both tolerances can decrease as any fixed inverse power, with degree allowed to depend on that power. For $\alpha(3+\alpha\sinh^2 r)\ge2$ a containment determinant series per proposal suffices asymptotically at fixed accuracy. Below this curve we fit a field to the record and approximate the residual rotation by harmonics of logarithmic degree. In that regime the proof uses an interval certificate and gives parameter-dependent, existential cost bounds.
+\end{abstract}
+\noindent\textbf{Status convention.} Results and supporting derivations below are proved unless marked otherwise. Computer-assisted means a proof using a finite exact or outward-rounded sign computation specified in the text. Sampling conclusions using such a lemma inherit this qualification. Refutations concern the indicated formulations only. Numerical evidence is reported separately.
+
+\section{Model and results}\label{sec:result}
+For $1\le k\le m$ let $R$ be the first $k$ columns of $U\in{\rm U}(m)$. With $\nu=\sinh^2r$, $\lambda=\tanh r$, the state, in a common phase convention, is
+\begin{equation}
+ (1+\nu)^{-k/4}\exp\left(\frac{\lambda}{2}
+ \sum_{ij}(RR^T)_{ij} a_i^\dagger a_j^\dagger\right)|0\rangle .
+ \label{eq:state}
+\end{equation}
+We measure the support $S$ of the occupation and may also measure its total $n$ since the projections commute. Write $P_U$ for the law, with marginal specified by its arguments. The TV distance on a discrete space is half the $\ell^1$ distance. Use
+\begin{equation}
+ \rho=\alpha\nu,\quad d=(1+\rho)^{-1},\quad p=1-d,\qquad
+ \beta=\frac{1+(2-\alpha)\nu}{(1+\rho)^2}.
+ \label{eq:params}
+\end{equation}
+For varying parameters use $\alpha_m=k/m$, $\rho_m^0=\alpha_m\nu$ and $\beta_m$ computed at $\alpha_m,\nu$.
+
+\paragraph{Input.}
+Supply $m,k$ in binary, positive dyadic tolerances $\epsilon,\delta<1$ in ordinary binary notation, and oracles giving the real and imaginary parts of entries of $U$ and the positive mean $\nu$ to absolute error $2^{-b}$ in dyadic numbers with $b$ fractional bits. Answer lengths include integer parts. Use fixed names, the mean name independent of $U$, and measurable input rounding. We allow arbitrary circuit rounding within the promise. Charge the actual time for supplying all digits. Use directly supplied digits or a common polynomial access bound $O((m+b+1)^s)$ per answer on bounded parameter sets, including their production. Equivalently $r$ can have such precision access, counting conversion. On bounded intervals $\sinh^2$ is Lipschitz and Taylor summation with $O(b+1)$ guard and working bits and $O(b+1)$ terms after range reduction suffices (increase the linear constants to bound the factorial tail). No test of equality of reals or rounding of an oracle for $\alpha$ is used.
+
+\begin{theorem}[Polynomial-time sampling, computer-assisted]\label{thm:main}
+Fix $0<\alpha\le1$, $0<\nu<\infty$ and $k=\lceil\alpha m\rceil$. Fix also $a\ge0$, $c>0$. For tolerances $\epsilon,\delta\ge c(m+1)^{-a}$ in the model above there is a randomized classical algorithm which, at every size, returns $(n,S)$ with law $Q_U$ satisfying
+\begin{equation}
+ \E_U\|Q_U-P_U\|_{\TV}\le\epsilon\delta,\qquad
+ \Prob_U\{\|Q_U-P_U\|_{\TV}>\epsilon\}\le\delta .
+ \label{eq:main}
+\end{equation}
+The bit cost is polynomial in $m$ and tolerance encoding length for every circuit and every coin sequence. In particular one may fix any two positive tolerances. The program may depend on the fixed parameters and the two lower-bound constants. Outputting just $S$ preserves the bounds.
+
+In the region
+\begin{equation}
+ \alpha(3+\rho)\ge2 \label{eq:closed}
+\end{equation}
+bounded count rounding $k=\alpha m+O(1)$ also suffices. More generally the conclusion holds for sequences in compact subsets of $0<\alpha_m\le1,\ 0<\nu<\infty$ with
+\begin{equation}
+ (\beta_m-1)_+\le C_0 m^{-1/4-\xi},\qquad C_0,\xi>0\text{ fixed}.
+ \label{eq:strip}
+\end{equation}
+\end{theorem}
+\begin{proposition}[Degree, computer-assisted]\label{prop:degree}
+At fixed physical parameters satisfying \eqref{eq:closed} and fixed tolerances, eventually at most $\lceil 2m\log(1/\tau_0)\rceil$ online containment series suffice, for any fixed $0<\tau_0<\epsilon\delta/20$. The bit exponent can be common to all such points and tolerances for common access exponent $s$. For inverse powers the arithmetic and bit degree apart from data access and reading tolerances can be taken $O(1+a)$ in \eqref{eq:closed} and $O((1+a)(1+1/\xi))$ in \eqref{eq:strip}. Polynomial constants and the size at which these costs apply need not be small or uniform. Here a finite accuracy test and fallback remove the need to know that size.
+For $\alpha(3+\rho)<2$ the degree may depend on $\alpha,\nu$ and the accuracy power $a$ but at fixed tolerances need not depend on their values. In this case the program can use finite rational constants and an integer size switch chosen by existence at the fixed parameters, with the tolerances affecting the switch. These are fixed finite programs, with no size-dependent advice, and no claim of an effective procedure for selecting their constants from real parameter names. No polynomial bound in the inverse tolerances with a single absolute exponent is claimed.
+\end{proposition}
+
+Indeed $1-\beta=\nu[\alpha(3+\rho)-2]/(1+\rho)^2$. Thus the determinant regime includes $\alpha\ge 2/3$ and, for smaller fillings, $r\ge\operatorname{arsinh}(\sqrt{2-3\alpha}/\alpha)$. We call this the closed branch and its strict complement the informative branch. The branch may be fixed in the program. No test on the sign of a real number at zero is needed.
+
+\clearpage
+\begin{proposition}[Input precision and local uniformity, computer-assisted]\label{prop:access}
+In the theorem and degree proposition it suffices to read at most
+\[
+ \tfrac12\log_2 m+\log_2(1/(\epsilon\delta))+O(1)
+ \quad\text{and}\quad
+ 2\log_2(m+1)+2\log_2(1/(\epsilon\delta))+O(1)
+\]
+fractional places for the mean and each real circuit component, respectively. The additive constants are common on compact positive mean ranges. The algorithm uses higher internal precision. The leading half-logarithm in the first bound at fixed small error is necessary for a common program on a nondegenerate mean interval under binary truncation at full filling.
+For any compact subset of $\{(\alpha,\nu):0<\alpha\le1,\ 0<\nu<\infty,\ \alpha(3+\alpha\nu)<2\}$ one finite program and polynomial suffice for arbitrary sequences of actual pairs $(k/m,\nu)$ in that set, for the fixed tolerance bounds. Its constants remain existential and may depend on the compact set.
+\end{proposition}
+
+\paragraph{Proof map.}
+Sections~\ref{app:closed} through \ref{app:sampling} prove the closed and shrinking-strip cases, including worst-case caps on the work. Section~\ref{app:info} derives the likelihood rate and distinguishes list selection from more general uses of proposals. Section~\ref{sec:conj} reduces informative sampling to a mean absolute weight estimate. Sections~\ref{app:field} through \ref{app:weights} construct and align roots and prove conditional moment and window estimates. Section~\ref{app:transfer} transfers them to fitted roots and discharges the reduction given two further weight estimates. Sections~\ref{app:spin} through \ref{app:cost} prove those estimates and finish the sampling proof under the strict spin inequality, including the extension to the joint total. Section~\ref{app:cert} proves that inequality. Section~\ref{sec:data} proves Proposition~\ref{prop:access}, including the reduction from high internal precision to logarithmic data precision. The separate finite sign computations are specified where used.
+
+\paragraph{Notation by part of the proof.}
+The variables $m,k,\nu,\alpha,\rho,d,p,\beta$ retain the physical meanings above unless a local ratio is explicitly indicated. Several short symbols change with the problem being solved. The following correspondences describe the transitions.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{p{0.25\linewidth}p{0.65\linewidth}}
+\hline
+Part & Objects used there\\ \hline
+Sectors, C1--C10 &
+$n=2N$ photons, $h=|S|$ clicks, $J$ the spin from mixing two copies as colors, $D_n(b)$ the dimension on $b$ modes. $W$ is a row space and $T=L_0$ its score.\\
+Information, F1--F2 &
+$f,g$ are fractions measured by threshold and heterodyne. $z$ maximizes \eqref{eq:Ffg} and $q=1-e^{-K'(z)}$ is a squared field norm per site.\\
+Inverse and pilot &
+$w$ is the scaled field, $H$ a rotated multiplier specified in each calculation. In F4, $W$ is a diagonal weight. $\lambda_j$ there are squared singular values, distinct from $\lambda=\tanh r$.\\
+Packets, W1--W7 &
+$A=w/\sqrt d$ is the unscaled field, $M$ its click response and $Y=\mathcal K M$ at a root. $a$ is now a scalar tilt and $v$ varies it. $x,\mu$ are fitted densities in the complement and the matched modes.\\
+Transfer, T1--T9 &
+$J$ is a real Jacobian here. The reference integral uses a Haar completion $V$ at a prescribed record. The root integral counts all eligible solutions at the actual circuit. $W_*$ sets the scale of conditional estimates.\\
+Weights, W8--W11 &
+$r,s$ now count photons in the complement. $J$ again denotes spin. The certificate uses local scalar notation and $v$ there is a spin ratio.\\ \hline
+\end{tabular}
+\end{center}
+
+\clearpage
+\subsection*{The sampling procedure at a glance}
+\noindent\textbf{Computer-assisted construction.}
+Choose the branch at the fixed physical parameters. Use the digit rules of Section~\ref{sec:data} for the mean and the circuit, including the randomized polar projection, or give the inner algorithms the higher precision specified in their own proofs. All draws below have finite bit implementations. All timeouts have a prescribed output, for example vacuum.
+
+\paragraph{Closed branch.}
+Precompute the error bounds in Section~\ref{sec:finite} without using the circuit. When the determinant test passes, draw a pair count and then a uniform composition of its photon total, retaining just the support. Equivalently draw the support directly by C1. A determinant coefficient on the proposed support gives its score $T$ from C7. Accept with probability $\min(1,T/m)$, with a number cutoff and a trial cap. Keep both proposed quantities on success. This is the eventual fixed-accuracy algorithm.
+
+For higher accuracy the tests also allow a path of decreasing input means. Start inside the strict region with a capped draw using a polynomial projection of the score. At each new mean alternate a random local bit proposal and a conditional redraw among at most $m+1$ possibilities using projected weights. At the last mean sample the total conditionally on the mask. Use enumeration below a finite number cutoff if no test passes.
+
+\paragraph{Informative branch.}
+Use enumeration up to a fixed size switch. Above it, each attempt of P3 starts with the empty system. Build a sequence of Haar circuits up to the requested size using fresh random columns, then move to the supplied circuit by low-rank unitary updates. Run the finite reversible chain of P3 on layer and mask, reusing each weight within one attempt. Stop at the first top visit, bottom return or step limit. On success mix further at the final circuit, then evaluate the vector of weights afresh for the returned mask to draw the total. On failure restart within the attempt cap.
+
+\paragraph{One informative weight query.}
+For a specified mask the evaluator of T8--T9 takes a spectral direction on a prefix and applies a fixed number of nonlinear updates (F5). The resulting field starts a damped Newton solve at each trial scalar of F14. Accept a fit by the finite tests of T8, returning zero if none passes. The vector for the chosen fit uses the two matched active modes and a sum over count splits near their fitted center (W2). W9 keeps low spatial harmonics after restriction to the clicked subspace. W11 evaluates them by coefficient extraction from Gaussian integrals and averages over a fixed number of integration coordinates with polynomially many samples. Clip and sum as in Section~\ref{sec:joint}. P3 adds a small positive floor for the layer chain.
+
+\paragraph{Where accuracy enters.}
+The score estimates are in absolute error summed over masks, averaged over Haar input. This controls both missing mass and overestimation on rare masks. It would be insufficient to require good fits only on typical true records. The main transfer argument, T7--T9, supplies the summed bound for any fit passing the tests. The sampling reduction uses it on an unnormalized arrival law before paying for repeated attempts. Only the final step turns the resulting mean error into an exceptional fraction of circuits.
+
+
+\clearpage
+\setcounter{tocdepth}{2}
+\tableofcontents
+\clearpage
+\input{appendix}
+\end{document}

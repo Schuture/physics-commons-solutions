@@ -1,0 +1,5 @@
+C3 D adjoint multiplier passed.
+C5, C6, C9 curvature, critical leading sign and quartic difference passed.
+C8 transfer difference and degree-two coefficient passed.
+C5 derivative identities and low terms passed.
+Coefficient equality against grid 637 47 4 63180258621935104 2265159627984863232

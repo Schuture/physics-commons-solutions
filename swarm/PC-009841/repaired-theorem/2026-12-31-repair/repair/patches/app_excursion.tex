@@ -1,0 +1,71 @@
+
+\section{Reduction from weight evaluation to sampling}\label{sec:conj}
+Here fix $\beta>1$. No result in Sections~\ref{app:closed}--\ref{app:info} requires the following criterion.
+
+\paragraph{Criterion E (averaged physical weights).}\label{conj:E}
+For each fixed $B>0$ there is a randomized finite-bit evaluator at these fixed physical parameters, with a polynomial bit cap for every query, taking a size $j$, a count within two of $\alpha j$, a mask $s$ and dyadic approximations to $U_j,\nu$ as in the model. For some polynomial precision $b(j)$ it gives a dyadic in $[0,1]$ with
+\begin{equation}
+ \E_{U_j\sim\haar}\sup_{\rm allowed\ readings}
+ \sum_s \E_{\rm coins}|\widehat P_j(s)-P_{U_j}(s)|\le j^{-B}
+ \label{eq:evaluator}
+\end{equation}
+eventually, uniformly in the count. Readings are common to all masks and within $2^{-b(j)}$ per component. One may instead use any measurable choice depending on the circuit and auxiliary randomness independent of evaluator coins given that circuit, with the same bound uniformly over such choices. The supremum convention simplifies bit coupling. This is a sufficient hypothesis for sampling. Its proof using fitted fields is given by T9 and W8--W11.
+
+\begin{theorem}[P3 reduction, proved conditionally on E]\label{lem:P3}
+For fixed $\alpha,r$ as above, $k_m=\lceil\alpha m\rceil$, Criterion E implies \eqref{eq:main} for the mask for fixed or any prescribed fixed inverse-power tolerances. For fixed tolerances the exponent can be independent of them. The finite switch for this implication can depend existentially on the fixed parameters and the tolerance bounds.
+\end{theorem}
+\pf The reduction below needs E only with $B>A+20$ for mean TV target $m^{-A}$ eventually.
+
+\paragraph{S2. Overlap and Haar path.}\label{lem:S2}
+For a unit vector $u$ and $h=\pm e_j$ choose $\re(h^\dagger u)\le1/4$. The update
+\[
+ I-\frac{(u-h)(u-h)^\dagger}{1-h^\dagger u}
+\]
+is unitary and takes $u$ to $h$, directly by multiplication. Follow by a sign on the last coordinate if necessary. The product differs from identity by rank at most two. Use such a map, depending just on the last column and independent tie coins, to delete a column of a Haar unitary. The smaller matrix is Haar by invariance of the conditional frame on the complement. Conversely build independent-of-input nested matrices $U'_1,\ldots,U'_m$ by adjoining a column through the inverse operation with a fresh uniform unit vector. Take $k_j=\lceil j k_m/m\rceil$. Adjacent counts differ by at most one and satisfy the count promise.
+
+From $U'=U'_m$ go to the actual $U$ in $m$ further steps by multiplying on the left. Factor $V=U(U')^\dagger$ by deleting successive last columns as above. Reverse those deletions in dimension $m$, extending factors by identities, to obtain partial products $V_i$ from identity to $V$, with successive differences of rank at most two. Conditional on $U'$'s whole construction, $V$ is Haar when $U$ is Haar. Hence $V$ and the tie coins used for its factorization are independent of $U'$, so each $V_i U'$ is Haar marginally.
+
+Adjacent ideal mask laws $\pi_i$ on this path, extending a smaller one by a final dark bit, have overlap $\sum\min(\pi_i,\pi_{i+1})\ge c_r=\frac12(\cosh 2r)^{-5}$. To verify this, the two pair matrices $A,B$ have norms $\le\lambda$ and rank difference at most five by expansion of the passive update and the change of one squeezed mode. Their pure state overlap squared is
+\[
+ \frac{\sqrt{\det(1-A^\dagger A)\det(1-B^\dagger B)}}{|\det(1-A^\dagger B)|}.
+\]
+The diagonal exponential norm follows from the Takagi series, and polarization in the matrix entries of each power gives the cross norm with its analytic square-root branch. The series converge for the stated norms. Dividing $1-A^\dagger B$ by $1-A^\dagger A$ leaves identity plus rank at most five of norm of the perturbation $\le 2\lambda^2/(1-\lambda^2)$. Use also the conjugate comparison with $B$. The overlap in modulus is bounded above by $\sum\sqrt{\pi_i\pi_{i+1}}$ by Cauchy--Schwarz at each projector. The square of this affinity is at most twice the sum of minima by Cauchy--Schwarz applied to minima and maxima. This proves the bound.
+
+\paragraph{A reversible excursion.}
+The bottom is a single state with weight one, followed by the $2m$ layers just constructed. Denote their sizes by $j_i=\min(i,m)$. On one attempt store a random table $w_i(s)$ obtained by flooring E at $2^{-j_i^2}$, with independent coins reused for that entry within the attempt. Generate entries lazily. Set $\delta_i=\sum|w_i-\pi_i|$. Then $\E\delta_i\le 2 j_i^{-B}$ eventually since the added mass is at most $2^{j_i-j_i^2}$. At each step take with probability $1/2$ a horizontal $K_{w_i}$ step (hold at bottom). With probability $1/4$ each propose a layer up or down on identical strings or a dark-bit extension, accepting with the Metropolis ratio of new to old weight capped at one. Hold on absent edges. Thus the unnormalized stationary weights are $w_i$, with vertical edge conductance one quarter of the minimum. Stop at first positive-time bottom return or top visit, or after $m^5$ steps.
+
+Call a table regular if $\delta_i\le j_i^{-8}$ for every $j_i\ge J$, for a sufficiently large constant $J$. Its value is used only in the proof. Let $0\le f\le1$ be zero on bottom and one on top. Denote its unnormalized Dirichlet energy by $\mathcal E$, the horizontal energies including their selection probability by $D_i$, and the vertical ones by $L_i$. Let $\bar f_i,\sigma_i^2$ be ideal means and variances. For $j_i\ge J$,
+\[
+ \sigma_i^2\le C_r j_i(D_i+\delta_i),\qquad
+ c_r|\bar f_{i+1}-\bar f_i|^2
+ \le3(\sigma_i^2+\sigma_{i+1}^2+4L_i+\delta_i+\delta_{i+1})
+\]
+where the second inequality is used for adjacent such layers. For the first, the horizontal conditional variance minimization from S1 can restrict to $[0,1]$, so the minimum before the factor $1/2$ changes by at most $\delta_i$ on replacing the weights, since the auxiliary proposal is stochastic. For the second, sum the three squared differences from each mean to its endpoint and across the vertical edge against the ideal minima. These have mass at least $c_r$, marginals dominated by $\pi_i,\pi_{i+1}$, and differ in total absolute mass from the table minima by at most the two errors. Taking square roots and summing gives
+\[
+ |1-\bar f_J|\le C_r m\sqrt{\mathcal E}
+              +C_r\sum_{i=J}^{2m}\sqrt{j_i\delta_i}.
+\]
+The last term is bounded by $C_r(\sum_{j\ge J}j^{-7/2}+m^{-5/2})<1/4$ on regular tables by taking $J$ then $m$ large. Also $|\bar f_J|\le C_J\sqrt{\mathcal E}$: take vertical paths along empty masks followed by single flips in layer $J$. All these finitely many edges have conductance bounded below using the floor and upper bound one. Hence $\mathcal E\ge c m^{-2}$. Take for $f$ the uncapped probability of hitting top before bottom on the interior. It is harmonic, so in $w(I-K)f$ only the two boundary sets contribute, with total sum zero. Pairing with $f$ gives minus the bottom entry, which equals the success probability from bottom. Thus the uncapped success is at least $cm^{-2}$ on regular tables.
+
+
+\paragraph{Reversal, amplification and accuracy.}
+For \emph{every} table, reversing successful paths by detailed balance shows the unnormalized arrival law $\mu$ within the cap is pointwise bounded by $w_{2m}$. Indeed reversed paths from that endpoint end at a first bottom hit with no intermediate top. Their probabilities sum to at most one. The same reasoning on every prefix ending in a fixed interior state bounds the expected number of visits by its weight, even for the uncapped attempt. Thus the expected duration on regular tables is $O_J(m)$ by summing all interior masses. The cap loses $O_J(m^{-4})$ in success probability there.
+
+The entire first half-path including its tables is independent of $U$. The probability it violates regularity is at most $2\sum_{j\ge J}j^{8-B}\le1/8$. The mean probability of violations in the second half is at most $2m^{9-B}$ by the Haar marginals. Except on Haar probability $\le16m^{9-B}$, the latter conditional probability given $U$ is at most $1/8$. Consequently at these remaining circuits each fresh attempt succeeds with probability $\ge c' m^{-2}$. Use $m^4$ conditionally independent attempts, with arbitrary fallback. Mean exhaustion is at most $16m^{9-B}+e^{-c'm^2}$.
+
+After success, use the same table for $m^2$ horizontal steps on top. Put $\pi=\pi_{2m}$, $w=w_{2m}$. For any $\mu\le w$ first reduce to $\mu_0=\min(\mu,\pi)$, losing mass at most $\delta_{2m}$. S3 applied to $\mu_0$ gives
+\[
+ \|\mu K_w^{m^2}-\mu(1)\pi\|_1
+ \le(2+2m^2)\delta_{2m}+\exp[-m/(2G_r)].
+\]
+Use the subprobability before conditioning on success. Each new attempt, given $U$, is independent of having to make that attempt. Thus one may bound the reach probability by one and sum the expectations of this estimate over $m^4$ attempts. Including exhaustion gives $o(m^{-A})$ for the stated $B$. For fixed tolerances use, for instance, $A=1$. Choose a finite switch by existence and use the fallback of Section~\ref{sec:bits} below it.
+
+\paragraph{Finite comparison.}
+To implement the comparison path couple every exact complex standard normal to
+$\sqrt{-\log T}\exp(2\pi i T')$ for independent continuum uniforms, using their first polynomially many bits. Except with probability $O(m^6 2^{-m})$ over all attempts these $T$ lie between $2^{-m}$ and $1-2^{-m}$. Here the radius derivative is at most $2^{2m+2}$ on the interval enlarged by half that distance and the pre-normalization column length is at least $2^{-(m+1)/2}$. Compute the functions to polynomially many bits by range-reducing the log to $[1,2]$ and summing its artanh series, bisection for square root and Taylor series for sine and cosine on a bounded interval. For $\pi$ one can use $16\arctan(1/5)-4\arctan(1/239)$ and geometric tails. These give worst-case polynomial cost with fallback at unsafe inputs.
+
+In each update choose $h=e_j$ if $\re u_j$ is below a fresh dyadic threshold uniform on a grid of step $2^{-m^2-4}$ in $[-1/4,1/4]$ and $h=-e_j$ otherwise. The chance the exact value is within $2^{-m^2}$ of this threshold is $O(2^{-m^2})$ by conditioning on the past. The denominators are at least $3/4$ in modulus. Comparisons away from ties are stable. With consistent signs each matrix update, including multiplication, has a polynomial Lipschitz bound on a fixed operator-norm neighborhood by telescoping the products and reciprocal difference. There are $O(m)$ updates per attempt, so $\max_{j\le m} b(j)+O(m^2+m\log(m+1))$ guard and working bits with a sufficiently large constant suffice (enlarge for the elementary functions above). Compute each final table input to within $2^{-b(j)-3}$ componentwise before rounding to the nearest $b(j)$-place dyadic, hence within the admissible error. Use the same readings within a layer throughout an attempt. Request the mean independently to sufficient precision, reusing the same name. Round at each step, stop on unstable denominators or out-of-range intermediate norms and impose polynomial arithmetic caps. Couple ideal and computed tables by replacing readings on failed approximations by admissible readings of the exact matrices for analysis, doing this separately on the first path without using $U$. Then \eqref{eq:evaluator} applies and only the coupling failure probability is charged, with no factor for the number of patterns. Table ratios use exact dyadics and the floor, categorical draws have total rounding cost $o(m^{-A})$ by a $2^{-m^2}$ mesh eventually. Only polynomially many entries are ever needed. All exponents for fixed accuracy can therefore be common over its fixed tolerance choices at a given physical point.\eop
+
+\paragraph{Refutation of the unrestricted intermediate success claim.}
+An estimate required only eventually at large layers permits a table identically zero on the first positive layer, with ideal tables thereafter. With zero upward acceptance at the bottom there is no success. The floor is one way to make the finite initial segment traversable. Even with a floor an unconditional mean-accuracy bound is not a deterministic per-table guarantee, which is why we used the independent half-path and unnormalized arrival laws.
+

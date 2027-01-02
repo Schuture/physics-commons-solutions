@@ -1,0 +1,3 @@
+alpha 0.25000 nu 2.000 xprime 0.1189564881 predicted slope 0.1216835136 quadrature error estimate 7.3e-13
+alpha 0.12500 nu 4.000 xprime 0.02769997078 predicted slope 0.2118133631 quadrature error estimate 1.3e-12
+elapsed 0.03s

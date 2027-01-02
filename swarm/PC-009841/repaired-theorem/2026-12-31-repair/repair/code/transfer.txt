@@ -1,0 +1,11 @@
+full differential 40 attempts 1 trace residual 1.7031e-16 centers sum, extra, frozen correction (0.1106802+0.0241932j) (-0.003861+0.0001933j) 0.0178808
+finite differences, field and count residuals 4.086e-11 9.834e-13
+full differential 60 attempts 2 trace residual 1.10529e-16 centers sum, extra, frozen correction (0.3861864-0.0552583j) (0.0029122-0.0382655j) 0.0158804
+finite differences, field and count residuals 4.341e-11 2.976e-13
+medians over feasible planted draws: m trials attempts pivot |sum(center)-mu| |extra| frozen_error slope; count nonpositive slopes
+limiting pivot 0.03470906, slope 0.11662925
+120 24 1 0.0370771 0.1114654 0.02782559 0.00717777 -0.02571897 13
+240 24 1 0.03814436 0.08459869 0.009741922 0.003095266 0.06234702 9
+480 24 1 0.03927007 0.05110944 0.01040813 0.00117349 0.1037431 5
+960 16 1 0.03690284 0.03090871 0.004014377 0.0004421695 0.04254207 3
+1920 8 1 0.03750117 0.03751707 0.004173988 0.0002244259 0.1067877 1

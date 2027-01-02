@@ -1,0 +1,22 @@
+tables: 667 lines, 74883 characters
+groups, designs, outer attempts, completions, summary fields 18 245 271648 271449 6431
+both sector replays matched
+fourier char_ratio1 max absolute 0.908225
+fourier char_ratio2 max absolute 0.680491
+fourier char_ratio4 max absolute 0.214851
+prefix ortho max absolute 1.79623e-14
+linear err max absolute 1.19732e-15
+haar inv_err max absolute 7.76107e-13
+haar block_diff max absolute 7.7239e-17
+conditional root_error max absolute 4.76741e-16
+conditional gram_error max absolute 4.26474e-16
+large root_error max absolute 1.41294e-15
+large gram_error max absolute 4.6932e-16
+sharp solve_err max absolute 4.45663e-11
+sector trace_err max absolute 1.29452e-13
+photon trace_err max absolute 1.98774e-12
+high rev max absolute 9.87543e-13
+tables match the logs
+400 mode retained MI seed 31122026 estimate 0.00270777217 SE 0.00012018
+400 mode retained MI seed 916021 estimate 0.00278917661 SE 0.00011889
+local document links checked

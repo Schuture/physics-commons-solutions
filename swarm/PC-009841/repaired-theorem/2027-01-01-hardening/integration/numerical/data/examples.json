@@ -1,0 +1,324 @@
+[
+  {
+    "request": "auto",
+    "alpha": "1",
+    "circuit_rep": 0,
+    "result": {
+      "m": 8,
+      "k": 8,
+      "nu": "2",
+      "method": "reject",
+      "seed": 8101,
+      "degree": 3,
+      "trials": 11,
+      "timeouts": 0,
+      "pair_cutoff": 76,
+      "samples": [
+        {
+          "n": 34,
+          "mask": 247,
+          "rows": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "n": 4,
+          "mask": 97,
+          "rows": [
+            0,
+            5,
+            6
+          ]
+        },
+        {
+          "n": 26,
+          "mask": 189,
+          "rows": [
+            0,
+            2,
+            3,
+            4,
+            5,
+            7
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "request": "path",
+    "alpha": "1",
+    "circuit_rep": 0,
+    "result": {
+      "m": 8,
+      "k": 8,
+      "nu": "2",
+      "method": "path",
+      "seed": 8101,
+      "degree": 3,
+      "pair_cutoff": 32,
+      "samples": [
+        {
+          "n": 20,
+          "mask": 118,
+          "rows": [
+            1,
+            2,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "n": 12,
+          "mask": 238,
+          "rows": [
+            1,
+            2,
+            3,
+            5,
+            6,
+            7
+          ]
+        },
+        {
+          "n": 28,
+          "mask": 127,
+          "rows": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "request": "integer",
+    "alpha": "1",
+    "circuit_rep": 0,
+    "result": {
+      "m": 8,
+      "k": 8,
+      "nu": "2",
+      "method": "integer",
+      "seed": 8101,
+      "tv_bound": 2.4185283193399645e-07,
+      "pair_cutoff": 59,
+      "samples": [
+        {
+          "n": 36,
+          "mask": 95,
+          "rows": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            6
+          ]
+        },
+        {
+          "n": 10,
+          "mask": 87,
+          "rows": [
+            0,
+            1,
+            2,
+            4,
+            6
+          ]
+        },
+        {
+          "n": 22,
+          "mask": 239,
+          "rows": [
+            0,
+            1,
+            2,
+            3,
+            5,
+            6,
+            7
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "request": "auto",
+    "alpha": "1/2",
+    "circuit_rep": 0,
+    "result": {
+      "m": 6,
+      "k": 3,
+      "nu": "1/2",
+      "method": "fresh",
+      "seed": 8101,
+      "backend": "subset",
+      "fit_rule": "trials",
+      "pair_cutoff": 8,
+      "samples": [
+        {
+          "n": 0,
+          "mask": 0,
+          "rows": [],
+          "attempts": 95,
+          "excursion_steps": 658,
+          "timeout": false
+        },
+        {
+          "n": 2,
+          "mask": 8,
+          "rows": [
+            3
+          ],
+          "attempts": 22,
+          "excursion_steps": 120,
+          "timeout": false
+        },
+        {
+          "n": 12,
+          "mask": 57,
+          "rows": [
+            0,
+            3,
+            4,
+            5
+          ],
+          "attempts": 11,
+          "excursion_steps": 222,
+          "timeout": false
+        }
+      ]
+    }
+  },
+  {
+    "request": "fixed",
+    "alpha": "1/2",
+    "circuit_rep": 0,
+    "result": {
+      "m": 6,
+      "k": 3,
+      "nu": "1/2",
+      "method": "fixed",
+      "seed": 8101,
+      "backend": "subset",
+      "fit_rule": "trials",
+      "pair_cutoff": 8,
+      "samples": [
+        {
+          "n": 0,
+          "mask": 0,
+          "rows": [],
+          "attempts": 56,
+          "excursion_steps": 245,
+          "timeout": false
+        },
+        {
+          "n": 0,
+          "mask": 0,
+          "rows": [],
+          "attempts": 43,
+          "excursion_steps": 437,
+          "timeout": false
+        },
+        {
+          "n": 0,
+          "mask": 0,
+          "rows": [],
+          "attempts": 38,
+          "excursion_steps": 295,
+          "timeout": false
+        }
+      ]
+    }
+  },
+  {
+    "request": "warm",
+    "alpha": "1/2",
+    "circuit_rep": 0,
+    "result": {
+      "m": 6,
+      "k": 3,
+      "nu": "1/2",
+      "method": "warm",
+      "seed": 8101,
+      "backend": "subset",
+      "fit_rule": "trials",
+      "pair_cutoff": 8,
+      "samples": [
+        {
+          "n": 2,
+          "mask": 4,
+          "rows": [
+            2
+          ]
+        },
+        {
+          "n": 2,
+          "mask": 6,
+          "rows": [
+            1,
+            2
+          ]
+        },
+        {
+          "n": 8,
+          "mask": 62,
+          "rows": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "request": "integer",
+    "alpha": "1/2",
+    "circuit_rep": 0,
+    "result": {
+      "m": 6,
+      "k": 3,
+      "nu": "1/2",
+      "method": "integer",
+      "seed": 8101,
+      "tv_bound": 1.7951242631635424e-07,
+      "pair_cutoff": 16,
+      "samples": [
+        {
+          "n": 0,
+          "mask": 0,
+          "rows": []
+        },
+        {
+          "n": 0,
+          "mask": 0,
+          "rows": []
+        },
+        {
+          "n": 2,
+          "mask": 24,
+          "rows": [
+            3,
+            4
+          ]
+        }
+      ]
+    }
+  }
+]

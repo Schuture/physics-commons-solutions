@@ -1,0 +1,12 @@
+Exact binomial endpoint tests 378
+closed 504 rows, maximum reference allowance 8.898439182802186e-07
+path 144 rows, maximum reference allowance 1.5702703735468318e-09
+info 270 rows, maximum reference allowance 2.2169135023988883e-07
+fixed 144 rows, maximum reference allowance 2.380831840037193e-08
+reference18 12 rows, maximum reference allowance 2.8504202275619635e-05
+excursion 42 rows, maximum reference allowance 2.108306906815769e-09
+Fresh and propagated path consistency 42 circuits
+Joint integer budgets 327 settings, largest bound 0.00000000000298083439
+Nested stopped-count intervals 84
+Gate, time, corrected-site and integer records OK
+All archive checks passed.

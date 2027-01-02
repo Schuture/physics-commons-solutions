@@ -1,0 +1,749 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!45!black]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\pf}{\noindent\emph{Proof.}\ }
+\newcommand{\eop}{\hfill$\square$\par}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\C}{\mathbb C}
+\newcommand{\R}{\mathbb R}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\re}{\operatorname{Re}}
+\newcommand{\dd}{\mathrm d}
+\setlength{\emergencystretch}{2em}
+\allowdisplaybreaks
+\makeatletter
+\newcommand{\premise}[2]{\par\medskip\phantomsection\def\@currentlabel{#1}\label{#2}\noindent\textbf{#1.}\enspace}
+\makeatother
+\title{Fixed photon totals, a local spectral gap and the cost of selecting a click mask}
+\author{W6 \quad Proofs and independent checks}
+\date{}
+\begin{document}
+\maketitle
+\noindent
+Section~1 reduces prescribed totals to joint sampling.
+Section~2 proves a circuit-uniform gap without a sampling hypothesis.
+Section~3 proves the list threshold, including a version for the prescribed sector.
+The last two sections check the earlier constants and document finite examples.
+The marked blocks in the source are the manuscript inserts.
+
+\paragraph*{Convention.}
+A passive interferometer acts by an $m\times m$ unitary $U$ on modes and by the corresponding tensor power on each symmetric number sector. A click projects onto positive occupation, a dark result onto zero occupation. The click mask $S$ and photon total $n$ commute. Write $P_U$ for the optical law, using its arguments to select a marginal, and $\overline P=\E_U P_U$ for normalized Haar average. TV of laws on a countable alphabet is half the sum of absolute differences. Logs are natural unless marked.
+
+\paragraph*{Premises from outside these proofs.}
+The following are hypotheses, stated here to identify what is being used. Section~2 uses none of them.
+\premise{M}{thm:main}
+Theorem \emph{thm:main}, including its joint output.
+Fix $0<\alpha\le1$, $0<\nu<\infty$, $a\ge0$, $c>0$ before $m$ grows. For $m\ge1$, $k=\lceil\alpha m\rceil$ and binary dyadics $0<\epsilon,\delta<1$ at least $c(m+1)^{-a}$, one finite randomized program returns $(n,S)$ with $\E_U\|Q_U-P_U\|_{\TV}\le\epsilon\delta$ for $k$ equal squeezed vacua of mean $\nu$ and remaining vacuum. Cost on every promised string and every coin sequence is polynomial in $m$ and the tolerance encoding lengths. The program may depend on the fixed tuple. The same conclusion holds along sequences of actual pairs $(u,v)=(k/m,\nu)$ in a fixed compact positive parameter range satisfying
+\[
+ (\beta(u,v)-1)_+\le C_0 m^{-1/4-\xi},\qquad
+ \beta(u,v)=\frac{1+(2-u)v}{(1+uv)^2},
+\]
+for fixed $C_0,\xi>0$.
+\premise{A}{prop:access}
+Proposition \emph{prop:access}. On compact subsets of the strict informative region $u(3+uv)<2$, M holds with one program and polynomial for all sequences in the set. This choice can be existential. For M and A the count data are binary integers. A $b$-place reading is a dyadic with integer part and absolute error at most $2^{-b}$ per real component. The mean reading is fixed independently of $U$ at each specification, the circuit readings can be any admissible measurable function of $U$, and $Q_U$ averages all internal coins on the given string. Sufficient fractional lengths on compact positive mean intervals are
+\[
+ b_\nu=\tfrac12\log_2 m+\log_2(1/(\epsilon\delta))+O(1),\qquad
+ b_{\rm in}=2\log_2(m+1)+2\log_2(1/(\epsilon\delta))+O(1).
+\]
+For instance take a dyadic power $\epsilon\delta/512<\tau\le\epsilon\delta/256$, fixed positive rational lower and upper mean bounds $\ell,u$, and the first integers $b_\nu,b_{\rm in}\ge1$ satisfying
+\[
+ 4\cdot 2^{-b_\nu}\le\ell,\qquad
+ m 2^{-2b_\nu}\le \tau^2\ell/2,\qquad
+ 2m\,2^{-b_{\rm in}}\le\tau^2/[64(2+u)(m+1)].
+\]
+The additional statistical premises \emph{lem:C6}, \emph{lem:F1}, \emph{lem:F2} are stated at their use in Section~3.
+
+\section{A prescribed total}
+%<*fixed-statement>
+\begin{corollary}[Threshold sampling at a prescribed photon total]\label{cor:fixed}
+Fix $0<\alpha\le1$, $\rho>0$, $D\ge0$, $a\ge0$, $c>0$. At each $m\ge1$ supply binary counts $k=\lceil\alpha m\rceil$ and even $n_*\ge0$ with $|n_*-\rho m|\le D$, chosen before the circuit. Use dyadic tolerances $\epsilon,\delta$ with $c(m+1)^{-a}\le\epsilon,\delta<1$ and the circuit-reading convention of Theorem~\ref{thm:main}, with the increased precision below. One finite program returns a mask with law $Q_U^*$ satisfying
+\begin{equation}
+ \begin{aligned}
+ \E_U\|Q_U^*-P_U(\cdot\mid n_*)\|_{\TV}&\le\epsilon\delta,\\
+ \Pr_U\{\|Q_U^*-P_U(\cdot\mid n_*)\|_{\TV}>\epsilon\}&\le\delta
+ \end{aligned}\label{eq:fixed-guarantee}
+\end{equation}
+for every size and every allowed reading. The target is the click law of the normalized sector of the equal squeezed vacua, with fixed phases and any common positive squeezing. As in the joint model, circuit readings refer to the unitary after absorbing fixed phase factors into its columns. This convention preserves Haar measure by right invariance.
+The bit cost on every promised string and coin sequence is polynomial in $m$ and the tolerance lengths, for the fixed tuple. The program may depend on $\alpha,\rho,D,a,c$. Sufficient circuit precision per real component is
+\[
+ 3\log_2(m+1)+2\log_2(1/(\epsilon\delta))+O(1)
+\]
+fractional places. With Proposition~\ref{prop:access} the count data suffice to construct the auxiliary mean reading internally. Alternatively, use a supplied reading of $\nu=\rho/\alpha$ at the inner precision. The proof is in Sec.~\ref{sec:fixed-total}.
+\end{corollary}
+%</fixed-statement>
+
+%<*fixed-proof>
+\subsection{Sampling a prescribed sector}\label{sec:fixed-total}
+\noindent\emph{Proof of Corollary~\ref{cor:fixed}.}\quad
+Write $n_*=2N$, $h_0=k/2$ and let $R$ consist of the active columns of $U$, with input phases absorbed into the columns. The choice of global phase of the state has no effect. At mean $y>0$ per active input put $r_y=\operatorname{arsinh}\sqrt y$, $\lambda_y=\tanh r_y=\sqrt{y/(1+y)}$. Expanding the pair exponential, the $2N$ component is
+\[
+ (1+y)^{-k/4}\lambda_y^N\,v_N(U),\qquad
+ v_N(U)=\frac{1}{2^N N!}
+  \left(\sum_{ij}(RR^T)_{ij}a_i^\dagger a_j^\dagger\right)^N|0\rangle .
+\]
+The squared norm of $v_N$ is unchanged by passive mixing. Before mixing it is the coefficient of $z^N$ in
+\[
+ \left(\sum_{j\ge0}\frac{(2j)!}{4^j(j!)^2}z^j\right)^k=(1-z)^{-k/2}.
+\]
+Indeed different input pair allocations have orthogonal occupations and $(a^\dagger)^{2j}|0\rangle$ has squared norm $(2j)!$. Thus $\|v_N\|^2=(h_0)_N/N!$, with $(t)_N=\prod_{j=0}^{N-1}(t+j)$. The conditional probability is $\|\Pi_S v_N\|^2/\|v_N\|^2$ at every $U$. In particular one may choose the auxiliary squeezing independently of the physical one. At zero total return the empty mask deterministically. Below let $N\ge1$.
+
+\paragraph*{Local mass with a remainder.}
+Set $x=2N/k$ and $\nu=\rho/\alpha$. Denote the event probability in C1 by
+\[
+ b(y)= (1+y)^{-h_0}\frac{(h_0)_N}{N!}
+                 \left(\frac{y}{1+y}\right)^N .
+\]
+For $y=x$ or $y=\nu$ define
+\[
+ D_0(x,y)=x\log(x/y)-(1+x)\log((1+x)/(1+y)).
+\]
+Then
+\begin{equation}
+ \begin{aligned}
+ b(y)&=\frac{\exp\{-h_0D_0(x,y)+e_0\}}{\sqrt{\pi k x(1+x)}},\\
+ -\frac{1}{12h_0}-\frac{1}{12N}
+ &<e_0<\frac{1}{12(h_0+N)} .
+ \end{aligned}\label{eq:fixed-local}
+\end{equation}
+For detail, for positive integers and half integers let
+$R_0(t)=\log\Gamma(t)-(t-\frac12)\log t+t-\frac12\log(2\pi)$.
+With $u_0=1/(2t+1)$,
+\[
+ R_0(t)-R_0(t+1)
+ = (t+\tfrac12)\log(1+1/t)-1
+ =\sum_{j\ge1}\frac{u_0^{2j}}{2j+1}
+ <\frac{1}{12t(t+1)} .
+\]
+This gives convergence along integers. To identify the limit, integration by parts for $I_j=\int_0^{\pi/2}\sin^j s\,\dd s$ gives $I_j=(j-1)I_{j-2}/j$ for $j\ge2$. Hence $I_{2l}=(\pi/2)c_l$, $I_{2l+1}=1/((2l+1)c_l)$ with $c_l=4^{-l}\binom{2l}l$. Squeezing $I_{2l+1}$ between $I_{2l+2}$ and $I_{2l}$ gives $c_l\sqrt{\pi l}\to1$. Substitution of the definition of $R_0$ gives $\log(c_l\sqrt{\pi l})=R_0(2l)-2R_0(l)$, so the integer limit is zero. For half integers $\Gamma(l+1/2)=\sqrt\pi\,c_l\,l!$ by the gamma recurrence and the Gaussian integral. Substitution gives
+$R_0(l+1/2)=R_0(l)+\log(c_l\sqrt{\pi l})+1/2-l\log(1+1/(2l))\to0$.
+Telescoping now gives $0<R_0(t)<1/(12t)$. In the gamma ratio $\Gamma(h_0+N)/[\Gamma(h_0)\Gamma(N+1)]$ use $\Gamma(N+1)=N\Gamma(N)$. The square-root factors give $\sqrt{h_0/(2\pi N(h_0+N))}$ times the exponential in \eqref{eq:fixed-local} after including the $y$ factors, and $e_0=R_0(h_0+N)-R_0(h_0)-R_0(N)$.
+
+Choose fixed positive rationals $\ell\le\rho/(1+D/2)$ and $u\ge(\rho+D)/\alpha$. The quantities $n_*/m,x,\rho,\nu$ all lie in $[\ell,u]$, since $\rho m\le n_*+D\le(1+D/2)n_*$, $k\le m$ and $k\ge\alpha m$. We have $|x-\nu|\le(D+u)/k$. The value and first $x$ derivative of $D_0$ vanish at $x=y$, and the second derivative is $1/(x(1+x))$. Consequently
+\[
+ 0\le h_0D_0(x,y)\le J/k,\qquad
+ J=\frac{(D+u)^2}{4\ell(1+\ell)} .
+\]
+In particular, for either choice of $y$,
+\begin{equation}
+ \left|\log\!\left(b(y)\sqrt{\pi\rho(1+\nu)m}\right)\right|
+ \le \frac{1}{m}\left[
+ \frac{1+1/\ell}{6\alpha}+\frac{J}{\alpha}
+ +\frac{D}{2\ell}+\frac{D+u}{2\alpha(1+\ell)}\right].
+ \label{eq:fixed-constant}
+\end{equation}
+Here the last two terms use the mean value bound for the logs of $n_*/m$ and $1+x$. Thus the lattice mass is $[1+O_{\alpha,\rho,D}(1/m)]/\sqrt{\pi\rho(1+\nu)m}$, including the span-two factor for photons.
+
+For an implementable lower bound take $b_0$ the largest power of two at most
+$2^{-2\lceil J\rceil}/[4(1+u)]$ and set
+\[
+ \underline{b}_m=b_0\,2^{-\lceil(\log_2 m)/2\rceil}.
+\]
+For $y=x$ one can take $J=0$ in this prescription. In implementing the floor, $\lceil(\log_2 m)/2\rceil$ is the least nonnegative integer $j$ with $4^j\ge m$. The bound $D$ can be increased to a fixed integer before choosing $\ell,u$. Since $e_0>-1/4$, $\sqrt\pi<2$, $e^{-1/4}>1/2$ and $e<4$,
+\begin{equation}
+ b_0/(2\sqrt m)<\underline{b}_m\le b(y).\label{eq:fixed-floor}
+\end{equation}
+Only rational bounds and integer comparisons are needed.
+
+\paragraph*{Conditioning and a cap.}
+Let $P,Q$ be any two joint laws, $d_0=\|P-Q\|_{\TV}$, $A$ the target event, $p_0=P(A)>0$, $q_0=Q(A)$. Use any conditional probability on the output space when $q_0=0$. For the inequality compare the conditional laws on the event, after which any retained coordinates can be taken by summing and the triangle inequality. With $P|_A,Q|_A$ the subprobabilities before normalization,
+\begin{equation}
+ \max(p_0,q_0)\,\|P(\cdot\mid A)-Q(\cdot\mid A)\|_{\TV}
+ \le\frac{\|P|_A-Q|_A\|_1+|p_0-q_0|}{2}\le d_0 .
+ \label{eq:fixed-cond}
+\end{equation}
+For the coefficient $p_0$, add and subtract $q_0 Q(\cdot\mid A)$ before taking the norm. For $q_0$ add and subtract $p_0P(\cdot\mid A)$. The complement costs at least $|p_0-q_0|$ in $\ell^1$. Moving mass between two points of $A$ with $p_0=q_0$ attains equality.
+
+Use independent full draws from $Q$ at the same input string, including fresh preprocessing coins. Take the first hit of $A$ up to $R_*$ draws, otherwise a fixed fallback mask, for instance a singleton at positive total. At $q_0>0$ the output law is $[1-(1-q_0)^{R_*}]Q(\cdot\mid A)$ plus fallback mass $(1-q_0)^{R_*}$, by summing over the first success. At $q_0=0$ the entire law is fallback. Let $T_Q$ be the number of calls and $Q^*$ the resulting law. Then
+\begin{equation}
+ \begin{aligned}
+ w&=(1-p_0)^{R_*},\\
+ \|Q^*-P(\cdot\mid A)\|_{\TV}&\le w+(1-w)d_0/p_0,\\
+ \E T_Q&\le (1-w)(1+R_*d_0)/p_0 .
+ \end{aligned}\label{eq:fixed-cap}
+\end{equation}
+Couple independent pairs of full draws by matching their common mass first and sampling the excesses separately, so each pair disagrees with probability $d_0$. The probability of any disagreement up through the capped ideal stop is at most $\sum_{j=1}^{R_*}(1-p_0)^{j-1}d_0=(1-w)d_0/p_0$. On its complement both capped procedures stop together and agree. The capped ideal law differs from the conditional ideal law by at most $w$. The capped ideal number of calls has expectation $(1-w)/p_0$, and disagreement can add at most $R_*$ calls.
+
+\paragraph*{Budgets and quantifiers.}
+Use $A=\{n=n_*\}$, $p_0=b(y)$, and apply the joint theorem at
+\begin{equation}
+ \epsilon'=\epsilon \underline{b}_m/2,\qquad \delta'=\delta,\qquad
+ R_*=\lceil\log_2(2/(\epsilon\delta))\rceil/\underline{b}_m .
+ \label{eq:fixed-budget}
+\end{equation}
+Both tolerances are dyadic and at least $(cb_0/4)(m+1)^{-a-1/2}$. Use the theorem with these new fixed lower-bound parameters. The integer cap is computed by bit comparisons, and $w\le e^{-\underline{b}_m R_*}\le\epsilon\delta/2$. At fixed $m,n_*,\epsilon,\delta$ the same $p_0$ holds for all ideal circuits. Averaging \eqref{eq:fixed-cap} and using $\E_U d_0\le\epsilon\delta \underline{b}_m/2$ proves the first bound of \eqref{eq:fixed-guarantee}, then Markov gives the second. The cap is $O_{\alpha,\rho,D,a,c}(\sqrt m\log(m+1))$. The ideal uncapped mean is $1/p_0$ by the geometric law. The capped mean number of approximating calls over Haar and coins is $O_{\alpha,\rho,D}(\sqrt m)$ even for shrinking tolerances, since $R_*\E_U d_0\le(\epsilon\delta/2)\lceil\log_2(2/(\epsilon\delta))\rceil$ is bounded. Also, outside a Haar fraction $\delta$, $d_0\le\epsilon \underline{b}_m/2$ gives $q_0\ge p_0/2$ and even uncapped conditional expected work in calls is at most $2/p_0$. A mean TV premise by itself permits $q_0=0$ on a small positive Haar set. Only the capped implementation is asserted to have a worst-case bound.
+
+\paragraph*{An optional guarantee even before capping.}
+There is a variant if finite Haar-mean work of the uncapped loop is desired as well. Use $\epsilon'=\epsilon\underline{b}_m/4$ (hence lower constant $cb_0/8$), still with $\delta'=\delta$. In each independent trial replace the oracle output with $(n_*,S_0)$ at independent dyadic probability $\gamma=\epsilon\delta\underline{b}_m/4$, where $S_0$ is the fixed fallback. This coin uses at most the bit length of the dyadic probability in fair bits. Write $q_+$ for the new hit probability and $d_+$ for joint TV to the ideal law. Then $q_+\ge\gamma>0$ and $\E_U d_+\le\gamma+\gamma=2\gamma$. Since $p_0\le q_++d_+$,
+\[
+ \E_U(1/q_+)\le \frac{1+\E_U d_+/\gamma}{p_0}\le 3/p_0 .
+\]
+The uncapped conditional TV in Haar mean is at most $2\gamma/p_0\le\epsilon\delta/2$ by \eqref{eq:fixed-cond}. Keep the cap in \eqref{eq:fixed-budget} for worst-case time. Equation~\eqref{eq:fixed-cap} still gives \eqref{eq:fixed-guarantee} with the modified law. The extra factor of two in inner accuracy changes the digit count only by a constant.
+
+\paragraph*{Input choices.}
+With $y=\nu$ use Theorem~\ref{thm:main} at its fixed physical point and a supplied mean reading independent of $U$. Proposition~\ref{prop:access} at \eqref{eq:fixed-budget} allows $\log_2(m+1)+\log_2(1/(\epsilon\delta))+O(1)$ fractional mean places and the circuit precision in the statement. This choice uses the limiting match $r_\nu$, without any rounding of $k$ from real data.
+
+To avoid the mean input, use $y=x=n_*/k$ and compute the requested reading by integer division. The auxiliary strength $r_x$ need never be encoded. Here are the uniformity details. Write $u_m=k/m$ and
+$\beta_m=[1+(2-u_m)x]/(1+u_m x)^2$.
+All actual pairs belong to a fixed compact positive rectangle. If $\alpha(3+\rho)\ge2$ then
+\[
+ (\beta_m-1)_+
+ =\frac{x[2-u_m(3+n_*/m)]_+}{(1+n_*/m)^2}
+ \le uD/m,
+\]
+so the strip in Theorem~\ref{thm:main} applies, for instance with $\xi=3/4$, $C_0=1+uD$. On the informative side fix a rational $0<g<2-\alpha(3+\rho)$. Then
+\[
+ u_m(3+n_*/m)-\alpha(3+\rho)\le(3+u+D)/m .
+\]
+For $m\ge 2(3+u+D)/g$ restrict the rectangle to $u_m(3+u_m x)\le2-g/2$ and use the single compact-set program of Proposition~\ref{prop:access}. Rational lower bounds on $\alpha$ may be used for the rectangle. The branch and any cutoff can be fixed before the circuit is drawn. The single program then works for every prescribed count obeying the rounding bound. Mean rounding and circuit regularization are covered by the invoked joint guarantee.
+
+\paragraph*{Remaining finite sizes.}
+For the earlier informative sizes enumerate occupations at $n_*$ directly. For a circuit reading with operator error $s\le 2m\,2^{-b_{\rm in}}\le\epsilon\delta/[64(n_*+1)]$ the error in the image of the normalized input vector is at most $\Delta=n_*s(1+s)^{n_*-1}\le\epsilon\delta/32$, by replacing one tensor factor at a time. The squared coordinates change by at most $(2+\Delta)\Delta$ in $\ell^1$ by Cauchy--Schwarz. The same bound in TV holds after normalization since the mass error is at most that $\ell^1$ error and $\Delta<1$. These weights are rational by expanding $v_N$, multiplying coefficient squares by occupation factorials and dividing by $(h_0)_N/N!$. Use inverse cumulative sampling on a uniform dyadic grid of mesh at most $\epsilon\delta/(4\binom{m+n_*-1}{n_*})$. Coupling with a continuous uniform costs at most one mesh per internal boundary. This gives more than the needed margin, including after grouping into masks. For these finitely many sizes, $m$ and $n_*$ are bounded in terms of the fixed data, so the number of arithmetic operations to form the weights is bounded and their bit lengths grow at most linearly with the circuit precision plus a fixed constant. If $\rho=0$ and $n_*\le D$, this same enumeration gives the conclusion at every size without invoking a sampling premise. Indeed there are at most $(m+D)^{O(D)}$ occupations and polynomially many monomials for fixed $D$. Their rational bit lengths are polynomial by the common dyadic circuit denominator to power $n_*$ and the displayed factorials.
+
+In all cases use the larger requested circuit length, rounding to the nearest coarser dyadic if required. At least one extra place pays for the half-unit rounding error. The extra length for the enumeration test fits the displayed circuit bound since $n_*\le\rho m+D$. Inner tolerance lengths increase by $O_{\alpha,\rho,D}(\log(m+1))$ and the remaining integer operations have polynomial bit cost in $m$ and the encoding lengths. These estimates and the deterministic call cap give the stated bit bound, including printing the mask. For real accuracy targets, request dyadics between half and all of each target, replacing $c$ by $c/2$. The constants of the reduction are effective given the indicated rational bounds and branch information. The program, switch and polynomial inherited on the informative side retain their existential status. There is no claim of an absolute degree uniform in the physical parameters or accuracy powers.\eop
+%</fixed-proof>
+
+\section{Local equilibration for arbitrary interferometers}
+%<*gap>
+\subsection{An optical variance bound}
+\begin{theorem}[F12(a,b) and S1, local chain]\label{thm:gap}\label{lem:S1}
+Take $d_0\ge m\ge1$ modes in a product of undisplaced squeezed vacua of strengths $0\le r_j\le r<\infty$, with arbitrary phases. Apply any passive unitary. Let $\pi$ be the joint click law on any $m$ output modes, leaving the others unread. In particular $d_0=m$ gives the full mask, with any number of active inputs. For masks $s,t$ let $s\sim t$ mean Hamming distance one. Define
+\[
+ H(s,t)=\frac{m\one_{\{s=t\}}+\one_{\{s\sim t\}}}{2m}.
+\]
+From $s$ draw $t$ by $H$, then draw $s'$ with weights $m\pi(t)$ at $t$ and $\pi(s')$ at each neighbor. Use any probability law if the normalizer vanishes. On $\supp\pi$ this kernel $K_\pi$ is reversible and positive semidefinite. Its spectral gap satisfies
+\begin{equation}
+ \operatorname{gap}(K_\pi)\ \ge\
+ \frac{1}{17(1+\sinh^2 r)m}\ \ge\ \frac{1}{2G_r m},
+ \qquad
+ G_r=e^{2r}(2C_r+1),\quad C_r=8(40e^{2r}+1)^2 .
+ \label{eq:gap-strong}
+\end{equation}
+Here the gap is one minus the largest eigenvalue on mean-zero functions, with gap one on a singleton. The physical number $\mathsf N_{\rm obs}$ in the measured modes satisfies, for every $\pi(t)>0$,
+\begin{equation}
+ \E[\mathsf N_{\rm obs}\mid t]\le
+ [1+(\cosh r+\sqrt2\sinh r)^2]\,|t|\le C_r m .
+ \label{eq:click-energy}
+\end{equation}
+All constants are explicit. None depends on the unitary, on the number of unread modes or on any minimum nonzero weight. In particular independent attenuation before detection is allowed here. Mix each measured mode with an additional vacuum by a beam splitter and leave its other port unread.
+\end{theorem}
+
+\pf
+We give a variance inequality for arbitrary real $f$ on masks and arbitrary real numbers $x_t$. In the notation above it is
+\begin{equation}
+ \begin{aligned}
+ \Var_\pi f&\le G'_r\sum_t\left[
+ m\pi(t)(f(t)-x_t)^2+\sum_{s\sim t}\pi(s)(f(s)-x_t)^2\right],\\
+ G'_r&=\tfrac{17}{2}(1+\sinh^2 r)\le G_r .
+ \end{aligned}\label{eq:nbhd}
+\end{equation}
+In particular one can use $G_r$ throughout. The displayed comparisons of constants follow from $\cosh r,\sinh r\le e^r$ and $C_r\ge 8(40e^{2r})^2$.
+
+\paragraph*{The auxiliary distribution.}
+Let $q_t=\sum_s\pi(s)H(s,t)$. The redraw at $q_t>0$ is exactly $\pi(s')H(s',t)/q_t$. If $\pi(s)>0$ and $H(s,t)>0$ then $q_t>0$. Thus fallback is never reached from the support and the redraw remains there. The joint stationary flow
+\[
+ \pi(s)K_\pi(s,s')=
+ \sum_{t:q_t>0}\frac{\pi(s)H(s,t)\pi(s')H(s',t)}{q_t}
+\]
+is symmetric and is a sum of positive rank-one forms. Summing over $s$ proves stationarity. This also proves positive semidefiniteness in $L^2(\pi)$. Subtracting the quadratic form from $\sum_s\pi(s)f(s)^2$ gives
+\begin{equation}
+ \langle f,(I-K_\pi)f\rangle_\pi
+ =\min_{(x_t)}\sum_{s,t}\pi(s)H(s,t)(f(s)-x_t)^2 .
+ \label{eq:click-dirichlet}
+\end{equation}
+Indeed the minimizer is the conditional mean at every $q_t>0$, and zero-mass columns cost zero. Minimizing \eqref{eq:nbhd} therefore gives $\Var_\pi f\le2mG'_r\langle f,(I-K_\pi)f\rangle_\pi$. Diagonalizing the real self-adjoint matrix on the mean-zero subspace gives \eqref{eq:gap-strong}, including simplicity of the stationary eigenvalue when the support has at least two points.
+
+\paragraph*{Vacuum coordinates.}
+Use the occupation basis $|n\rangle$ of a finite number of modes, $n=(n_1,\ldots,n_d)\in\mathbb N_0^d$, with $a_i|n\rangle=\sqrt{n_i}|n-e_i\rangle$ (zero at $n_i=0$), $a_i^\dagger|n\rangle=\sqrt{n_i+1}|n+e_i\rangle$. Both $a$ and $a^\dagger$ denote columns. A vector of states has squared norm the sum of the component squared norms. In the power series representation $|n\rangle$ is $z^n/\sqrt{\prod_i n_i!}$, so $a_i=\partial_{z_i}$ and $a_i^\dagger$ multiplies by $z_i$.
+
+For any complex symmetric $D$ of operator norm at most $\lambda=\tanh r$ write
+\[
+ C=(I-DD^*)^{-1/2},\qquad \bar C=(I-D^*D)^{-1/2},\qquad
+ b=C(a-Da^\dagger).
+\]
+Here $*$ is the matrix adjoint. Then
+\begin{equation}
+ a=C b+D\bar C b^\dagger,\qquad
+ a^\dagger=D^* C b+\bar C b^\dagger,\qquad
+ \|C\|_{\op}\le\cosh r,\quad \|D\bar C\|_{\op}\le\sinh r .
+ \label{eq:click-bog}
+\end{equation}
+To check this, factor $D=V\diag(\lambda_j)V^T$ with $V$ unitary and $\lambda_j\in[0,\lambda]$. In fact the real-linear map $z\mapsto D\bar z$ is self-adjoint in $\re(z^*w)$ and anticommutes with multiplication by $i$. Multiplying positive eigenvectors by $i$ spans the negative eigenspaces. A real orthonormal basis on the positive subspace is complex orthonormal since it is real orthogonal to its $i$ multiple. Complete by a complex orthonormal basis of the kernel. These columns give the factorization. In the coordinates $V^*a$ the transformation to $V^*b$ reads $\cosh s\,a_j-\sinh s\,a_j^\dagger$ with $\tanh s=\lambda_j$. Inversion gives \eqref{eq:click-bog}.
+
+These are complete oscillator coordinates. Here are details to justify the number gap and domain statements. In one mode realize $a=(x+\partial_x)/\sqrt2$, $a^\dagger=(x-\partial_x)/\sqrt2$ on the Hermite basis of $L^2(\R)$. Starting from $\pi_{\rm circ}^{-1/4}e^{-x^2/2}$, where $\pi_{\rm circ}$ denotes the circle constant, apply $(a^\dagger)^j/\sqrt{j!}$. Integration by parts, $[a,a^\dagger]=1$ and annihilation of the initial vector give orthonormality and the stated actions. The polynomials multiplying the Gaussian have consecutive degrees and nonzero leading coefficients. If a function is orthogonal to them all, its product with the Gaussian has all moments zero and an entire Fourier transform by Cauchy--Schwarz with exponential weights. Its transform is zero by Taylor expansion. For clarity, convolution of this integrable product with a normal density of any positive variance then vanishes by writing the density as a Gaussian Fourier integral and using Fubini. As the variance decreases to zero these convolutions converge to the product in $L^1$, by continuity of translations there (first approximate by continuous compactly supported functions). Thus the product and the original function vanish. The unitary $h(x)\mapsto e^{-s/2}h(e^{-s}x)$ conjugates $a$ to $(e^{-s}x+e^s\partial_x)/\sqrt2$. It preserves parity. Tensor products and the passive rotations (unitaries on each symmetric tensor power) give the claim in finite dimension.
+
+The normalized joint $b$-vacuum has series proportional to $\exp(z^TDz/2)$ by the differential equations, since multiplication by $\exp(-z^TDz/2)$ reduces them to zero derivatives. It has moments of all orders in physical number. In the diagonal modes the squared-coefficient series in total number is a product of factors proportional to $(1-\lambda_j^2 t^2)^{-1/2}$, finite for $t>1$ sufficiently close to one. Multiplying by a polynomial of degree at most $l$ gives a vector with at most $l$ excitations in the $b$ basis, by \eqref{eq:click-bog} applied to each creation. Such polynomials still have finite number moments, by the creation coefficients. On arbitrary vectors with finite physical number expectation the displayed linear formulas follow by truncation in physical number. Indeed the truncations converge also under $a,a^\dagger$ by the basis formulas, the right sides defining $b,b^\dagger$ are bounded in this graph norm, and the transformed annihilators and creators are closed by their occupation actions. The formulas hold on finite physical number vectors by the above unitary realization. More explicitly, dilating a Hermite polynomial times a Gaussian in either direction leaves a Schwartz function. The differential annihilation and creation formulas on such functions agree with the closed sequence operators by integration by parts against every Hermite basis element. Passive rotations preserve finite total-number support and the number form. In particular mask projections, diagonal in physical occupations, cause no domain loss on the circuit state.
+
+\paragraph*{Subtracting the clicked photons without a change of probability law.}
+Let $B=U\diag(\tanh r_j)U^T$ after absorption of the squeezing phases into the columns of $U$, and write $\psi$ for the normalized output, the $b$-vacuum for $D=B$. Let $v_t=\Pi_t\psi$ with $\Pi_t$ the record projector, so $\|v_t\|^2=\pi(t)$. Fix a mask $t$ with $l=|t|$ and remove the measured dark modes, whose occupations on this subspace are zero. Let $E$ be the real coordinate embedding of the remaining $d=l+d_0-m$ modes into all $d_0$ modes. The remaining coordinates are the clicked ones and the unread ones. Use independent integration variables $x_i\in[0,1]$ on the clicked sites, with Lebesgue measure on the cube. These variables are separate from the constants $x_t$ of \eqref{eq:nbhd}. Set $X_{ii}=\sqrt{x_i}$ on clicked sites and $1$ on unread sites, $X$ diagonal, $W=EX$.
+
+Define $J$ on the mask subspace by its values on basis vectors, suppressing dark coordinates,
+\begin{equation}
+ (J|n\rangle)(x)=
+ \left(\prod_{i\in t}\sqrt{n_i}\, x_i^{(n_i-1)/2}\right)
+ |n-\one_t\rangle .
+ \label{eq:click-isometry}
+\end{equation}
+Here $\one_t$ is the indicator vector of the clicks. Empty products and integration over a zero-dimensional cube have value one. This is an isometry into the space of square-integrable vectors on the cube. The output basis indices are distinct and $\int_0^1 n_i x_i^{n_i-1}\dd x_i=1$. In particular the photon subtraction bias is canceled exactly.
+
+Put $g_x=(Jv_t)(x)$. In the series for $\psi$, set the measured dark coordinates to zero, differentiate once at each clicked coordinate and then substitute $Xz$ for the remaining variables. A monomial missing any click is killed, so this is precisely $g_x$. It is a polynomial of degree at most $l$ times a constant times
+\[
+ \exp(z^TDz/2),\qquad D=W^*BW,\qquad \|D\|_{\op}\le\lambda .
+\]
+Each differentiation either lowers polynomial degree or multiplies by a linear form. The equality $W^*=W^T$ uses the real coordinate map. If $d=0$ all remaining states are scalars, with empty number sums. In the $D$-vacuum coordinates, denoted by $b$ locally, we have
+\[
+ \|b g_x\|^2\le l\|g_x\|^2,\qquad
+ \|F b^\dagger g_x\|^2\le
+   (\rank F+l)\|g_x\|^2
+ \quad\text{for every matrix }F\text{ with }\|F\|_{\op}\le1 .
+\]
+For the latter commute each annihilator through its paired creator in the squared norm. The result is $\tr(F^*F)\|g_x\|^2+\|\overline F b g_x\|^2$. This estimate does not cost the number of unread modes.
+
+From \eqref{eq:click-isometry}, the unnormalized measured energy in $v_t$ is $l\|v_t\|^2$ plus $\int\|P_t a g_x\|^2\dd x$, where $P_t$ restricts the remaining coordinates to the $l$ clicked sites. Equation~\eqref{eq:click-bog} bounds this last integrand by
+$(\cosh r\sqrt l+\sinh r\sqrt{2l})^2\|g_x\|^2$, using the rank bound for $P_tD\bar C$. Integrate and divide by $\pi(t)>0$ to prove \eqref{eq:click-energy}.
+
+\paragraph*{The part preserving a mask.}
+We now need cancellation between annihilation and creation to obtain the stated dependence on squeezing. For $v$ supported on $t$, with finite number expectation, \eqref{eq:click-isometry} gives
+\begin{equation}
+ \Pi_t a v=J^* W a Jv+\Delta_- v,\qquad
+ \Pi_t a^\dagger v=J^* W a^\dagger Jv+\Delta_+ v .
+ \label{eq:click-compress}
+\end{equation}
+The $a$ on the left has $d_0$ components, that on the right has $d$. The adjoint $J^*$ acts componentwise on functions of $x$, after the indicated pointwise operations. Both errors vanish in dark and unread components. On a clicked site of occupation $n\ge2$ the compressed lowering coefficient on the right before correction is
+\[
+ \sqrt n(n-1)\int_0^1 x^{n-1}\dd x=(n-1)/\sqrt n .
+\]
+At $n=1$ both projected lowering actions vanish. The correction lowers with coefficient $1/\sqrt n$ for $n\ge2$ and the raising correction is its adjoint, with coefficient $1/\sqrt{n+1}$ for $n\ge1$. Other coordinates integrate to one. This proves
+$\|\Delta_\pm v\|\le\sqrt{l/2}\|v\|$ by injectivity of each nonzero shift. The formulas extend from basis sums by truncation since the integrated physical number after $J$ equals the original total number less $l$ on normalized vectors.
+
+Put $R_1=BW$, so $W,R_1$ are contractions and $D=W^*R_1$. Using \eqref{eq:click-bog} in dimension $d$ gives
+\[
+ W a-R_1a^\dagger=A b+F b^\dagger,\qquad
+ A=(W-R_1D^*)C,\qquad F=(WD-R_1)\bar C .
+\]
+Both matrices are contractions. Indeed
+\[
+ \begin{aligned}
+ (W-R_1D^*)^*(W-R_1D^*)&=W^*W-2DD^*+D R_1^*R_1D^*\le I-DD^*,\\
+ (WD-R_1)^*(WD-R_1)&=D^*W^*WD-2D^*D+R_1^*R_1\le I-D^*D .
+ \end{aligned}
+\]
+The creation matrix has rank at most $m$ because $WD-R_1=-(I-WW^*)R_1$ and $WW^*$ is identity on unread sites. Hence
+$\|(W a-R_1a^\dagger)g_x\|\le(\sqrt l+\sqrt{l+m})\|g_x\|$.
+Taking the integrated norm, applying the contraction $J^*$ and adding the two corrections in \eqref{eq:click-compress} gives
+\begin{equation}
+ \|\Pi_t(a-Ba^\dagger)v_t\|
+ \le[\sqrt l+\sqrt{l+m}+(1+\lambda)\sqrt{l/2}]\sqrt{\pi(t)}
+ \le(1+2\sqrt2)\sqrt{m\pi(t)} .
+ \label{eq:click-stay}
+\end{equation}
+
+\paragraph*{Changing a bit and completing the optical comparison.}
+Return to the full vacuum modes $b=C(a-Ba^\dagger)$ for $D=B$. Set $\hat f=\sum_s f(s)\Pi_s$. The vector $\hat f\psi$ is even in total parity. The passive transformations and the dilations preserve parity, so after its vacuum projection is removed it has at least two $b$ excitations in every nonzero component. Its squared norm after removal is $\Var_\pi f$. Since $b\psi=0$ and the projectors resolve the identity,
+\[
+ 2\Var_\pi f\le\|b\hat f\psi\|^2
+ =\sum_t\|\Pi_t b(\hat f-x_t)\psi\|^2 .
+\]
+Without the parity restriction the same number argument gives the coefficient one on the left.
+
+Fix $t$ and put $w_s=f(s)-x_t$. Besides $s=t$, only neighbors contribute. For $\Pi_t a$ on neighbors the only possible starting mask is $s=t\cup\{j\}$ at site $j\notin t$, with occupation one there. The squared coefficient is one, and distinct $j$ are distinct vector components. The squared norm of this part is at most $d_-=\sum_{s\sim t,\,|s|>|t|}\pi(s)w_s^2$. For $\Pi_t a^\dagger$ the input is $s=t\setminus\{j\}$ with zero occupation at $j$, giving the bound $d_+=\sum_{s\sim t,\,|s|<|t|}\pi(s)w_s^2$. Hence for $a-Ba^\dagger$ the neighbor norm is at most
+$\sqrt{d_-}+\lambda\sqrt{d_+}\le\sqrt{2(d_-+d_+)}$.
+No orthogonality after multiplication by $B$ is required.
+Together with \eqref{eq:click-stay} and $\|C\|_{\op}\le\cosh r$, Cauchy--Schwarz gives
+\[
+ \|\Pi_t b(\hat f-x_t)\psi\|^2
+ \le (1+\sinh^2 r)\big[(1+2\sqrt2)^2+2\big]
+ \big[m\pi(t)w_t^2+d_-+d_+\big] .
+\]
+The first bracket is $11+4\sqrt2<17$. Hence one can replace $17$ by $11+4\sqrt2$ in the gap bound. Using $17$ makes the comparison rational at a rational upper mean. Summing and dividing by two proves \eqref{eq:nbhd} for all $x_t$, including at masks of zero weight. This completes the proof.\eop
+
+\paragraph*{Order of the bound.}
+For $r>0$ and $m\ge2$ take a pair of vacua squeezed at $r$ and mix them with columns $(e_1+e_2)/\sqrt2$ and $i(e_1-e_2)/\sqrt2$, with vacuum elsewhere. The pair exponential then contains only the product of the first two creations. The two possible masks are empty and $\{1,2\}$. An intermediate singleton in these modes occurs with probability $1/m$ from either mask and redraws from $\pi$. Every other reachable intermediate mask identifies the input. The gap is exactly $1/m$.
+
+For the dependence on $\nu=\sinh^2r\ge1$, let $b_0=\lfloor1+\nu\rfloor\le m$ and distribute one squeezed input equally over the first $b_0$ modes. Given total $n$, all photons are in the same single-particle state, so avoidance of $j$ of these modes has probability $(1-j/b_0)^n$ by the multinomial expansion. By the single-mode series its unconditioned value is $[1+\nu(2j/b_0-j^2/b_0^2)]^{-1/2}$. Put $x=\nu/b_0\in[1/2,1]$, $A=1+x(2-1/b_0)$ and $B_0=1+4x(1-1/b_0)$. The covariance of two distinct click indicators equals that of their darkness indicators, namely
+\[
+ B_0^{-1/2}-A^{-1}
+ =\frac{2x/b_0+x^2(2-1/b_0)^2}{A\sqrt{B_0}(A+\sqrt{B_0})}
+ \ge \frac{9/16}{3\sqrt5(3+\sqrt5)}>\frac1{64}.
+\]
+Thus the click count $f$ on the first $b_0$ sites has variance at least $b_0^2/128$. In \eqref{eq:click-dirichlet} use $x_t=f(t)$ for cost at most $b_0/(2m)$. The gap is at most $64/(m b_0)\le128/[m(1+\nu)]$ since $b_0\ge(1+\nu)/2$. These examples establish the worst-circuit order up to absolute factors for $m\ge\max(2,\lfloor1+\nu\rfloor)$, $\nu>0$. They concern the unrestricted choice of active count. 
+\paragraph*{Why the fixed-total sampler uses rejection.}
+The comparison uses the unconditioned Gaussian vacuum. In fact the fixed-total chain can be reducible. At $m=k=3$ mix the last two equally squeezed modes into a pair as above and leave the first unchanged. At $n=2$ the vector is proportional to
+$[\tfrac12(a_1^\dagger)^2+a_2^\dagger a_3^\dagger]|0\rangle$.
+The only masks are $\{1\}$ and $\{2,3\}$, of masses $1/3$ and $2/3$. Their radius-one neighborhoods are disjoint, so both masks are absorbing. This is minimal in mode count for reducibility on the support. For $m\le2$ any two masks have a common possible intermediate mask and the posterior assigns positive probability to each positive-weight predecessor. The vacuum sector is a singleton at every size.
+%</gap>
+
+\section{Which lists can supply an output?}
+%<*transition>
+\begin{proposition}[Statistical transition and scope of the list bound]\label{thm:transition}
+Fix $0<\alpha\le1$, $0<\nu<\infty$, $k=\lceil\alpha m\rceil$, $\rho=\alpha\nu$ and let $m\to\infty$. Assume F1 and F2. The information rate $\mathcal I=\mathcal F(1,0)$ is positive precisely when $\alpha(3+\rho)<2$. For an output alphabet of click masks, let a random list be independent of the ideal circuit $U$. Allow arbitrary dependence among its entries. The selector can use $U$, the whole list and arbitrary additional information and randomness, but must return one listed mask unchanged. All random objects and selection rules are measurable. Independence concerns the law of the candidate list itself, including its length. Its law $Q_U$ averages over the list and all coins at fixed $U$.
+\begin{enumerate}
+\item If $\mathcal I>0$, for any fixed $0<b\le\mathcal I$, a list of expected length at most $e^{m(\mathcal I-b)}$ forces $\|Q_U-P_U\|_{\TV}\to1$ in Haar mean and Haar probability. This includes a deterministic length cap and arbitrary repeated entries.
+\item With unrestricted selection using the exact probabilities, for each fixed $b>0$ there are lists of length $\lceil e^{m(\mathcal I+b)}\rceil$ with TV tending to zero in Haar mean and Haar probability.
+\end{enumerate}
+Both conclusions also hold for lists of joint pairs $(n,S)$, with the pair returned unchanged, and for lists of masks targeting $P_U(\cdot\mid n_*)$ at any prescribed even $n_*=\rho m+O(1)$ as in Corollary~\ref{cor:fixed}. The statements impose no computational restriction on the selector and give no lower bound for general circuit-dependent sampling.
+\end{proposition}
+
+\pf
+The precise input from F2 is the convergence
+\begin{equation}
+ \E_{U,S\sim P_U}\left|\frac1m\log
+ \frac{P_U(S)}{\overline P(S)}-\mathcal I\right|\longrightarrow0 ,
+ \qquad \overline P(S)=\E_U P_U(S) .
+ \label{eq:list-input}
+\end{equation}
+The expectation on the left before centering, $\E_{U,S\sim P_U}m^{-1}\log(P_U(S)/\overline P(S))$, is a mean divergence divided by $m$ and is nonnegative by $\log v\le v-1$. Its limit is therefore nonnegative. F1 gives positivity exactly for $\beta>1$, with
+$1-\beta=\nu[\alpha(3+\rho)-2]/(1+\rho)^2$.
+The boundary in $\alpha$ is $4/(3+\sqrt{9+8\nu})$ by solving the quadratic. Equality has rate zero.
+
+\paragraph*{Distinct role of C6.}
+The separate second-moment assertion uses C6 and its rate comparison. For a feasible prescribed total and pattern size with $n/m\to\rho$, $|S|/m\to\rho/(1+\rho)$, it concerns
+$L=P_U(n,S)/\overline P(n,S)$ at a fixed pattern. The inputs from C6 are a finite limiting second moment for $\alpha(3+\rho)>2$, a strictly positive exponential rate for $\alpha(3+\rho)<2$, and zero exponential rate at equality with a quartic limit when $\sqrt m\,\theta_m$ has a finite limit. The order $\Theta(m^{1/4})$ at equality uses bounded $\sqrt m\,\theta_m$ in C6. Explicitly, at $u_m=k/m$, $r_0=n/m$, $b_1=|S|/m$,
+\[
+ \theta_m=\frac1{r_0(1+r_0/b_1)}
+  +\frac1{2r_0(1+r_0/u_m)}-\frac1{r_0(1+r_0)} .
+\]
+At the limiting ratios its value is
+$[\alpha(3+\rho)-2]/[2(1+\rho)(\alpha+\rho)(2+\rho)]$.
+Thus bounded standard-deviation windows $|n-\rho m|+\big||S|-m\rho/(1+\rho)\big|=O(\sqrt m)$ at equality suffice by smoothness at the positive ratios. This concerns the sector likelihood. The list proof below needs \eqref{eq:list-input}, with no second-moment inference.
+
+\paragraph*{Selection inequalities.}
+Use any of the countable output alphabets in the statement and write $P_U,\overline P$ for the corresponding target and average. A point of zero reference mass has zero target mass for Haar-almost every $U$ by nonnegativity, simultaneously for all such points by countability. Set $L_U(s)=P_U(s)/\overline P(s)$ on positive reference mass and zero otherwise. For $T>0$ put $A_U=\{s:L_U(s)\ge T\}$. At any fixed $s$, Markov gives $\Pr_U\{s\in A_U\}\le 1/T$ since $\E_U L_U(s)\le1$.
+If $N_s$ is the number of occurrences of $s$ on the list, then
+\[
+ \E_U Q_U(A_U)
+ \le \E\sum_s N_s\one_{\{s\in A_U\}}
+ \le \E[\text{length}]/T .
+\]
+The first inequality uses actual membership on each run. The second uses independence of the list from $U$ and nonnegative summation. More generally, replacing $\E[\text{length}]$ here and in \eqref{eq:list-low} by $\sum_s w_s$, it suffices that $\E[N_s\mid U]\le w_s$ almost surely for deterministic $w_s$ with the same bound on $\sum_s w_s$. No chain of independent proposal trials is required.
+Testing TV at the circuit-dependent event $A_U$ gives
+\begin{equation}
+ \E_U[1-\|Q_U-P_U\|_{\TV}]
+ \le\Pr_{U,s\sim P_U}\{L_U(s)<T\}+\E[\text{length}]/T .
+ \label{eq:list-low}
+\end{equation}
+For $T=e^{m(\mathcal I-b/2)}$ the first term vanishes by convergence of the normalized log likelihood in probability and the second is at most $e^{-mb/2}$. Markov on the left gives the Haar probability assertion. For $b>\mathcal I$ an always nonempty list cannot meet the length bound.
+
+For the converse draw $J=\lceil e^{m(\mathcal I+b)}\rceil$ independent entries from $\overline P$ independently of $U$. With independent uniforms accept the first entry passing the probability test $\min(1,L_U(s)/M)$ for $M=e^{m(\mathcal I+b/2)}$, and return the first entry on timeout. Thus even timeout selects a listed entry. At fixed $U$ let
+\[
+ V_U(s)=\min(P_U(s),M\overline P(s)),\quad
+ z_U=\sum_s V_U(s),\quad d_U=1-z_U .
+\]
+A trial has hit probability $z_U/M$ and conditional hit law $V_U/z_U$ when $z_U>0$. Since both $P_U$ and this law dominate $V_U$, their TV is at most $d_U$ by summing their common mass. At $d_U\le1/2$ timeout costs at most $e^{-J/(2M)}$, and otherwise use $1\le2d_U$ including $z_U=0$. Hence
+\begin{equation}
+ \E_U\|Q_U-P_U\|_{\TV}
+ \le2\Pr_{U,s\sim P_U}\{L_U(s)>M\}+e^{-J/(2M)}
+ \label{eq:list-high}
+\end{equation}
+because the discarded mass is at most $P_U(L_U>M)$ almost surely. Both terms vanish by the log-likelihood limit and $J/M\ge e^{mb/2}$. Use Markov once more. This is an information-theoretic existence proof. It provides neither a cost for probability evaluation nor a rate at the exact exponent $\mathcal I$.
+
+\paragraph*{Joint output.}
+Under the true joint law the additional log likelihood is
+$\log P_U(n\mid S)-\log\overline P(n\mid S)$. Its expected absolute value is at most $H(n\mid U,S)+H(n\mid S)\le2H(n)$, where $H$ here denotes discrete entropy. The inequality follows by concavity of entropy under mixing. C1 has mean photon total $k\nu$ by differentiating its generating function. Comparison to the geometric law on the nonnegative integers with this mean gives
+\[
+ H(n)\le\log(1+k\nu)+k\nu\log(1+1/(k\nu))\le\log(1+k\nu)+1 .
+\]
+Indeed the right side of the first inequality is the cross entropy and $\log u\le u-1$ gives nonnegative divergence. The exponential tail of C1 makes the entropy finite. Division by $m$ yields the same $L^1$ limit.
+
+\paragraph*{Prescribed total.}
+An unquantified $o(1)$ in \eqref{eq:list-input} alone cannot be divided by the vanishing probability of the sector. We supply the needed concentration using S1. Write $P_U^*,\overline P^*$ for the click laws after conditioning on $n_*$, and $p_*=\Pr(n=n_*)$. By \eqref{eq:fixed-local}--\eqref{eq:fixed-constant} with $y=\nu$, $p_*=\Theta_{\alpha,\nu,D}(m^{-1/2})$. The conditional circuit remains Haar since $p_*$ is independent of $U$. Also $P_U\ge p_*P_U^*$ and $\overline P\ge p_*\overline P^*$ for the unconditioned click laws.
+
+Smooth each of $P_U,\overline P$ by independent bit flips of probability $\eta=(m+1)^{-4}$, denoting the result for a law $P$ by $P^\eta$. For every such $P$,
+\[
+ \E_P|\log(P/P^\eta)|
+ \le -m\log(1-\eta)+m\eta\le3m\eta .
+\]
+Indeed $P^\eta\ge(1-\eta)^m P$ bounds the positive part. For the negative part $\log u\le u-1$ bounds its expectation by $\|P^\eta-P\|_{\TV}\le m\eta$ via the flip coupling. Set
+\[
+ Y_U(S)=\frac1m\log\frac{P_U(S)}{\overline P(S)},\qquad
+ Z_U(S)=\frac1m\log\frac{P_U^\eta(S)}{\overline P^\eta(S)},\qquad
+ z_U'=\E_{P_U} Z_U .
+\]
+Then $\E_{U,P_U}|Y_U-Z_U|\le6\eta$, using the Haar marginal for the reference term, so $\E_U|z_U'-\mathcal I|\to0$ by \eqref{eq:list-input}. Each smoothed probability is positive and changes across an edge by a factor between $\eta/(1-\eta)$ and its reciprocal, since the channel has this bound for each fixed input. In \eqref{eq:nbhd} use $f=Z_U$, $x_t=Z_U(t)$ and sum the $m$ edges per starting mask to obtain
+\[
+ \Var_{P_U} Z_U\le \frac{4G'_r}{m}\log^2((1-\eta)/\eta)
+\]
+at every circuit, $r=\operatorname{arsinh}\sqrt\nu$. Consequently
+\[
+ \E_{U,P_U^*}|Y_U-\mathcal I|
+ \le \frac{6\eta}{p_*}
+ +\frac{2\sqrt{G'_r}\log((1-\eta)/\eta)}{\sqrt{mp_*}}
+ +\E_U|z_U'-\mathcal I| \ \longrightarrow\ 0 .
+\]
+The second term bounds the conditional second moment about $z_U'$ followed by a square root. The final term has no penalty because the circuit marginal is unchanged.
+
+Finally for each of the two pairs $P^*,P$ above, the positive part of $\log(P^*/P)$ is bounded by $\log(1/p_*)$ and its negative part has expectation at most $1/e$ under $P^*$ by $-u\log u\le1/e$ on $[0,1]$. Thus replacing both laws in $Y_U$ by their conditioned versions costs at most $2(\log(1/p_*)+1/e)/m$ in $L^1$ under the conditioned joint law. We have proved
+\begin{equation}
+ \frac1m\log\frac{P_U^*(S)}{\overline P^*(S)}
+ \longrightarrow\mathcal I
+ \quad\text{in }L^1(\dd\mathrm{Haar}(U)P_U^*(S)).
+ \label{eq:fixed-information}
+\end{equation}
+This completes both selection claims for all three targets.\eop
+
+\paragraph*{Scope.}
+An algorithm may inspect a circuit-independent list adaptively or use the circuit to choose the index. There is also a version for revealing a prefix of an infinite circuit-independent sequence. Suppose the returned entry lies among the first $N$ terms, where $N$ is allowed to depend on $U$ and the sequence. If $\E N\le e^{m(\mathcal I-b)}$ under all randomness including Haar, apply the hit argument to the first $\lceil e^{m(\mathcal I-2b/3)}\rceil$ terms with the same $T=e^{m(\mathcal I-b/2)}$. This costs at most $2e^{-mb/6}$ in hit probability, and the chance of exceeding that prefix is at most $e^{-mb/3}$ by Markov. Thus the lower bound still holds. Here length counts the prefix needed to contain the answer. Merely bounding the number of probes to arbitrary indices would not bound that prefix.
+
+If the circuit changes the available candidates or is used to edit a selected mask, list membership in the stated sense must be established separately. For example, with a deterministic allowance of $j_m=o(m)$ bit changes, enlarge the original list by all such Hamming balls. For $1\le j_m\le m/2$ the factor in length is at most
+$(j_m+1)(em/j_m)^{j_m}=\exp(o(m))$,
+using monotonicity of the binomial coefficients to $m/2$ and $j!\ge(j/e)^j$ by integrating $\log$ from $1$ to $j$. At zero changes the factor is one. This enlarged list is still independent of $U$, so fixed exponent slack absorbs the enlargement.
+
+Without a bound on the available outputs this argument gives no general restriction. For example, from a single independent uniform seed one can, with knowledge of the entire target distribution, partition the unit interval into intervals of the target lengths and return their labels. This is a circuit-dependent map of a seed, with no promise that the returned label belongs to a short preexisting list. No lower bound on that procedure, on general local updates or on polynomial-time sampling follows from the list exponent. The statistical premises here have no assumed effective rate of convergence.
+%</transition>
+
+\section{Check of the original S1 proof and constants}
+\label{sec:legacy}
+This section checks the draft independently of the stronger estimate. Here all $m$ modes are measured. Write $\mathsf N$ for total physical number and $\Pi_s$ for the full click projectors. We use the oscillator formulas proved in Section~2. No limit in $m$ is needed.
+
+\paragraph*{Biased number moment.}
+Fix a positive-probability mask $s$ with $l$ clicks. Project just its dark modes onto vacuum. The normalized vector $\psi_0$ is a squeezed vacuum with the pair matrix compressed to the remaining coordinates, since the series is evaluated with the dark coordinates zero. Its operator norm cannot increase. The vacuum overlap is nonzero. One can retain the dark vacuum coordinates, using a zero extension of the compressed matrix. Apply one physical annihilator on each clicked site and normalize to get $\Phi$. The resulting vector is nonzero since $s$ has positive mass. Different initial occupations that survive give different shifted occupations. Their squared amplitudes are multiplied by
+$W_0=\prod_{i\in s} n_i$, where $n_i$ are the occupations before subtraction. In particular the number variable in the biased law is measured by $\mathsf N+l$ on $\Phi$. In the canonical modes of $\psi_0$, $\Phi$ has at most $l$ excitations by \eqref{eq:click-bog}. At $l=0$ the original record is the vacuum, the product is one and all claims hold directly.
+
+On the subspace through $j$ canonical excitations, $\mathsf N$ maps into the subspace through $j+2$, since it is quadratic. On that larger subspace its quadratic form is bounded above by $e^{2r}(2j+4+m)$ times squared norm. Indeed the transformation on the stacked annihilators and creators in each diagonal mode has operator norm $\cosh r_j+\sinh r_j\le e^r$. Their total squared norm in the canonical basis is twice the number form plus $m$ times squared norm. Positivity makes the largest Rayleigh quotient of the finite compression its norm, and the compression is the original action on the smaller subspace. Since $2j+4+m\le8(j+m)$ for $j\ge0,m\ge1$, take $C_0=8e^{2r}$. Before each of $m$ applications of $\mathsf N+l$ the support has at most $l+2(m-1)\le3m$ excitations. Thus each costs at most $(4C_0+1)m$. In particular $C_1=5C_0+1$ suffices in
+\[
+ \E_{\rm bias}\mathsf N_{\rm old}^{2m}
+ =\|(\mathsf N+l)^m\Phi\|^2\le(C_1m)^{2m}.
+\]
+No interchange of two noncommuting powers and a projection was used.
+
+\paragraph*{Undoing the bias.}
+At least $1-2^{-2m}\ge1/2$ of this law has old number $\le2C_1m$. There $1\le W_0\le A^m$ for either $A=e^{2C_1}$ or $A=2C_1$. The first uses $\log n_i\le n_i$, the second uses
+$W_0\le(2C_1m/l)^l$ and derivative $\log(2C_1m/l)-1>0$ of its logarithm in $l\in[1,m]$. The conditional law is obtained by multiplying by $1/W_0$ and dividing by $\E_{\rm bias}(1/W_0)\ge 1/(2A^m)$. Since $1/W_0\le1$, Markov's inequality gives, for $t>0$,
+\[
+ \Pr(\mathsf N>tm\mid s)\le2 A^m(C_1/t)^{2m},\qquad
+ \frac{\E[\mathsf N\mid s]}m
+ \le L+\frac{2L}{2m-1}\big[A(C_1/L)^2\big]^m .
+\]
+For $A=e^{2C_1}$ take $L=2C_1 e^{C_1+2}$, giving bracket $e^{-4}/4$. For $A=2C_1$ take $L=4C_1^2$, giving $1/(8C_1)\le1/8$. Both choices justify $C_r=2L$ including $m=1$. The polynomial choice is the $C_r$ of \eqref{eq:gap-strong}. For an upper mean bound $v=\sinh^2r$ one may replace $e^{2r}$ throughout by $4(1+v)$, since $e^r=\sqrt{1+v}+\sqrt v$. Thus a rational upper bound is available at a rational upper $v$.
+
+\paragraph*{Original neighborhood comparison.}
+Use the full circuit vacuum and canonical modes in the number-gap step of Section~2 with coefficient one. For each output projector $\Pi_t$ the stacked linear transformation commutes with componentwise projection, at squared cost at most $e^{2r}$. For each fixed physical operator $a_j$ or $a_j^\dagger$, every nonzero occupation image is a distinct basis vector, up to its amplitude. Projection after the operation just deletes some of these vectors. Thus there are no cross terms between distinct starting masks for each such operator. Into $t$ from a neighbor $s$ only $0\leftrightarrow1$ occurs, with squared coefficient one and at most $\pi(s)$ mass. Into $t$ from $t$ the entire cost before the multiplier is at most
+$\pi(t)(2\E[\mathsf N\mid t]+m)$ by summing $n_i$ and $n_i+1$, with zero contribution if $\pi(t)=0$. This proves \eqref{eq:nbhd} with $G_r=e^{2r}(2C_r+1)$ directly. The exact minimum and the support convention are \eqref{eq:click-dirichlet}. Thus the original constants work even without exploiting the extra parity factor. S3 and the use of S1 in the horizontal comparison need only this minimum and the spectral bound. The distance-moment application in F12(c,d) also uses the freedom to take $x_t=f(t)$ on all masks, which both proofs preserve.
+
+\paragraph*{Scope of expected rejection work.}
+A finite-string example shows why the optional modification is useful. Use $m=k=1$, $n_*=2$, $\nu=2$. The event probability is $1/(3\sqrt3)$ and the true joint law does not depend on the phase $U$. Write $\zeta=\epsilon'\delta'$ for the joint mean TV budget. First construct a finite dyadic law within $\zeta/4$ of the ideal law. Retain pairs $1\le j\le J$, choosing the first $J\ge1$ with $2(2/3)^{J+1}\le\zeta/8$. By the one-mode series the discarded upper tail is at most $\sqrt3(2/3)^{J+1}$. Round each retained probability $4^{-j}\binom{2j}{j}(2/3)^j/\sqrt3$ down to mesh $2^{-b}$ with $J2^{-b}\le\zeta/8$, assigning all remaining mass to vacuum. Integer square roots of the scaled squared probabilities give these floors. The discarded and rounded mass bounds prove the TV claim. Both $J$ and the least such $b$ are $O(1+\log(1/\zeta))$, and exact sampling from this law uses $b$ fair bits with polynomial bit work.
+
+On readings with $|\operatorname{Im}\widetilde U|\le\zeta/8$, replace this law by vacuum alone. The circuit precision in premise A gives component error at most $\zeta/16$. Thus the trigger includes $|\operatorname{Im} U|\le\zeta/16$ and is contained in $|\operatorname{Im} U|\le3\zeta/16$. For $0<t<1$ the Haar probability of $|\operatorname{Im} U|\le t$ is $2\arcsin(t)/\pi\in(0,t]$ by convexity of $\arcsin$ on $[0,1]$. The mean joint error is at most $\zeta/4+3\zeta/16<\zeta$ for every allowed rounding, yet the uncapped Haar-mean number of trials is infinite. This refutes only the inference from the mean error guarantee. It makes no claim about a specific implementation of M. The capped bound \eqref{eq:fixed-cap} needs no lower bound on the approximating hit probability.
+
+\section{Independent finite calculations}
+\label{sec:calculations}
+These are checks on examples. Neither the sampler reduction, the optical theorem nor the selection proof relies on them. Files below are relative to the supplied \texttt{code/} directory.
+
+\subsection{Exact sector and conditioning tests}
+\texttt{sector\_exact.py} constructs unitary matrices from rational rotations and phases. It checks orthogonality with Gaussian integers. At every $1\le k\le m\le5$ and $n=0,2,\ldots,10$, it first multiplies the quadratic polynomial for $v_N$. Independently, for $F(z)=\exp(\lambda z^T RR^T z/2)$ and $d_x=(\prod_jx_j!)[z^x]F$, it uses $d_0=1$ and
+\[
+ d_x=\lambda\sum_j (RR^T)_{ij}(x_j-\one_{\{i=j\}})d_{x-e_i-e_j},\qquad x_i>0,
+\]
+with zero coefficients omitted. This follows by differentiating $F$. The weight is the vacuum probability times $|d_x|^2/\prod_jx_j!$. At $\lambda=3/5,4/5,12/13$ the vacuum factors and squared weights are rational. All 90 sectors gave the C1 mass, with identical normalized occupation laws and click laws across all three strengths. A four-atom grid in steps of $1/8$ gave 25,740 pairs with positive reference event mass, including 4,680 cases of positive error attaining the bound in \eqref{eq:fixed-cond}. The cap and expected calls were checked on the same pairs and in 3,240 tests using these optical probabilities, coalescing the complement of the target event to one atom. The large-size log gamma calculations in \texttt{data/sectors.txt} are illustrative floating-point tests only.
+
+A short example in the same script uses $m=2$, $k=1$, $n_*=2$ and first column $(3,4)^T/5$. The three event probabilities in the order above are $18/125$, $24/125$ and $360/2197$. By the binomial expansion the conditional probabilities of $\{1\},\{1,2\},\{2\}$ are $(81,288,256)/625$ each time. Moving all of the first mask's mass in this sector to the last mask gives TV $81/625$ conditionally and $b(y)\,81/625$ jointly, attaining equality in \eqref{eq:fixed-cond}.
+
+\subsection{Computing the entire finite chain}
+Let $B$ be the squeezed pair matrix and $B_A$ its principal compression to allowed sites $A$. For $u_A$ the circuit vector projected onto vacuum outside $A$,
+\begin{equation}
+ F(A)=\Pr(S\subseteq A)
+ =\|u_A\|^2=
+ \frac{\prod_j(1+\sinh^2 r_j)^{-1/2}}
+      {\sqrt{\det(I-B_A^* B_A)}} .
+ \label{eq:finite-clicks}
+\end{equation}
+The factorization in Section~2 and the one-mode series give the determinant denominator. Thus
+$\pi(s)=\sum_{A\subseteq s}(-1)^{|s|-|A|}F(A)$ by inclusion and exclusion. No number cutoff occurs. A pattern has positive mass precisely if every row of $B_s$ is nonzero, with the empty test true. Indeed, differentiating once per site has highest polynomial term $\prod_{j\in s}(B_sz)_j$, nonzero if all rows are nonzero. A zero row precludes that click. This supplies a structural support check for exact sparse matrices.
+
+For $H$ in Theorem~\ref{thm:gap}, set $q=\pi H$ and
+$R_{st}=\sqrt{\pi(s)}H(s,t)/\sqrt{q_t}$ on positive rows and columns. Then $RR^T$ is the conjugate of $K_\pi$ by $\diag(\sqrt{\pi})$. Removing its known stationary vector $\sqrt\pi$ leaves the largest eigenvalue $1-\operatorname{gap}$ on the complement. The sweep uses dense or sparse symmetric eigensolvers and compares to a separate two-step construction for $m\le8$. Residuals alone do not certify eigenvalue ordering. We give independent exact tests below for specified examples.
+
+\paragraph*{The three rounded values.}
+Initialize NumPy \texttt{default\_rng(491)} once. Use $k=2,4,8$ in order. For each $k$, generate three new complex Gaussian $8\times8$ matrices, each with a full real array followed by a full imaginary array. Take the unitary QR factor with positive diagonal in the triangular factor. This gives the Haar law for ideal normals by left invariance and uniqueness of the factorization. Use its first $k$ columns with $\nu=2$. Below are the gaps and the minima rounded to five places.
+\[
+\begin{array}{c|ccc|c}
+ k&1&2&3&\text{minimum}\\\hline
+ 2&0.08864710033&0.09283002440&0.08971031259&0.08865\\
+ 4&0.10614095725&0.11392922797&0.12132898488&0.10614\\
+ 8&0.15603722106&0.15971790718&0.15593271772&0.15593
+\end{array}
+\]
+The first three numerical columns are centers of verified intervals of radius $10^{-11}$ for mathematical QR on the generated binary inputs. Among the protocols actually scanned by \texttt{review\_scan.py}, this one gave a simultaneous match. The reported values alone do not identify a unique protocol. For instance one can multiply each unitary by different output phases without changing a gap, or repeat each triple. The independent sample in \texttt{data/haar.json} also contains other matching groups for each $k$.
+
+\paragraph*{An exact test against global minimality.}
+At $m=8$, pair the active inputs as in Section~2. Spread the two legs of the first pair uniformly on disjoint groups of size $b=5-k/2$, and use a separate single mode for each remaining leg. This is passive because the leg vectors are orthonormal. Each pair has a geometric number of coincident photons per leg with probabilities $(1/3)(2/3)^j$ for $j\ge0$, by expanding the exponential of the cross creation. For a leg size $d$ and retained sizes $i,j$ on the two legs, the containment probability is therefore $d^2/(3d^2-2ij)$ by the multinomial rule and geometric summation. Multiply across pairs and invert on the mask lattice. For $f$ the count in the first $2b$ modes, the rational quotient from \eqref{eq:click-dirichlet} is below $0.06281$, $0.06929$, and equal to $1/8$, respectively. Exact fractions are in \texttt{data/certified.json}. Already these upper bounds exclude all three proposed values as global minima, even allowing rounding by half a final digit.
+
+\paragraph*{Haar samples and optimization.}
+The old polynomial bound at $m=8,\nu=2$ is about $2.50425\cdot10^{-9}$ and the new bound is $1/408$. We obtained the following independent results. The first two numerical columns summarize 32,768 new frames per $k$. The last column uses 64 random starts per $k$ for optimization on the unitary group, using the true chain for the final check.
+\[
+\begin{array}{c|cc|cc}
+k&\text{Haar median}&\text{sample minimum}&\text{split pairs}&\text{optimized witness}\\\hline
+2&0.09028&0.06928915552&0.06147843375&0.06147843375\\
+4&0.11046&0.09578493351&0.06706412997&0.06706412997\\
+8&0.15675&0.14280328299&0.12500000000&0.11677377855
+\end{array}
+\]
+The last three columns give centers to within $10^{-11}$ for the individual checked circuits. The sample order statistics and the search for an extremum are numerical, without any claim of exhaustive optimization.
+
+\texttt{optimize.py} uses $U=\exp(X)U_0$ for a variable skew-Hermitian $X$ and a random initial $U_0$. To describe the derivative, temporarily write $p$ for the strictly positive working probabilities and $\ell$ for a simple second eigenvalue. Let $f$ be the associated right eigenfunction with $\sum p_s f_s^2=1$, $g_t=\sum_s p_sH(s,t)f_s/(pH)_t$. The numerator of its Rayleigh quotient is $\sum_t(pH)_t g_t^2$. Differentiation at fixed $f$ is valid because the quotient is stationary in $f$ at an eigenvector. Its numerator derivative in $p_s$ is $2f_s(Hg)_s-(Hg^2)_s$, where $g^2$ is pointwise. Since $Hg=\ell f$, differentiating the denominator as well gives gap derivative $(Hg^2)_s-\ell f_s^2$. Apply the transposed inclusion-exclusion transform, then differentiate \eqref{eq:finite-clicks} with its numerator constant along unitary changes. The logarithmic derivative in a compression $B_A$ is
+$\re\tr[(I-B_A^*B_A)^{-1}B_A^*\dd B_A]$, by differentiating the determinant. The code uses the adjoint derivative of the matrix exponential and checks directional derivatives numerically. Eigenvalue multiplicity and early termination can affect a search.
+
+For search only we mixed in uniform mass $10^{-9}$ at the three main points and $10^{-8}$ across the additional 60 parameter settings with 24 starts each. For each setting we recomputed the selected circuit without mixing. The distinction matters. With $m=12$, $k=1$, $\nu=0.2$ one smoothed value $0.06539$ corresponds to a true gap about $0.10895$. A separate unsmoothed optimization in normalized one-column intensities gave $0.08851$, coinciding numerically with equal splitting. For one column of intensity vector $w$, $F(A)=[1+\nu(1-(\sum_{i\in A} w_i)^2)]^{-1/2}$, which permits high precision without matrix inversions.
+
+\paragraph*{Other diagnostics.}
+The sweep in \texttt{data/sweep.csv} has 1,086 rows through 12 modes, including 219 sparse supports, 149 cases with zero auxiliary normalizers and 66 cases with unread modes. It includes identity, Fourier, unequal strengths, paired and perturbed paired inputs, a four-mode bipartite block, a single spread input, and independent Haar examples. All computed gaps exceeded both bounds. The largest reported eigenvector residual was below $2.8\cdot10^{-12}$. The smallest computed gap in this sweep was approximately $0.00828061$ for one input uniformly spread over 12 modes at $\nu=1000$.
+
+There is a separate check of \eqref{eq:click-energy} and \eqref{eq:click-stay} in \texttt{forms.py}. Include all unread modes in every allowed set and zero-extend the compressed matrices. Let $P_A$ be the coordinate projection to $A$, $P$ the coordinate projection to measured modes. The derivative of the containment series with marker $z^{\mathsf N_{\rm obs}}$ at $z=1$ is
+\[
+ \frac{F(A)}2\tr\left[(I-B_A^*B_A)^{-1}
+       (B_A^*P B_A+B_A^*B_A P)\right].
+\]
+This follows by placing $\sqrt{z}$ on each measured creation, cycling the determinant and differentiating. Inverting gives unnormalized measured energy at each mask. For the second check set
+\[
+ H_{jk}(A,C)=\langle a_j^\dagger u_A,a_k^\dagger u_C\rangle .
+\]
+Commuting the operators and using $a u_A=B_A a^\dagger u_A$ gives
+$H=F(A\cap C)I+B_C H^T B_A^*$. The unique solution is
+$F(A\cap C)(I-B_C B_A^*)^{-1}$ by substitution and contraction. In the two copies of $\Pi_t$ in \eqref{eq:click-stay} use inclusion and exclusion over the allowed measured subsets $A,C\subseteq t$. Suppressing the mandatory unread sites in the signs, the resulting vector is the sum of
+\[
+ (-1)^{|A|+|C|}(B_C-B)P_A a^\dagger u_{A\cap C}.
+\]
+Indeed the left projection onto containment in $A$ suppresses a creation outside $A$ and otherwise retains $u_{A\cap C}$. The mixed overlaps give the squared norm of the sum. The maximum measured energy relative to the sharper bound in \eqref{eq:click-energy} was below $0.547$ on 27 numerical examples. On the 18 examples with at most four observed modes the maximum squared norm divided by $m\pi(t)$ was below $1.130$. Both checks used 56 decimal digits and are illustrative.
+
+\subsection{How the integer certificates work}
+\label{sec:integer}
+The program \texttt{certify.py} uses exact integer tests on the examples it accepts. It does not infer rigorous spectral bounds from floating-point residuals. The QR inputs are stored as pairs of integer matrices with a common positive scaling, immaterial to QR. We specify the actual unitary as the mathematical QR factor with positive real diagonal in the triangular factor. At each step one can orthogonalize a column $v$ against a previous nonzero orthogonal column $u$ by replacing it with
+$\|u\|^2v-u(u^*v)$. Remove a positive common integer factor. This is the unnormalized Gram--Schmidt operation scaled positively. The summand of the pair matrix before multiplication by $\sqrt{2/3}$ is $uu^T/\|u\|^2$, so its real and imaginary parts are rational even though normalized columns may be irrational.
+
+For any $B$ the real symmetric matrix
+\[
+ M_B=\begin{pmatrix}\re B&\operatorname{Im}B\\
+                    \operatorname{Im}B&-\re B\end{pmatrix}
+\]
+represents $z\mapsto B\bar z$. The diagonalization in Section~2 proves $\det(I-M_B)=\det(I-B^*B)$. With integer scale $Q$, truncate the entries of $QM_B$ toward zero by integer square roots using $\lambda^2=2/3$. For a compression of real dimension $r'$ the operator error is at most $r'$ by the Frobenius bound. Adding and subtracting $r'I$ to the approximate scaled precision matrix therefore bounds $Q(I-M_{B_A})$ in positive semidefinite order. Both endpoints are tested positive definite. Determinant respects this order on positive definite matrices by conjugation by the inverse square root of the smaller matrix. For each determinant the fraction-free symmetric elimination replaces remaining entries by $(p d_{ij}-d_{ik}d_{jk})/p_{\rm prev}$, with $p=d_{kk}$ and first previous pivot one. At each stage the block equals the ordinary Schur complement times the previous pivot, by induction using the update. Thus each pivot is the corresponding leading principal determinant and the final one gives the determinant, with exact divisions checked. The empty determinant is one. The squared containment is $3^{-k}Q^{r'}$ divided by the scaled determinant. Integer square roots and division with outward rounding bound the containment, then interval subtraction bounds all masses by inclusion and exclusion. The dense examples are required to have strictly positive lower bounds on every mass. The pair examples use exact rational masses and delete exact zeros.
+
+Here is the spectral test. Write $p$ for the true vector on the positive support, $H_0=2mH$ for its proposal rows, $d_t=\sum_s p_s H_0(s,t)$, and omit zero columns. With $\mathbf e$ the vector of ones, set
+\[
+ A(g)=(1-g)\diag(1/p_s)+\mathbf e\mathbf e^T
+       -H_0\diag\!\left(\frac{1}{2m d_t}\right)H_0^T .
+\]
+Conjugating by $\diag(\sqrt p)$ gives $(1-g)I-(RR^T-\sqrt p\sqrt p^{\,T})$. For $0<g<1$ this is positive definite exactly when the gap exceeds $g$, and a negative direction implies gap below $g$. For a lower matrix bound put the upper endpoints of $p_s$ in the positive diagonal and lower endpoints of $d_t$ in the negative sum of rank-one forms. Round the former coefficients down and the latter magnitudes up at a common positive integer scale. Reverse all choices to get an upper matrix bound.
+
+For the lower candidate gap, the code constructs an integer triangular $L$ approximating a Cholesky factor of the scaled lower matrix minus a small diagonal. It checks that the residual of the \emph{original lower matrix} after subtracting $LL^T$ has diagonal strictly larger than the sum of the absolute off-diagonal entries in each row. The off-diagonal residuals are the exact nonnegative remainders of the integer divisions. The inequality $2|xy|\le x^2+y^2$ proves strict positivity of the residual, hence of the matrix. For the upper candidate gap the code checks a strictly negative quadratic form in an integer vector for the scaled upper matrix. Candidate endpoints and this vector can be proposed by any numerical routine. Only the integer tests certify the intervals, for the specified finite inputs.
+
+\paragraph*{Larger tests.}
+The following are individual exact QR examples at $\nu=2$. Each gap lies strictly between the indicated endpoints. The inputs and the interval checks are given in \texttt{large\_cert.py} and \texttt{hard\_cert.py} with their JSON data. The last two start from selected binary optimization frames. All $2^m$ masks have positive probability in each case.
+\[
+\begin{array}{rrlrr}
+ m&k&\text{source}&\text{lower}&\text{upper}\\\hline
+ 10&2&\text{Gaussian QR}&0.07308427746&0.07308427748\\
+ 11&4&\text{Gaussian QR}&0.07628955099&0.07628955101\\
+ 12&6&\text{Gaussian QR}&0.07448098025&0.07448098027\\
+ 12&12&\text{Gaussian QR}&0.11131160901&0.11131160903\\
+ 12&2&\text{search}&0.03778613981&0.03778613983\\
+ 12&12&\text{search}&0.07935355477&0.07935355479
+\end{array}
+\]
+For comparison the improved rational bound in the last four rows is $1/612$. The polynomial choice of the earlier bound there is about $1.67\cdot10^{-9}$.
+
+For the last two inputs, taking minima separately over the lower and upper endpoints of the probability enclosures in \texttt{summary.py} gives
+\[
+ \begin{aligned}
+  &\min_s\pi(s)\in[2.406809,2.406810]\cdot10^{-48} &&(k=2),\\
+  &\min_s\pi(s)\in[3.865608,3.865609]\cdot10^{-53} &&(k=12).
+ \end{aligned}
+\]
+For the weak single-squeezer search example at $m=12$, $\nu=1/5$, specify the first column by the normalized intensities in \texttt{data/weak\_input.json}. Write these as $d_i/D$ for the stored integers $d_i$ and $D=\sum_i d_i$. The squared containment on $A$ is $5D^2/[6D^2-(\sum_{i\in A}d_i)^2]$ by the one-column formula. Integer square roots and signed subtraction bound all the probabilities, giving $\min_s\pi(s)\in[4.479939,4.479940]\cdot10^{-64}$. To test sensitivity to the numerical search objective, \texttt{weak\_cert.py} encloses two kernels at these very same intensities. With $\widetilde\pi=(1-10^{-8})\pi+10^{-8}\operatorname{Unif}(\{0,1\}^{12})$, use the positive affine combination on the endpoints for each mask and round outward before forming the matrices. The two strict gap brackets are
+\[
+ \begin{aligned}
+ 0.10894838267&<\operatorname{gap}(K_\pi)<0.10894838269,\\
+ 0.06538716934&<\operatorname{gap}(K_{\widetilde\pi})<0.06538716936 .
+ \end{aligned}
+\]
+Thus a TV change of at most $10^{-8}$ here reduces the gap by more than $0.0435$. The second law is artificial. These computations give a reason to test the final circuit with its actual optical weights, even after optimization at a very small floor.
+
+\paragraph*{Exact algebraic gaps in eight modes.}
+There are simple optical examples matching all three optimized witnesses within the displayed intervals. Use the split pairs above for $k=2,4$. For $k=8$ start with four ordinary pairs. Mix the two left modes of the first two pairs by $V=2^{-1/2}\left(\begin{smallmatrix}1&1\\1&-1\end{smallmatrix}\right)$, leaving their two right modes and the two spectator pairs unchanged. On these four special modes, the unscaled pair matrix has off-diagonal blocks $V,V^T$ and zero diagonal blocks. With $i$ left and $j$ right sites retained, the containment is
+\[
+ \frac{1/9}{\det(I-(2/3)V_{ij}^*V_{ij})}
+\]
+by \eqref{eq:finite-clicks}, where $V_{ij}$ retains the specified rows and columns. The two blocks in the squared matrix have the same nonzero eigenvalues. The probabilities are $1/9$ if either size vanishes, $1/6$ at $(1,1)$, $1/3$ for $(1,2)$ or $(2,1)$ and one at $(2,2)$. Indeed the single-entry squared modulus is $1/2$, a whole row or column has unit norm, and $V$ is unitary. Multiply by the two ordinary pair factors. Inclusion and exclusion leaves 40 positive masks.
+
+For each construction group masks by the sorted pair of click counts on the two special legs, ignoring spectator pairs. The script \texttt{polynomial.py} checks every supported row by the exact rational formula
+\[
+ K_\pi(s,C)=\sum_{t:H_0(s,t)>0}\frac{H_0(s,t)}{2m}
+    \frac{\sum_{w\in C}p_w H_0(w,t)}{d_t}
+\]
+for each class $C$. This is constant within each starting class, so the class functions are invariant. The restricted matrices $K_c$ have sizes $11,7,4$ for $k=2,4,8$. For example the last one in lexicographic order is
+\[
+ \begin{pmatrix}
+ 7/8&1/8&0&0\\
+ 1/16&347/528&17/66&1/44\\
+ 0&17/132&241/330&31/220\\
+ 0&1/44&31/110&153/220
+ \end{pmatrix}.
+\]
+For $B_c=I-K_c$ form $\det(xI-B_c)/x$ and clear denominators. The script uses $c_0=1$, $j c_j=-\sum_{i=1}^j c_{j-i}\tr(B_c^i)$ for descending characteristic coefficients. This identity follows by logarithmically differentiating $\det(I-z B_c)=\prod_i(1-z\lambda_i(B_c))$ at zero and comparing powers. The zero eigenvalue removed corresponds to the constant functions. The three integer polynomials in \texttt{data/polynomial.json} change sign at the two endpoints around the respective optimized values, of radius $10^{-11}$ in the table. In the last case the gap is the unique root in $(0.11677377854,0.11677377856)$ of
+\[
+ 10560x^3-11004x^2+3299x-252=0 .
+\]
+To verify the ordering in all three cases use the full $A(g)$, on $226,100,40$ states respectively. The lower endpoint test gives strict positivity. At the upper endpoint the lower matrix bound is strictly positive on vectors with the vacuum coordinate zero, checked by deleting that coordinate. Thus at most one eigenvalue of $A(g)$ there is nonpositive, since a two-dimensional subspace meets that hyperplane nontrivially. The sign change gives a nonconstant eigenvalue of $I-K_\pi$ between the endpoints. By the displayed congruence for $A(g)$ it must be the gap, with multiplicity one. This certifies examples, without asserting equality to the result of any continuous optimization.
+
+\subsection{An independent rational check by subset size}
+For permutation-invariant examples \texttt{levels.py} tests every direction using matrices of dimension at most $m+1$. This avoids the large triangular witness, random searches and numerical eigensolvers. Write $p_h$ for the probability of one particular mask of size $h$, assumed positive. For a single squeezer split equally on all $m$ sites,
+\[
+ F_i=[1+\nu(1-i^2/m^2)]^{-1/2},\qquad
+ p_h=\sum_{i=0}^h(-1)^{h-i}\binom hi F_i
+\]
+by the one-column formula. Here $F_i$ is containment in a particular set of size $i$. For rational $\nu$ the squares of all $F_i$ are rational. Integer square roots after scaling give enclosures of width at most $2^{-224}$ for each $F_i$. Use the signs in the sum to enclose $p_h$.
+
+We justify the dimension reduction, since testing functions only of click count could miss a slow eigenvector. Let $V_h$ consist of real vectors indexed by $h$-sets, with counting inner product, zero outside $0\le h\le m$. Let $T$ send each coordinate basis vector to the sum over its one-element extensions, $D=T^*$. On $V_h$,
+\[
+ DT-TD=(m-2h)I .
+\]
+The two products count the same single-element swaps once each, and the diagonal counts are $m-h$ and $h$. Hence $T$ is injective below level $m/2$ by taking the quadratic form. For each $0\le j\le m/2$ take an orthonormal basis of $\ker D\cap V_j$, of dimension $\binom mj-\binom m{j-1}$ by injectivity below, with $\binom m{-1}=0$. For each such initial vector $v$, put $v_h=T^{h-j}v/(h-j)!$ for $h\ge j$. Then
+\[
+ Tv_h=(h-j+1)v_{h+1},\qquad Dv_h=(m-j-h+1)v_{h-1}
+\]
+with $v_{j-1}=0$. Indeed commutation through $T^q$ sums the $q$ coefficients $m-2j-2i$ for $0\le i<q$, giving $q(m-2j-q+1)$. Adjointness now gives
+$\|v_h\|^2=w_h=\binom{m-2j}{h-j}$
+by successive ratios, with $v_{m-j+1}=0$. Different initial vectors at a common $j$ retain orthogonality by the same calculation. For different starting levels, move the raising powers of the earlier one onto the later one by adjointness. More lowerings are applied than the latter had raisings, giving zero. At level $h$ the dimensions sum over $0\le j\le\min(h,m-h)$ to $\binom mh$. This accounts for the entire space.
+
+On $\sum_{h=j}^{m-j}z_h v_h$, the coefficients after $H_0=mI+T+D$ are
+$y_h=m z_h+(h-j)z_{h-1}+(m-j-h)z_{h+1}$,
+using zero for missing coordinates. For $j=0$ take the positive initial unit vector. Its descendants are all-ones vectors on their levels. Thus the blocks of the form $A(g)$ from Section~\ref{sec:integer} are
+\[
+ \sum_h \frac{(1-g)w_h}{p_h}z_h^2+
+ \one_{\{j=0\}}\left(\sum_h w_h z_h\right)^2-
+ \sum_h\frac{w_h y_h^2}{2m\,[m p_h+h p_{h-1}+(m-h)p_{h+1}]} .
+\]
+Here $p_{-1}=p_{m+1}=0$. Indeed $H_0$ preserves each span and the other diagonal factors are constant by level. Apply the endpoint rule of Section~\ref{sec:integer} to these sums of squares. Test positive definiteness of every lower block and a negative direction in at least one upper block using exact rational Schur complements. Each positive pivot corresponds to completing a square, and a strictly negative pivot after positive ones exhibits a negative direction by setting the earlier squares to zero. A zero pivot would give no sign at that test. The recorded endpoints pass strict tests on both sides.
+
+For $m=2,\ldots,12$ and $\nu=10^{-4},1/5,1/4,2,12,25,1000$, the 77 intervals in \texttt{data/levels.csv} each have width $10^{-12}$. At 12 modes the gap is in $(0.088514577584,0.088514577585)$ for $\nu=1/5$ and $(0.008280610762,0.008280610763)$ for $\nu=1000$. The latter certifies the circuit giving the smallest reported gap in the sweep. As a separate test, at each of those 11 sizes use $m$ unmixed inputs of mean 3. Darkness has probability $1/2$ independently, so $K_\pi=H^2$. The characters $(-1)^{|s\cap A|}$ for $A\subseteq[m]$ form an orthogonal basis by summing over any bit in a symmetric difference, and $H$ multiplies them by $1-|A|/m$. The exact gap $1-(1-1/m)^2$ lies between the tested endpoints at distance $10^{-12}$ on either side.
+
+\subsection*{Formal checks of individual steps}
+The file \texttt{W6.lean} contains eight public theorems. The table gives the mathematical substitutions. All finite sums for TV in the file use the unhalved $\ell^1$ convention.
+\begin{center}
+\begin{tabular}{@{}p{0.27\linewidth}p{0.67\linewidth}@{}}
+\toprule
+Name in \texttt{W6} & Statement checked and use here\\
+\midrule
+\texttt{conditional\_max} & Use $u,v$ for the two conditional laws and $a,b$ for the masses on the complement. The two scaled inequalities imply \eqref{eq:fixed-cond}, including the fallback convention.\\[4pt]
+\texttt{cap} & Write $r_j$ for the output law with $j$ calls allowed. The recursion $r_{j+1}=q_0 v+(1-q_0)r_j$ gives the TV estimate of \eqref{eq:fixed-cap} with $D=2d_0$. This is a second proof independent of coupling.\\[4pt]
+\texttt{fiber} & Complete the conditional square on the column with weights $w_s=\pi(s)H(s,t)$ and mean $g$. This gives the minimization in \eqref{eq:click-dirichlet}.\\[4pt]
+\texttt{positive\_redraw} & The same columns give a nonnegative redraw quadratic form, allowing zero column sums.\\[4pt]
+\texttt{block} & For the two contraction calculations before \eqref{eq:click-stay}, use the real part of the inner product. The vector pairs are $(Wv,R_1D^*v)$ and $(R_1v,WDv)$. The scalar $b$ is $\|D^*v\|^2$ and $\|Dv\|^2$ respectively.\\[4pt]
+\texttt{norm\_J} & Evaluate the one-site integral of the squared factor in \eqref{eq:click-isometry} at physical occupation $n+1$.\\[4pt]
+\texttt{lowering\_J} & The one-site integral for compression in \eqref{eq:click-compress} leaves a difference $1/\sqrt{n+2}$ for lowering at occupation $n+2$.\\[4pt]
+\texttt{list\_hit} & A finite weighted circuit sum in place of Haar and the deterministic majorant on selected masses give the hit estimate for \eqref{eq:list-low}.\\
+\bottomrule
+\end{tabular}
+\end{center}
+The axioms reported for all eight are \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. These checks do not formalize the infinite optical operators, the limiting inputs, the arithmetic implementation or the full paper. The source, printed axiom lists and reproduction commands are supplied with the numerical checks.
+\end{document}

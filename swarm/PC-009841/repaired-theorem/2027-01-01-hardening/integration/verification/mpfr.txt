@@ -1,0 +1,34 @@
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+-std=c++17 -O3 -Wall -Wextra -fopenmp -fno-fast-math -ffp-contract=off -fno-strict-aliasing -DW3_MPFR threads 3
+MPFR 4.2.2 group 0
+Replacements 216 106 106
+PASS 9596 bounds, 937089 panels
+MPFR 4.2.2 group 1
+Replacements 14 12 12
+PASS 6213 bounds, 591809 panels
+Contiguous replay of group 2 in four parts with the same binary
+Group 2 consecutive rows 1 to 4466
+MPFR 4.2.2 group 2
+Replacements 0 0 0
+PASS 4466 bounds, 582067 panels
+Group 2 consecutive rows 4467 to 8932
+MPFR 4.2.2 group 2
+Replacements 0 0 0
+PASS 4466 bounds, 878228 panels
+Group 2 consecutive rows 8933 to 13398
+MPFR 4.2.2 group 2
+Replacements 0 0 0
+PASS 4466 bounds, 1185132 panels
+Group 2 consecutive rows 13399 to 17862
+MPFR 4.2.2 group 2
+Replacements 0 0 0
+PASS 4464 bounds, 1498147 panels
+Concatenation checked byte by byte against the original MPFR group 2.
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.5) 11.4.0
+-std=c++17 -O3 -Wall -Wextra -fopenmp -fno-fast-math -ffp-contract=off -fno-strict-aliasing -DW3_MPFR threads 1
+MPFR 4.2.2 group 3
+Replacements 0 0 0
+PASS 132 bounds, 14487 panels
+Verified 132 leaves and 14487 panels.
+Across all parts: 33803 leaves, 5686959 panels, 230 H replacements, 118 L replacements, 118 joint replacements.
+All stored MPFR ceilings, modes, panel counts and lower sign tests passed.

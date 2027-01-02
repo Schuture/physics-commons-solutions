@@ -1,0 +1,24 @@
+repeat arb
+  assembled 16864 ordered roots from 2 batches for group 2
+  identical group0.tsv
+  identical group1.tsv
+  identical group2.tsv
+  identical group3.tsv
+  identical group0.txt
+  identical group1.txt
+  identical group2.txt
+  identical group3.txt
+  identical audit.txt
+PASS full single-worker output identical
+repeat mpfr
+  assembled 16864 ordered roots from 3 batches for group 2
+  identical group0.tsv
+  identical group1.tsv
+  identical group2.tsv
+  identical group3.tsv
+  identical group0.txt
+  identical group1.txt
+  identical group2.txt
+  identical group3.txt
+  identical audit.txt
+PASS full single-worker output identical

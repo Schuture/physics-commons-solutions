@@ -1,0 +1,12 @@
+m= 8 n=4 word=P                 1 forests      1 distinct  |unfrozen|=3.6190e-02 |edge sum|=0.0000e+00 err/L1=3.01e-16 0.00s
+m= 8 n=4 word=33                2 forests      2 distinct  |unfrozen|=3.6162e-03 |edge sum|=1.2737e-03 err/L1=2.37e-16 0.01s
+m= 8 n=4 word=yx1               6 forests      6 distinct  |unfrozen|=3.7754e-04 |edge sum|=3.5345e-04 err/L1=3.32e-16 0.03s
+m= 8 n=4 word=123               6 forests      6 distinct  |unfrozen|=7.2079e-02 |edge sum|=7.1004e-02 err/L1=1.18e-16 0.03s
+m= 8 n=4 word=PPPP             24 forests     14 distinct  |unfrozen|=5.7881e-02 |edge sum|=2.7910e-03 err/L1=2.89e-16 0.06s
+m= 8 n=4 word=3x12             24 forests     24 distinct  |unfrozen|=3.2144e-02 |edge sum|=3.2085e-02 err/L1=7.45e-16 0.09s
+m= 8 n=4 word=x2s13           120 forests    120 distinct  |unfrozen|=5.2309e-03 |edge sum|=5.2291e-03 err/L1=1.21e-16 0.41s
+m= 8 n=4 word=PPPPPP          720 forests    132 distinct  |unfrozen|=8.9132e-02 |edge sum|=5.4026e-03 err/L1=1.83e-15 0.48s
+m= 8 n=4 word=3333333        5040 forests    429 distinct  |unfrozen|=3.6826e-04 |edge sum|=4.2678e-04 err/L1=4.5e-15 1.77s
+m= 8 n=4 word=123xy123      40320 forests  40176 distinct  |unfrozen|=1.4299e+00 |edge sum|=1.4299e+00 err/L1=2.73e-16 120.02s
+m= 8 n=4 word=3333333333  3628800 forests  16796 distinct  |unfrozen|=2.4430e-03 |edge sum|=2.4311e-03 err/L1=1.96e-13 113.31s
+m= 8 n=4 word=PPPPPPPPPP  3628800 forests  16796 distinct  |unfrozen|=2.2198e-01 |edge sum|=3.4127e-02 err/L1=5.99e-15 117.93s

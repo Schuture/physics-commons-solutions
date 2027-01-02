@@ -1,0 +1,5 @@
+28 cases: Plan 1 squared normalized lower bound at least 1717986918400/12440502369
+21 cases: clipping charge >= 1/140. First mixing charge at least 71/85
+Enumeration: cutoff 19 exact TV 1/1048576
+Pinned split: nearest even with downward ties
+Tied top direction: unscaled weights 9/32 44374401/154457888

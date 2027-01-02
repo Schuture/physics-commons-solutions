@@ -1,0 +1,36 @@
+% Theorem-like environments and notation
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\makeatletter
+% \begin{plemma}{C1}{short title} ... : lemma with an explicit label, so that \ref prints C1
+\newcounter{plem}
+\newenvironment{plemma}[2]{\par\addvspace{7pt plus 2pt}\refstepcounter{plem}\protected@edef\@currentlabel{#1}%
+  \noindent\textbf{Lemma #1} (#2)\textbf{.}\hskip .5em\itshape\ignorespaces}{\par\addvspace{4pt plus 1pt}}
+\makeatother
+\newcommand{\pf}{\noindent\emph{Proof.}\ }
+\newcommand{\pfsk}{\noindent\emph{Proof (main steps).}\ }
+\newcommand{\eop}{\hfill$\square$\par}
+\newcommand{\E}{\mathbb E}
+\newcommand{\C}{\mathbb C}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Ent}{\mathsf D}
+\newcommand{\calK}{\mathcal K}
+\newcommand{\Leb}{\operatorname{Leb}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\ran}{\operatorname{ran}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\atanh}{\operatorname{artanh}}
+\newcommand{\nm}[1]{\lVert #1\rVert}
+\newcommand{\nF}[1]{\lVert #1\rVert_{\rm F}}
+\newcommand{\Ph}{\widehat P}
+\newcommand{\Pw}{P_{\rm w}}
+\newcommand{\Pb}{P_{\rm b}}
+\newcommand{\re}{\operatorname{Re}}
+\newcommand{\im}{\operatorname{Im}}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\bra}[1]{\langle#1|}
+\newcommand{\file}[1]{\texttt{\small #1}}

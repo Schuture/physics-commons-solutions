@@ -1,0 +1,20 @@
+Compiled five libraries from the copied sources.
+bridge 2500 matches
+conditional 320 matches
+deep 1800 matches
+edge 600 matches
+fourier 1000 matches
+geometry 1600 matches
+gradients 720 matches
+haar 320 matches
+high 1200 matches
+large 1024 matches
+linear 1200 matches
+photon 1200 matches
+prefix 1600 matches
+quenched 128 matches
+regression 1400 matches
+sector 2500 matches
+sharp 1800 matches
+truth 1200 matches
+18 groups, 22112 outer trials incl. replays. Seconds 147.1

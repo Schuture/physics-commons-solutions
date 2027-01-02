@@ -1,0 +1,7 @@
+21 overview and review links match the freshly compiled labels.
+Appendix letter and page links reach all 19 appendix opening pages.
+Identical page text, page sizes and 1048 link annotations including rectangles and destinations.
+205 page pairs pixel-identical at 144 dpi in RGB, 397457280 pixels compared.
+SHA-256 of the concatenated rendered pages with PyMuPDF 1.28.2 bcfb8bfb2a3b1c8dd499f8f1b8b9bf267b4e28ba819628486d083e0631ef51fb
+4205f6d4a73833d48f61b3a351040ea4f785f53ad2650b2264ea4bb12f2950c6  main.pdf
+Clean extracted archive matches the full PDF byte for byte.

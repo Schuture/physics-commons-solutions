@@ -1,0 +1,8 @@
+32 original labels retained.
+Added lem:Klike sec:Kbudget sec:Kcharge sec:Kinputs sec:Kmeasure sec:Kpin sec:Kprob tab:Kpowers
+External links 44
+K1=eq:T1 K2=eq:T3 K3=eq:T2 K4=eq:div K5=eq:shift-witness K6=eq:phase-centers K7=eq:word-support K8=eq:mixed-word K9=eq:T7 K10=eq:T7shift K11=eq:phase-cost K12=eq:all-images
+writeup.aux compiled label check passed.
+main.aux compiled label check passed.
+28 internal lemma, equation and table labels have verdicts.
+47 verdict rows agree with result.json and refer to existing labels.

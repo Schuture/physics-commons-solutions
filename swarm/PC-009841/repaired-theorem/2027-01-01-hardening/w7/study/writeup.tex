@@ -1,0 +1,1902 @@
+% Standalone numerical appendix. For inclusion after app_status.tex use
+% \def\WsevenEmbedded{1}\input{writeup} and copy figures/ and tables/ alongside.
+\ifdefined\WsevenEmbedded
+  \newcommand{\WsevenFinish}{}
+\else
+  \documentclass[10pt]{article}
+  \usepackage[margin=0.91in]{geometry}
+  \usepackage[T1]{fontenc}
+  \usepackage{amsmath,amssymb,amsthm,graphicx,booktabs,microtype,bm}
+  \usepackage[hidelinks]{hyperref}
+  \newcommand{\WsevenFinish}{\end{document}}
+  \allowdisplaybreaks
+  \setlength{\emergencystretch}{2em}
+  \begin{document}
+\fi
+\newcommand{\wTV}{\mathrm{TV}}
+\newcommand{\wE}{\mathbb E}
+\newcommand{\wC}{\mathbb C}
+\newcommand{\wR}{\mathbb R}
+\newcommand{\wtr}{\operatorname{tr}}
+\newcommand{\wdiag}{\operatorname{diag}}
+\newcommand{\wSym}{\operatorname{Sym}}
+\newcommand{\wRe}{\operatorname{Re}}
+\newcommand{\wN}{N_{\max}}
+\newcommand{\wId}{\mathbf 1}
+
+\section{Numerical demonstration}\label{app:w7}
+We measure the joint law of total photon number and click mask, including
+the probability of a sampler timeout. A separate comparison sums out the
+photon number. The two experiments use the containment score and its
+occupation corrections on the closed side, and an estimated field followed
+by a rectangular harmonic projection on the informative side. The largest
+reference calculation has 18 modes. All constants below are numerical
+choices unless accompanied by a bound.
+
+At the critical point $(\alpha,\nu)=(1/2,2)$ and $m=16$, adding
+occupation corrections through degree three reduced mean joint TV
+from $0.2200$ to $0.1271$ on six circuits. At the informative point
+$(1/2,1/2)$ and $m=10$, the fresh-path experiment gave a mean joint
+TV interval $[0.0136,0.0137]$ on six circuits under the assumptions
+of Sec.~\ref{sec:w7p3}. Section~\ref{sec:w7results} gives the grids,
+controls, timings and executable examples.
+
+There are two different accuracy statements in this appendix.
+The integer sampler in Sec.~\ref{sec:w7finite} has a finite-input error bound
+for each circuit satisfying its promise. For the projected algorithms we
+report numerical errors on specified circuits. We run them even where a
+sufficient test in Appendix D would select enumeration. In particular the
+reported degrees and iteration counts have no asserted asymptotic accuracy.
+For comparison with the analytic arguments, C1--C10, P0--P3, S1--S4,
+F1--F14, W1--W11 and T1--T9 refer to the labels of the sampling paper.
+All formulas needed to define the finite experiments are given below.
+
+\subsection{Reference law and distances}\label{sec:w7ref}
+Use the first $k=\lceil\alpha m\rceil$ columns $R$ of a unitary $U$,
+$D=RR^T$, $\nu>0$, $\lambda=\sqrt{\nu/(1+\nu)}$, $u=\lambda^2$ and
+$c=(1+\nu)^{-k/2}$. The state is
+\[
+ \sqrt c\,\exp\left(\lambda\sum_{ij}D_{ij}a_i^\dagger a_j^\dagger/2\right)|0\rangle .
+\]
+Here $a_i^\dagger$ increments occupation $x_i$ with multiplier
+$\sqrt{x_i+1}$, and $a_i$ is its adjoint.
+An ideal detector records $S=\{i:x_i>0\}$ and the total $n=\sum x_i=2N$.
+In the code the bit of weight $2^i$ denotes row $i$, starting at zero.
+Use $D_T=D[T,T]$, $d_n(h)=\binom{h+n-1}{n}$ for $h>0$ and
+$d_n(0)=\wId_{n=0}$. With $(x)_j=x(x+1)\cdots(x+j-1)$, empty products one,
+the formulas are
+\begin{align}
+ g_j(T)&=[z^j]\det(I-zD_T^\dagger D_T)^{-1/2},\qquad
+ b_j=c\,u^j(k/2)_j/j!, \label{eq:w7g}\\
+ P(2j,S)&=c\,u^j\sum_{T\subseteq S}(-1)^{|S|-|T|}g_j(T),\nonumber\\
+ P(S)&=c\sum_{T\subseteq S}(-1)^{|S|-|T|}
+                \det(I-uD_T^\dagger D_T)^{-1/2}. \label{eq:w7ie}
+\end{align}
+Indeed projection onto vacuum outside $T$ deletes the other creation
+variables. Unitary diagonalization by congruence of the symmetric pair
+matrix leaves a product of one-mode series with coefficients
+$\binom{2j}j(s^2/4)^j$ for singular value $s$, from the squared norm of
+$(a^\dagger)^{2j}|0\rangle/(2^j j!)$. This gives $g_j$. On all modes
+the nonzero singular values are $k$ ones, giving $b_j$. Each support
+$A\subseteq S$ occurs in the alternating sum with multiplier
+$(1-1)^{|S|-|A|}$, giving both formulas. The unrestricted determinant
+converges since $u<1$. The alternative calculation in
+\texttt{reference.fock} starts from the vacuum amplitude $\sqrt c$ and
+applies $\sum_{l=1}^k(\sum_i R_{il}a_i^\dagger)^2\,\lambda/(2j)$
+to sector $2j-2$ for $j\ge1$. It sums squared coordinates by mask.
+
+For each $h$ we batch all compressions of order $h$ and compute their
+singular values. For $x_i=u s_i^2$ and $p_l=\sum_i x_i^l$, set $v_0=c$,
+$v_j=(2j)^{-1}\sum_{l=1}^j p_l v_{j-l}$. Logarithmic differentiation
+of the product proves $v_j=c\,u^j g_j(T)$. The last column is the full
+product $c\prod_i(1-x_i)^{-1/2}$. Subtract rows with bit $i$ absent from
+the corresponding rows with that bit present, once for each $i$. Expanding
+the commuting differences gives \eqref{eq:w7ie} in
+$O(m2^m(\wN+2))$ operations after the subset calculations.
+We zero infeasible entries and replace negative entries by zero. Both
+operations weakly decrease absolute error to the true array.
+
+For each distribution $Q$ supported through $\wN$ pairs we use
+\begin{equation}
+ \wTV_{\rm joint}=\tfrac12\sum_{S,j\le\wN}|Q(2j,S)-P(2j,S)|
+      +\tfrac12\left(1-\sum_{S,j\le\wN}P(2j,S)\right).
+ \label{eq:w7tv}
+\end{equation}
+The last term is necessary even at perfect agreement on every shared
+coordinate. We compute click TV by summing $Q$ over totals and using
+the unrestricted last reference column. Changing the retained reference
+by $\ell^1$ error $e$ changes \eqref{eq:w7tv} by at most $e$.
+We extend the compared arrays if a zero-weight posterior fallback needs
+a larger total. TV between probability measures is half their $\ell^1$
+distance throughout.
+
+\paragraph{Baselines.}
+The Haar reference proposes $j$ according to $b_j$ and, for $n=2j>0$,
+a particular mask of size $h$ with conditional probability
+$B_{n,h}=\binom{n-1}{h-1}/d_n(m)$, zero for infeasible masks. Use the
+empty mask at vacuum. C1 follows here from twirling on the irreducible
+symmetric power (the occupation vectors are one-dimensional torus
+weight spaces connected by the $a_i^\dagger a_j$), followed by counting
+positive compositions. Thus an implementation draws $h$ with probability
+$\binom mh B_{n,h}$ then a uniform subset. For the baseline and local start
+we put the omitted $b_j$ tail at vacuum. The other baseline draws independent
+bits with the exact one-mode dark probabilities
+\[
+ \left[(1+\nu\textstyle\sum_l|R_{il}|^2)^2-\nu(1+\nu)|D_{ii}|^2\right]^{-1/2}.
+\]
+To derive this, use the determinant for containment outside row $i$.
+Write $v=R^\dagger e_i$, $H=I-vv^\dagger$.
+Cycling the rectangular factors gives $\det(I-uH\bar H)$.
+Relative to $(1-u)^k$ this is the determinant of
+$I+\nu(vv^\dagger+\bar v v^T-vv^\dagger\bar v v^T)$.
+Reducing the update to its two columns $v,\bar v$ gives
+$(1+\nu\|v\|^2)^2-\nu(1+\nu)|v^T v|^2$ as claimed.
+We compare this baseline only on masks.
+
+\subsection{An integer sampler with an explicit error budget}\label{sec:w7finite}
+This finite alternative to the occupation fallback uses subset inversion.
+Let the reading of $R$ be $(A+iB)2^{-b}$ with integer matrices,
+each real component within $2^{-b}$ of the corresponding ideal entry.
+Let the positive mean reading $v$ be within $2^{-b_\nu}$ of the actual
+mean. In the following integer computation use $v$ in $u,b_j,c$.
+For each subset compress
+$X=(A+iB)(A+iB)^T$ and write
+$P(z)=\det(I-zX_T^\dagger X_T)=\sum p_i z^i$.
+The coefficients are real Gaussian integers and hence integers.
+They obey $p_0=1$, $jp_j=-\sum_{i=1}^j p_{j-i}\wtr[(X_T^\dagger X_T)^i]$
+by differentiating the determinant. Stop at $\min(|T|,\wN)$ and use zeros beyond its degree.
+The coefficients $H_j=[z^j]P(4z)^{-1/2}$ are integers by the binomial
+series, since $1-P(4z)$ has zero constant and coefficients divisible by four.
+The derivative identity $2PH'+P'H=0$ with $P$ here evaluated as a polynomial
+in $4z$ gives
+\[
+ H_0=1,\qquad
+ 2jH_j=-\sum_{i=1}^{\min(j,|T|)}(2j-i)4^ip_i H_{j-i}.
+\]
+All divisions are checked. Invert these columns by the same subset
+differences. For $a_1/a_2=u/2^{4b+2}$ multiply column $j$ by
+$a_1^j a_2^{\wN-j}$. This gives integer weights proportional to the
+retained squared amplitudes on the supplied readings. Positivity follows
+from the power-series interpretation at each finite degree even if the
+reading has singular norm above one. Vacuum has positive weight.
+
+Let $C_l$ be successive cumulative weights with final value $C$.
+Given a uniform $b_c$-bit word $x$, take the first index satisfying
+$2^{b_c}C_l>xC$. The number of words through $l$ is
+$\lceil 2^{b_c}C_l/C\rceil$. This proves a TV bound of
+$2^m(\wN+1)2^{-b_c}$ by differencing the cumulative errors.
+For the tail set
+$r_j=u(k/2+j)/(j+1)$, $r_*=\max(u,r_{\wN+1})$.
+Take the first $\wN\in[0,1024]$ with $r_*<1$ and
+$b_{\wN+1}^2\le 2^{-48}(1-r_*)^2$.
+These are rational comparisons even for odd $k$. All later ratios
+are bounded by $r_*$ by monotonicity toward $u$, so the omitted mass
+is at most $2^{-24}$. Outside this finite specification a failed search
+reports an error. The test passes in all integer examples.
+
+The following bound holds for every promised input in this finite
+specification. Put $d=(1+2m\,2^{-b})^{2\wN}-1$. Then
+\begin{equation}
+ \wTV\le \lceil\sqrt{k}\rceil 2^{-\lfloor b_\nu/2\rfloor}
+        +d(2+d)+2^{-24}+2^m(\wN+1)2^{-b_c}.
+ \label{eq:w7bits}
+\end{equation}
+For the mean, summing the one-mode pair series gives pure-state overlap
+$(\cosh(r-r'))^{-k/2}$ where $r=\operatorname{arsinh}\sqrt\nu$
+and $r'=\operatorname{arsinh}\sqrt v$. The trace distance is at most
+$\sqrt{k/2}|r-r'|$ by $\log\cosh y\le y^2/2$ and $1-e^{-y}\le y$ for
+$y\ge0$. Here $|r-r'|\le\sqrt{|\nu-v|}$ by the derivative bound for
+$\operatorname{arsinh}$ and the square-root inequality. A measurement
+cannot increase this distance. For the frame, the operator error is
+at most its Frobenius bound $2m2^{-b}$. Expanding the tensor power of
+the sum of the ideal isometry and this error gives norm error at most
+$d$ on each retained normalized input. Cauchy--Schwarz on the difference
+of squared amplitudes bounds their $\ell^1$ error by $d(2+d)$ after
+averaging with $b_j$. Add the tail. Normalizing a nonnegative measure
+of $\ell^1$ error $e$ from a probability distribution gives TV error
+at most $e$, since its mass differs from one by at most $e$.
+This proves \eqref{eq:w7bits}.
+
+In \texttt{checks.py} we used $b=40$, $b_\nu=48$, $b_c=64$. To certify
+test inputs we first round a full matrix to 48 places, giving $V$, and
+check $\|V^\dagger V-I\|_F\le2^{-41}$ by squared integer comparison.
+Each singular value satisfies $|s-1|\le|s^2-1|$. Thus the unitary polar
+factor differs from $V$ in Frobenius norm by at most $2^{-41}$.
+Rounding $V$ to 40 places gives an admissible reading of that ideal
+unitary. The sampler never needs the witness. The five tuples
+$(m,k,v,\wN)$ were $(4,4,2,48)$, $(6,3,1/2,16)$, $(8,4,4,87)$,
+$(10,4,1,27)$ and $(12,6,1/2,19)$. The largest right side in
+\eqref{eq:w7bits} is below $2.41\,10^{-7}$. The code checks both extreme
+words of every nonempty interval. The cost includes $2^m$ subset
+calculations. These examples demonstrate a finite error budget without
+asserting an effective large-size switch.
+
+
+\subsection{Closed scores and a finite pretest}\label{sec:w7closed}
+Fix $n=2N>0$, $1\le h\le\min(n,m)$, and one mask $S$ of size $h$.
+Write $L=P(2N,S)/(b_N B_{n,h})$ and
+$G_N=((k/2)_N/N!)d_n(h)/d_n(m)$. For $j=0,2,3$ let $q_j$ be the
+least-squares projection of
+\[
+ \frac{d_n(h)}{\binom{n-1}{h-1}}\,\wId_{\min_i x_i>0}
+\]
+onto degree at most $j$ on the uniform weak compositions of $n$ on $S$.
+Permutation averaging commutes with projection and fixes this target.
+Every symmetric polynomial through degree three is a polynomial in the
+first three power sums of the same weighted degree. This follows directly
+by expanding products of sums and grouping equal indices. The first
+power sum is fixed. The basis can therefore use $1$ and
+$F_i=\sum_l\binom{x_l}i$ for $2\le i\le\min(j,n)$. Write $q_j=c_0+c_2F_2+c_3F_3$,
+setting unused or dependent coefficients to zero.
+
+Here are the exact Gram entries. For a weak composition put
+$w_b=\binom{n+h-1}{h+b-1}/d_n(h)$. The expectation of a product of
+binomial markers of total order $b$ on distinct sites is $w_b$, from
+$[z^n]z^b/(1-z)^{h+b}$. Thus the constant row after its first entry
+uses $h w_i$. The $i,l$ entry is
+\[
+ h\sum_{a=0}^{\min(i,l)}
+      \binom{i+l-a}{i}\binom ia w_{i+l-a}
+       + h(h-1)w_{i+l}.
+\]
+The sum counts pairs of selections at one site by their intersection size.
+The right side of the Gram equations uses the positive-composition mean,
+$1$ and $h\binom n{h+i-1}/\binom{n-1}{h-1}$, by requiring a factor $z$
+from each of the $h-1$ other sites. Rational elimination defines the
+coefficients even on a dependent set.
+
+Use $D_S$ in place of $D$ for the rest of this paragraph. Write
+$g(z)=\det(I-zD^\dagger D)^{-1/2}$ and
+\[
+ X_i=[(I-zDD^\dagger)^{-1}-I]_{ii},\qquad
+ Y_i=[(I-zDD^\dagger)^{-1}D]_{ii}.
+\]
+The finite harmonic score in Appendix D, Eq.~\texttt{eq:eval}, becomes
+\begin{align}
+ L_j=\frac{1}{G_N}[z^N]g(z)
+ \left\{c_0+c_2\sum_i(X_i^2+z|Y_i|^2/2)
+          +c_3\sum_i(X_i^3+3z X_i|Y_i|^2/2)\right\}.
+ \label{eq:w7closed}
+\end{align}
+The absolute square here conjugates coefficients only.
+In fact multiplying the $i$th occupation by the marker $(1+y)^{x_i}$
+in its probability scales that creation coordinate by $\sqrt{1+y}$.
+The resulting determinant has blocks given by
+$I-H(I+yE)$, with
+$H=\sqrt z\left(\begin{smallmatrix}0&D\\D^\dagger&0\end{smallmatrix}\right)$
+and $E$ selecting coordinate $i$ in both blocks. Factor $I-H$ and reduce
+the remaining determinant to the two selected rows and columns of
+$(I-H)^{-1}H$. Its diagonal entries are $X_i$ by symmetry of $D$ and
+its off-diagonal entries $\sqrt z Y_i,\sqrt z\bar Y_i$.
+The generating function thus acquires the factor
+$[(1-yX_i)^2-y^2z|Y_i|^2]^{-1/2}$. Expansion at orders two and three
+gives \eqref{eq:w7closed}. The normalization comes from
+$d_n(m)/d_n(h)$ and the division by the uncompressed sector norm
+$(k/2)_N/N!$. This is the occupation form of the low harmonic projection
+because lowering to $j$ particles then lifting a diagonal matrix unit
+gives the hypergeometric probabilities
+$\prod_i\binom{x_i}{\gamma_i}/\binom nj$ at $|\gamma|=j$.
+Here replace $j$ by $\min(j,n)$ if the requested degree exceeds $n$.
+Lower-order probabilities follow by subsampling, and binomial products
+span polynomials of those degrees. Averaging over diagonal phases
+keeps the projection diagonal. At $j=0$ we recover $T=g_N/G_N$.
+The implementation obtains $X_i,Y_i$ by singular vectors and power
+series through $N$ and uses ordinary coefficient convolutions.
+
+\paragraph{Two-copy diagnostic.}
+For an independent prediction of the sector errors we use the finite
+spin identities C2, C3, C7 and P0 as hypotheses. They are unnecessary
+for online evaluation. Specifically, for flat dimension $b\ge2$ use
+\[
+ p_b(J)=\frac{d_{n+J}(b)d_{n-J}(b)}{d_n(b)^2}
+   \frac{(2J+1)(b-1)}{(n+J+1)(b+n-J-1)},\qquad 0\le J\le n .
+\]
+For $k\ge2$ the odd input weights vanish and, for $J=2l$, $s=N-l$,
+$K=k/2$, the even weights are
+\[
+ p_I(J)=
+ \frac{(N!)^2\binom{2l}l^2(K-1/2)_s(K+N)_l}
+      {J!\,s!\binom{2J}J(J+3/2)_s(K)_N}.
+\]
+Use a point mass at $n$ for a single flat mode or a single active input.
+The spin probabilities $p_M$ for the positive-composition mixture solve
+\[
+ \sum_J p_M(J)P_J(1+2y)=\sum_{l=0}^n T_l y^l(1+y)^{n-l},\quad
+ T_0=1,\quad
+ T_l=\sum_{s=1}^{\min(h,l)}
+  \binom hs\binom{l-1}{s-1}
+  \left(\frac{\binom{n+s-1}{h+l-1}}{\binom{n-1}{h-1}}\right)^2 .
+\]
+Here $P_J$ denotes a Legendre polynomial.
+For $l$ transfers in each direction, at site $i$ choose $\gamma_i$ of
+the photons in each copy. For fixed $|\gamma|=l$ with $s$ positive
+entries, summing the marker products over positive occupations in one
+copy gives $[z^n]z^{l+h-s}(1-z)^{-h-l}$. Counting $\gamma$ and using
+the independent second copy proves the right side of the transfer
+identity. The left side uses the equal-color spin transform of P0.
+The coefficient of $y^i$ in $P_J(1+2y)$ is
+$\binom Ji\binom{J+i}i$ by the Rodrigues derivative formula,
+giving a triangular rational solve. For $h\ge2$ let $B^{[j]}$ be the
+weighted projection of $p_M/p_h$ onto degree $j$ in $J(J+1)$ with
+weights $p_h$. The prediction checked is
+\[
+ \wE_U(L-L_j)^2=\sum_J p_I(J)
+              \frac{p_M(J)-p_h(J)B_J^{[j]}}{p_m(J)}.
+\]
+At $h=1$ it is zero. In 42 rank-one cases we additionally check both
+second moments and this difference by direct rational integration.
+Indeed $x$ has conditional probabilities $n!\prod_i |R_{i1}|^{2x_i}/x_i!$,
+and the joint moment of the powers $x_i+y_i$ of the squared moduli is
+$(m-1)!\prod_i(x_i+y_i)!/(m+2n-1)!$ by normalizing independent
+unit exponentials and integrating their sum. The checks take $m=5$,
+$n=2,4,6,8$, $1\le h\le\min(n,4)$, $j=0,2,3$. For $m=k=n=h=2$
+the direct value of $\wE(L-T)^2$ is $4/5$. Indeed $T=1$ and
+$L=3|D_{12}|^2$. With first row $(a,b)$ the other row is a phase
+times $(-\bar b,\bar a)$, so $|D_{12}|^2=X^2$ where $X$ is the
+difference of the squared moduli of $(a+ib,a-ib)/\sqrt2$.
+These are again Haar coordinates. Their first squared modulus is
+uniform on $[0,1]$ by the exponential representation, so
+$X$ is uniform on $[-1,1]$ and $9\wE X^4-1=4/5$. These are finite
+identity checks, without an interchange of Haar and large-size limits.
+
+\paragraph{Capped rejection.}
+For the primary experiment take $M=m$ and $R_c=\lceil2m\log(10^6)\rceil$.
+Here use $r'=\max(u,r_{\wN})$, which also bounds all subsequent
+ratios. Use the first $\wN$ with $r'<1$ and $b_{\wN+1}/(1-r')<10^{-10}$
+as a numerical cutoff (search up to 99999). This can exceed the paper's
+$m^2$ photon cutoff at small $m$. Propose as in C1 with an additional
+reject atom for the tail. Set $f=\min(M,\max(0,L_j))$ and $f=1$ at
+vacuum, and accept with probability $f/M$. At exhaustion return vacuum.
+For $w(2N,S)=b_N B_{2N,h} f$ on the retained array with the vacuum
+convention, let $Z=\sum w>0$. Summing independent attempts gives
+\begin{equation}
+ Q=(1-e)w/Z+e\,\delta_{(0,\varnothing)},\qquad
+ e=(1-Z/M)^{R_c},\qquad \wE[\text{trials}]=(1-e)M/Z .
+ \label{eq:w7reject}
+\end{equation}
+The TV computations use this law including the cap.
+The online sampler evaluates only the proposed score.
+
+\paragraph{Which plan would pass?}
+For the grid $m=4,6,\ldots,16$ and
+$(\alpha,\nu)=(1,1/2),(1,2),(1/2,2),(1/2,4)$, take
+$\epsilon=\delta=1/64$ and $\tau=2^{-20}$.
+All means are already dyadic. In Appendix D's first test the sector
+$n=h=2$ has probability $b_1(m-1)/(m+1)$. Its clipping charge
+is at least $1/(4m)$ since $\wE T^2\ge(\wE T)^2=1$.
+Choosing the zero estimate instead costs one on that sector.
+Thus the square of the lower bound divided by $\tau^2$ is at least
+$1717986918400/12440502369>1$, by taking the minimum of
+$(b_1(m-1)/(4m(m+1)\tau))^2$ in 28 rational comparisons
+(\texttt{check\_switch}). The second test includes at least one term
+$B_i(1-1/(2Gm))^{m^2}$ with $B_i\ge1$ and $G\ge16\cdot41^2$.
+Indeed the prescribed S1 polynomial choice at $v_0$ uses
+$C_0=8e^{2r_0}\ge8$, $C_1=5C_0+1\ge41$, $L=4C_1^2$, $C_{r_0}=2L$,
+$G\ge e^{2r_0}(2C_{r_0}+1)$, $r_0=\operatorname{arsinh}\sqrt{v_0}$.
+The term exceeds $\tau$ by the lower
+bound $1-m/(2G)$. Hence the specified conservative tests choose
+enumeration throughout this grid. This is a statement about the
+sufficient tests at this tolerance, independent of the empirical TV.
+
+\subsection{Local moves and the path of means}\label{sec:w7local}
+On $j$ bits use the symmetric matrix $D_f$ with diagonal $1/2$ and
+entries $1/(2j)$ at Hamming distance one. For weights $w\ge0$ the S1
+step proposes $t$ by $D_f$ and then chooses $s$ with probabilities
+$D_f(t,s)w(s)/(D_f w)(t)$, returning $t$ on an empty fiber.
+The conditional distribution is that of the preceding mask given
+$t$ in stationarity, by symmetry. For positive denominators the
+row-stochastic matrix is therefore
+\[
+ K_w=D_f\,\wdiag(1/(D_f w))D_f\,\wdiag(w).
+\]
+This gives the exact propagation in $O(j2^j)$ operations per step, with
+the stated empty-fiber correction. We do not infer mixing from a
+finite-size asymptotic gap estimate.
+
+For a closed path diagnostic set $\wN=\lfloor m^2/2\rfloor$,
+$v_i=\nu+3(m/k)^2(1-i/m^2)$, $i=0,\ldots,m^2$.
+Initialize by \eqref{eq:w7reject} at $v_0$ using the same small cap as
+above. At each following $v_i$ take $m^2$ steps with weights
+$\sum_{N\le\wN} b_N(v_i)B_{2N,h}\max(0,L_j)$.
+The final total is chosen from these joint terms on the last mask.
+This follows S4's schedule with the initial cap changed and the
+sufficient tests bypassed. For every conditional-total draw below,
+a zero denominator returns $2\lceil h/2\rceil$.
+
+
+\subsection{Fitting a field on the informative side}\label{sec:w7fit}
+We use the full readout $f=1$, zero heterodyne fraction and a spectral
+initialization from the circuit and mask (F4--F5). The design fractions are $\alpha=1/2$
+at $\nu=1/2$, $\alpha=3/8$ at $\nu=1$ and $\alpha=1/4$ at $\nu=1$.
+They satisfy $\alpha(3+\alpha\nu)<2$. The nominal pair $(\alpha,\nu)$
+is fixed on all excursion layers. The actual frame has $k$ columns,
+with the count changing on the path as specified below. Write
+$\rho=\alpha\nu$, $d=(1+\rho)^{-1}$. For $z\in[0,1)$ put $c_z=1-z$,
+solve for $u_z\in[0,\rho+1]$ and set $Q(z)$ by
+\[
+ (\alpha+c_z u_z)c_z\left(\frac{1+u_z}{1+c_z u_z}\right)^2
+        =u_z(1+1/\nu),\qquad Q(z)=1-d(1+u_z).
+\]
+This is Eq.~\texttt{eq:xz} at $x=c_z u_z$. Use $Q(1)=1-d$.
+For $t=q/(1-q)$ write
+\[
+ J(q)=\sum_{\ell\ge1}\frac{t[d(1+t)]^\ell}{(1+\ell t)^2}.
+\]
+Use the positive crossings of $z=q/(\rho+q)$ and $z=J(q)$ with
+$q=Q(z)$, respectively, to obtain $q_L$ and $(z_*,q_*)$. Set
+$a=1-d/(1-q_*)$. F1 and the scalar comparison before F5 supply the
+positive-crossing hypotheses. Numerically the crossings are bracketed
+on $[10^{-6},0.90]$ for these three points. The implementation uses
+Brent solves (absolute tolerances $10^{-14}$ for $u_z$, $10^{-13}$
+for crossings). For $r=d(1+t)$ sum through
+$\lceil\log(10^{-15}(1-r)/\max(1,t))/\log r\rceil$, checking
+$0<r<1$ and a cap of 200000. The remaining series is at most
+$t r^{\ell+1}/(1-r)$ at cutoff $\ell$.
+
+\paragraph{Pilot.}
+Let $P_c$ denote the coordinate projection onto the clicks.
+Regard $H b=D\bar b$ as a real-linear map. Its matrix on clicked
+coordinates is real symmetric in the real and imaginary components.
+Let $v_1$ be its top real unit eigenvector there, with eigenvalue
+$\sigma$. For a nondegenerate top line, start with
+\[
+ w=\frac{\sqrt{m q_L}\,R_L^{-1} H v_1}
+          {\|R_L^{-1} H v_1\|},\qquad
+ R_L=d I+(1-q_L-d)\frac{1+\rho}{\rho+q_L}P_c .
+\]
+We embed $v_1$ by zeros. This is the full-read specialization of F5.
+Set $q=q_L$ and make three nonlinear updates. At each update put
+$z=J(q)$, let $\eta_i$ equal $w_i/(1-d e^{-|w_i|^2/(1-q)}/(1-q))$
+on clicks and zero elsewhere, and solve
+\[
+ (1-y)(1-Q(y))=y(1-z)(1-q)/z,\qquad 0<y<1.
+\]
+Use the interval $[0,1]$ and Brent absolute tolerance $2\,10^{-12}$.
+Set $q'=Q(y)$ and
+\[
+ C=(d/(1-\lambda),d/(1+\lambda),d),\quad
+ L_i=\frac{y}{z(1-y)}
+ \left(\frac{C_i}{y C_i+(1-y)(1-q')}-1\right),\quad B=\eta-(1-z)w .
+\]
+Replace $w$ by $L_3 B+R[(L_1-L_3)\wRe(R^\dagger B)
++i(L_2-L_3)\operatorname{Im}(R^\dagger B)]$, then set $q=q'$.
+These are F5's real, imaginary and inactive gains. The pilot on the
+clicks is $P_c w/\sqrt d$. Reversing the common sign reverses all
+updates and preserves the matched subspaces.
+
+\paragraph{Root and alignment.}
+For $0<v<1$, $t_v=1-v$ and trial amplitude $A$, define
+\[
+ R_i=t_v e^{-t_v|A_i|^2},\qquad M_i=\wId_{i\in S}A_i/(1-R_i),
+ \qquad Y=\lambda D\bar M.
+\]
+The $R_i$ here are scalars. The field equation is
+$Y-vM-t_v A=0$. Multiplying the F9 equation by its invertible
+preconditioning denominator gives this same equation at $v=a$.
+On the dark coordinates eliminate $A_i=Y_i/t_v$ exactly, since
+$M_i=0$ there. On a click set $g_i=(1-R_i)^{-1}$ and use the real
+column $x_i=(\wRe A_i,\operatorname{Im} A_i)^T$.
+Differentiation gives the real block
+$g_i I-2t_v R_i g_i^2 x_i x_i^T$. Thus the residual Jacobian on
+the clicks is $(\lambda P_c H P_c-vI)M'-t_v I$ in real notation.
+
+Put $c_1=\min(0.999999,\lambda\sigma)$ and
+$v_c=1-\sqrt{1-c_1}$. Try $a,0.8a,1.2a,0.8v_c$ in that order, restricted
+to $10^{-8}<v<v_c$. This is a finite heuristic alternative to the
+F14 mesh of width $m^{-2}$. Its scale uses the derivative $M'=I/v$
+at zero, so the linear crossing of the top direction occurs at
+$\lambda\sigma=v(2-v)$. Normalize the pilot on the clicks to a unit
+direction $u_0$ and start Newton at
+\[
+ u_0\left(\frac{\log(t_v^2/(1-c_1))}
+                   {t_v\sum_i |u_{0,i}|^4}\right)^{1/2}.
+\]
+This rescaling is a numerical choice. Try $v_1$ as a second direction
+on failure, skipping seeds with norm below $10^{-12}$. Use up to 16
+Newton steps, trying multipliers $1,1/2,\ldots,1/64$ until the residual
+norm decreases strictly. Stop on failure of the linear solve or of
+the decrease test. Require the field norm on the clicks to stay above
+$10^{-4}$ times its initial value and below $10^4$, and require final
+residual norm at most $10^{-10}$ times that field norm. This avoids
+accepting the identically zero field. For each successful trial form
+\[
+ T_i=t_v|A_i|^2,\qquad
+ x=\frac{v}{m t_v}\sum_{i\in S}\left(\frac1{1-R_i}
+              -\frac{T_i R_i}{(1-R_i)^2}\right).
+\]
+Select the first minimizer of
+$|\log v-\log(\lambda\sqrt{x(x+k/m)}/(1+x))|$, the F14 mismatch
+using actual $k/m$. We record how often it is at most $1/m$.
+We impose no unreported test of empirical typicality or of T8.
+
+If the spectral gap is at most $10^{-11}$ we keep a top direction
+without a fit. The pilot also uses that direction for $\sigma<10^{-12}$.
+If no trial succeeds use the pilot as $M$ on the clicks, or the top
+direction if the pilot norm is below $10^{-12}$. These cases can be
+common among the $2^m$ masks. We report their mass in the reference
+distribution. If $k\le2$, all active columns are matched without
+running the pilot. At vacuum use the exact weight $c$. On a singleton
+use $c\binom{2j}j(u|D_{ii}|^2/4)^j$ for $j>0$, zero for $j=0$.
+For more than $2\wN$ clicks return a zero vector.
+
+\subsection{A finite rectangular projection}\label{sec:w7rect}
+Here the angular integrals are evaluated by coefficient identities.
+All split counts and angles at a retained total are included. In the
+primary experiment $\wN=8$, the two smooth windows in W2 are set
+identically to one, and the even harmonic cutoff is
+$D_0=\min(4,2\lceil\log_4 m\rceil)$. It equals four at the top of the
+reported grid. We also evaluate the same tables at degrees zero and two.
+The formula follows the logarithmic prescription only on this short
+range. It is capped for the timing extrapolation.
+
+\paragraph{Matched and residual modes.}
+Take the real span of the real and imaginary parts of $R^\dagger M$
+inside $\wR^k$, with real orthonormal columns $O$ for its two axes.
+Use a thin singular decomposition. If the smaller singular value is
+below $10^{-10}$ times the larger of one and the first singular value,
+complete the first line by orthogonalizing the coordinate of smallest
+absolute component. At $k\le2$ use $O=I_k$.
+Set $F=RO$ and adjoin the normalized inactive component
+$(I-RR^\dagger)M$ if present with norm above $10^{-10}$. This gives
+the matched subspace with projector $P_0$ and complementary projector
+$Q_0$. At $k\le2$ we omit the inactive vector. Orthogonalizing over the
+reals ensures that $R R^T=F F^T+R_b R_b^T$ with $R_b=R(I-OO^T)$.
+Use
+\[
+ E=\operatorname{ran}(Q_0 P_c),\quad B=\dim E,\quad
+ P_E=\operatorname{proj}_E,\quad D_M=FF^T,\quad
+ D_R=(P_E R_b)(P_E R_b)^T .
+\]
+The numerical range uses singular values above $10^{-8}$ and the
+code uses the resulting $B$ even if $B\ne h-1$. The identities below
+use the exact range. Discarding a nonzero singular value under this
+rule is a numerical approximation. Algebraically $P_c P_E=P_c Q_0$, by taking
+adjoints of $P_E P_c=Q_0 P_c$. Therefore the restriction of $D_M+D_R$
+to the clicks coincides with $D_S$. Any vector in $Q_0$ perpendicular
+to $E$ has zero restriction to the clicks. The measurement of exact
+support can discard all nonvacuum occupations on such modes.
+
+Let $\psi_L$ and $\chi_r$ be the homogeneous Fock components of the two
+pair exponentials with matrices $D_M,D_R$, at unit amplitude, without
+normalization. The second lives in $\wSym^r E$. Odd components vanish.
+The first is exactly the matched component of the expansion in W2.
+Using it directly evaluates the full coefficient in the angular formula.
+Let $\Pi_S$ impose the measured support and set
+$Y_r v=\Pi_S(\psi_{n-r}\otimes v)$, with the usual isometry from Fock
+spaces on orthogonal modes to the combined Fock space. The product
+of commuting creation exponentials gives
+\begin{equation}
+ P(n,S)=c\,\lambda^n\sum_{r,s}
+        \langle A_{sr},X_{sr}\rangle_{\rm HS},\qquad
+ A_{sr}=|\chi_s\rangle\langle\chi_r|,\qquad X_{sr}=Y_s^\dagger Y_r .
+ \label{eq:w7split}
+\end{equation}
+Both indices range over even numbers from zero to $n$ and the first
+argument of the Hilbert--Schmidt inner product is conjugated. All
+normalization factors of W5 are thus already included. The fit affects
+the truncated projection through the chosen subspaces. No fitted
+likelihood multiplier is applied to \eqref{eq:w7split}.
+
+\paragraph{Projection by traces.}
+Represent rectangular matrices by polynomials in two sets of $B$
+variables with orthogonal monomials of squared norm the product of
+their factorials. A matrix unit corresponds to its monomial divided by
+the square root of that product. Let $P=\sum Z_i Y_i$ and
+$\mathcal D=\sum\partial_{Z_i}\partial_{Y_i}$. They are adjoints,
+and $[\mathcal D,P]=B+i+j$ at bidegree $(i,j)$ by the product rule.
+A harmonic is a member of $\ker\mathcal D$. For such $H$,
+\[
+ \mathcal D P^q H=q(B+i+j+q-1)P^{q-1}H.
+\]
+This follows by summing the $q$ commutators.
+Splitting orthogonally into $\ker\mathcal D$ and the range of $P$
+and repeating yields the orthogonal lifted summands $P^q H$.
+Orthogonality at distinct levels follows by moving powers to the
+opposite side and applying the displayed formula. Keep those with
+$i+j=r+s-2q\le D_0$. This is the finite projection in
+Eq.~\texttt{eq:recteval} of W9, with the normalization removed as in
+\eqref{eq:w7split}. In particular every retained block has
+$|r-s|\le D_0$ and unequal counts are retained.
+
+For $b=(r+s)/2$ let $H_{b,j}$ denote the sum of the inner products
+in \eqref{eq:w7split} at harmonic total degree $2j$, before the
+factor $c\lambda^n$. Define $C_{\ell,a}$ by summing
+$\langle\mathcal D^\ell A_{sr}/\ell!,\mathcal D^\ell X_{sr}/\ell!\rangle$
+over $b=\ell+a$. Then
+\begin{equation}
+ C_{\ell,a}=\sum_{j=0}^a
+       \binom{b-j}{\ell}\binom{B+b+j-1}{\ell}H_{b,j}.
+ \label{eq:w7tri}
+\end{equation}
+Indeed $q=b-j$ and moving the lowering power through the inner product
+gives the product of the $\ell$ successive lowering constants divided
+by $(\ell!)^2$. All cross terms vanish by orthogonality.
+For fixed $b$ solve successively at $a=0,\ldots,\min(b,D_0/2)$,
+$\ell=b-a$. The last multiplier is positive for $B>0$. When $B=0$
+only $b=0$ contributes. The output at this total is
+$c\lambda^n\sum_{b=0}^n\sum_{j\le\min(b,D_0/2)}H_{b,j}$.
+This calculation does not divide by any fitted sector probability.
+
+
+\subsection{Evaluating the retained harmonics}\label{sec:w7contract}
+For a complex matrix $L$ let $\mathcal C(L)$ denote the real matrix of
+the complex-linear map $v\mapsto Lv$ and $\mathcal A(L)$ that of
+$v\mapsto L\bar v$, ordering real parts before imaginary parts.
+Write $C=\mathcal C(P_E)$, $M=\mathcal A(D_M)$, $Z=\mathcal A(D_R)$
+locally in this subsection. These real matrices are symmetric.
+Use $[\cdot]_T$ for restriction to both quadratures of modes in $T$.
+For each nonempty $S$ use the formal series
+\begin{align}
+ Q_R(z)&=\det(I-zZ)^{-1/2},\nonumber\\
+ \mathcal G_T&= Q_R(z)\det\left(I-w[C]_T-t[M]_T
+           -t x^2[Z(I-zZ)^{-1}]_T\right)^{-1/2},\nonumber\\
+ C_{\ell,a}&=[z^\ell w^\ell t^{\,n-\ell}x^{2a}]
+      \sum_{T\subseteq S}(-1)^{h-|T|}\mathcal G_T .
+ \label{eq:w7contract}
+\end{align}
+All branches have constant one. Here $x,t,w,z$ are independent markers.
+
+\paragraph{Derivation.}
+An unnormalized coherent ket with amplitude $q$ has occupation
+coefficients $q^\gamma/\sqrt{\gamma!}$, using multi-factorials.
+Circular complex Gaussian integration of these monomials paired with
+their conjugates gives the identity since each phase integral enforces
+equality of the occupations and the radial moment of order $2l$ is $l!$.
+Use independent standard circular Gaussian vectors $\zeta$ on $T$
+and $u_1,u_2$ on $E$, embedded in the ambient modes. For real markers
+near zero with $t,w,z\ge0$, form the expectation of
+\begin{equation}
+ \exp\left\{\wRe\left[
+ t\bar\zeta^T D_M\bar\zeta+
+ (\sqrt z\,\bar u_1+x\sqrt t\,\bar\zeta)^T D_R
+             (\sqrt z\,\bar u_1+x\sqrt t\,\bar\zeta)
+ +2\sqrt w\,\bar\zeta^T u_2\right]\right\}.
+ \label{eq:w7integrand}
+\end{equation}
+The real part combines the ket and conjugate bra, each with factor
+$1/2$ on quadratic terms. Expand first in homogeneous degrees.
+Integration in $u_1$ selects a common residual occupation $\delta$
+on both input sides. Integration in $u_2$ selects a common occupation
+$\epsilon$ on both measurement sides. Taking $z^\ell w^\ell$
+imposes $|\delta|=|\epsilon|=\ell$. To see the factors explicitly,
+a remaining occupation $\gamma$ on the ket gets the two multipliers
+\[
+ \sqrt{\frac{(\gamma+\delta)!}{\gamma!\delta!}},\qquad
+ \sqrt{\frac{(\gamma+\epsilon)!}{\gamma!\epsilon!}} .
+\]
+The first is the binomial expansion at the sum of the two residual
+arguments followed by the $u_1$ moment. The second multiplies
+the remaining monomial by the coherent monomial from the last term of
+\eqref{eq:w7integrand}, after the $u_2$ moment.
+There is a separate remaining occupation on the bra with the same
+two rules. In $\mathcal D^\ell/\ell!$ the term contracting a multi-index
+$\delta$ has coefficient $1/\delta!$. Differentiating the factorial
+basis gives exactly the product of the two input multipliers, and
+contracting $\epsilon$ gives the two measurement multipliers.
+Thus $x$ counts both remaining residual degrees. Integration over
+$\zeta$ pairs the output occupations on $T$. Inclusion and exclusion
+imposes support $S$. Apart from the $\ell$ measurement photons per
+side all output legs carry $\sqrt t$, so $t^{n-\ell}$ selects total $n$.
+This proves the coefficient rule from \eqref{eq:w7integrand}.
+
+Integrating $u_2$ first gives $\exp(w\|P_E\zeta\|^2)$.
+In coordinates $\sqrt2(\wRe\zeta,\operatorname{Im}\zeta)$ the real
+Gaussian is standard and a pair term has exponent one half of the
+real quadratic form with matrix $\mathcal A$. Integrating $u_1$
+by completing the square gives $Q_R(z)$ and the quadratic correction
+$t x^2[Z+zZ(I-zZ)^{-1}Z]_T=t x^2[Z(I-zZ)^{-1}]_T$.
+One may use an ambient Gaussian for this integration since $Z$ is
+supported on the realification of $E$. The last real Gaussian integral
+gives the second determinant in \eqref{eq:w7contract}. Positive definite
+real precisions hold for small markers by continuity at the identity.
+The Taylor identities therefore hold coefficientwise, with no
+assumption of convergence at unit squeezing.
+
+\paragraph{Subset implementation.}
+Write $X=(I-w[C]_T-t[M]_T)^{-1}$, $F=\sqrt{\det X}$,
+$K=[Z(I-zZ)^{-1}]_T$. Through order four in $x$ the second determinant
+factor is
+\[
+ F\left(1+\tfrac12t x^2\wtr(XK)
+   +t^2x^4\left[\tfrac18(\wtr(XK))^2+
+                      \tfrac14\wtr(XKXK)\right]\right)
+\]
+by expanding the trace logarithm and exponentiating.
+If $X_{ij}=[w^i t^j]X$, start at $I$ and use
+$X_{ij}=[C]_T X_{i-1,j}+[M]_T X_{i,j-1}$ with negative subscripts zero.
+The Euler derivative $(w\partial_w+t\partial_t)\log F$
+equals $\wtr(X-I)/2$. Thus $F_{00}=1$ and the other coefficients
+are obtained by convolution of $F$ with $\wtr(X-I)/2$ followed by
+division by $i+j$. Odd powers of $t$ in $F$ vanish by conjugating
+the real matrices by global multiplication by $i$, which negates $M$
+and fixes $C$. The eigendecomposition of $Z$ gives $K$ with eigenfactors
+$\eta/(1-z\eta)$ and eigenvectors restricted to $T$.
+The code diagonalizes on $E$, symmetrizes the eigenvalue pairs
+$\pm\eta$ and drops magnitudes at most $10^{-12}$.
+Opposite pairing follows since multiplication by $i$ anticommutes
+with $Z$. Multiplying the eigenfactors by $Q_R$ once or twice supplies
+all terms in the trace formula. \texttt{rect.cpp} keeps $i+j\le2\wN$
+and residual powers through $2\wN$, then solves \eqref{eq:w7tri}.
+It skips $T=\varnothing$ since that term is zero at the required
+positive totals. Work per mask includes $2^h-1$ nonempty subsets.
+A whole-table sweep therefore visits at most $3^m-2^m$ subsets,
+before singleton and rank shortcuts. This is feasible here but
+exponential in general.
+
+\paragraph{An alternative site product.}
+A second backend evaluates the same retained terms without a subset
+sum. Let $V$ be the realification of the matched frame restricted
+to $S$ before any row deletion and let $J$ be diagonal with $+1$
+on matched active real coordinates, $-1$ on their imaginary coordinates
+and zero on the inactive pair. Then $[C]_S=I-VV^T$ and
+$[M]_S=VJV^T$. The first identity uses $P_cP_E=P_c Q_0$.
+Use $U_b$ for the real residual eigenvectors restricted to $S$.
+Use independent zero-mean formal Gaussian coordinates $y_i$ of
+variance $tJ_{ii}-w$ and $r_j$ of variance
+$t x^2\eta_j/(1-z\eta_j)$. We use the linear functional
+sending odd monomials to zero and $X^{2l}$ to
+$(2l-1)!!\operatorname{Var}(X)^l$ on each independent coordinate.
+Put $B_i=\|(Vy+U_b r)_i\|^2/2$ using the sum of the two squared
+real components. Then the alternating sum in \eqref{eq:w7contract}
+is
+\begin{equation}
+ Q_R(z)\,\wE_{y,r}
+    \prod_{i\in S}\left(\frac{\exp(B_i/(1-w))}{1-w}-1\right).
+ \label{eq:w7site}
+\end{equation}
+In fact, expand the product by subsets. For a fixed subset integrate
+a standard real Gaussian on its quadratures with diagonal quadratic
+term $wI$ and linear term $(Vy+U_b r)_T$. The integral is the product
+of the unsubtracted factors. Reversing the two integrations adds
+$[V(tJ-wI)V^T]_T$ and $t x^2 K$ to $wI$, giving the determinant in
+\eqref{eq:w7contract}. This verification for independent small
+positive variances extends to the indicated signed substitutions
+because each homogeneous coefficient is a polynomial in the variances.
+
+The site factor is the sum of
+$\binom{p+j}j B_i^p w^j/p!$ over $p+j>0$. Assign grade one to $w$
+and half to each Gaussian variable. Grade is preserved when counting
+powers of $t$ and $w$ after the formal moments, so discard grades above
+$2\wN$ and residual-variable degrees above $D_0$ during multiplication.
+At most six matched variables and at most $2m$ residual variables
+occur. Thus a crude bound on slots is
+$(2\wN+1)\binom{4\wN+6}6\binom{2m+D_0}{D_0}$.
+The code uses repeated multiplication by the quadratic forms, finite
+Gaussian moments and one-variable convolutions in $z$. This is
+polynomial in $m,\wN$ for fixed $D_0$. The binomial slot bound for
+growing logarithmic degree would be quasipolynomial. We have not
+implemented W11's uniform bound by analytic truncation at a fixed
+number of corrected sites for unbounded logarithmic degree. At the
+tested finite degrees every positive-degree site correction can be
+kept since a product of more than $D_0$ of them has zero projection
+through degree $D_0$.
+
+\paragraph{Keeping the number of corrected sites fixed.}
+A third backend, \texttt{corrected.py}, allows the even cutoff
+$D_0=2\lceil\log_4 m\rceil$ to grow beyond four. It keeps at most
+$k_0=4$ corrected sites. It uses the fixed-correction principle of
+Appendix N with a different, uncentered quadratic and deterministic
+coefficient extraction. The following finite identity and complexity
+count do not use any W11 truncation estimate.
+
+In \eqref{eq:w7site} abbreviate $v=Vy$, $r'=U_b r$ and let
+$K(z)=[Z(I-zZ)^{-1}]_S$. Then $r'$ is a formal real Gaussian vector
+with covariance $t x^2 K(z)$. With the two real components per site
+grouped together put
+\[
+ A_i=\|v_i\|^2/2,\qquad L_i=v_i^T r'_i,\qquad E_i=-\|r'_i\|^2/2 .
+\]
+Extract $\exp(\|r'_i\|^2/(2(1-w)))$ from each full site factor
+\emph{including} its vacuum subtraction. The remaining factor is
+\begin{equation}
+ D_i=\frac{\exp((A_i+L_i)/(1-w))}{1-w}
+                     -\exp(E_i/(1-w)).
+ \label{eq:w7correction}
+\end{equation}
+Its constant is zero. At quadratic power $l\ge1$ and $w$-power
+$j\ge0$ use
+\[
+ \frac1{l!}\left(\binom{l+j}j(A_i+L_i)^l
+                         -\binom{l+j-1}j E_i^l\right).
+\]
+At $l=0$ use coefficient one for $j>0$ and zero otherwise. These are
+the two binomial expansions in \eqref{eq:w7correction}. A site is
+corrected in a term of $\prod_i D_i$ if at least one of its two
+$r'$ coordinates occurs in that term. This definition refers to the
+polynomial before performing any residual moments. An omitted monomial
+has at least $k_0+1$ such variables counted with multiplicities.
+Each carries one factor $x$ in its moments and the extracted
+exponential contributes only nonnegative powers of $x$. Thus no
+coefficient through degree $k_0$ in $x$ changes. In particular the
+triangular inversion preserves all reported degrees up to $k_0$,
+including when larger degrees are evaluated in the same run. If
+$h\le k_0$ the calculation is exact at all degrees.
+
+For completeness the algorithm handles the extracted exponential
+by completing the square. Put $q=t x^2/(1-w)$. Including $Q_R$ from
+\eqref{eq:w7site}, the formal expectation over $r'$ has multiplier
+and modified covariance
+\begin{equation}
+ F=Q_R(z)\det(I-qK(z))^{-1/2},\qquad
+ \operatorname{Cov}_{\rm new}(r')=t x^2 K(z)(I-qK(z))^{-1}.
+ \label{eq:w7wick}
+\end{equation}
+For positive definite covariance this follows by subtracting
+$I/(1-w)$ from the precision. Polynomial continuation of each
+coefficient gives the singular and signed cases. Compute powers
+$K^{a+1}$ as matrix polynomials through $z^{2\wN}$ for $0\le a\le D_0/2$.
+These are the $q^a$ coefficients of the last matrix after removing
+$t x^2$. Use $F_0=Q_R$ and
+$F_a=(2a)^{-1}\sum_{j=1}^a\wtr(K^j)F_{a-j}$ by logarithmic
+differentiation, where $F_a=[q^a]F$. For any list of residual indices
+with $2p$ entries, remove $(t x^2)^p$ and compute the moment including
+$F$ by choosing the first index and summing over its partner. In each
+summand multiply the corresponding modified covariance entry without
+$t x^2$ by the result on the shorter list. The empty list returns $F$.
+The rule follows by differentiating the Gaussian moment generating
+function $\exp(z_0^T\operatorname{Cov}_{\rm new} z_0/2)$ in auxiliary
+coordinates $z_0$. Odd moments vanish.
+
+Finally evaluate the independent $y$ moments as in \eqref{eq:w7site}.
+A grade-$g$ term from the product with $2p$ residual legs and a
+$q^s$ coefficient gets $x^{2(p+s)}$, and $q^s$ raises the total grade
+to $g+s$ before expansion of $(1-w)^{-s}$. Its $w^j$ term further
+raises the grade to $n=g+s+j$. For $s=0$ use $j=0$, otherwise the
+multiplier is $\binom{s+j-1}j$. Match $z$ power with the \emph{total}
+$w$ power to recover $C_{\ell,p+s}$ as in \eqref{eq:w7contract}. Here
+the combined $t,w$ degree fixes the $t$ power to $n-\ell$.
+Discard odd $n$ and grades above $2\wN$. Apply \eqref{eq:w7tri}.
+
+At each product stage the number of possible coefficients is at most
+\[
+ (2\wN+1)\binom{4\wN+6}6
+     \sum_{j=0}^{\min(h,k_0)}\binom hj\binom{D_0+2j}{2j}.
+\]
+Indeed choose the $w$ power, six matched exponents, corrected support
+and residual exponents, respectively. All exponents are nonnegative
+and the product uses disjoint residual coordinate pairs at different
+sites, permitting immediate pruning. Computing one local factor by
+quadratic multiplication uses at most eight variables in addition to
+$w$. A dense multiplication can use the square of the slot bound.
+Caching the moment recursion by remaining multiplicities requires
+at most the same residual support and exponent count. Each moment
+uses at most $D_0$ partner choices and truncated convolutions in
+$q,z$. The matrix polynomials have dimension $2h$ and the triangular
+systems use at most $2\wN+1$ possible residual half-sums per total.
+Together these are polynomially many scalar operations in
+$m,\wN,D_0$ for every fixed $k_0$, after the frame and spectral
+decompositions. This count makes no bit-precision or numerical
+stability assertion. The background in \eqref{eq:w7correction}
+comes from separating the residual square, whereas W11 uses
+second moments at a centered packet. There is no claimed small
+error for $D_0>k_0$ and $h>k_0$.
+
+On circuit zero at $m=18,k=5,\alpha=1/4,\nu=1$, take the first $h$
+rows for $h=2,3,4,5$ and retain up to four photons for $h<5$ or six
+photons for $h=5$. The four-site calculation agreed through degree four
+with the subset contraction to within $1.05\,10^{-17}$ per unscaled
+coordinate. Allowing all sites agreed with the explicit site product
+through degree six within $7.16\,10^{-18}$. For $h=5$ at six photons
+and degree six, the unscaled coefficient changed from
+$0.000400114$ to $0.000394290$ on restricting the corrections to
+four sites. This finite difference measures the cost of an actual
+omission. On all 64 masks of the six-mode test below the largest
+discrepancy from the subset implementation was below $2.87\,10^{-17}$
+per scaled coefficient. The coupled fresh draw agreed in that test.
+
+
+\paragraph{Clipping.}
+For each mask replace the computed vector by its coordinatewise clip to
+$[0,1]$ and divide by its sum if the sum exceeds one. Write $w(s)$ for
+this new sum, and $p(\cdot\mid s)$ for the normalized vector with the
+zero convention above. There is no $m^{C_2}W_*$ cap, plane rejection,
+or angular Monte Carlo in these computations. The deterministic
+estimator can be cached without changing the distribution. The
+unnormalized error in the data is
+$\sum_{s,N\le\wN}|\hat P(2N,s)-P(2N,s)|+\Pr(N>\wN)$ before any
+normalization across masks. This is the finite quantity in the form
+of Criterion E, without a claimed large-size bound.
+
+
+\subsection{From weights to output laws}\label{sec:w7p3}
+Each layer of $j$ modes uses
+$\widetilde w(s)=\max(2^{-j^2},w(s))$. The layer floor is on the
+mask sum only. To finish a draw, use $p(\cdot\mid s)$ at the final
+circuit. Because the vector calculation is deterministic, a cached
+entry has exactly the law of a fresh evaluation.
+
+\paragraph{Local experiment.}
+Initialize at the C1 mask distribution described above and take $m^2$
+steps of $K_{\widetilde w}$ at the supplied circuit. If $\mu$ is the
+result, the law is $\mu(s)p(2N\mid s)$. This is a diagnostic of the
+evaluator and local dynamics with a simple start. We propagate it
+without sampling masks. The reported mixing diagnostic is
+$\wTV(\mu,\widetilde w/\sum\widetilde w)$. It is also the distance of
+the corresponding joint distributions since they have the same
+posterior on each fiber. This initialization has no claimed guarantee
+from P3.
+
+\paragraph{Excursion implementation.}
+For a unit vector $u$ at dimension $j$ take $h=e_j$ when
+$\wRe u_j\le0$ and $h=-e_j$ otherwise. The update
+$H=I-(u-h)(u-h)^\dagger/(1-h^\dagger u)$ is unitary because
+$\|u-h\|^2=2\wRe(1-h^\dagger u)$, and $Hu=h$. Follow by the sign on
+the last row sending $h$ to $e_j$. The update differs from identity
+by rank at most two. Starting at dimension zero, append a dark
+coordinate and multiply on the left by the inverse of this update
+for an independent normalized complex Gaussian vector. The new last
+column is uniform, and conditional on it the preceding Haar frame is
+rotated isometrically into its orthogonal complement. Induction gives
+Haar marginals $U'_1,\ldots,U'_m$. Next factor $U(U'_m)^\dagger$
+by deleting its last columns with the same rule. Reverse the factors
+from dimension one up to dimension $m$, extending by identities and
+left multiplying $U'_m$ successively. These are the last $m$ layers
+and the last matrix is $U$ by cancellation. If $U$ is independent
+Haar, its product with $(U'_m)^\dagger$ is independent of the whole
+first construction and Haar by right invariance. Each second-half
+matrix is therefore marginally Haar as well. We use the stable
+zero threshold for the sign and ordinary numerical linear algebra.
+At dimension $j$ the input count is $\lceil jk/m\rceil$.
+
+Attach a single bottom of weight one. At each step choose a horizontal
+move with probability $1/2$, holding at bottom. Choose up or down with
+probability $1/4$ each, proposing the same mask with a new dark bit
+if required. Deletion of a lit bit and missing layers give a hold.
+Accept with the smaller of one and the ratio of new to old layer
+weights. A positive-time bottom return ends the attempt in failure,
+even if it was a hold. A top hit is success. Impose a cap of $m^5$
+steps, then repeat for at most $m^4$ attempts with vacuum fallback.
+On success take $m^2$ additional horizontal moves at the top before
+the total draw. This is P3's schedule. We test both a single auxiliary
+path fixed throughout the experiment and the fresh independent path
+at each attempt used by P3. The two laws can differ.
+
+\paragraph{Conditional calculation on one fixed path.}
+Let $T$ be the transition matrix restricted to the interior. Let $a$
+be the subprobability on the interior reached at step one and $J$ the
+one-step interior-to-top matrix. Thus $a$ has the single entry
+$\min(1,\widetilde w_1(\varnothing))/4$ on the first empty mask.
+The first-hit law and success probability on one attempt are
+\[
+ \mu=\sum_{j=0}^{m^5-2} a T^j J,\qquad p=\mu\mathbf 1 .
+\]
+All previous steps must have stayed inside, proving the formula.
+After independent attempts with this same path the successful
+conditional arrival is $\mu/p$ for $p>0$ and the timeout mass is
+$(1-p)^{m^4}$. For $p=0$ return vacuum. This gives the whole law after
+applying the top steps and posterior. We stop the sparse propagation
+early if the remaining interior mass is below $10^{-14}$ and count it
+as failure. Coupling until the first such truncation bounds the TV cost
+by $m^4 10^{-14}$, at most $10^{-10}$ here. We check
+$\mu(s)\le\widetilde w_{\rm top}(s)$ numerically. Indeed the layer
+chain is reversible by horizontal detailed balance and the minimum
+conductance rule on vertical edges. Reversing the disjoint successful
+paths ending at $s$ gives the claimed bound, since the bottom weight
+is one.
+
+\paragraph{An interval for the fresh-path output.}
+Fix the circuit. The top weights are deterministic. Compute
+$\pi=\widetilde w/\sum\widetilde w$ and
+\[
+ R_{\max}=\max_s\wTV(e_s K_{\widetilde w}^{m^2},\pi)
+\]
+by matrix powers on every starting state. Conditional on success the
+mask law after the top steps is a convex combination of these rows,
+whatever the arrival distribution. Appending the same posterior
+preserves the bound. Write $T_*$ for joint or click TV to the reference
+if one starts the final posterior at $\pi$. By the reverse triangle
+inequality and convexity the true sampler TV differs from $T_*$
+by at most $R_{\max}+(1-p)^{m^4}$ where $p$ is now the success
+probability of a single fresh-path attempt.
+
+Estimate only this last probability. Run independent attempts until
+the 32nd success at trial $n_*$, setting the lower limit to zero if
+there are fewer than 32 successes by trial 20000. Otherwise choose
+the largest $p_-\in\{0,2^{-20},\ldots,1\}$ with
+$\Pr(\operatorname{Bin}(n_*,p_-)\ge32)\le1/1024$.
+The comparisons use integer powers after clearing the denominator.
+For fixed $p$, the event $p_->p$ implies that the distribution function
+of the time of the 32nd success, evaluated at the observed time, is
+at most $1/1024$ by binomial monotonicity. This event has probability
+at most $1/1024$ by summing the initial segment of its discrete law.
+The truncation rule only reduces the event. Thus for each circuit
+we report both intervals
+\begin{equation}
+ [0,1]\cap\left[T_*\ \pm\
+ \left(R_{\max}+(1-p_-)^{m^4}+e_{\rm ref}\right)\right].
+ \label{eq:w7ci}
+\end{equation}
+Under independent ideal coins and exact arithmetic for the specified
+tables, the 42 simultaneous circuit comparisons have coverage at least
+$1-42/1024>0.95$ by a union bound, with both metrics covered by each
+event. The reported intervals use numerical arithmetic,
+pseudorandom simulation and the reference allowance $e_{\rm ref}$
+below. Section~\ref{sec:w7audit} rechecks their endpoints by integers
+given the computed top rows and the stopped success counts. This coverage concerns algorithm randomness at
+fixed circuits. The six-circuit averages are descriptive and carry
+no population confidence claim.
+
+
+\subsection{Numerical error controls and independent checks}\label{sec:w7audit}
+The numerical allowance below uses a floating-point model. The separate
+checks in \eqref{eq:w7bits}, \eqref{eq:w7enclose} and \eqref{eq:w7jointcheck}
+use integer error accounting. The floating-point
+reference uses binary64 inputs and singular vectors, with 64 significand
+bits in the extended arithmetic for checks, series accumulation and
+inversion on the test machine. We give the allowance used in
+\texttt{reference.py} to make the effects of cancellation explicit.
+It does not rely on a claim of relative accuracy for tiny singular values.
+
+\paragraph{A posteriori singular-value allowance.}
+Compare to the column polar factor $R_0$ of the supplied array $R$.
+If $r=\|R^\dagger R-I\|_F<10^{-7}$, the singular-value argument of
+Sec.~\ref{sec:w7finite} gives $\|RR^T-R_0R_0^T\|_F\le3r$ by telescoping
+the two factors. Add the Frobenius discrepancy between the extended
+product and its binary64 copy. For each computed singular decomposition
+$X\wdiag(s)Y$ of a compression $A$ of this copy, measure
+\[
+ e_1=\|X^\dagger X-I\|_F,\qquad e_2=\|YY^\dagger-I\|_F,\qquad
+ e_3=\|X\wdiag(s)Y-A\|_F .
+\]
+The measured values are below $10^{-8}$ and $s_{\max}<1.01$.
+Replacing the two factors by their unitary polar factors costs at
+most $2(e_1+e_2)$ by telescoping, since their operator norms are at
+most $\sqrt{1+\max(e_1,e_2)}$. Consequently the sum of the frame
+allowance and $e_3+2(e_1+e_2)$ bounds the error of each sorted singular
+value by the min-max characterization. These calculations use the
+extended precision for matrix products and residuals.
+
+For specificity, take extended unit roundoff $u_e=2^{-64}$ and the
+usual round-to-nearest model. The code adds $128(m+1)^2 u_e$ to each
+frame residual and $1024(h+1)^2u_e$ to the combined compression
+allowance, giving a radius $\delta_T$.
+Here is the scale of the guards. A length-$b$ complex dot product
+expanded into real operations has error at most
+$2\gamma_{4b+4}\|x\|_2\|y\|_2$, where
+$\gamma_j=ju_e/(1-ju_e)$. Indeed each real product is multiplied by
+at most $4b+4$ rounding factors in its sum, and Cauchy--Schwarz bounds
+the sums of absolute real products. A product of two row or column
+norms below four therefore gives an entry error at most $32.1(b+1)u_e$
+here. The near-isometry tests also bound these norms by two. For
+example the diagonal dot-product test bounds the exact squared norm
+by $(1+10^{-8})/(1-2\gamma_{4b+4})$. In a residual, subtraction and an
+extra diagonal multiplication by $s$ cost at most another
+$16(b+1)u_e$ per entry. Passing to Frobenius norm multiplies this
+by at most the row dimension. Evaluating the norm itself by
+summing squares and taking a root has relative error bounded by
+$\gamma_{2b^2+5}$ at matrix dimension $b$ away from underflow. At
+residuals below $10^{-7}$ the guards above cover these errors, including
+both polar replacements. These allowances assume ordinary real
+operations in extended complex arithmetic and no unsafe reassociation.
+
+\paragraph{Propagation to probabilities.}
+For a subset put $F_T=c\prod_i(1-u s_i^2)^{-1/2}$ and
+\[
+ \zeta_T=\frac{u(2s_{\max}+\delta_T)\delta_T}{1-u s_{\max}^2}.
+\]
+The determinant coefficients are polynomials with nonnegative
+coefficients in the squared singular values. In the difference
+between the ideal and computed-input polynomials, replace each
+perturbation by its absolute upper bound and evaluate the resulting
+nonnegative difference of series at $u$. For the \emph{sum} of all
+absolute coefficient errors, or for the unrestricted value, this gives
+$F_T[(1-\zeta_T)^{-h/2}-1]\le F_T h\zeta_T$.
+The last inequality follows from the derivative on $h\zeta_T<10^{-3}$
+for $h\ge1$, checked in the code. Take zero spectral error at the
+empty set. Inversion transports one error to at most $2^{m-h}$
+supersets. Define $G=\sum_T2^{m-h}F_T$ and use the numerical allowance
+\begin{equation}
+ e_{\rm ref}=2\sum_T2^{m-h}F_T h\zeta_T+
+       128(m+\wN+2)^2u_e\,G+10^{-13}.
+ \label{eq:w7err}
+\end{equation}
+The factor two leaves slack for evaluating the bound itself.
+For the arithmetic term, the grid uses $m\le18,\wN\le140,u\le4/5$.
+Power $l$ through the $p_l$ recurrence uses at most $6l+m+2$ rounding
+factors per positive summand, counting the evaluation of $u$ and the
+square. Each recursion for $v_j$ adds at most $j+3$ further factors
+per summand. Along any expanded path the power indices sum to $j$
+and the number of stages is at most $j$. The leading normalization
+uses at most $2m+4$ factors. In the unrestricted column $1-u s_i^2$
+exceeds $0.18$ on these tests, so the absolute errors of the square and
+product, converted to relative errors after subtraction, cost less
+than $40u_e$ per site, including the root and division. Inversion
+adds $m$ factors to each signed summand. The $\gamma$ bound for
+these path lengths is below the coefficient of $G$ in
+\eqref{eq:w7err}. Tiny underflows in powers are immaterial at this
+scale under gradual underflow. For example each power below the
+extended normal threshold $2^{-16382}$ can cost at most that much
+as an additive error, amplified by at most $2^{20}$ at each of at
+most 140 recurrence stages since $p_l\le18$ and $v_j\le2^{18}$
+on the grid. Even summing over all powers, entries and the inversion
+fits well inside $10^{-13}$. Final conversion to binary64 of the
+nonnegative arrays with mass below two also fits this allowance.
+This is a conditioning and roundoff estimate, independent of the
+population sampling error. The model alone gives no interval certificate
+for fitted roots, floating-point scores or powers of the transition
+matrix. A separate integer replay below covers the top chain of the
+fresh-path experiment given its stored rows.
+
+\paragraph{Independent integer enclosure of the click law.}
+For an additional arithmetic check of every entry in the click array
+and the first three joint columns we use \texttt{integer\_audit.py}.
+Given the \emph{exact} binary64 array $R$, write $W=2^b R$ with Gaussian
+integer entries using the largest component denominator. Put
+\[
+ e=2^{-2b}\left(1+\left\lfloor\sqrt{
+   \sum_{ij}|(W^\dagger W-2^{2b}I)_{ij}|^2}\right\rfloor\right),
+ \qquad y=\lceil k/2\rceil\nu((1+e)^4-1).
+\]
+Check $e<10^{-7}$ and $y<1$ by integer comparisons. Then $R$ differs
+from its column polar factor by at most $e$ in operator norm. At
+total $2j$, expanding the tensor power as in Sec.~\ref{sec:w7finite}
+bounds the error of the unnormalized probability vector by
+$b_j((1+e)^{4j}-1)$ in $\ell^1$. Indeed the two amplitude norms
+are at most $\sqrt{b_j}$ and $\sqrt{b_j}(1+e)^{2j}$ and the norm
+difference is at most $\sqrt{b_j}((1+e)^{2j}-1)$.
+Summing the number series gives
+$[1-\nu((1+e)^4-1)]^{-k/2}-1\le y/(1-y)$ by Bernoulli's inequality.
+The same bound holds on any coordinate restriction or marginal.
+
+On the supplied array use $u=p/q$ rational, $a=q2^{4b}$ and
+$X=WW^T$. Compute
+$H=a I-p X_T^\dagger X_T$ for every subset. As $T$ changes in reflected
+Gray order add or subtract the Gram contribution of the changed row
+of $X$ before restricting both indices to $T$. The matrix is positive
+definite since $u(1+e)^4<1$. Use Hermitian fraction-free elimination,
+starting with previous pivot one. With pivot $H_{ll}$ update the upper
+triangle $i,j>l$ to
+\[
+ \left(H_{ll}H_{ij}-\overline{H_{li}}H_{lj}\right)/
+                           (\text{previous pivot}).
+\]
+After eliminating $l$ leading indices the remaining entries are the
+corresponding minors bordered onto those indices. To see the induction,
+let the already eliminated block have determinant $d$ and form its
+Schur complement $C$. Each bordered entry before the step is $dC_{ij}$
+by block elimination. The previous pivot is $d$. The update is
+$d(C_{ll} C_{ij}-C_{il} C_{lj})$, exactly the next bordered minor.
+Consequently divisions are exact and the last diagonal is $\det H$.
+All remainders and pivot signs are checked.
+
+The four containment values are
+\[
+ c\sqrt{a^h/\det H},\qquad c,\qquad
+ c\,\wtr G/2,\qquad c\big((\wtr G)^2+2\wtr(G^2)\big)/8,
+ \qquad G=I-H/a .
+\]
+The last two follow by the positive recurrence in Sec.~\ref{sec:w7ref}.
+Their squares are rational. For $B_*=112$ compute
+$\lfloor 2^{B_*} z\rfloor$ for each nonnegative value $z$ by taking
+the integer square root of $\lfloor 2^{2B_*} z^2\rfloor$. Invert the
+resulting integers by subset differences. For $l=1$ click column or
+$l=3$ joint columns let $D_*$ be the sum of the absolute differences
+of these integers from the \emph{floors} of the scaled numerical
+output after cleaning. The latter floors use exact ratios of the output
+bits. Each containment error contributes to $2^{m-h}$ integer entries.
+Since $\sum_T2^{m-|T|}=3^m$, the actual $\ell^1$ error of the numerical
+output to the law on the column polar factor is at most
+\begin{equation}
+   \frac{y}{1-y} + 2^{-B_*}\left[D_*+l(3^m+2^m)\right].
+   \label{eq:w7enclose}
+\end{equation}
+This bound on the checked columns requires no floating-point
+roundoff model. It applies to the arrays in the same run, so changing
+the singular-value library requires replaying the comparison.
+We replayed every parameter, size and replication of the closed
+and informative main grids and the 18-mode stress grid, a total
+of $168+90+12=270$ comparisons. The maximum upper bounds from
+\eqref{eq:w7enclose} were $1.46\,10^{-10}$ or less for the unrestricted
+click array and $1.61\,10^{-13}$ or less for the three joint columns
+combined. Input denominators used at most 67 fractional bits.
+The file \texttt{integer\_audit.csv} gives $D_*$, the frame charge,
+the resulting endpoints rounded upward to twenty decimal places and
+the model estimate \eqref{eq:w7err} for each run.
+
+\paragraph{Integer check of every retained joint column.}
+An independent program \texttt{joint\_audit.py} with kernel
+\texttt{joint.cpp} uses the same exact binary input, $e$ and $y$
+as above. It covers the higher joint columns too. Set
+$L=2^{112}$, $M=2^{56}$ and $\eta=1/L$. Here
+$m\le18$, $\wN\le140$, $0<\nu\le4$, $y<1/101$.
+We work with scaled integers $z$ representing $z\eta$.
+Take the floor of $L$ times each real component of $D$, and of
+$Lu$ and $Lc$. For the last use a rational square and an integer
+square root. The remaining arithmetic uses signed integer operations.
+
+To multiply two scaled reals, write $z=aM+b$, $z'=a'M+b'$ using
+division toward zero. Return $aa'+\operatorname{trunc}((ab'+a'b)/M)$.
+Discarding $bb'/L$ and truncating the cross term gives absolute error
+less than $2\eta$ in the represented product. Exact sums of these
+rounded products give a complex dot product of length $h$ with
+error $\le 6h\eta$, since each component has $2h$ real products.
+Consequently the Frobenius error in multiplying two square matrices
+of order $h$ is at most $6h^2\eta$ relative to the product of their
+stored values.
+
+For each compression of the exact binary pair matrix put
+$G=uD_T^\dagger D_T$. Its operator norm is at most
+$u(1+e)^4<0.81$. Form $A_1$ by the rounded Gram product and
+rounded scalar multiplication by the stored $u$.
+The input error in $D_T$ has Frobenius norm at most $2m\eta$.
+The exact and stored input norms are below $1.01$ in operator norm,
+so telescoping the Gram product costs at most $5m\eta$. The dot
+products cost at most $6m^2\eta$. The stored Gram has Frobenius norm
+at most $2m$, so the scalar input error costs at most $2m\eta$,
+and scalar multiplication rounding costs at most $3m\eta$. Hence
+$\|A_1-G\|_F\le24(m+1)^2\eta$ and $\|A_1\|_{\rm op}<0.82$.
+Starting at $A_0=I$, use the rounded product $A_{r-1}A_1$ for
+$r\ge2$, up to $\lceil\wN/2\rceil$. Then
+\[
+ E_r=\|A_r-G^r\|_F
+ \le 0.82 E_{r-1}+24(m+1)^2\eta+6m^2\eta
+ \le 180(m+1)^2\eta
+\]
+by induction, using $\|G^{r-1}\|_{\rm op}\le1$ in the first inequality.
+
+Compute $\widehat p_{2r-1}$ and $\widehat p_{2r}$ from the real
+Frobenius products of $A_r$ with $A_{r-1}$ and $A_r$ respectively,
+stopping at $\wN$. With the exact powers these are the traces
+$p_l=\wtr G^l$ by Hermiticity. For the stored matrices, telescoping
+the inner product costs at most $3m\max_r E_r$, since every exact
+power has Frobenius norm at most $\sqrt m$ and every stored power
+has norm at most $2\sqrt m$. The scalar products add at most
+$4m^2\eta$. Thus $|\widehat p_l-p_l|\le H\eta$ with $H=600(m+1)^3$.
+
+Use the positive recurrence for $v_j$ in Sec.~\ref{sec:w7ref} with
+these traces, the above multiplication rule and division by $2j$
+toward zero. Suppose all preceding stored $|\widehat v_l|\le2$.
+The difference $\Delta_j=\widehat v_j-v_j$ then satisfies
+\[
+ |\Delta_0|\le\eta,\qquad
+ |\Delta_j|\le (H+2)\eta+
+        \frac1{2j}\sum_{l=1}^j p_l|\Delta_{j-l}|.
+\]
+Indeed the trace errors contribute at most $j(2H\eta)/(2j)$
+and the $j$ roundings and the division at most $2\eta$.
+A unit source in this nonnegative recurrence at index $i$ contributes
+at most $v_j/c$ at index $i+j$. This follows by induction since
+$2(i+j)\ge 2j$ and $v_0/c=1$. The sum of the exact $v_j$ is at most
+$1/(1-y)$ by the full frame estimate and restriction to the subset.
+Therefore the total absolute error on a single subset is at most
+\[
+ A_*=\frac{\lceil 1/c\rceil \,[1+\wN(H+2)]}{1-y}\,\eta.
+\]
+The code checks $A_*<1/100$ with rational arithmetic, using
+$\lceil\sqrt{\lceil(1+\nu)^k\rceil}\rceil$ for the integer factor.
+The bound applies to each prefix, so it also proves the induction
+hypothesis $|\widehat v_l|\le2$ since $1/(1-y)\le1.01$.
+
+The kernel splits numbers of magnitude below 64, so each signed
+limb has magnitude at most $64M$ and each intermediate limb product
+at most $4096L$. Dot-product operands have components of magnitude
+below two. Even summing $2m^2$ such rounded products costs less
+than $3000L$ in magnitude. In the scalar recurrence the factors
+have magnitude at most $19$ and $2$, hence any partial sum is below
+$5400L$. All fit signed 128-bit integers since $2^{127}=32768L$.
+Subtractions during inversion and additions in accumulating absolute
+errors have explicit overflow checks. The final scaled reference
+floors use the binary64 exponent and significand bits.
+
+Let $D_J$ be the sum of absolute integer discrepancies between the
+inverted joint array and the floors of $L$ times the numerical joint
+reference. As in \eqref{eq:w7enclose}, an upper bound on the retained
+joint $\ell^1$ error to the polar-frame law is
+\begin{equation}
+ \frac{y}{1-y}+3^m A_* + \eta[D_J+2^m(\wN+1)] .
+ \label{eq:w7jointcheck}
+\end{equation}
+There is one $A_*$ per subset before inversion, already summed over
+all photon columns. The final term accounts for the comparison and
+the last floors. In five small cases through $m=8$ and $\wN=24$
+we also checked all fixed-point outputs against the exact unbounded
+integer recurrence of Sec.~\ref{sec:w7finite}, before normalization.
+The full replay comprised the earlier 270 settings, the 48 separate
+path settings and the nine settings of the count-window experiment
+below. It compared $263\,501\,952$ entries, including zeros. Across
+all 327 arrays the largest upper bound in \eqref{eq:w7jointcheck}
+was below $2.981\,10^{-12}$. The largest $3^m A_*$ was below
+$1.54\,10^{-14}$. The per-circuit record is \texttt{joint\_audit.csv}.
+In every comparison the larger model allowance \eqref{eq:w7err}
+used in the original numerical runs covered the integer bound.
+
+
+\paragraph{Independent replay of the fresh-path endpoints.}
+For the 42 settings of \eqref{eq:w7ci}, the remaining numerical error
+in the endpoint calculation can also be checked by integers.
+Condition on the recorded stopping counts and take the stored top
+table as data. The mask weights are the binary64 row sums with the
+floor applied. At a nonzero row the posterior is proportional to the
+individual binary64 entries. Interpret all these numbers as exact
+dyadics. This defines the ideal top chain and posterior even if the
+fitted direction differs from the exact root of its equation.
+This check does not certify the coins or the success counts.
+
+Put $Q=2^{62}$, $n_s=2^m$, let $D_f$ denote the half-lazy flip
+and let $H_f$ be the conditional draw on its fibers. On the fiber
+of $t$, $H_f(t,s)$ is proportional to $\widetilde w(s)$ times $m$
+for $s=t$, or times one for a single flip. Its scaled floors
+are obtained by common denominators and integer division.
+For every start $s$ set $b=Qe_s$. Apply the following update
+$m^2$ times, with $t^i$ denoting the mask with bit $i$ flipped.
+\[
+ z_t=\lfloor b_t/2\rfloor+
+      \left\lfloor\sum_{i=1}^m b_{t^i}/(2m)\right\rfloor,\qquad
+ b'_j=\sum_t\left\lfloor z_t\lfloor QH_f(t,j)\rfloor/Q\right\rfloor .
+\]
+Nonnegativity gives entrywise lower bounds $b/Q\le e_s(D_f H_f)^{m^2}$
+at the end, and mass at most $Q$ in all scaled vectors. Each step
+loses at most $2n_s$ units in the flip, $m+1$ in the scaled kernel
+and $n_s(m+1)$ in the products. The second bound uses
+$\sum_t z_t\le Q$ and at most $m+1$ kernel entries per row.
+Unsigned products fit 128 bits since $Q^2=2^{124}$.
+Denote the final rows by $b_{sj}$ and set $a_j=\lfloor Q\pi_j\rfloor$.
+By $\wTV(p,q)=1-\sum_j\min(p_j,q_j)$,
+\begin{equation}
+ 0\le \widehat R-R_{\max}\le
+    \frac{Q-\min_s\sum_j b_{sj}+Q-\sum_j a_j}{Q},\qquad
+ \widehat R=1-\frac{\min_s\sum_j\min(b_{sj},a_j)}{Q}.
+ \label{eq:w7top}
+\end{equation}
+For each row replacing the two lower vectors by the corresponding
+probabilities can increase their overlap by at most the two missing
+masses. Taking the worst row proves both inequalities.
+
+For the stationary comparison use the same minimum identity with
+$\pi$ or $\pi$ times the conditional posterior, floored to units of
+$1/L$. Take the other arguments directly from the inverted integer
+references, also in units of $1/L$. Charge $n_s/L$ or
+$n_s(\wN+1)/L$ for the stationary floors and $y/(1-y)$ plus
+$3^m/L$ or $3^m A_*$ for the respective reference. These are valid
+by the Lipschitz bound one in each argument of the minimum, even
+for signed approximations. The joint overlap uses only retained
+photon columns since the stationary posterior vanishes beyond them.
+Use $\widehat R$ in \eqref{eq:w7ci}, replacing $e_{\rm ref}$ by
+the indicated charges, and round $(1-p_-)^{m^4}$ up to units of
+$1/L$ by integer arithmetic. Report endpoints outwards to 20
+decimal places.
+
+The program \texttt{top\_audit.py} checks the update against 728
+rational transition entries in dimensions one through three at
+all step counts from zero through $m^2$. For the 42 actual top
+tables, \texttt{top.npz} and \texttt{top\_audit.csv} supply the
+entries, charges on the radius and integer-based intervals.
+The largest right side in \eqref{eq:w7top} was below $1.36\,10^{-13}$.
+All 84 integer-based TV intervals were contained in the corresponding
+reported numerical intervals before rounding for display. Thus the
+printed comparisons also enclose this second calculation, conditional
+on the stored top rows and the stopping observations. The statistical
+coverage statement still requires independent attempts under the
+sampler law being assessed.
+
+\paragraph{Independent numerical checks.}
+The files \texttt{checks.json}, \texttt{extra.json} and
+\texttt{calibrate.csv} contain the replay results.
+\begin{itemize}
+ \item At $(m,k,\nu)=(2,1,1/2),(2,2,1),(3,2,4),(4,1,1/2),(5,4,2)$
+ through eight photons, the largest half $\ell^1$ discrepancy to the
+ occupation recursion was $5.68\,10^{-16}$ or less. A 75-decimal
+ matrix-power and determinant computation with direct submask sums
+ gave at most $1.36\,10^{-15}$ for either reference comparison.
+ The maximum absolute marker error against 295 occupation rows
+ was below $6.4\,10^{-14}$. The unrestricted column is separately
+ checked at a zero photon cutoff.
+ \item The 18-mode stress grid used four circuits at each of
+ $(1,1/2),(1/2,4),(1/4,1/2)$ with 24 retained pairs. Its largest
+ $e_{\rm ref}$ was $2.86\,10^{-5}$ or less. The largest sum of
+ absolute sector mass discrepancies against $b_j$ was below
+ $7.34\,10^{-14}$, and the total negative mass before clipping was
+ below $7.43\,10^{-11}$. This check exercises all $262144$ masks.
+ The joint tail need not be small in this stress test. We do not use
+ these truncated totals to approximate the unrestricted clicks.
+ \item On four 16-mode compressions at $(k,h,N)=(8,3,140),(8,8,64),
+ (16,11,32),(16,16,16)$ the three scores compared to 70-decimal
+ matrix powers differed by at most $1.59\,10^{-14}$ after division by
+ $\max(1,|L_j^{\rm high}|)$. At 32768 independent Haar frames per
+ sector, the nonzero spin predictions in Fig.~\ref{fig:w7controls}
+ were within 2.13 empirical standard errors of their simulation means.
+ The one predicted zero had empirical squared error below $6\,10^{-29}$.
+ This last comparison is a Monte Carlo check only.
+ \item In 18 cases at $m=8$, $k=3,4,5$, $h=2,3,4$, $n=4,6$,
+ \texttt{dense.py} forms the occupation matrices $Y_r$ directly and
+ orthogonally projects $X_{sr}$ by QR on the columns of the iterated
+ lift of length $\max(0,(r+s-D_0)/2)$. This is its range by the
+ decomposition above, with zero projection if the length exceeds
+ $\min(r,s)$. The largest unscaled discrepancy to the determinant
+ method over degrees $0,2,4$ was below $1.18\,10^{-16}$.
+ Including all harmonics agreed with the reference to below
+ $2\,10^{-16}$ in the unscaled coefficients. On ten 14-mode masks
+ with $h=2,4,6,8,10$, repeating the contraction after diagonalization
+ in extended precision arithmetic changed any retained unnormalized
+ coordinate by at most $1.17\,10^{-17}$. Diagonalization itself was
+ shared at binary64 precision. The two backends on all 64 masks at
+ $m=6,k=3,\nu=1/2,\wN=2$ differed by less than $2\,10^{-17}$
+ per coordinate across the three degrees. Their fresh-path draws
+ with the same test stream also agreed.
+ \item The code compares S1 with explicit sparse kernels including
+ detailed balance, checks the path updates for unitarity and rank
+ and compares the killed-chain recurrence on two modes with direct
+ matrix powers at five horizons. The largest absolute discrepancy
+ among the recorded checks was below $10^{-14}$. Histogram tests
+ use 6000 draws per rejection score and 1200 fixed-path excursions
+ on three modes as smoke tests. Their empirical TV is not used to
+ estimate any of the displayed sampler errors.
+\end{itemize}
+
+
+\subsection{Finite packet and window controls}\label{sec:w7windows}
+These experiments isolate two operations of Appendix J.
+In the first, use rows 0 and 1 as the clicked set on circuit zero at
+$m=8,k=4,\nu=1/2$. Take the selected tilt $v=0.110947\ldots$
+and reconstruct the field as $(Y-vM)/t_v$. Test both this field and
+its shift by $0.1$ on every coordinate, recomputing the site response.
+For the W1 check put $b=Y-vM-t_v A$, $K=\lambda D$,
+$\mu_i=\sqrt v(A_i-M_i)$ and $\mu_{0i}=-\sqrt v M_i$.
+Let $\theta(\mu,v)$ have the coherent kernel
+\[
+ (1-v)\exp\left(-(1-v)|\mu|^2+
+ (1-v)(\bar z'\mu+\bar\mu z)+v\bar z'z\right).
+\]
+Coefficients of $\bar z'^i z^j$ multiplied by $\sqrt{i!j!}$ give
+its matrix entries. Use the clicked operator
+$V_i=(\theta(\mu_i,v)-R_i\theta(\mu_{0i},0))/(1-R_i)$.
+For the polynomial of total degree at most $d_*$ in the exponential
+with quadratic matrix $K_S/v$ and linear coefficient $b_S/\sqrt v$,
+let $X$ be its two-mode Fock coefficient matrix. We compare the click
+probability to
+\[
+ c\exp\!\left[\wRe(M^\dagger Y)-v\|M\|^2
+          -2t_v\wRe(A^\dagger M)+t_v\|A\|^2\right]
+ \prod_{i=1}^m\frac{P_i}{t_v}\,
+ \wtr(X^\dagger V_1 X V_2^T),
+\]
+where $V_1,V_2$ index the two clicked factors and $P_i$ is $R_i$
+on dark sites and $1-R_i$ on clicks. This uses W1's limiting identity
+as a hypothesis. The finite calculation differentiates the exponentials
+for their coefficients, and discards entries above $d_*$. For
+$d_*=2,4,8,16,32,48$ see \texttt{w1.csv}. The reference is
+$0.01366480554\ldots$. On the unshifted trial the errors at 4, 16
+and 32 were $0.00522$, $5.31\,10^{-7}$ and $5.08\,10^{-14}$
+to the displayed precision. Both trials were within $10^{-15}$ at 48.
+These comparisons do not justify removing the Fock cutoff.
+
+For W2, choose $\epsilon_3=1/4$ then $\epsilon_L=3/8$ and let $g(x)$
+equal one through $1/2$, zero from one on, and
+$(1+\exp((1-x)^{-1}-(x-1/2)^{-1}))^{-1}$ between them.
+Multiply each matched amplitude at total $L$ by
+$g(|L-\wRe(M^\dagger Y)|/(m\epsilon_L))$ and then each occupation
+$j_3$ of the third axis by $g(j_3/(m\epsilon_3))$. The third axis
+is perpendicular to $M,Y$ within the matched space. Specifically take
+a three-column orthonormal frame $B_0$ with its first two axes given
+by the real active directions. Choose a unitary $W$ by completing QR
+of $B_0^\dagger[M,Y]$. The matched pair matrix in this basis is
+$W^\dagger\wdiag(1,1,0)\bar W$. Form its Fock coefficients by pair
+creation, gate them and transform to the clicked rows by columns
+of $B_0 W$. Then append each residual basis monomial and apply
+$\Pi_S$ before forming $X_{sr}$. This specifies the order of the
+two filters relative to measurement. The open calculation in this
+basis is checked against \eqref{eq:w7contract} per entry.
+
+For this small test use $\wN=2,D_0=4$, three circuits per tuple,
+the C1 start and $m^2$ local steps. Apply the gates on masks with
+$2\le h\le4$ and a converged fit, inactive norm and second
+active-list singular value above $10^{-8}$, and $B>0$. Leave other
+masks unchanged. All retained totals are inside the W2 total band
+for these tuples. At $(m,k,\nu)=(6,3,1/2),(8,4,1/2),(8,3,1)$
+the respective mean joint TV values are $(0.071,0.113,0.216)$
+with open windows, $(0.134,0.163,0.266)$ with only the $L$ gate and
+$(0.169,0.174,0.276)$ with both. In particular these small-size
+choices lose substantial weight. They do not evaluate the existential
+window widths or the conditional Haar estimates in W2--W3.
+
+We also used these same gates in the excursion moves of
+Sec.~\ref{sec:w7p3}, retaining up to two pairs on each layer and
+applying the layer's degree rule. Leave the windows open when $k\le2$
+on a layer or when its mask fails the regularity tests just given.
+No additional total band is applied on the auxiliary layers. Compare
+open and gated variants on identical paths, independently recomputing
+the top weights as a check against the local experiment. There is also
+one online gated draw per circuit with a fresh path on every attempt.
+With fixed-path propagation the mean joint errors at the same three
+tuples were $(0.07082,0.11257,0.21586)$ with open windows and
+$(0.16865,0.17366,0.27561)$ with both gates. The corresponding gated
+mean single-attempt success probabilities were $0.01516$, $0.01087$
+and $0.00928$. None of the nine fresh-path test draws timed out.
+These individual draws are an execution check only. The preceding
+TV numbers use the separate fixed-path law.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/controls.pdf}
+\caption{\label{fig:w7controls}Independent numerical checks.
+(a) Exact rational two-copy predictions against the sample mean of
+$(L-L_j)^2$ over 32768 frames per sector. Bars are twice the sample
+standard deviation divided by the square root of the frame count.
+Some points overlap. (b) The two soft amplitude gates at a common
+four-photon cutoff. Bars give three-circuit means, with vertical
+lines spanning individual results.}
+\end{figure}
+
+
+\subsection{Results and limits}\label{sec:w7results}
+\paragraph{Design.}
+Fix $(m,\alpha,\nu)$ and set $k=\lceil\alpha m\rceil$ before sampling.
+Use complex Gaussian QR with a positive real diagonal in the triangular
+factor. In exact arithmetic this gives a Haar unitary, since the law
+of the Gaussian matrix is left invariant and orthonormalization is
+equivariant outside the null set of dependent columns. Use the same
+$U$ for every treatment at the same $m$ and replication number $i$.
+The generator is NumPy PCG64, initialized by
+$\texttt{default\_rng}([20270101,s,m,i,e])$, with $s=e=0$ for $U$.
+Draw the real normal matrix and then the imaginary one.
+The single auxiliary path uses $(s,e)=(1,0)$, the fresh trials
+$(2,1000\alpha)$ with the latter integer, the gated online draws
+$(15,0)$, and the timings $s=10,11,12$ with $e$ the reported degree.
+For spin calibration use $(s,m,i,e)=(7,m,k,100n+h)$ with batches
+of 1024 independent $m\times k$ arrays, taking the first $h$ rows
+after QR. All laws and intervals
+refer to the algorithms with ideal categorical probabilities given
+their numerical weights. The actual draws use floating-point cumulative
+probabilities and pseudorandom numbers, except for the integer method's
+final word map.
+
+At each point use circuits $i=0,\ldots,5$ unless otherwise indicated.
+Compute the distance for a circuit first and average the six distances.
+Comparing the mixtures instead would hide circuit-dependent errors.
+We give all individual records and the seeds in the supplement.
+The 46 distinct unitaries of the two main grids and stress tests
+are also stored as binary arrays in \texttt{frames.npz}.
+The closed points have $\alpha(3+\alpha\nu)$ equal respectively to
+$3.5,5,2,2.5$ and the informative points to $1.625,1.265625,0.8125$.
+The nominal fractions assign the treatments. The actual $k/m$ may
+differ appreciably, including at intermediate dimensions.
+
+\paragraph{Reproducible examples.}
+The script \texttt{examples.py} passes the unitary of replication zero
+as an external array and initializes the sampler's own generator at
+8101. At $(m,\alpha,\nu)=(8,1,2)$ the first three degree-three
+rejection outputs $(n,\text{mask integer})$ were $(34,247),(4,97)$
+and $(26,189)$ in 11 proposals in total. Here $\wN=76$. At
+$(6,1/2,1/2)$ the fresh-path calculation gave $(0,0),(2,8),(12,57)$
+after 95, 22 and 11 attempts respectively. All three attempts that
+produced outputs reached the top, including the one returning vacuum.
+For instance $57=1+8+16+32$ indicates clicks on rows $0,3,4,5$.
+The stream given to a sampler after generating its own unitary
+would start in a different state.
+
+\begin{table}[tb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{\label{tab:w7overview}Mean TV at each largest table size,
+with $J$ denoting the joint metric and $S$ the click metric. Ind uses
+the exact one-site marginals. Numerals are degrees, and $d$ is 3 for
+capped rejection (first four rows) and 4 for the informative C1 start
+(last three). Tail is the reference probability above the number cutoff.}
+\input{tables/overview}
+\end{table}
+
+\paragraph{Capped rejection and closed path.}
+For $m=4,6,\ldots,16$ the largest numerical reference allowance was
+below $8.90\,10^{-7}$, the largest omitted mass below $9.71\,10^{-11}$
+and the largest timeout probability below $2.27\,10^{-9}$.
+In all 168 paired circuit and parameter comparisons, degree three
+gave lower joint TV than degree zero. Its value was below degree two
+in 162. At the critical point $(1/2,2)$ and $m=16$ the means were
+$0.3811$ for the C1 baseline, $0.2200$ for the determinant,
+$0.1566$ at degree two and $0.1271$ at degree three.
+The independent draws gave click TV $0.3729$, compared with $0.1220$
+at degree three. Figure~\ref{fig:w7closed} also shows that several
+curves rise over this range. These data offer no monotonicity evidence
+in $m$ at fixed degree.
+
+A second experiment ran the path in Sec.~\ref{sec:w7local} at
+$m=4,6,8,10$, $(\alpha,\nu)=(1,1/2),(1/2,2)$. At $m=10$ and degree
+three its mean joint errors were $0.06489$ and $0.08634$, respectively.
+Direct rejection with the same $m^2$ photon cutoff gave $0.06494$
+and $0.08740$. Even the largest initial path timeout probability
+over all sizes and degrees here was below $0.000126$. The different
+weight caps and starts preclude attributing this small difference
+to a spectral gap estimate.
+
+\begin{table}[tb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{\label{tab:w7path}Degree three with the same $m^2$ photon
+cutoff in direct rejection and the S4 path. At each $(\alpha,\nu)$
+the first two columns give mean joint TV over six circuits through
+ten modes. The next two give measured median seconds per draw over
+three replicates through sixteen modes.}
+\input{tables/path}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/closed.pdf}
+\caption{\label{fig:w7closed}Closed and critical points.
+Top, joint error of the finite-attempt output.
+Bottom, error of its click marginal against the unrestricted reference.
+Lines connect means on six Haar circuits per point. Shading spans
+the individual degree-three distances. C1 erases the circuit and
+Independent uses the circuit separately at each detector.}
+\end{figure}
+
+\paragraph{Informative local experiment.}
+Use the three points of Sec.~\ref{sec:w7fit} in the stated order,
+denoted A, B, C in Fig.~\ref{fig:w7p3}. Figure~\ref{fig:w7info} uses
+$m=6,8,\ldots,14$ and the C1 start, with all layers of the photon
+posterior retained through 16 photons. Joint TV is at least the
+discarded mass because the output here is supported at or below the
+cutoff. At C with $m=6,8$ there are only two active inputs. Every
+retained coefficient is then matched exactly in ideal arithmetic
+before the floor. In these two cases all three curves coincide up
+to numerical error. The omitted mass is $2^{-9}$. The total and
+mask errors can differ since click probabilities include all totals.
+
+At 14 modes, mean joint TV at degree four was $0.0265$, $0.0573$ and
+$0.0239$, respectively, compared with $0.1503,0.1765,0.1338$ at
+degree zero. Corresponding omitted masses were $0.00237,0.03271$
+and $0.01074$. The photon cutoff alone thus limits what can be
+inferred at B. The mean click errors at degree four were
+$0.0249,0.0469,0.0206$, while using independent bits with exact
+one-mode marginals gave $0.4525,0.4218,0.4772$. On all 78 cases
+with $k>2$, degree four gave a smaller numerical joint error than
+either lower degree. Across all 90 cases the degree-four local
+experiment had maximum distance to the corresponding stationary
+mask law below $0.000146$. The largest negative mass removed at
+this degree was below $0.00140$. The largest numerical reference
+allowance was below $2.22\,10^{-7}$. Neither the decrease in error
+with degree on this grid nor the small local mixing error establishes
+a rate for other sizes.
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/informative.pdf}
+\caption{\label{fig:w7info}Informative points with C1 initialization,
+$m^2$ local moves and a final conditional total. Both vertical scales
+are logarithmic. Means, shading and baselines follow
+Fig.~\ref{fig:w7closed}, here shading degree four. The dashed dark
+line gives the reference mass above eight pairs. Overlapping curves
+can occur for small $k$.}
+\end{figure}
+
+\paragraph{Does fitting help?}
+For a paired comparison retain exactly the same projection, but
+take $M=\wId_S/\sqrt{h}$ on multi-click masks as a control. Use the
+same active and inactive frame rules as in Sec.~\ref{sec:w7rect}.
+This vector depends on the mask alone. The subspace computed from it
+still depends on the circuit. Table~\ref{tab:w7fit} compares this
+control to the fitted calculation at degree four. The diagnostics
+weight mask sets by true click probability. In particular a mask
+with a fit can have a large log mismatch.
+The fitted construction reduced joint TV in all 48 paired comparisons
+of Table~\ref{tab:w7fit}. The reductions ranged from $0.00070$ to
+$0.02618$ to the indicated precision. At $m=12$ they averaged
+$0.01350$, $0.02048$ and $0.00855$ at A, B, C respectively.
+Despite the high rate of numerical convergence, selection of the
+nominal tilt was infrequent. For example at B and $m=12$ the
+eligible, successful, nominal and aligned masses averaged
+$0.7823,0.7818,0.0807,0.4224$. A successful solve therefore need
+not supply the alignment required by the asymptotic argument.
+This ablation changes the direction entering the projection. It
+does not isolate the contributions of the individual pilot and
+Newton steps or test the theoretical tilt mesh.
+
+\begin{table}[tb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{\label{tab:w7fit}Ablation at degree four. The first four
+diagnostics are absolute masses in the reference law. Eligible means
+$k>2$ and $2\le h\le16$. Fit requires a nonzero converged solution,
+Nominal also requires selection of $v=a$, and Aligned requires a fit
+with log mismatch at most $1/m$. Fixed and Fit TV are joint errors
+with the C1 start. The last column measures the fitted table's
+unnormalized $\ell^1$ error before the layer floor.}
+\input{tables/fit}
+\end{table}
+
+\paragraph{Grid spacing and numerical alignment.}
+In a separate test replace the four trial values by the mesh
+\[
+ e_v=\min(0.06,a/2),\qquad b=\lceil e_v m^2\rceil,\qquad
+ v_j=a+j e_v/b,\qquad j=0,-1,1,-2,2,\ldots,-b,b.
+\]
+This implements the spacing $\le m^{-2}$ of the transfer procedure
+with an explicitly chosen interval. Apply the same spectral restriction
+$10^{-8}<v_j<v_c$, nonzero-root solve and minimization as before.
+The grid variant uses the same fallback direction on failure. The
+screened variant assigns zero to the entire joint vector on a mask
+that requires fitting if no candidate succeeds or if the minimum
+log mismatch exceeds $1/m$. Both retain the earlier treatment of
+$k\le2$, vacuum and singleton masks. The layer floor still applies.
+This tests the count alignment condition with $C=1$. It omits
+the other empirical and inverse tests of T8 and keeps the floating-point
+residual threshold. We do not claim that $e_v$ lies in the sufficient
+neighborhood of F14. The comparison is on the 42 circuits used for
+the excursion study, with C1 initialization and $m^2$ steps at the
+top. As a separate execution check there is one fresh-path draw with
+the screen on every layer for replication zero of each group,
+using $(s,e)=(16,0)$.
+
+Table~\ref{tab:w7mesh} separates the effects of spacing and rejection.
+The unscreened mesh decreased joint TV in 26 of the 42 comparisons
+to the four-candidate selection. Adding the screen increased joint
+TV on every circuit relative to the same mesh. At $m=10$ the screened
+mean errors were $0.2263,0.2944,0.3022$. All seven fresh test draws
+completed before timeout. A finite lower bound explains the large
+screened errors. Write $\mathcal B$ for the rejected masks and let
+$d_{\rm mix}$ be the TV distance from stationarity after the final
+local steps in the screened local experiment. Then
+\begin{equation}
+ \wTV_{\rm joint}\ \ge\
+ P_S(\mathcal B) - 2^{m-m^2}/c-d_{\rm mix}.
+ \label{eq:w7screen}
+\end{equation}
+Indeed $P_S$ denotes the true mask law, and the screened stationary
+mass on $\mathcal B$ is at most the sum of $2^m$ floor contributions
+divided by the vacuum weight $c$. The final mask probability differs
+from this stationary value by at most $d_{\rm mix}$. Test the joint
+law on the event that the mask belongs to $\mathcal B$.
+Here $P_S(\mathcal B)$ is the eligible mass minus the aligned mass.
+It ranged from $0.06856$ to $0.34715$ across the individual circuits,
+while $d_{\rm mix}<0.00154$. This observation concerns the specified
+small-size slopes, residual thresholds and grid interval. It gives
+no counterexample to a sufficiently-large-size statement.
+
+\begin{table}[tb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{\label{tab:w7mesh}Finite tilt choices at degree four.
+The mesh columns count all candidates before spectral restriction
+and give the step size. Four is the original selection rule.
+Grid uses the finer mesh and Screen applies the extra rejection
+test to Grid. Aligned mass is absolute reference click probability
+as in Table~\ref{tab:w7fit}. Each row uses six circuits.}
+\input{tables/mesh}
+\end{table}
+
+
+\paragraph{Excursions.}
+We propagated one auxiliary path per circuit and separately ran
+fresh independent attempts for the intervals of \eqref{eq:w7ci}.
+Table~\ref{tab:w7p3} reports the two comparisons. The distribution
+of the first mask to reach the top is generally different from the
+stationary distribution. Figure~\ref{fig:w7p3} measures this effect
+on each side of the last $m^2$ moves.
+For the 42 fixed-path laws the single-attempt success probabilities
+ranged from $0.00762$ to $0.01685$ and the largest timeout was below
+$2.97\,10^{-8}$. At ten modes the mean arrival distances at A, B, C
+were $0.192,0.219,0.212$. After 100 final steps they were respectively
+$1.27\,10^{-6},5.41\,10^{-6},1.34\,10^{-5}$ to the displayed precision.
+Across all sizes the largest propagated residual charge was below
+$10^{-10}$. The difference in the two stages is much larger than
+this numerical stopping tolerance.
+
+For the fresh paths all 42 trials of the stopping procedure reached
+32 successes, using 1455 to 5050 attempts per circuit. The largest
+upper endpoint for timeout probability was below $0.000206$ and
+the largest worst-start radius below $0.00253$. At ten modes the mean
+joint TV intervals are $[0.0136,0.0137]$, $[0.0233,0.0235]$ and
+$[0.0100,0.0103]$. The corresponding C1 baseline errors are $0.2378$,
+$0.3193$ and $0.2846$ to four places. A direct comparison of the two
+arrival distributions would require more information. The intervals
+work even for very different arrivals because they charge the worst
+remaining dependence on the starting state.
+
+\begin{table}[tb]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\caption{\label{tab:w7p3}Full excursion reduction with the finite
+weight table. The fixed-path columns give mean success per attempt,
+mean number of attempts including the cap, and both mean TVs.
+$e_+$ is the largest fresh-path timeout allowance in each group,
+rounded up to two significant figures.
+The last two columns are averages of the numerical interval endpoints,
+rounded outwards, for the mean errors on the six fixed circuits.}
+\input{tables/p3}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/excursion.pdf}
+\caption{\label{fig:w7p3}A is $(1/2,1/2)$, B is $(3/8,1)$ and C is
+$(1/4,1)$, followed by $m$. (a) The vertical bars span the fresh-path
+interval for each six-circuit mean, with the square marking its
+midpoint. Circles use conditional propagation for a single auxiliary
+path per circuit. (b) Mean TV from the stationary top law on arrival,
+after final mixing on this path and in the worst starting state
+after the same number of steps.}
+\end{figure}
+
+\paragraph{Online cost.}
+The benchmarks are cold calls including sampler setup and excluding
+imports, compilation, Haar generation and every reference calculation.
+We used one worker per measurement, on an AMD EPYC 7302 with other
+sweeps sharing a 16-logical-CPU allocation, single-threaded BLAS,
+Python 3.12, NumPy, SciPy and compiled C++17 kernels.
+Use $i=0,1,2$. A replicate is a batch of ten fresh outputs sharing
+one rejection sampler at $(1,1/2)$ or a single output from a new
+informative sampler at A. Ratios are seconds per output.
+The separate comparison in Table~\ref{tab:w7path} uses the same
+batch convention at the two indicated points, with one entire
+path for each path replicate, and streams $s=13,14$, $e=3$ for
+the direct and path runs respectively.
+At 16 modes these paths used median times of 33.7 and 29.4 seconds.
+Direct rejection under the same cutoff used 0.00488 and 0.00733
+seconds per output. The path requires $m^4$ local transitions,
+and evaluating weights on a fiber can require $m+1$ scores.
+Clearing parameter caches between replicates makes the one-time
+scalar solutions part of the measurement. Deterministic
+weights within a call can be reused across local steps.
+The closed experiment uses the tail rule of Sec.~\ref{sec:w7closed}.
+The informative timings keep eight pairs and degree four at the
+top with the subset backend. The local degree on a shorter layer
+uses that layer's dimension.
+
+Fit an unweighted straight line to the natural logarithm of the four
+largest-size median times in each series, using $\log m$ as the
+predictor for rejection and $m$ for the subset implementation.
+Evaluate the fitted line at the two indicated larger sizes and
+exponentiate. These are local extrapolations of measured programs.
+They have no asserted predictive coverage. A few rare masks or slow
+excursions can control an individual runtime.
+
+Table~\ref{tab:w7timing} and Fig.~\ref{fig:w7timing} separate
+measurement from extrapolation. The 99 timed calls covered 639
+outputs with zero observed timeouts. At $m=192$ the median
+degree-three rejection time was $0.658$ seconds per output.
+At $m=12$ fresh excursions took a median $19.5$ seconds. The fitted
+values at $384$ and $16$ modes for those two experiments are
+$3.43$ and $268$ seconds, respectively. The fitted curves concern
+different parameter choices, cutoffs and algorithms.
+
+At $m=24$ the three C1-start times in replication order were
+$4272,779,5281$ seconds, with $8604,6912,9270$ distinct mask weights
+evaluated. Interrupted runs of replications zero and two were
+recomputed from their original seeds. Their new times include writing
+a recovery snapshot after step one and every ten steps. The ordinary
+timing script omits this logging. The number of distinct masks alone
+is a poor guide to work since a subset contraction at $h$ clicks
+visits $2^h-1$ nonempty subsets. Large-$m$ timings carry no claim about
+the output accuracy there.
+
+\begin{table}[tb]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{\label{tab:w7timing}Seconds per output. Median and range
+are measured on the largest $m$ in each series. The right columns
+give extrapolations at $m_1$ and $m_2$, in the same units.}
+\input{tables/timing}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\linewidth]{figures/timing.pdf}
+\caption{\label{fig:w7timing}Online runtimes without exhaustive
+tables. Filled markers and vertical segments show medians and
+ranges over three runs. Open markers and dashed segments show
+extrapolations. The horizontal scale is logarithmic in (a) and
+linear in (b).}
+\end{figure}
+
+\paragraph{Scope.}
+All comparisons use finite $m$. There is no exchange of a simulation
+limit with $m\to\infty$. For the theorem one would first fix
+$\alpha,r>0$ with $\alpha\le1$, and the constants $a,c>0$ of the
+inverse-power accuracy promise, then consider increasing $m$ with
+the prescribed tolerance sequences. The letter $a$ in the field
+calculation above denotes a tilt, unrelated to that accuracy exponent.
+In particular $\wN=8$ on the informative side would be inadequate
+even to follow the mean total $k\nu$ as $m$ grows. Indeed the number
+of pairs has mean $k\nu/2$ and variance $k\nu(1+\nu)/2$ by
+differentiating its generating function. The probability of at most
+eight pairs tends to zero by Chebyshev's inequality.
+
+The finite contractions, caps, masks and posterior draws are executable
+and auditable independently of the large-size proof. No numerical
+value for the sufficient degree, angular neighborhoods, inverse
+stability margins, acceptance tests, precision exponents or
+informative size switch is inferred. In particular, these calculations
+do not verify conditional transfer (including T7), the global W8
+interval argument, the W11 cost for growing degrees, the finite-string
+theorem or an inverse-power Haar guarantee.
+\WsevenFinish

@@ -1,0 +1,150 @@
+
+\section{Polynomial approximation in the clicked modes}\label{app:poly}
+Use the same compact ratio assumptions as in C4. The Hilbert space in this section is $\mathcal H_n=\Sym^n\C^h$, of dimension $D_n(h)=D$. The map $\mathcal R_j$ traces out $n-j$ particles in the ordinary tensor power, and $\mathcal R_j^*$ is its Hilbert--Schmidt adjoint. For $0\le j\le n$ let $M^{[j]}$ be the Hilbert--Schmidt projection of $M$ on $\ran\mathcal R_j^*$, and put $Y_J=J(J+1)$. Define
+\[
+ B^{[j]}_J=\frac{p_{M^{[j]}}(J)}{p_h(J)},\qquad
+ L_j=T D\tr[M^{[j]}\Gamma(V)\zeta_W\Gamma(V)^\dagger],
+\]
+where $V$ is the internal rotation of C7. This agrees with $L_0$ at $j=0$.
+
+\begin{plemma}{P0}{finite matching}\label{lem:P0}
+$B^{[j]}$ is the orthogonal projection of $B$ on polynomials in $Y_J$ of degree at most $j$ for weights $p_h$. Moreover
+\begin{align}
+ \E_V|L-L_j|^2&=T^2\sum_Jp_W(J)(B_J-B^{[j]}_J),\nonumber\\
+ \E_U|L-L_j|^2&=\sum_J\frac{p_I(J)p_h(J)}{p_m(J)}(B_J-B^{[j]}_J).
+ \label{eq:P1}
+\end{align}
+\end{plemma}
+\pf Use the lift $C_l=(\mathcal R_l^*\otimes\mathcal R_l^*)\mathrm{Swap}_l$. It satisfies
+$\tr[(A\otimes B')C_l]=\tr[\mathcal R_l(A)\mathcal R_l(B')]$. Its symbol on unit coherent powers $x^{\otimes n},y^{\otimes n}$ is $|\langle x,y\rangle|^{2l}$. Such product symbols determine operators by homogenizing and comparing coefficients in the vectors and their conjugates. By computing the diagonal symbol of the two-color rotation, choosing the $l$ transfers each way,
+\begin{equation}
+ P_J(1+2u)=\sum_{l=0}^n\binom nl^2 C_l(J)u^l(1+u)^{n-l},
+ \quad u=\sinh^2(z/2),
+ \label{eq:lifts}
+\end{equation}
+where $C_l(J)$ are the eigenvalues on the spin summands, scalar by invariance. Since $[u^l]P_J(1+2u)=\prod_{i<l,\,i\ge0}(Y_J-i(i+1))/(l!)^2$, each $C_l(J)$ has degree exactly $l$. The invariant two-copy operators in $j$ particles per copy have dimension $j+1$ by C2, hence are spanned by the analogous $C_l$ there. Lifting those gives the $C_l$ above for $l\le j$ by composition. Therefore the twirl of $M^{[j]}\otimes M^{[j]}$ has eigenvalues polynomial of degree $\le j$, since it is a lift. Multiplication by $D^2$ gives $B^{[j]}$. Reductions of $M,M^{[j]}$ agree through $j$, so their spin measures agree against $C_l$ for $l\le j$, giving the projection claim.
+
+To see that the cross twirl with $M-M^{[j]}$ vanishes, all $\mathcal R_l^*\mathcal R_l$ preserve the lifted spaces. In detail, the dimension of the commutant of the conjugation action on $\operatorname{End}\mathcal H_n$ is $n+1$, since its space of invariant tensors, after permuting two $\mathcal H_n$ and two dual factors, is that of C2. The nested equivariant ranges $\ran\mathcal R_i^*$ have strictly increasing dimensions $D_i(h)^2$ by injectivity on coherent symbols. Their $n+1$ successive orthogonal difference projectors (including the constants) thus span that commutant. This proves preservation. Test the cross twirl against all $C_l$ and use orthogonality. Expanding the square by C2 now gives the first equality, and C7 gives the second.\eop
+
+\begin{plemma}{P1a}{uniform analytic approximation}\label{lem:P1a}
+For fixed $j$,
+\begin{equation}
+ B^{[j]}_J=\sum_{l=0}^j a_l(Y_J/m^{3/2})^l,\qquad
+ |a_l|\le C_j,\qquad
+ |B_J-B^{[j]}_J|\le C_j
+ \left(\frac{1+J/\sqrt m}{m^{1/4}}\right)^{2j+2}
+ \label{eq:harm}
+\end{equation}
+where the last bound is for $J\le m^{3/4-\eta}$ for any fixed $0<\eta<1/4$, eventually. Also $B_J\le C'e^{C'J^4/m^3}$ through $J\le c_0 m$.
+\end{plemma}
+\pf The last assertion follows by the upper and lower estimates in C4 since $I_M$ and $I_b$ have identical quadratic part at the actual ratios. Write $f=f_{F_h}$ and $\mathcal D=\partial_z^2+\coth z\,\partial_z$. This differential operator has eigenvalues $Y_J$ on $P_J(\cosh z)$. In $w=m^{1/4}z$ on each fixed disk, by C4a,
+\begin{equation}
+ f_M/f=O(1),\qquad
+ \frac{(m^{-3/2}\mathcal D)^l f}{f}
+       =(C_m^2 w^2/4)^l+o(1).
+ \label{eq:scaled}
+\end{equation}
+Indeed $m(g_M-g_{F_h})=O(m|z|^4)$ and the analytic prefactors have bounded reciprocals and bounded derivatives on a smaller fixed $z$ disk. Put $H=f'/f=m C_m z/2+O(m|z|^3+|z|)$. Conjugating $\mathcal D$ by $f$ adds $2H\partial_z+H^2+H'+\coth z\,H$. On even bounded analytic quotients in $w$ the derivative terms and the two last multipliers cost $O(m)$ on a smaller disk by Cauchy and evenness. Only $H^2$ survives scaling. Iterate on successively smaller disks starting sufficiently large.
+
+By P0 and \eqref{eq:lifts}, matching Taylor coefficients through $w^{2j}$ of $f_M/f$ by the linear combination of the quotients in \eqref{eq:scaled} is precisely the system for $a_l$. It differs by $o(1)$ from a diagonal system with diagonal $(C_m^2/4)^l$, by Cauchy. This proves bounded coefficients. Applying Cauchy again on $|w|\le2$ and using evenness yields
+\[
+ |f_M(z)-\sum_l a_l(m^{-3/2}\mathcal D)^l f(z)|
+ \le C_j |f(z)|\,|w|^{2j+2}\qquad(|w|\le1).
+\]
+
+For $J\ge\sqrt m$ in the stated range, invert this difference with \eqref{eq:legendreinv} at $\sigma=2J/(m C_m)$. In $|z|\le m^{-1/4}$ use
+$|f(z)|\le C'\exp(m C_m(\sigma^2-\theta^2)/4)$ from C4a. By the kernel bound the resulting coefficient divided by $2J+1$ is at most
+\[
+ C_j e^{-J^2/(m C_m)}
+ \frac{\sigma/\sqrt m+1/m}{\sqrt{(J+1)\sigma}}
+ \left(\frac{1+J/\sqrt m}{m^{1/4}}\right)^{2j+2}
+\]
+by Gaussian moments. The rational prefactor is $O(1/m)$. Outside that disk $m\theta^2\gtrsim\sqrt m$ and $m\sigma^2=o(\sqrt m)$. Equation~\eqref{eq:decay} bounds the remainder by $O(e^{-c\sqrt m})$ even after applying the differential polynomials, since Cauchy circles of radius $m^{-3}$ cost only polynomial factors, as do derivatives of $\coth z$ away from its poles. Use periodicity of the transforms at the endpoints. For $J<\sqrt m$ use real inversion at $z=i\theta$ and $|P_J|\le1$, $|\sin\theta|\le|\theta|$, giving the same bound with rational prefactor $1/m$ up to a constant. In this case inside $|z-i\pi|<2m^{-2}$ apply the maximum principle from its boundary to the entire transformed polynomial, to avoid the pole in the derivative representation. Finally $p_h(J)\ge c(2J+1)e^{-J^2/(m C_m)}/m$ here since $m x^4=O(1)$, proving \eqref{eq:harm}.\eop
+
+
+\begin{theorem}[C8 and P1, open region, computer-assisted]\label{thm:open}\label{lem:C8}\label{lem:P1}
+For ratios tending to $(\alpha,\rho,p)$ with $\alpha(3+\rho)>2$ and fixed $j$, $\E|L-L_j|^2=O_j(m^{-(j+1)/2})$. In particular the sharper formula is
+\begin{equation}
+ \E|L-L_0|^2=\frac{\Lambda\kappa}{m}(3\sigma^4-4C\sigma^2+2C^2)+o(m^{-1}),\qquad
+ \kappa=\frac{1+\rho}{\rho^3(2+\rho)^4},
+ \label{eq:cconst}
+\end{equation}
+with $\sigma$ from C6.
+\end{theorem}
+\pf In \eqref{eq:P1} sum absolute values through $m^{3/4-\eta}$ by P1a and C6 with polynomial moments. Above that cutoff both the $M$ and flat summands, even multiplied by a fixed polynomial, have negligible sum by the same rate bounds ($\eta<1/4$). This proves the general estimate. For the sharper result use $j=2$ to replace $B$ by $B^{[2]}$ in the variance subtraction at cost $O(m^{-3/2})$.
+
+Here is a finite calculation of this polynomial's leading coefficient. Under either uniform occupation law on $S$ write $b_2=\E\binom{n_i}2$, $b_{11}=\E n_i n_j$ for $i\ne j$. Let $T_l$ be the coefficient multiplying $u^l(1+u)^{n-l}$ in the site expansion of $f_T$ in \eqref{eq:lifts}. Direct multiplication gives
+\[
+ T_0=1,\qquad T_1=n^2/h,\qquad
+ T_2=h b_2^2+\binom h2 b_{11}^2,\qquad
+ b_{11}=\frac{n(n-1)-2h b_2}{h(h-1)} .
+\]
+Writing $v=n/h$, stars and bars gives $b_2=n(n-1)/(h(h+1))$ in the flat law and $b_2=n(n-h)/(h(h+1))$ in the positive law (subtract one at every site). Hence $\Delta T_2=h v^2+O(1)$ for positive minus flat. Indeed the difference is $h\Delta b_2$ times the difference between the sums of the two $b_2$'s and of the two $b_{11}$'s. From the coefficients of $P_J(1+2u)$ the spin measures match through degree one and $\Delta\E Y_J^2=4\Delta T_2$.
+
+Under $p_h$, $y=Y_J/m$ tends in all fixed moments to an exponential of mean $C$ by C4 and its Gaussian envelope with the strict flat rate away from zero. Thus the monic orthogonal quadratic $q_m(y)$ tends coefficientwise to $y^2-4Cy+2C^2$ and its squared norm tends to $4C^4$ (use moments $j!C^j$). By P0,
+\[
+ B_J^{[2]}-1=\frac{4\Delta T_2}{m^2\E_{p_h}q_m(y)^2}q_m(y).
+\]
+The multiplier times $m$ tends to $(\rho^2/p)/C^4=\kappa$. This proves the claimed first correction for $B_J$ uniformly on bounded $J/\sqrt m$ by P1a and under the open-region sum with an integrable scaled error by the preceding tail argument. Integrating the quadratic by C6 gives \eqref{eq:cconst}.\eop
+
+
+\subsection{A conditional tail and a finite error test}
+\begin{plemma}{C9 and P2}{boundary and shrinking strip, computer-assisted}\label{lem:C9}\label{lem:P2}
+Let the ratios approach a positive critical triple $(\alpha,\rho,p)$, and define
+\[
+ F(v)=\tfrac12\Ent(a,v)+\Ent(b,v)-\Ent(1,v),\qquad \Delta=(F''(r_0))_+ .
+\]
+Suppose $\Delta=O(m^{-1/4-\xi_0})$, $\xi_0>0$. For any $0<\eta<\min(\xi_0,1/12)$ and fixed $j$ there is an explicit finite upper bound on $\E|L-L_j|$ which is $O_j(m^{-\eta(j+1)})$. The same order for a finite bound holds at any strictly closed limiting triple. In particular $\E|L-L_0|\to0$ at fixed physical criticality on every bounded standard-deviation window.
+\end{plemma}
+\pf In the strict interior take the square root of \eqref{eq:P1}. At equality we need to control the spin of the input \emph{after} projection. Call a plane good if $g_N>0$ and $g_i/g_N\le M_0 G_i/G_N$ for $0\le i\le 2N$, with $M_0=m^{B_0}$ for a fixed positive integer $B_0$. Under $T\,\dd\haar$ on planes, the bad probability is at most $(2N+1)/M_0$ by integration of each ratio.
+
+Sort the squared singular values $\lambda_i$ of $D_S$ decreasingly. Put
+\[
+ H_l=[z^l]\prod_{i\ {\rm odd}}(1-\lambda_i z)^{-1}.
+\]
+We have $g_l\le H_l\le(2l+1)g_l$. For the upper bound on $g_l$ replace each even entry by the preceding odd entry, padding by zeros first. For the lower bound on $g_l$ replace each even entry by the following odd entry, with a terminal zero if needed. This leaves exponent $-1/2$ on the first entry, and $4^{-i}\binom{2i}i\ge1/(2i+1)$. The $H_l$ are log-concave since they convolve nonnegative geometric sequences. Indeed their lower triangular Toeplitz matrices have nonnegative order-two minors, preserved by matrix products by Cauchy--Binet. Split $0\le l\le N$ into $q_l$ steps $d_i$ of size $D_0=\lceil m^{2/3}\rceil$ except for a possible smaller final step. By decreasing ratios $H_{s+d_i}/H_s$ in $s$, for good planes
+\begin{equation}
+ \frac{g_{N+l}g_{N-l}}{g_N^2}\le
+ U_l=[(4N+1)M_0]^{q_l+2}
+ \frac{G_{N-l}}{G_N}\prod_i\frac{G_{N+d_i}}{G_N}.
+ \label{eq:Ul}
+\end{equation}
+Here only the increasing side is split. For $u>1$,
+\begin{equation}
+ \sum_{i\ge J}p_W(i)
+ \le(2n+1)u^{-J}\sum_{l=-N}^{N}u^{2l}U_{|l|}.
+ \label{eq:tail}
+\end{equation}
+To prove this, use the input in a Takagi basis, with nonnegative amplitudes. Start with the two unnormalized pair exponentials, each projected to $2N$. In the matrix element of $\Gamma(\exp((\log u)\sigma_x/2))$ enlarge both bra and ket to all splits of $4N$ photons. This can only increase the result since the matrix entries are nonnegative. Now the pair exponential at fixed combined total is invariant under real orthogonal rotations of color, so diagonalizing $\sigma_x$ gives the sum of $u^{2l}g_{N+l}g_{N-l}$. Divide by $g_N^2$ and use the lower bound for $P_i$.
+
+Stirling gives $\log G_i=mF(2i/m)+O(\log m)$ uniformly for $0\le i\le2N$. Direct differentiation gives
+\[
+ F''(v)=-\frac{a}{2v(a+v)}+\frac{1-b}{(b+v)(1+v)}.
+\]
+At the critical ratios this vanishes at $\rho$, has positive derivative there, and is strictly negative for $0<v<\rho$. Indeed the numerator after multiplying by $2v(a+v)(b+v)(1+v)$ is a quadratic with negative constant and positive leading coefficient $2(1-p)-\alpha$. Consequently for all nearby ratios $F''(r_0-y)\le C'\Delta-c'y$ for $0\le y<r_0$, using the derivative near $r_0$ and uniform strict negativity down to the divergence at zero elsewhere. Also $F''(r_0+y)\le\Delta+C'y$ for small positive $y$. Integrate twice in \eqref{eq:Ul}, canceling the linear terms. Since $\sum d_i^2\le l^2$, $\sum d_i^3\le lD_0^2$,
+\[
+ \log U_l\le C_{B_0}\log m\,(1+l/m^{2/3})
+        +C'\Delta l^2/m-c'l^3/m^2 .
+\]
+Let $A_J$ be the minimum of 1 and \eqref{eq:tail}'s right side over $u=1+i/m^3$, $1\le i\le m^3$. For $J>J_0=\lfloor m^{3/4-\eta}\rfloor$,
+\[
+ A_J\le e^{-c_2J^3/m^2}.
+\]
+Indeed take $\log u$ between $c_3(J/m)^2/2$ and $2c_3(J/m)^2$ for small fixed $c_3$, possible on the grid since $n/m$ is bounded. At $|l|\le J/4$ the negative exponent from $u$ is at least $c_3J^3/(4m^2)$ in magnitude, while the positive terms of $\log U_l$ are $o(J^3/m^2)$ since $J_0\gg m^{2/3}\log m+m\Delta$. At $|l|>J/4$, $2|l|\log u\le64c_3|l|^3/m^2$, absorbed by the cubic with slack. The polynomial number of summands and prefactor are harmless.
+
+Here is the actual finite test. Write $P_*=\max_J |B^{[j]}_J|$, $R_J=p_I(J)p_M(J)/p_m(J)$. For any $0\le J_0\le J_1\le n$, a bound on $\E|L-L_j|$ is
+\begin{align}
+ e_{n,h}(j)={}&(1+\sqrt{P_*})(2N+1)/M_0+
+             \left(\sum_{J>J_1}R_J\right)^{1/2}\nonumber\\
+ &+\left(\max_{J\le J_0}|B_J-B^{[j]}_J|+
+       \sum_{J_0<J\le J_1} A_J B_J+
+       \sum_{J>J_0} A_J |B^{[j]}_J|\right)^{1/2}.
+ \label{eq:finite}
+\end{align}
+On bad planes use $\E_V L_{\rm in}=1$ and the inner projected second moment $\le P_*$ by C2. On good planes use P0 and the tail inequality. For the term $Z=\sum_{J>J_1}p_W(J)B_J$ separate its square root and use $\E_W T\sqrt Z\le(\E_W T^2 Z)^{1/2}$ under ordinary Haar measure, then \eqref{eq:plane}. This proves the bound without requiring a second moment of $T$ averaged over counts.
+
+Minimize over both cutoffs and the square root of \eqref{eq:P1}. To see its order choose $J_0$ as above, $J_1=\lfloor c_4m\rfloor$ with $c_4$ so small that the cubic beats $C'J^4/m^3$ in P1a. The $R_J$ sum beyond is exponentially small by C5. Since $P_*=O_j(m^{j/2})$, taking $B_0=2j+10$ suffices, and the central maximum is $O_j(m^{-2\eta(j+1)})$. This proves C9 and P2.\eop
+
+\paragraph{Direct rejection at criticality (proved, computer-assisted).}
+For fixed critical parameters the C1 windows of width $C_b\sqrt{m\log m}$ give $\sqrt m\,|\theta_m|=O_b(\sqrt{\log m})$. Thus by the same envelope as C6 and $c\sqrt{\log m}\,y^2-\mu y^4/2\le c^2\log m/\mu-\mu y^4/4$, $\E L^2\le m^{O_b(1)}$ there. A polynomial cap therefore suffices for any prescribed inverse power on these windows by $(L-M)_+\le L^2/(4M)$, together with \eqref{eq:finite} for the projected score. We give a different implementation below to control the degree uniformly and reach \eqref{eq:strip}.
+

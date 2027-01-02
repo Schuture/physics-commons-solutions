@@ -1,0 +1,215 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[hmargin=25mm,vmargin=22mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!45!black]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\pf}{\noindent\emph{Proof.}\ }
+\newcommand{\eop}{\hfill$\square$\par}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\C}{\mathbb C}
+\newcommand{\R}{\mathbb R}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\re}{\operatorname{Re}}
+\newcommand{\dd}{\mathrm d}
+\setlength{\emergencystretch}{2em}
+\allowdisplaybreaks
+\title{A spectral gap for local sampling of threshold records\\of squeezed vacua}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+Threshold detectors distinguish empty from occupied optical modes.
+For an arbitrary passive interferometer with undisplaced squeezed inputs,
+a reversible update changing at most two reported bits has spectral gap
+at least $1/(17m\cosh^2 r)$, where $m$ counts the reported modes and
+$r$ bounds the squeezing. The order in both parameters is attained up to
+absolute constants when $m\ge\max(2,\lfloor1+\sinh^2 r\rfloor)$ and $r>0$,
+allowing the active count to vary. The proof uses a norm-preserving
+photon subtraction on a space of functions and a number inequality
+in the vacuum coordinates.
+\end{abstract}
+
+Let a mask record exactly those observed modes with occupation at least one.
+The chain below uses the probabilities of adjacent masks and of one intermediate
+mask. The result concerns the exact kernel and carries no guarantee on the cost
+of computing these probabilities or preparing a suitable starting law.
+A passive unitary acts on each photon sector by its symmetric tensor power.
+The labels S1 and F12 distinguish this statement within the longer argument.
+
+\begin{theorem}[F12(a,b) and S1, local chain]\label{thm:gap}\label{lem:S1}
+Take $d_0\ge m\ge1$ modes in a product of undisplaced squeezed vacua of strengths $0\le r_j\le r<\infty$, with arbitrary phases. Apply any passive unitary. Let $\pi$ be the joint click law on any $m$ output modes, leaving the others unread. In particular $d_0=m$ gives the full mask, with any number of active inputs. For masks $s,t$ let $s\sim t$ mean Hamming distance one. Define
+\[
+ H(s,t)=\frac{m\one_{\{s=t\}}+\one_{\{s\sim t\}}}{2m}.
+\]
+From $s$ draw $t$ by $H$, then draw $s'$ with weights $m\pi(t)$ at $t$ and $\pi(s')$ at each neighbor. Use any probability law if the normalizer vanishes. On $\supp\pi$ this kernel $K_\pi$ is reversible and positive semidefinite. Its spectral gap satisfies
+\begin{equation}
+ \operatorname{gap}(K_\pi)\ \ge\
+ \frac{1}{17(1+\sinh^2 r)m}\ \ge\ \frac{1}{2G_r m},
+ \qquad
+ G_r=e^{2r}(2C_r+1),\quad C_r=8(40e^{2r}+1)^2 .
+ \label{eq:gap-strong}
+\end{equation}
+Here the gap is one minus the largest eigenvalue on mean-zero functions, with gap one on a singleton. The physical number $\mathsf N_{\rm obs}$ in the measured modes satisfies, for every $\pi(t)>0$,
+\begin{equation}
+ \E[\mathsf N_{\rm obs}\mid t]\le
+ [1+(\cosh r+\sqrt2\sinh r)^2]\,|t|\le C_r m .
+ \label{eq:click-energy}
+\end{equation}
+All constants are explicit. None depends on the unitary, on the number of unread modes or on any minimum nonzero weight. In particular independent attenuation before detection is allowed here. Mix each measured mode with an additional vacuum by a beam splitter and leave its other port unread.
+\end{theorem}
+
+\pf
+We give a variance inequality for arbitrary real $f$ on masks and arbitrary real numbers $x_t$. In the notation above it is
+\begin{equation}
+ \begin{aligned}
+ \Var_\pi f&\le G'_r\sum_t\left[
+ m\pi(t)(f(t)-x_t)^2+\sum_{s\sim t}\pi(s)(f(s)-x_t)^2\right],\\
+ G'_r&=\tfrac{17}{2}(1+\sinh^2 r)\le G_r .
+ \end{aligned}\label{eq:nbhd}
+\end{equation}
+In particular one can use $G_r$ throughout. The displayed comparisons of constants follow from $\cosh r,\sinh r\le e^r$ and $C_r\ge 8(40e^{2r})^2$.
+
+\paragraph*{The auxiliary distribution.}
+Let $q_t=\sum_s\pi(s)H(s,t)$. The redraw at $q_t>0$ is exactly $\pi(s')H(s',t)/q_t$. If $\pi(s)>0$ and $H(s,t)>0$ then $q_t>0$. Thus fallback is never reached from the support and the redraw remains there. The joint stationary flow
+\[
+ \pi(s)K_\pi(s,s')=
+ \sum_{t:q_t>0}\frac{\pi(s)H(s,t)\pi(s')H(s',t)}{q_t}
+\]
+is symmetric and is a sum of positive rank-one forms. Summing over $s$ proves stationarity. This also proves positive semidefiniteness in $L^2(\pi)$. Subtracting the quadratic form from $\sum_s\pi(s)f(s)^2$ gives
+\begin{equation}
+ \langle f,(I-K_\pi)f\rangle_\pi
+ =\min_{(x_t)}\sum_{s,t}\pi(s)H(s,t)(f(s)-x_t)^2 .
+ \label{eq:click-dirichlet}
+\end{equation}
+Indeed the minimizer is the conditional mean at every $q_t>0$, and zero-mass columns cost zero. Minimizing \eqref{eq:nbhd} therefore gives $\Var_\pi f\le2mG'_r\langle f,(I-K_\pi)f\rangle_\pi$. Diagonalizing the real self-adjoint matrix on the mean-zero subspace gives \eqref{eq:gap-strong}, including simplicity of the stationary eigenvalue when the support has at least two points.
+
+\paragraph*{Vacuum coordinates.}
+Use the occupation basis $|n\rangle$ of a finite number of modes, $n=(n_1,\ldots,n_d)\in\mathbb N_0^d$, with $a_i|n\rangle=\sqrt{n_i}|n-e_i\rangle$ (zero at $n_i=0$), $a_i^\dagger|n\rangle=\sqrt{n_i+1}|n+e_i\rangle$. Both $a$ and $a^\dagger$ denote columns. A vector of states has squared norm the sum of the component squared norms. In the power series representation $|n\rangle$ is $z^n/\sqrt{\prod_i n_i!}$, so $a_i=\partial_{z_i}$ and $a_i^\dagger$ multiplies by $z_i$.
+
+For any complex symmetric $D$ of operator norm at most $\lambda=\tanh r$ write
+\[
+ C=(I-DD^*)^{-1/2},\qquad \bar C=(I-D^*D)^{-1/2},\qquad
+ b=C(a-Da^\dagger).
+\]
+Here $*$ is the matrix adjoint. Then
+\begin{equation}
+ a=C b+D\bar C b^\dagger,\qquad
+ a^\dagger=D^* C b+\bar C b^\dagger,\qquad
+ \|C\|_{\op}\le\cosh r,\quad \|D\bar C\|_{\op}\le\sinh r .
+ \label{eq:click-bog}
+\end{equation}
+To check this, factor $D=V\diag(\lambda_j)V^T$ with $V$ unitary and $\lambda_j\in[0,\lambda]$. In fact the real-linear map $z\mapsto D\bar z$ is self-adjoint in $\re(z^*w)$ and anticommutes with multiplication by $i$. Multiplying positive eigenvectors by $i$ spans the negative eigenspaces. A real orthonormal basis on the positive subspace is complex orthonormal since it is real orthogonal to its $i$ multiple. Complete by a complex orthonormal basis of the kernel. These columns give the factorization. In the coordinates $V^*a$ the transformation to $V^*b$ reads $\cosh s\,a_j-\sinh s\,a_j^\dagger$ with $\tanh s=\lambda_j$. Inversion gives \eqref{eq:click-bog}.
+
+These are complete oscillator coordinates. Here are details to justify the number gap and domain statements. In one mode realize $a=(x+\partial_x)/\sqrt2$, $a^\dagger=(x-\partial_x)/\sqrt2$ on the Hermite basis of $L^2(\R)$. Starting from $\pi_{\rm circ}^{-1/4}e^{-x^2/2}$, where $\pi_{\rm circ}$ denotes the circle constant, apply $(a^\dagger)^j/\sqrt{j!}$. Integration by parts, $[a,a^\dagger]=1$ and annihilation of the initial vector give orthonormality and the stated actions. The polynomials multiplying the Gaussian have consecutive degrees and nonzero leading coefficients. If a function is orthogonal to them all, its product with the Gaussian has all moments zero and an entire Fourier transform by Cauchy--Schwarz with exponential weights. Its transform is zero by Taylor expansion. For clarity, convolution of this integrable product with a normal density of any positive variance then vanishes by writing the density as a Gaussian Fourier integral and using Fubini. As the variance decreases to zero these convolutions converge to the product in $L^1$, by continuity of translations there (first approximate by continuous compactly supported functions). Thus the product and the original function vanish. The unitary $h(x)\mapsto e^{-s/2}h(e^{-s}x)$ conjugates $a$ to $(e^{-s}x+e^s\partial_x)/\sqrt2$. It preserves parity. Tensor products and the passive rotations (unitaries on each symmetric tensor power) give the claim in finite dimension.
+
+The normalized joint $b$-vacuum has series proportional to $\exp(z^TDz/2)$ by the differential equations, since multiplication by $\exp(-z^TDz/2)$ reduces them to zero derivatives. It has moments of all orders in physical number. In the diagonal modes the squared-coefficient series in total number is a product of factors proportional to $(1-\lambda_j^2 t^2)^{-1/2}$, finite for $t>1$ sufficiently close to one. Multiplying by a polynomial of degree at most $l$ gives a vector with at most $l$ excitations in the $b$ basis, by \eqref{eq:click-bog} applied to each creation. Such polynomials still have finite number moments, by the creation coefficients. On arbitrary vectors with finite physical number expectation the displayed linear formulas follow by truncation in physical number. Indeed the truncations converge also under $a,a^\dagger$ by the basis formulas, the right sides defining $b,b^\dagger$ are bounded in this graph norm, and the transformed annihilators and creators are closed by their occupation actions. The formulas hold on finite physical number vectors by the above unitary realization. More explicitly, dilating a Hermite polynomial times a Gaussian in either direction leaves a Schwartz function. The differential annihilation and creation formulas on such functions agree with the closed sequence operators by integration by parts against every Hermite basis element. Passive rotations preserve finite total-number support and the number form. In particular mask projections, diagonal in physical occupations, cause no domain loss on the circuit state.
+
+\paragraph*{Subtracting the clicked photons without a change of probability law.}
+Let $B=U\diag(\tanh r_j)U^T$ after absorption of the squeezing phases into the columns of $U$, and write $\psi$ for the normalized output, the $b$-vacuum for $D=B$. Let $v_t=\Pi_t\psi$ with $\Pi_t$ the record projector, so $\|v_t\|^2=\pi(t)$. Fix a mask $t$ with $l=|t|$ and remove the measured dark modes, whose occupations on this subspace are zero. Let $E$ be the real coordinate embedding of the remaining $d=l+d_0-m$ modes into all $d_0$ modes. The remaining coordinates are the clicked ones and the unread ones. Use independent integration variables $x_i\in[0,1]$ on the clicked sites, with Lebesgue measure on the cube. These variables are separate from the constants $x_t$ of \eqref{eq:nbhd}. Set $X_{ii}=\sqrt{x_i}$ on clicked sites and $1$ on unread sites, $X$ diagonal, $W=EX$.
+
+Define $J$ on the mask subspace by its values on basis vectors, suppressing dark coordinates,
+\begin{equation}
+ (J|n\rangle)(x)=
+ \left(\prod_{i\in t}\sqrt{n_i}\, x_i^{(n_i-1)/2}\right)
+ |n-\one_t\rangle .
+ \label{eq:click-isometry}
+\end{equation}
+Here $\one_t$ is the indicator vector of the clicks. Empty products and integration over a zero-dimensional cube have value one. This is an isometry into the space of square-integrable vectors on the cube. The output basis indices are distinct and $\int_0^1 n_i x_i^{n_i-1}\dd x_i=1$. In particular the photon subtraction bias is canceled exactly.
+
+Put $g_x=(Jv_t)(x)$. In the series for $\psi$, set the measured dark coordinates to zero, differentiate once at each clicked coordinate and then substitute $Xz$ for the remaining variables. A monomial missing any click is killed, so this is precisely $g_x$. It is a polynomial of degree at most $l$ times a constant times
+\[
+ \exp(z^TDz/2),\qquad D=W^*BW,\qquad \|D\|_{\op}\le\lambda .
+\]
+Each differentiation either lowers polynomial degree or multiplies by a linear form. The equality $W^*=W^T$ uses the real coordinate map. If $d=0$ all remaining states are scalars, with empty number sums. In the $D$-vacuum coordinates, denoted by $b$ locally, we have
+\[
+ \|b g_x\|^2\le l\|g_x\|^2,\qquad
+ \|F b^\dagger g_x\|^2\le
+   (\rank F+l)\|g_x\|^2
+ \quad\text{for every matrix }F\text{ with }\|F\|_{\op}\le1 .
+\]
+For the latter commute each annihilator through its paired creator in the squared norm. The result is $\tr(F^*F)\|g_x\|^2+\|\overline F b g_x\|^2$. This estimate does not cost the number of unread modes.
+
+From \eqref{eq:click-isometry}, the unnormalized measured energy in $v_t$ is $l\|v_t\|^2$ plus $\int\|P_t a g_x\|^2\dd x$, where $P_t$ restricts the remaining coordinates to the $l$ clicked sites. Equation~\eqref{eq:click-bog} bounds this last integrand by
+$(\cosh r\sqrt l+\sinh r\sqrt{2l})^2\|g_x\|^2$, using the rank bound for $P_tD\bar C$. Integrate and divide by $\pi(t)>0$ to prove \eqref{eq:click-energy}.
+
+\paragraph*{The part preserving a mask.}
+We now need cancellation between annihilation and creation to obtain the stated dependence on squeezing. For $v$ supported on $t$, with finite number expectation, \eqref{eq:click-isometry} gives
+\begin{equation}
+ \Pi_t a v=J^* W a Jv+\Delta_- v,\qquad
+ \Pi_t a^\dagger v=J^* W a^\dagger Jv+\Delta_+ v .
+ \label{eq:click-compress}
+\end{equation}
+The $a$ on the left has $d_0$ components, that on the right has $d$. The adjoint $J^*$ acts componentwise on functions of $x$, after the indicated pointwise operations. Both errors vanish in dark and unread components. On a clicked site of occupation $n\ge2$ the compressed lowering coefficient on the right before correction is
+\[
+ \sqrt n(n-1)\int_0^1 x^{n-1}\dd x=(n-1)/\sqrt n .
+\]
+At $n=1$ both projected lowering actions vanish. The correction lowers with coefficient $1/\sqrt n$ for $n\ge2$ and the raising correction is its adjoint, with coefficient $1/\sqrt{n+1}$ for $n\ge1$. Other coordinates integrate to one. This proves
+$\|\Delta_\pm v\|\le\sqrt{l/2}\|v\|$ by injectivity of each nonzero shift. The formulas extend from basis sums by truncation since the integrated physical number after $J$ equals the original total number less $l$ on normalized vectors.
+
+Put $R_1=BW$, so $W,R_1$ are contractions and $D=W^*R_1$. Using \eqref{eq:click-bog} in dimension $d$ gives
+\[
+ W a-R_1a^\dagger=A b+F b^\dagger,\qquad
+ A=(W-R_1D^*)C,\qquad F=(WD-R_1)\bar C .
+\]
+Both matrices are contractions. Indeed
+\[
+ \begin{aligned}
+ (W-R_1D^*)^*(W-R_1D^*)&=W^*W-2DD^*+D R_1^*R_1D^*\le I-DD^*,\\
+ (WD-R_1)^*(WD-R_1)&=D^*W^*WD-2D^*D+R_1^*R_1\le I-D^*D .
+ \end{aligned}
+\]
+The creation matrix has rank at most $m$ because $WD-R_1=-(I-WW^*)R_1$ and $WW^*$ is identity on unread sites. Hence
+$\|(W a-R_1a^\dagger)g_x\|\le(\sqrt l+\sqrt{l+m})\|g_x\|$.
+Taking the integrated norm, applying the contraction $J^*$ and adding the two corrections in \eqref{eq:click-compress} gives
+\begin{equation}
+ \|\Pi_t(a-Ba^\dagger)v_t\|
+ \le[\sqrt l+\sqrt{l+m}+(1+\lambda)\sqrt{l/2}]\sqrt{\pi(t)}
+ \le(1+2\sqrt2)\sqrt{m\pi(t)} .
+ \label{eq:click-stay}
+\end{equation}
+
+\paragraph*{Changing a bit and completing the optical comparison.}
+Return to the full vacuum modes $b=C(a-Ba^\dagger)$ for $D=B$. Set $\hat f=\sum_s f(s)\Pi_s$. The vector $\hat f\psi$ is even in total parity. The passive transformations and the dilations preserve parity, so after its vacuum projection is removed it has at least two $b$ excitations in every nonzero component. Its squared norm after removal is $\Var_\pi f$. Since $b\psi=0$ and the projectors resolve the identity,
+\[
+ 2\Var_\pi f\le\|b\hat f\psi\|^2
+ =\sum_t\|\Pi_t b(\hat f-x_t)\psi\|^2 .
+\]
+Without the parity restriction the same number argument gives the coefficient one on the left.
+
+Fix $t$ and put $w_s=f(s)-x_t$. Besides $s=t$, only neighbors contribute. For $\Pi_t a$ on neighbors the only possible starting mask is $s=t\cup\{j\}$ at site $j\notin t$, with occupation one there. The squared coefficient is one, and distinct $j$ are distinct vector components. The squared norm of this part is at most $d_-=\sum_{s\sim t,\,|s|>|t|}\pi(s)w_s^2$. For $\Pi_t a^\dagger$ the input is $s=t\setminus\{j\}$ with zero occupation at $j$, giving the bound $d_+=\sum_{s\sim t,\,|s|<|t|}\pi(s)w_s^2$. Hence for $a-Ba^\dagger$ the neighbor norm is at most
+$\sqrt{d_-}+\lambda\sqrt{d_+}\le\sqrt{2(d_-+d_+)}$.
+No orthogonality after multiplication by $B$ is required.
+Together with \eqref{eq:click-stay} and $\|C\|_{\op}\le\cosh r$, Cauchy--Schwarz gives
+\[
+ \|\Pi_t b(\hat f-x_t)\psi\|^2
+ \le (1+\sinh^2 r)\big[(1+2\sqrt2)^2+2\big]
+ \big[m\pi(t)w_t^2+d_-+d_+\big] .
+\]
+The first bracket is $11+4\sqrt2<17$. Hence one can replace $17$ by $11+4\sqrt2$ in the gap bound. Using $17$ makes the comparison rational at a rational upper mean. Summing and dividing by two proves \eqref{eq:nbhd} for all $x_t$, including at masks of zero weight. This completes the proof.\eop
+
+\paragraph*{Order of the bound.}
+For $r>0$ and $m\ge2$ take a pair of vacua squeezed at $r$ and mix them with columns $(e_1+e_2)/\sqrt2$ and $i(e_1-e_2)/\sqrt2$, with vacuum elsewhere. The pair exponential then contains only the product of the first two creations. The two possible masks are empty and $\{1,2\}$. An intermediate singleton in these modes occurs with probability $1/m$ from either mask and redraws from $\pi$. Every other reachable intermediate mask identifies the input. The gap is exactly $1/m$.
+
+For the dependence on $\nu=\sinh^2r\ge1$, let $b_0=\lfloor1+\nu\rfloor\le m$ and distribute one squeezed input equally over the first $b_0$ modes. Given total $n$, all photons are in the same single-particle state, so avoidance of $j$ of these modes has probability $(1-j/b_0)^n$ by the multinomial expansion. By the single-mode series its unconditioned value is $[1+\nu(2j/b_0-j^2/b_0^2)]^{-1/2}$. Put $x=\nu/b_0\in[1/2,1]$, $A=1+x(2-1/b_0)$ and $B_0=1+4x(1-1/b_0)$. The covariance of two distinct click indicators equals that of their darkness indicators, namely
+\[
+ B_0^{-1/2}-A^{-1}
+ =\frac{2x/b_0+x^2(2-1/b_0)^2}{A\sqrt{B_0}(A+\sqrt{B_0})}
+ \ge \frac{9/16}{3\sqrt5(3+\sqrt5)}>\frac1{64}.
+\]
+Thus the click count $f$ on the first $b_0$ sites has variance at least $b_0^2/128$. In \eqref{eq:click-dirichlet} use $x_t=f(t)$ for cost at most $b_0/(2m)$. The gap is at most $64/(m b_0)\le128/[m(1+\nu)]$ since $b_0\ge(1+\nu)/2$. These examples establish the worst-circuit order up to absolute factors for $m\ge\max(2,\lfloor1+\nu\rfloor)$, $\nu>0$. They concern the unrestricted choice of active count. 
+\paragraph*{Why the fixed-total sampler uses rejection.}
+The comparison uses the unconditioned Gaussian vacuum. In fact the fixed-total chain can be reducible. At $m=k=3$ mix the last two equally squeezed modes into a pair as above and leave the first unchanged. At $n=2$ the vector is proportional to
+$[\tfrac12(a_1^\dagger)^2+a_2^\dagger a_3^\dagger]|0\rangle$.
+The only masks are $\{1\}$ and $\{2,3\}$, of masses $1/3$ and $2/3$. Their radius-one neighborhoods are disjoint, so both masks are absorbing. This is minimal in mode count for reducibility on the support. For $m\le2$ any two masks have a common possible intermediate mask and the posterior assigns positive probability to each positive-weight predecessor. The vacuum sector is a singleton at every size.
+\end{document}

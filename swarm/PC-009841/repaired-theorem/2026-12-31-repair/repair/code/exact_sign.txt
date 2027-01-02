@@ -1,0 +1,4 @@
+C5 terms / degree / min / max / sum 637 47 4 63180258621935104 2265159627984863232
+C5 cubic, constant, quartic rate OK
+F1 rows [[16, 48, 72, 112, 112, 32], [24, 84, 188, 336, 320, 112], [16, 74, 210, 400, 408, 160], [9, 38, 113, 260, 296, 120], [3, 6, 31, 105, 127, 50], [0, -1, 6, 26, 30, 11], [0, 0, 1, 3, 3, 1]]
+F1 implicit differentiation, five positive coefficients OK

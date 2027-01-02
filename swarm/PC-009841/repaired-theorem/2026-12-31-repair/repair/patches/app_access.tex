@@ -1,0 +1,78 @@
+
+\section{How many input digits are needed?}\label{sec:data}
+We strengthen the input and uniformity conclusions. Throughout this section keep the convention that the supplied mean name is independent of the circuit. In particular its rounding cannot select a sampler after inspecting the circuit.
+
+\subsection{Local uniformity on the informative side}\label{sec:localuniform}
+Fix a point $(\alpha_0,\nu_0)$ in the strict informative region and a desired power $B$ in the joint version of Criterion E. There are a single capped evaluator, a positive radius and a size $j_0$ such that this criterion holds for every $j\ge j_0$ and all
+\[
+ |k/j-\alpha_0|+|\nu-\nu_0|<\text{radius}.
+\]
+In this assertion the true target of the evaluator uses the actual pair $(k,\nu)$. The precision is a common polynomial in $j$. The conclusion uses the strict W8 test at the center.
+
+Here is the uniformity argument. Fix the finite choices in the order given at the end of T9 at the center, with a spare power of accuracy and strict internal margins. This fixes rational brackets, grid endpoints, the finite lengths, thresholds and test targets, and integer exponents for work and precision. Use the actual $k/j,\nu$ in all size-dependent calculations, including $\lambda,d_j$, the input covariance, solver coefficients, alignment, scalar action and number band. In the solver use the continuous local choices of the roots in F1 and the two scalar rules of F3, by the bracket algorithm of F12. The fixed positive scalar roots are transverse and all finite multipliers converge at the center. A coefficient evaluated to high precision is always evaluated using the actual finite parameters whenever it defines an exact field equation or an exponential weight. An initial approximation of a pilot or contour direction need only meet its fixed strict error.
+
+Consider any sequence $j\to\infty$ with $(k/j,\nu)\to(\alpha_0,\nu_0)$. We record explicitly why no rate of convergence is required.
+\begin{itemize}
+\item F2 uses the actual Husimi variance scale and true likelihood. The moment and gradient bounds are common on a compact neighborhood, and the initial curve uses Stirling at the actual ratios followed by passage to the limit. Thus the same limiting PDE and F1 slopes apply. In F3 the diagonal mean of the small covariance error is still exactly zero by $d_j$, its moment bound is uniform and the interpolation uses fixed polynomial degree. For F4 the count deviations needed are fixed proportional ones. The W6 tests, tilt exponents and F4 gap use strict margins at the limit. These give the same F5 and F6 comparisons for each fixed finite pilot. The auxiliary limits there are for selecting these pilots at the center only.
+\item F7 is uniform in its bounded lists subject to its moment and centering tolerances. The block limits, sphere estimates and normalized logarithms in F8--F11 and T1--T3 use the limiting empirical tests and actual lengths and proportions. Only fixed errors in the normalized logs are used to beat a strictly positive exponential rate. Amplification by F12 uses a common upper bound on the squeezing. The F14 interval signs have fixed slack before grid refinement. The amplified comparisons, local uniqueness radius, Gram pivots and the T5--T8 cutoff and derivative estimates therefore use the same constants after enlarging bounds within the reserved margins.
+\item For W2 and W3 the expansion is about the \emph{actual} split $x,\mu$ with $O(1/j)$ alignment error, and the total band is about $k\nu$. In particular the pinned total need not be close to the center of that band on the fluctuation scale. The band tail still follows from the actual pair generating function. W5 uses actual dimension ratios. W8 gives a strict local quadratic margin and a finite list of strict trials away from zero at the limiting point. W9--W11 use the empirical tilt \eqref{eq:tune} and the actual projected dimensions. None of the Gaussian estimates multiplies a limiting center error by $\sqrt j$ and treats it as small. The T7 and T9 absolute errors thus have the same polynomial powers, including the joint estimate of Section~\ref{sec:joint}. The precision comparisons use common denominator bounds on these neighborhoods.
+\end{itemize}
+Consequently the same fixed program meets the required bound eventually along every such sequence. Failure of the asserted neighborhood and size would give violating points at distance below $1/l$ and sizes at least $l$ for each integer $l$, a contradiction.
+
+For P3 fix $B>A+20$. Use the evaluator throughout the excursion for terminal parameters in a ball of half that radius. The counts on the independent half obey
+$|k_j/j-k_m/m|\le1/j$.
+Hence all layers above one fixed size have the required uniform mean accuracy. Earlier layers can use just the positive floor. The constants in the overlap and gap are common by a bound on $\nu$. The reversal proof and the fresh final draw now give $o(m^{-A})$ uniformly in a neighborhood of the center.
+
+For a compact subset of the informative region use finitely many rational open rectangles whose closures lie in such neighborhoods, with smaller rectangles still covering the compact set, by compactness and density of rationals. Given a sufficiently accurate dyadic mean and the actual count, use the first covering rectangle by exact rational comparisons. One may use the same finite switch for the whole compact set. It suffices to have true parameters in the smaller cover and approximation error within the fixed buffer. The selection depends only on fixed data independent of the circuit. This construction proves existence of a finite program on the compact set, with no claim that a finite list or switch is effectively supplied by a name for the set. It does not give a uniform exponent through the transition from the informative side.
+
+
+\subsection{Rounding the mean}
+Choose $\tau$ as in Section~\ref{sec:finite}. Read successive fractional precisions $b\ge1$ until the mean reading $v$ satisfies
+\begin{equation}
+ v>2^{1-b},\qquad m2^{-2b}\le\tau^2(v-2^{-b}).
+ \label{eq:meansupply}
+\end{equation}
+These are dyadic comparisons. On any compact positive range the maximum $b$ is at most
+$\tfrac12\log_2 m+\log_2(1/\tau)+O(1)$, since the right side is eventually at least $\tau^2\nu/2$. A single reading at this upper bound using a known positive lower bound suffices too. One can convert a strength name using the same maximum precision up to a constant depending on a bound on the strength. On a compact interval the Taylor error in the conversion can be made less than a quarter unit in the last place before rounding, with the same allowance for the input error. By the overlap calculation of Section~\ref{sec:finite} and the derivative of $\operatorname{arsinh}\sqrt v$,
+\[
+ \|P_{U,\nu}-P_{U,v}\|_{\TV}
+ \le \sqrt{k/2}\,\frac{|\nu-v|}{2\sqrt{v-2^{-b}}}\le \tau .
+\]
+Use $v$ as the exact mean in the inner algorithm. Its further digits are then zeros.
+
+In the closed algorithm this $O(\tau/\sqrt m)$ change affects the positive mismatch bound in the path proof by at most $O(m^{-1/2})$, absorbed by the chosen $\xi'\le1/8$. At a fixed critical point and fixed tolerances the determinant test still passes eventually. In fact on bounded standard-deviation windows at the rounded means the scaled $\sqrt m\,\theta_m$ in C6 stays bounded, so the second-moment bound $O(m^{1/4})$ holds there by subsequences. C9 still gives vanishing error, and tightness about the actual centers follows by the same variances in C1. In the strict interior the margin persists. The inner finite budgets give mean TV at most $110\tau$ at every size. In the informative region Section~\ref{sec:localuniform} applies eventually to the rounded means, with the inner mean TV made at most $\epsilon\delta/2$ by choosing $A>2a$ and a sufficiently large switch. For smaller sizes use the finite fallback at the rounded parameter with the same $\tau$. Thus in both cases the inner mean TV budget is at most $\epsilon\delta/2$ including all internal arithmetic.
+
+\subsection{Rounding the unitary}
+Let $B$ be the polynomial number of circuit bits per real component needed internally. For the closed algorithm it is chosen by the finite tests without online circuit data. For the informative one use the polynomial cap on its queries. Write
+\[
+ \sigma=\frac{\tau}{64(1+v)(m+1)}.
+\]
+Read a dyadic matrix $\widetilde U$ at the first integer precision $b_{\rm in}\ge1$ with
+\begin{equation}
+  2m\,2^{-b_{\rm in}}\le\sigma\tau.
+ \label{eq:circuitinput}
+\end{equation}
+In particular $\|\widetilde U-U\|_F\le\sigma\tau$ and $b_{\rm in}\le2\log_2(m+1)+2\log_2(1/\tau)+O(1)$ on compact mean ranges. To recover an internally accurate Haar comparison, consider $\widetilde X=\widetilde U+\sigma G'$ with independent standard circular Gaussian entries in $G'$. Approximate its unitary polar factor to the required internal precision. All preprocessing coins are separate from the sampler coins.
+
+Given $U$, couple $\widetilde X$ to $X=U+\sigma G$ with the same Gaussian convention. The divergence of the two translated laws is $\|\widetilde U-U\|_F^2/\sigma^2$ by their densities, so by Pinsker a coupling with equality except on probability $\le\tau$ exists (match their common density first). The polar factor
+$U'=X(X^\dagger X)^{-1/2}$
+exists almost surely and is marginally Haar by left invariance. By the singular value decomposition this factor minimizes Frobenius distance to a unitary, since the real trace pairing is at most the sum of singular values. Thus
+\[
+ \E\|U'-U\|_F\le 2\sigma\E\|G\|_F\le 2\sigma m,\qquad
+ \E\|P_{U',v}-P_{U,v}\|_{\TV}\le 8(1+v)\sigma m\le\tau.
+\]
+For the second inequality use the circuit speed from F2. Explicitly, in the canonical vacuum coordinates write the physical annihilators as $a=C b+D b^\dagger$, with $\|C\|\le\sqrt{1+v},\ \|D\|\le\sqrt v$. For a skew generator $X_0$ the tangent $a^\dagger X_0a$ acting on the state, after removing a phase, has only the pair creation coefficient $C^\dagger X_0D$. Its vector norm is at most $\sqrt{2v(1+v)}\|X_0\|_F$ by the two possible contractions. Along a shortest unitary path integrate this bound in a phase convention removing the scalar tangent. The TV distance of any measurement is bounded by the resulting vector length. Since the path length in Frobenius metric is at most $\frac{\pi}{2}\|U'-U\|_F$ by principal angles, we may use the Lipschitz constant $4(1+v)$. It avoids any regularity assumption on how input digits are rounded.
+
+Here are details for a worst-case capped implementation. Except with probability at most $8m\sigma\le\tau$, $\|X-U\|_F\le1/8$ by Markov. Then $\|I-X^\dagger X\|_{\op}\le17/64$. Generate $G'$ by the two uniforms of P3. Exclude the radial uniforms within $\tau/(16m^2)$ of either endpoint, of aggregate probability $\le\tau/8$. Their derivatives in the transform on a half-margin extension cost at most a polynomial in $m/\tau$. Taking $B+O(1+\log(m/\tau))$ input and elementary-function bits with sufficiently large constants gives a dyadic approximation $\widehat X$ to $\widetilde X$ of Frobenius error $\le 2^{-B-20}$ on the remaining set. Use a fallback on a failed range guard, taking its threshold within the half-margin. On equality of the matrices in the coupling and the good event, $\|I-\widehat X^\dagger\widehat X\|_{\op}<1/3$. Test for this last strict bound with slack by rational positive-definiteness tests for the two endpoints, using fallback on failure. In particular the smaller bound $17/64$ and the input error allow either exact tests or enclosures here.
+
+For $\|D\|_{\op}\le1/3$ sum
+$(I-D)^{-1/2}=\sum_{l\ge0}4^{-l}\binom{2l}l D^l$
+through $B+16$. The norm tail is at most $\frac32(1/3)^{B+17}$, and the sum is Lipschitz on the ball with constant $\sum_{l\ge1}l(1/3)^{l-1}=9/4$ by telescoping. Use $D=I-\widehat X^\dagger\widehat X$ and left multiplication by $\widehat X$. As both matrix norms are below two on the good event, the total operator error is below $2^{-B-3}$. Rounding each component to the nearest $B$-place number is admissible. Coarser requests can be met by rounding directly from the more accurate internal approximation. The dyadic sums and products can be exact here, with bit lengths polynomial in $m,B,\log(1/\tau)$ by adding denominator lengths along each matrix product. All procedures have deterministic polynomial caps.
+
+For the comparison only, substitute an arbitrary admissible input for $U'$ on coupling or guard failure. This costs at most $3\tau$ in mean TV. The remaining input for $U'$ may have extra randomness conditional on $U'$. The inner mean error bound still applies. For example, there are finitely many digit strings with the prescribed caps, and a measurable worst permissible string at each circuit maximizes the conditional TV of the inner output. The bound for arbitrary measurable roundings controls this choice as well. Equivalently condition on an independent seed for the kernel of the readings given $U'$. By convexity of TV when averaging the preprocessing at the original circuit, the total mean error is at most $\epsilon\delta/2+5\tau<\epsilon\delta$. The extra work costs a fixed polynomial in the previous bit bound, $m$ and $\log(1/\tau)$, preserves the degrees up to absolute factors, and uses no containment evaluations. Charge $O(m^2(m+b_{\rm in}+1)^s)$ for obtaining the circuit data, as well as all mean readings and tolerance bits.
+
+\paragraph{Necessity for the mean under a uniform guarantee, proved.}
+Fix $k=m$ and $\epsilon+\delta<1/2$. Suppose one program must work simultaneously throughout a nondegenerate compact mean interval inside $(0,\infty)$, using at most $b_m$ fractional places of the mean in a common binary truncation protocol. Then $b_m\ge\tfrac12\log_2m-O(1)$. Indeed under the Haar mean,
+$\E(h/m-\nu/(1+\nu))^2\le C/m$
+uniformly on the interval. Use the conditional variance in C1, the conditional mean $n/(m+n-1)$ and the pair variance with the Lipschitz map $x\mapsto x/(1+x)$. For large enough fixed $L$, each true law gives mass greater than $1/2+\epsilon+\delta$ to the interval of half-width $L/\sqrt m$ about its predicted density. Its Haar-averaged output must give mass above $1/2$ there by the TV guarantee. Some dyadic cell within the mean interval, possibly clipped at the endpoints, has length at least $c_1 2^{-b_m}$ for a fixed $c_1>0$ by counting intersecting cells. Two means in its interior separated by half this length give identical data and density centers separated by at least $c_2 2^{-b_m}$ by the positive lower derivative bound. These two density intervals cannot be disjoint. This gives the claimed digit bound. The argument concerns a uniform mean interval, unlike a single hardwired computable parameter.
+

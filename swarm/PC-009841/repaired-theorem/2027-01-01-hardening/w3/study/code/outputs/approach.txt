@@ -1,0 +1,18 @@
+OK z to O(ell^3) = -ell*(2*ell*u + 2*ell - u)/u**2
+OK denominator constant = 0
+OK numerator constant = 0
+OK denominator linear = u*(u + 1)*(u + 3)
+OK alpha constant = 2/(u + 3)
+OK alpha linear = -(2*u**3 + 4*u**2 + 5*u + 2)/(u**2*(u + 3)**2)
+OK C+ constant = u*(u + 2)
+OK C+ linear = -3*u - 4
+OK 1-D0 C+ constant = 0
+OK 1-D0 C+ linear = (2*u + 1)/(2*u*(u + 1)**2)
+OK H_M at zero tilt = u**2
+OK mean number = 2*u
+OK number variance = 2*u**2
+OK hopping variance = u*(u + 2)/2
+OK delta stationarity = 0
+OK critical cost quadratic = 0
+OK critical cost quartic = -(2*u**2 + 4*u + 1)/(2*u**2*(u + 1)**3*(u + 2)**4)
+PASS 17 approach and critical coefficients

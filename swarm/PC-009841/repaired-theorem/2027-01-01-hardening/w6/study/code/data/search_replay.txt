@@ -1,0 +1,14 @@
+byte match scan.txt
+byte match haar.json
+byte match optim.json
+byte match optimized_qr.json
+byte match optim_extended.json
+byte match weak_input.json
+byte match sectors.txt
+byte match polynomial.json
+byte match qr_inputs.json
+byte match certified.json
+byte match sweep.csv
+byte match levels.csv
+byte match forms.json
+byte match rankone.json

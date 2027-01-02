@@ -1,0 +1,1021 @@
+\section{The information law at all fixed physical points}\label{app:info}
+\paragraph*{Conventions and dependencies.}
+All logarithms are natural. Complex vectors are also real vectors with scalar
+product $\re x^\dagger y$. The norm of a map is its Euclidean operator norm.
+Take $U$ Haar on $\mathrm U(m)$, $R=U_{[:,1:k]}$, $\lambda=\sqrt{\nu/(1+\nu)}$.
+The optical state and measured click set are
+\[
+ (1+\nu)^{-k/4}\exp\!\big(\lambda (a^\dagger)^T RR^T a^\dagger/2\big)|0\rangle,
+ \qquad S=\{\text{nonvacuum modes}\}.
+\]
+Here $a^\dagger$ is the column of creation operators. The number eigenvectors
+are orthonormal. A threshold measurement uses the vacuum projector and its
+complement. Write $P_U$ for an outcome law and $\overline P=\E_U P_U$.
+The true experiment always draws the circuit first, then outcomes from its
+optical state. At fixed $0<\alpha\le1$, $0<\nu<\infty$ let
+\[
+ k=\lceil\alpha m\rceil,\quad \rho=\alpha\nu,\quad d=(1+\rho)^{-1},\
+ p=1-d,\quad d_m=(1+k\nu/m)^{-1},\quad
+ \beta=(1+(2-\alpha)\nu)d^2.
+\]
+The limit statements also apply along deterministic convergent parameters
+$k/m\to\alpha,\ \nu_m\to\nu$, using the actual physical parameters in
+each experiment. In formulas for limits use the limiting parameters.
+
+We use C1 in the following form. The total $n=2N$ has mass
+$b_N=(1+\nu)^{-k/2}(k/2)_N\lambda^{2N}/N!$, where $(x)_j$ is rising factorial.
+After Haar averaging, conditional on $n$, every weak composition into $m$
+sites has mass $1/D_n(m)$, $D_n(b)=\binom{b+n-1}n$ for $b>0$ and
+$D_n(0)=\one_{n=0}$. The normalized sector projector averaged over Haar is
+the scalar identity on $\Sym^n\C^m$ with trace one. The same twirling rule
+for a subgroup on a fixed number of its sites follows by irreducibility.
+Indeed the phase torus has one-dimensional weight spaces, and the generators
+$a_i^\dagger a_j$ connect their monomials.
+
+The size $m$ goes to infinity after fixing the physical point and every
+declared precision, slack, class proportion, depth and moment order, except
+in explicit iterated limits. A fixed error always means a positive constant
+independent of $m$. Constants may depend on these fixed data and, in a
+conditional bound, on the stated uniform bounds only. They are independent
+of a particular record or deterministic list satisfying the hypotheses.
+They do not depend on the polynomial accuracy parameters in the main
+theorem unless an accuracy or bit target is chosen using them. Elementary
+bounds, finite meshes, strict scalar margins at interior points and constants
+given by finite inequalities can be computed using arbitrarily accurate
+parameter readings and certified strict comparisons. We assert existence
+only for thresholds from qualitative convergence, for the joint choice of
+fitting margins and for a common size switch. This convention is refined
+at individual steps below.
+
+For a real $L$-Lipschitz function on $\mathrm U(M)$ with the
+Hilbert--Schmidt distance we use
+\begin{equation}
+ \Pr(|h-\E h|>s)\le 2\exp[-Ms^2/(12L^2)].
+ \label{eq:w5haar}
+\end{equation}
+This is Corollary 17 of E. Meckes and M. Meckes,
+\emph{Spectral measures of powers of random matrices},
+\href{https://arxiv.org/abs/1210.2681}{arXiv:1210.2681v3}, applied to
+$h,-h$. It applies to a Haar frame or a uniform complex unit vector by
+retaining columns. A tangential Lipschitz bound gives a chordal one with
+factor $\pi/2$ by diagonalizing the relative unitary and using principal
+arguments. Realification multiplies the Frobenius norm of a complex linear
+map by $\sqrt2$.
+
+\paragraph*{The mixed experiment.}
+Read bits on $i$ predetermined sites and measure $j$ other predetermined
+sites by the Husimi measurement $|v\rangle\langle v|\dd^2v/\pi$, with
+$|v\rangle=e^{-|v|^2/2}\sum_{l\ge0}v^l|l\rangle/\sqrt{l!}$.
+Report $w=\sqrt{d_m}v$. The reference $\mathsf R$ is the independent
+product of bits of dark probability $d_m$ and circular normals with
+density $\gamma(w)=\pi^{-1}e^{-|w|^2}$. Write $O$ for the data,
+$\mathcal L=\log(\dd P_U^{i,j}/\dd\mathsf R)(O)$,
+$\Ent(b,x)=(b+x)\log(b+x)-b\log b-x\log x$, $0\log0=0$.
+With binary relative entropy $D_{\rm b}$ define
+\begin{align}
+ K(z)&=z\log(1+\rho)-\tfrac\alpha2\log(1+\nu)\nonumber\\
+ &\quad+\max_{x\ge0}\{\tfrac12\Ent(\alpha,x)+x\log\lambda+
+                   \Ent(1-z,x)-\Ent(1,x)\},\quad 0\le z\le1,
+ \label{eq:K}\\
+ \phi(u)&=\int_0^\infty e^{-s}D_{\rm b}(d e^u e^{-(e^u-1)s}\|d)\,\dd s,
+                   \quad 0\le u\le-\log d .
+ \label{eq:phi}
+\end{align}
+
+\begin{theorem}[F2, likelihood surface]\label{lem:F2}
+For any sequence of the indicated experiments with
+$(i/m,j/m)\to(f,g)$ in the closed triangle $f,g\ge0,\ f+g\le1$,
+\begin{equation}
+ \frac{\mathcal L}m\ \longrightarrow\
+ \mathcal F(f,g)=\max_{0\le z\le1}
+ \{K(z)+(g-z)K'(z)+f\phi(K'(z))\}
+ \quad\text{in joint }L^1 .
+ \label{eq:Ffg}
+\end{equation}
+The $L^1$ errors in this assertion are uniform in the counts, evaluating the
+limit at the grid point, for each prescribed choice of sites. With $j=0$
+one may use $\overline P$ of those bits in place of $\mathsf R$.
+In particular $m^{-1}I(U;S)\to\mathcal I=\mathcal F(1,0)$.
+\end{theorem}
+\pf We give the concentration and conditional projection arguments first.
+No conditional density assumption at a clicked mode will be made.
+
+\paragraph*{Grid increments.}
+Set $F_m(i/m,j/m)=\E\mathcal L/m$. A forward difference times $m$
+is the mean divergence of the next site conditional on $U,O$. The chain
+rule proves this, and adding a site to the conditioning increases this
+mean by a conditional mutual information. Permutation symmetry after Haar
+averaging therefore gives nonnegative increments nondecreasing in both
+counts where defined. The bit increment is bounded by $-\log\min(d_m,1-d_m)$.
+For the continuous one use the density bound $1/(\pi d_m)$ from the projector
+and $\E|w|^2=1$, giving upper bound $1-\log d_m$. Indeed integration of
+coherent monomials gives $\E v=\langle a\rangle$ and
+$\E|v|^2=1+\langle a^\dagger a\rangle$, and the Haar mean occupation is
+$k\nu/m$. All these entropies are finite by the density bound and the
+quadratic reference cost. Paths through the coordinatewise minimum give
+uniform Lipschitz bounds. By a diagonal extraction on a countable dense set
+and a finite mesh, every subsequence has a uniformly convergent further
+subsequence on the grids with Lipschitz limit $F$, convex in either
+variable separately.
+
+\paragraph*{Fluctuations.}
+Write $p^0$ for the outcome density against counting times area measure.
+When computing the density, flip each measured bit independently with
+probability $\eta=(m+1)^{-4}$, giving $p^\eta$, and define
+$B=\log(p^\eta/\mathsf R)$ evaluated on the original data. Then
+\[
+ \E_{p^0}|B-\mathcal L|
+ \le-i\log(1-\eta)+i\eta .
+\]
+Indeed $p^\eta\ge(1-\eta)^i p^0$ and on the increase set
+$p^0\log(p^\eta/p^0)\le p^\eta-p^0$ whose integral is bounded by the
+probability of any flip. The ratio under one bit change is between
+$\eta/(1-\eta)$ and its reciprocal for the smoothed density, so the
+corresponding change of $B$ is $O_\nu(\log(m+1))$ with the bit reference
+constant included. The full unscaled Husimi density is proportional to
+$\exp(-\|v\|^2+\re v^\dagger\lambda RR^T\bar v)$ by the optical state.
+The precision for $\sqrt2(\re v,\im v)$ lies between $1-\lambda$ and
+$1+\lambda$. Every scaled marginal has covariance eigenvalues in
+$[d_m/(1+\lambda),d_m/(1-\lambda)]$ in the $\sqrt2$ convention. Each
+smoothed bit string has density at least $\eta^i$ times that marginal.
+In particular $|B|\le C(m\log(m+1)+\|w\|^2)$ for a constant depending
+only on compact physical bounds.
+
+At fixed $U$ we claim $\Var_{p^0} B\le C m\log^2(m+1)$. On each continuous
+site embed $|l\rangle$ as
+$\pi^{-1/2}e^{-|v|^2/2}\bar v^l/\sqrt{l!}$ in $L^2(\C,\dd^2v)$.
+The optical and additional annihilators there are
+$\partial_{\bar v}+v/2$ and $\partial_v+\bar v/2$. Their adjoints are
+$-\partial_v+\bar v/2$ and $-\partial_{\bar v}+v/2$. Differentiation gives
+the two independent oscillator commutators. Acting on the Gaussian with both
+creators gives polynomials with leading monomials $\bar v^a v^b$. They span
+densely since a Gaussian-weighted orthogonal function has an entire Fourier
+transform with all derivatives zero at zero. Thus the embedding adds vacuum
+and multiplication implements the measurement. Use the canonical vacuum
+annihilators $b_l$ for the optical state times these extra vacua. They are
+obtained from passive rotation and single-mode squeezing
+$a\mapsto(a-\lambda a^\dagger)/\sqrt{1-\lambda^2}$ on active modes.
+The joint number operator in these modes has gap one above this state
+$\psi$. Consequently
+\[
+ \Var B\le\sum_l\|[b_l,B]\psi\|^2 .
+\]
+In replacing $b_l$ by all physical and additional annihilators and creators
+the squared cost is at most $e^{2r}$ with $\sinh^2 r=\nu$. On a bit only
+$0\leftrightarrow1$ contributes, with coefficient one and squared cost at
+most twice the squared maximum change per site. Unread sites commute.
+The continuous cost is at most a constant times the mean squared real
+gradient in $w$.
+
+For any vector-valued wavefunction $h$, $(\partial\|h\|^2)^2/\|h\|^2
+\le4\|\partial h\|^2$ wherever nonzero. Represent $p^\eta$ as such a
+squared norm by stacking the projected amplitudes of the original bits
+multiplied by square roots of the flip probabilities. Summing the derivative
+bounds over reported bits removes those probabilities. The derivatives
+are linear combinations of the two pairs of oscillators, with scaling
+bounded by $C/\sqrt{d_m}$. Their total squared norms are $O(m+k\nu)$ by
+the mean energy. Thus under $p^\eta$ the gradient of its log has squared
+mean norm $O(m)$, also under $p^0$ by domination. The Gaussian reference
+contributes $4\E\|w\|^2=O(m)$. These calculations are valid first for a
+bounded smooth truncation of $B$ of derivative at most one, with a smooth
+spatial cutoff equal to one on a ball of radius $N$ and zero beyond $2N$,
+gradient $O(1/N)$. The state is a smooth Gaussian vector on the continuous
+coordinates, as follows also by differentiating its convergent coherent
+expansion on compact sets. The growth estimate and Gaussian tails remove
+the cutoff in state norm and in its gradient error. Dominated convergence
+for the differences and gradient, or lower semicontinuity of the closed
+number form, removes the truncation. This proves the variance claim.
+
+For $U_s=e^{sX}U$ with $X^\dagger=-X$ the state derivative is
+$a^\dagger X a\,\psi$ in matrix notation. In the canonical vacuum basis
+write $a=C b+D b^\dagger$, with norms at most $\sqrt{1+\nu},\sqrt{\nu}$.
+After subtracting a pure phase tangent only the two creations with matrix
+$C^\dagger X D$ remain. Their norm is at most
+$\sqrt{2\nu(1+\nu)}\|X\|_{\rm F}$ by the two vacuum contractions.
+Integrating this speed also bounds TV for any measurement, since half the
+integral of the difference of two squared norms is at most the distance of
+the unit vectors by Cauchy--Schwarz. In particular
+\begin{equation}
+ \|P_U-P_{U'}\|_{\TV}\le4(1+\nu)\|U-U'\|_{\rm F}.
+ \label{eq:w5speed}
+\end{equation}
+The squared-norm derivative bound above gives second score moment at most
+$8\nu(1+\nu)$ for $\|X\|_{\rm F}=1$ for each of $p^0,p^\eta$.
+In $\partial_s\E_{p^0} B$, pair $B-\E_{p^0}B$ with the original score
+and use domination for the smoothed score from $\partial_s B$.
+The resulting Lipschitz bound is $O(\sqrt m\log(m+1))$. For this
+differentiation one may integrate the derivative along the path first on
+compact sets. The integrals of the absolute differentiated terms are finite
+uniformly along the path by the growth estimate, score bounds and Gaussian
+moments. Fubini and passage to the full set are then valid.
+Equation~\eqref{eq:w5haar} gives $O(\log(m+1))$ mean fluctuation of the
+conditional mean. We have proved uniformly on the grids
+\begin{equation}
+ \E|\mathcal L/m-F_m|\le C\log(m+1)/\sqrt m .
+ \label{eq:w5fluct}
+\end{equation}
+This bounds fluctuations about the finite mean. A rate for its deterministic
+bias will not be needed.
+
+\paragraph*{Conditional projections.}
+Work on a subsequence giving $F$, at an interior differentiability point,
+along any grid approximation. Write $\mathcal H=(U,O)$ and
+$b=m-i-j$. Subject the $b$ unread modes to a hypothetical simultaneous
+heterodyne measurement $W$. For a site $a$ let $D_a$ be its marginal
+divergence against $\gamma$ conditional on $\mathcal H$.
+Put $\bar D=b^{-1}\sum_a D_a$. The mean tends to $F_g$ since two fixed
+width secants in $g$ bound the next grid slope and both tend to $F_g$
+as the widths decrease. The slope after one extra continuous measurement
+has that same limit. To get convergence in $L^1$, reveal $l=\lfloor hm\rfloor$
+more such sites chosen uniformly without replacement for fixed
+$0<h<1-f-g$. The expected increase in log density given $\mathcal H$ and
+these locations is their joint divergence, bounded below by the sum of
+the original one-site divergences by the chain rule. Average over locations
+and divide by $l$. The result dominates $\bar D$ pointwise and by
+\eqref{eq:w5fluct}, permutation symmetry and conditional Jensen tends
+in $L^1$ to $[F(f,g+h)-F(f,g)]/h$. Send $h$ to zero. This bounds the
+positive part of $\bar D-F_g$ by $o(1)$ in mean, and the mean convergence
+handles the negative part.
+
+The difference of the two successive slopes just considered is the
+conditional mutual information of two distinct unread coordinates, averaged
+over the past, hence tends to zero. By Pinsker and Jensen their conditional
+joint law differs from the product in mean TV by $o(1)$. Write
+\[
+ v=\E(W\mid\mathcal H),\qquad q_0=\|v\|^2/b,\qquad
+ C_0=\E[(W-v)(W-v)^\dagger\mid\mathcal H].
+\]
+We will use
+\[
+ b^{-1}\|W\|^2\to1\text{ in each finite }L^s,\qquad
+ b^{-2}\E\tr C_0^2\to0,\qquad \E(q_0-p)_+\to0 .
+\]
+Indeed, after ignoring the past outcomes the unread vector is Gaussian
+conditional on $U$. Its mean squared norm divided by $b$ is a compressed
+covariance trace of Haar mean one and Lipschitz constant $O(1/\sqrt b)$ by
+the Frobenius trace inequality. Apply \eqref{eq:w5haar}. At fixed $U$,
+diagonalize the real covariance. In each centered moment of order $2l$ of
+the normalized squared length, independent centered squares must occur in
+groups of at least two, giving $O_l(b^{-l})$. The marginal coordinate
+moments are uniformly bounded at every fixed order. In the off-diagonal
+covariance replace each variable by its truncation at modulus $A$. The
+truncated conditional covariance has mean absolute value at most $2A^2$
+times the mean TV just proved and is bounded by $2A^2$. Removal of the
+truncation in squared mean costs $O(A^{-2})$ by conditional Jensen,
+Cauchy--Schwarz and bounded eighth moments, for both joint and product
+terms. Hence $\E|(C_0)_{ab}|^2=o(1)$ for distinct sites. Diagonal entries
+cost $O(1/b)$ in the normalized sum. Finally $C_0\succeq d_m I$ by the
+coherent first and second moments in each unit direction applied to the
+conditional state, since $\langle a^\dagger a\rangle\ge|\langle a\rangle|^2$.
+Taking conditional expectations of the length proves the last assertion.
+
+Set $q=q_0\wedge p$ temporarily and take a conditionally independent
+copy $W'$ given $\mathcal H$. The Gram matrix of $(v,W,W')$ divided
+by $b$ is within $o_P(1)$ of
+\[
+ \begin{pmatrix}q&q&q\\q&1&q\\q&q&1\end{pmatrix}.
+\]
+Indeed the conditional second moment of the centered cross product is
+$\tr C_0^2$, while a cross term with $v$ has second moment at most
+$\|v\|^2\sqrt{\tr C_0^2}$. Use the preceding bounds and Jensen for
+$q_0^2$. Rotate the unread block and these vectors by a fresh Haar $V$.
+The past observations are unchanged, and for the rotated circuit the
+conditional laws are pushed forward by $V$ by covariance of the coherent
+measurement. The joint distribution is preserved. For fixed vectors the
+three projections onto one row of $V$ are given by a row of independent
+standard circular normals divided by its Euclidean norm. Before the
+division by its length relative to $\sqrt b$, the projections with
+$1/\sqrt b$ scaling are jointly proper Gaussian with the normalized Gram
+covariance (up to transpose). The relative length tends to one. Uniformly
+for Gram matrices in bounded sets the normalization error tends to zero
+against bounded Lipschitz tests, by tight second moments before normalization.
+Positive square roots vary continuously even at a singular covariance.
+Thus in the row averages we can use the comparison triple
+\[
+ Z,\qquad Z+\sqrt{1-q}\,G,\qquad Z+\sqrt{1-q}\,G',
+\]
+where at the given $q$ the independent circular normals have variances
+$q,1,1$. No concentration of $q$ was presumed.
+
+For clarity, for a bounded real Lipschitz $h$, put
+$H(s,q)=\E h(s+\sqrt{1-q}G)$. The mean square of the difference of the
+one-site conditional test and $H(v_a,q)$ equals
+\[
+ \E[(h(W_a)-H(v_a,q))(h(W'_a)-H(v_a,q))].
+\]
+Rotate and apply the triple comparison. The comparison expectation vanishes
+by independence given $Z,q$. The unbounded Gram tail is negligible by
+tightness, so the square tends to zero. The conditional single-site density
+is uniformly bounded and Lipschitz in its argument. Indeed the trace distance
+of two coherent projectors is $\sqrt{1-e^{-|z-z'|^2}}\le |z-z'|$
+by the expansion of the inner product. Include the factor $1/(\pi d_m)$
+and the rescaling by $1/\sqrt{d_m}$. The comparison normal has variance
+at least $d$. For a fixed compact set approximate density evaluations by
+integrals against translates of a Lipschitz bump of integral one supported
+on a ball of radius $\eta$. The bias is $O(\eta)$ uniformly for both laws.
+Apply the test comparison on a finite $\eta$-net, then send $\eta$ to zero.
+This proves mean uniform density approximation on compacts. On tails,
+for either density $a(s)$,
+\[
+ |a(s)\log(a(s)/\gamma(s))|
+ \le C(1+|s|^2)a(s)+\gamma(s)/\mathrm e .
+\]
+Fourth moments in expectation, including those of $v_a$ by Jensen,
+control the integrals there. Continuity of $x\log x$ on bounded intervals
+now gives $L^1$ approximation of the divergence.
+
+The Gaussian divergence is $|v_a|^2-q-\log(1-q)$. Average over the
+unread sites and use $q_0-q\to0$ in $L^1$. Thus
+$-\log(1-q)\to F_g$ in $L^1$ and $0\le F_g\le-\log d$. This argument
+also proves, on every prescribed unread subset $B'$ of positive limiting
+fraction, that
+\begin{equation}
+ \E\|v_{B'}\|^2/|B'|\ \longrightarrow\ 1-e^{-F_g}
+ \label{eq:w5project}
+\end{equation}
+by permutation symmetry. The probability of darkness if an unread site
+is instead read by threshold is $\pi d_m$ times its conditional scaled
+density at zero. It is therefore
+$d(1-q)^{-1}\exp(-|v_a|^2/(1-q))+o_{L^1}(1)$.
+By the same row comparison $|v_a|^2$ tends in law to $(1-e^{-F_g})X$,
+$X$ a unit exponential. Bounded continuity of the binary divergence and
+the bit secants prove
+\begin{equation}
+ F_f=\phi(F_g)\quad\text{almost everywhere in the open triangle}.
+ \label{eq:PDE}
+\end{equation}
+Here Lipschitz differentiability almost everywhere suffices. We made no
+claim about the conditional means for a past consisting solely of bits.
+
+\paragraph*{Initial data.}
+With only heterodyne measurements let $\Sigma_U$ be the $2j$-dimensional
+real covariance of the reported vector in the $\sqrt2$ convention.
+Gaussian divergence gives $F_m(0,j/m)=\E Z_m$ with
+$Z_m=-(2m)^{-1}\log\det\Sigma_U$, since the mean trace is $2j$.
+The covariance is a compression of an orthogonal conjugate by the
+realification of $U$ of a bounded positive diagonal with common lower
+bound. Differentiating along the segment of two covariances gives a
+Lipschitz constant $O(m^{-1/2})$ by the Frobenius trace inequality.
+Consequently $\log\E e^{m Z_m}=m\E Z_m+O(1)$ by Jensen and integration of
+\eqref{eq:w5haar} for $m(Z_m-\E Z_m)$. At zero the Gaussian density gives
+$e^{m Z_m}=d_m^{-j}$ times the probability of vacuum on the $j$ sites.
+C1 yields
+\[
+ \E e^{mZ_m}=d_m^{-j}\sum_{N\ge0} b_N\,D_{2N}(m-j)/D_{2N}(m).
+\]
+For $j/m\to z<1$ Stirling's inequalities give \eqref{eq:K} on any bounded
+interval of $x=2N/m$, with $O(\log m)$ log error at actual ratios,
+including zero by separating zero factorials. Use the largest term, a
+linear number of terms and density of the grid. The discarded tail is
+exponentially below the $N=0$ term when the interval is large, by Markov
+with $\E e^{s n}=[(1-\lambda^2)/(1-\lambda^2e^{2s})]^{k/2}$ at a fixed
+$0<s<-\log\lambda$. At $j=m$ only vacuum contributes. Lipschitz continuity
+then handles all sequences approaching one.
+
+For $z<1$ the maximizing density and the derivative are specified by
+\begin{equation}
+ (1+\alpha/x)\left(\frac{1-z+x}{1+x}\right)^2=1+\alpha/\rho,\qquad
+ K'(z)=\log\frac{1+\rho}{1+x/(1-z)} .
+ \label{eq:xz}
+\end{equation}
+The $x$ derivative of the objective is half the log of the ratio in the
+first equality. The left side runs from infinity to a limit of one with
+derivative of sign
+$(2z-\alpha)x^2+\alpha(3z-2)x-\alpha(1-z)$.
+For $2z\le\alpha$ this is negative. Otherwise there is just one change
+from negative to positive. Thus there is exactly one transverse crossing.
+The envelope derivative follows by differentiation. At $z=1$ the left side
+is $x(x+\alpha)/(1+x)^2<1$, hence the maximum there is at zero. For
+$z\uparrow1$ the solutions are bounded by $x(0)=\rho$ and must tend to zero.
+From $x\le C(1-z+x)^2$ we get $x=O((1-z)^2)$ by absorbing $2Cx^2$.
+Thus $K'(1)=-\log d$ by continuity. Substitution and implicit differentiation
+give $K(0)=K'(0)=0$, $x'(0)=-2\rho(1+\nu)/(1+\rho)$ and $K''(0)=\rho\beta$.
+The curve $K$ is convex by the increment argument. Its derivative is strictly
+increasing since it is analytic in the interior, nondecreasing and nonconstant.
+
+\paragraph*{Identification.}
+For $t=e^u-1$, $a=d(1+t)$, $X$ a unit exponential, one has
+\begin{equation}
+ J(t)=\phi'(u)=\E\frac{tXa}{e^{tX}-a}
+      =\sum_{l\ge1}\frac{t d^l(1+t)^l}{(1+lt)^2}.
+ \label{eq:J}
+\end{equation}
+In the interior differentiate under the integral on compact parameter
+intervals where the log odds grow at most linearly and the differentiated
+integrand has an integrable exponential envelope. Use
+$\partial_u(e^{-X}a e^{-tX})=\partial_X(X e^{-X}a e^{-tX})$ and integrate
+by parts against the binary log odds. The derivative of the log odds is
+$-t/(1-ae^{-tX})$ and the boundary terms vanish. Geometric summation
+gives the series. Each summand has derivative in $t$ of sign
+$1+t+l(l-1)t^2>0$. The integrand is bounded by
+$tX/(e^{tX}-1)\le1$, yielding continuous one-sided limits and $J(\rho)<1$.
+At zero use geometric domination to obtain
+$\phi(0)=\phi'(0)=0$, $\phi''(0)=1/\rho$. Thus $\phi$ is convex.
+
+Let $F_*$ denote the maximum in \eqref{eq:Ffg}. It is Lipschitz and convex
+as a maximum of affine functions with bounded slopes. The tangent inequality
+for $K$ gives $F_*(0,g)=K(g)$. At a differentiability point each maximizing
+affine function has gradient equal to the gradient of the maximum, so
+$F_*$ solves \eqref{eq:PDE}. Put $E=F-F_*$. Almost everywhere
+$E_f=H E_g$, where $H$ averages $\phi'$ along the segment joining the two
+$g$ derivatives. By separate convexity in $g$ this has a nondecreasing
+version in $g$ for almost every $f$, with values in $[0,1]$. The integral
+below is Lipschitz in $f$. By absolute continuity on lines, Fubini and
+one-dimensional integration by parts for monotone functions,
+\[
+ \frac{\dd}{\dd f}\int_0^{1-f}E^2\dd g
+ =-E(f,1-f)^2+[H E^2]_0^{1-f}-\int_{(0,1-f)} E^2\dd_g H\le0
+\]
+almost everywhere, using interior endpoint traces for $H$. This integral
+starts at zero. Continuity gives equality of the surfaces throughout the
+closed triangle. Subsequence uniqueness and \eqref{eq:w5fluct} prove
+\eqref{eq:Ffg}. Failure of uniform grid convergence would supply a
+contradictory subsequence by compactness.
+
+For bits alone the Haar mean given the observed count $h$ is uniform
+over its locations. By C1 the full count divided by $m$ tends to $p$.
+Indeed $n/m\to\rho$ by the number generating function and, given $n>0$,
+the count has the hypergeometric law of the number of marked objects
+in $n$ draws without replacement from $m$ marked and $n-1$ unmarked objects,
+by counting compositions. The prescribed subcount is another hypergeometric
+draw, so $h/m\to fp$ by the variance bound $O(m)$. Stirling or the entropy
+bound for a sublinear block gives
+$\E\log\binom ih=-i[d_m\log d_m+(1-d_m)\log(1-d_m)]+o(m)$.
+The count entropy is at most $\log(m+1)$. Thus the divergence of this mean
+law from the bit product is $o(m)$. The expected negative part of a log
+density under its own law is at most $1/\mathrm e$, by
+$-x\log x\le1/\mathrm e$. This proves the $L^1$ change of reference.
+\eop
+
+\subsection{The maximizing coordinate and the transition}
+\begin{plemma}{F1}{crossing and curvature}\label{lem:F1}
+At $g=0$ the maximizer in \eqref{eq:Ffg} is zero for $f\beta\le1$.
+Otherwise for $0\le g<1$ it is the unique interior solution of
+$z=g+f\phi'(K'(z))$. At that solution the derivative of the right side
+is strictly below one. At $g=1$ the maximizer is one. The maximizing
+coordinate is continuous on the triangle. $\mathcal F(f,0)>0$ holds
+exactly for $f\beta>1$.
+\end{plemma}
+\pf Use $0<t<\rho$, $K'(z(t))=\log(1+t)$, $q=t/(1+t)$,
+$h=t/(\rho-t)$ and $a=d(1+t)$. Primes on $J,z$ in this proof mean
+$t$ derivatives. We first prove
+\begin{equation}
+ J<\frac{h}{1+h},\qquad
+ \frac{tJ'}{J}<1-q+h-(1+h)J .
+ \label{eq:Jineq}
+\end{equation}
+The integrand in \eqref{eq:J} is strictly below $tXa/(1-a+tX)$ for
+positive $X$. The latter is concave in $X$, so its mean is at most
+$ta/(1-a+t)=t/\rho$. For the second assertion put
+$S_j=\sum_{n\ge0}a^n/(1+nq)^j$. Here
+$J=q(1-q)aS_2$, $h=qa/(1-a)$, $tq'=q(1-q)$, $ta'=qa$ and
+$tS_2'=S_1-S_2-2(1-q)(S_2-S_3)$. Substitution reduces the claim to
+\[
+ (1+h)S_2-S_1+2(1-q)(S_2-S_3)-(1+h)(1-q)qa S_2^2>0 .
+\]
+Expand at fixed $q$ in $a$. The constant term is zero. For $n\ge1$
+write $x=nq$, $A_i=(1+iq)^{-2}$, $M_j=q\sum_{i=0}^{j-1}A_i$.
+The coefficient from the first three terms excluding $hS_2$ is
+$x(1-2q-x)/(1+x)^3$. The remaining coefficient, by convolution, is
+$q\sum_{i+j=n-1}A_i[1-(1-q)(A_j+M_j)]$.
+Left and right sums for the integral of $(1+y)^{-2}$ give
+\[
+ \frac{jq}{1+jq}\le M_j\le\frac{jq}{1+jq}+q(1-A_j).
+\]
+Thus the bracket is at least $q^2+(1-q)(q+jq)A_j$.
+In the symmetric convolution replace $q+jq$ by $(x+q)/2$. For
+$l=1+iq$, $r'=1+jq$, use $l+r'=2+x-q$ and
+\[
+ A_i A_j=\frac{A_i+A_j+2/(lr')}{(l+r')^2}
+ \ge\frac{A_i+A_j}{(2+x-q)^2}+\frac{8}{(2+x-q)^4}.
+\]
+The resulting lower bound on the coefficient, divided by $x$, is
+\[
+ \frac{1-2q-x}{(1+x)^3}+\frac{q^2}{1+x}
+ +(1-q)(x+q)\left[\frac{1}{(1+x)(2+x-q)^2}+\frac4{(2+x-q)^4}\right].
+\]
+For a reproducible finite expansion clear the denominators, obtaining
+\[
+ [(1-2q-x)+q^2(1+x)^2](2+x-q)^4+
+ (1-q)(x+q)[(1+x)^2(2+x-q)^2+4(1+x)^3].
+\]
+Set $x=q+Y$, $q=X/(1+X)$ and multiply by $(1+X)^5$. The coefficient
+of $Y^i X^j$ is entry $(i,j)$ starting at zero of
+\[
+ \begin{pmatrix}
+16&48&72&112&112&32\\24&84&188&336&320&112\\
+16&74&210&400&408&160\\9&38&113&260&296&120\\
+3&6&31&105&127&50\\0&-1&6&26&30&11\\0&0&1&3&3&1
+ \end{pmatrix}.
+\]
+One can check each row first using $2+x-q=2+Y$ and
+$(1+X)(1+x)=1+2X+(1+X)Y$. The negative monomial is covered by
+$3Y^4+X^2Y^6\ge2\sqrt3 XY^5$. This is strictly positive including
+$Y=0$, and absolute convergence gives \eqref{eq:Jineq}.
+
+For the input slope put $w=z/(1-z)$, $c=h+q$ and
+$D=h(1+h)w^2+2hcw+2c^2$. The density in \eqref{eq:xz} is
+$x=q/[h(1+w)]$ by the second equality there. Substitution in the first gives
+\[
+ \alpha^{-1}-1=B:=\frac{c(c-w)(hw+c)}{qw(1+h)(hw+2c)},\qquad 0<w\le c .
+\]
+Here $B_w=-c^2D/[qw^2(1+h)(hw+2c)^2]<0$.
+With $th'=h(1+h)$, implicit differentiation gives
+\begin{align*}
+ R(w):=\frac{tz'}z
+ &= -\frac{h(1+h)B_h+q(1-q)B_q}{w(1+w)B_w}\\
+ &=1-q+h-(1+h)z+\frac zD\big[
+ h(1+h)(h-w)+q\{h^2(w^2+2w+3)\\
+ &\hspace{42mm}+h(w^2+1)\}+2q^2 h(w+2)+2q^3\big].
+\end{align*}
+The partial derivatives include $c=h+q$. If $z\le J$ then $w<h$ and
+$R(w)>tJ'/J$ by \eqref{eq:Jineq}. To compare when $z\ge J$, hold
+$h,q$ fixed. The derivative of $wR(w)$ times $[(1+w)D]^2$, at
+$w=cY/(1+Y)$, multiplied by $(1+Y)^4/c^4$, has coefficients in
+increasing powers of $Y$ given by
+\begin{gather*}
+ 4(h+1-q),\quad4(3h^2+(7-2q)h+4(1-q)),\\
+ 2(3h+4)(2h^2+(5-q)h+3(1-q)),\\
+ 4(h+1)(h+2)^2(h+1-q),\quad2(h+1)^3(h+2)(1-q).
+\end{gather*}
+For instance this expansion uses the numerator $N=wR(w)(1+w)D$
+and the polynomial $N'[(1+w)D]-N[(1+w)D]'$ before substitution.
+All coefficients are positive, including the leading one for the endpoint
+$w=c$. Thus $wR(w)$ increases from zero, in particular $z'>0$.
+Compare at $w=J/(1-J)<h$, where the preceding bound on $R$ holds
+by its explicit formula. This gives $tz'/(1-z)>tJ'/(1-J)$ when $z\ge J$.
+
+In the variable $u=K'(z)$ the objective has first derivative
+$g+fJ(t)-z(t)$. At an interior zero,
+$f\le z/J$ and $f\le (1-z)/(1-J)$ since $0\le g\le 1-f$.
+Thus its derivative in $t$ is strictly negative there by the two comparisons.
+For $0<g<1$ the endpoint signs are positive and negative since $J(\rho)<1$.
+All roots cross strictly downward, so there is just one. For $g=0$,
+$z/J\to1/\beta$ at zero and $z/J$ is strictly increasing wherever
+$z/J\le1$. Every component below one must start at zero, since a crossing
+of one can only be upward. The terminal ratio exceeds one. Thus the
+derivative is negative throughout if $f\beta\le1$, and changes from positive
+to negative exactly once otherwise. This includes the case of equality by
+strict increase on any proposed initial component. The value at zero is zero
+for $g=0$, proving the sign. For $g=1$ use strict convexity of $K$ and
+the supporting tangents. Compactness and uniqueness imply continuity of
+the maximizer. \eop
+
+\paragraph*{What is locally strict.}
+At an interior optimum the second derivative in $u$ is
+$(1+t)(fJ'-z')<0$. Also $K''=1/[(1+t)z']>0$ there.
+The second derivative in $z$ at that point is the displayed negative
+quantity times $(K'')^2$. By continuity there is a common negative upper
+bound on a closed interval about that optimum for all nearby physical
+parameters and measurement fractions in the triangle. The gap outside
+the interval stays positive after shrinking the parameter neighborhood,
+by uniqueness and compactness. On compact subsets of this regime the
+bounds can be chosen uniformly by a finite cover. The interval and slope
+bounds at one strict point can also be obtained by searching strict rational
+brackets and using the geometric series tails locally where $a<1$.
+At $g=0,u=0$ the right second derivative is $(f-1/\beta)/\rho$.
+There is no global strict concavity assertion or nonzero uniform curvature
+at criticality. The surface in $(f,g)$ itself is convex and along a segment
+with constant optimizer it is affine. Its first derivatives in the open
+triangle are $\phi(K'(z)),K'(z)$ by sandwiching a difference quotient
+between the two optimizing affine slopes and using continuity. In
+particular \eqref{eq:w5project} applies at every interior point.
+
+\paragraph*{Approach to criticality.}
+There is a useful quantitative check on this loss of curvature. First
+take the information limit at each physical point. Then hold $\nu>0$
+fixed and increase $\alpha$ to the critical value
+$4/(3+\sqrt{9+8\nu})$ from below, with $f=1,g=0$.
+Use a subscript $c$ for a critical value, let $\delta=\beta-1$ and set
+\[
+ A_c=\frac{1}{\rho_c^2}+\frac{1}{2\rho_c(1+\rho_c)^2}.
+\]
+For the optimizing $t_*$ and the resulting information one has
+\[
+ t_*=\frac{\delta}{\rho_c A_c}+O_\nu(\delta^2),\qquad
+ \mathcal I=\frac{\delta^3}{6\rho_c^3 A_c^2}+O_\nu(\delta^4).
+\]
+Indeed, $\delta=\nu[2-\alpha(3+\rho)]/(1+\rho)^2$ has a simple
+zero in $\alpha$. Near $t=0$, \eqref{eq:J} gives
+$J=t/\rho-(1+\rho)t^2/\rho^2+O_\nu(t^3)$ by summing
+$d^l$ and $ld^l$. Any fixed number of right derivatives is bounded
+there by geometric domination with polynomial factors. Set $B=1+\rho$
+in this paragraph. Clearing \eqref{eq:xz} with
+$x=(1-z)(\rho-t)/(1+t)$ gives
+\[
+ P(z,t)=B^2[(1-z)^2(\rho-t)+\alpha(1+t)(1-z)]
+ -(1+\alpha/\rho)(\rho-t)[B-z(\rho-t)]^2=0.
+\]
+At $(0,0)$, $P_t=\alpha B^3/\rho$, $P_z=-\alpha B^3\beta$,
+$P_{tt}=0$, $P_{zt}=(2-\alpha)B^2-4(\rho+\alpha)B$ and
+$P_{zz}/2=\rho B^2-(\rho+\alpha)\rho^2$.
+Thus $z'(0)=1/(\rho\beta)$, and at $\alpha=2/(3+\rho)$ the
+quadratic coefficient
+$-(P_{zt}/\rho+P_{zz}/(2\rho^2))/P_z$
+is $-(2B^2-1)/(2\rho B^2)$. The smooth implicit solution and
+these expansions give, uniformly in a one-sided neighborhood,
+\[
+ J(t)-z(t)=\frac{\delta t}{\rho_c}-A_c t^2+
+ O_\nu(\delta^2t+\delta t^2+t^3).
+\]
+The positive optimum tends to zero by uniqueness and continuity.
+Divide its equation by $t_*$ and absorb the terms proportional to
+$(\delta+t_*)t_*$ to get $t_*=O_\nu(\delta)$, then substitute back.
+Integrating $(J-z)/(1+t)$ from zero to $t_*$ gives the stated value.
+These scalar remainder bounds are effective by a compact neighborhood
+with $|P_z|$ bounded below and $d(1+t)$ bounded below one. They concern
+the limiting curve only. They do not bound the onset in a sequence of
+shrinking gaps.
+
+\subsection{A uniform finite-size estimate}\label{sec:w5finite}
+The following quantitative refinement is optional for the field argument.
+It gives one way to control the deterministic bias without assuming any
+finite-size differentiability of a random log likelihood.
+
+\begin{proposition}[Finite-grid F2 bound]\label{prop:w5bias}
+Let $\mathcal F_{[m]}$ denote \eqref{eq:Ffg} evaluated at the actual
+parameters $(k/m,\nu_m)$, with $k/m\in[\alpha_-,1]$ and
+$\nu_m\in[\nu_-,\nu_+]$ for positive finite compact bounds.
+With $L_m=\log(\mathrm e m)$,
+\begin{equation}
+ \max_{i+j\le m}\E\left|\mathcal L/m-
+         \mathcal F_{[m]}(i/m,j/m)\right|
+ \le C m^{-1/8}L_m^3 .
+ \label{eq:w5bias}
+\end{equation}
+The same holds with the Haar reference for bits alone. There is no
+optimization of the exponents here. The constant can be taken effective
+from the compact bounds. The estimate is per prescribed grid experiment,
+uniformly in the choices, with the maximum outside the expectation.
+\end{proposition}
+\pf Throughout this proof use actual parameters, abbreviating
+$d_m,p_m=1-d_m$ by $d,p$ and writing $\phi,K$ accordingly. Write
+$D_h(i,j),D_b(i,j)$ for the two forward slopes of $F_m$ (continuous
+and bit, respectively), and $b=m-i-j$. Use $l=\lceil m^{3/4}\rceil$.
+For the interior estimates sum over $b\ge l$ with weight $m^{-2}$
+per grid point, writing $\mathcal A$ for this sum. Take $m$ large
+enough that $l\ge 2$. All uses of Cauchy--Schwarz or Jensen with this
+sum may normalize it, or add zero terms up to mass one. Constants
+denoted $C$ can increase between bounds.
+
+\paragraph*{Secants, pair information and lengths.}
+Use the conditional notation $\bar D,W,W',v,q_0,q,C_0$ of F2,
+with $q=q_0\wedge p$ at these parameters. The upper bound for
+$\bar D$ obtained from $l$ further observations differs from its
+mean in $L^1$ by at most $C\sqrt m L_m/l$, by \eqref{eq:w5fluct}
+at the two ends and conditional Jensen. Its mean is the average of
+$l$ successive slopes starting at $D_h$. Since $\E\bar D=D_h$ exactly,
+\[
+ \E|\bar D-D_h|\le
+ 2\{C\sqrt m L_m/l+D_h(i,j+l-1)-D_h(i,j)\}.
+\]
+For each $i$ the sum in $j$ of the slope differences telescopes to a
+difference of two boundary sums, bounded by $Cl$. Thus
+$\mathcal A\E|\bar D-D_h|\le C m^{-1/4}L_m$.
+For $\delta_{ij}=D_h(i,j+1)-D_h(i,j)$ the same argument gives
+$\mathcal A\delta_{ij}\le C/m$. This is the averaged conditional
+information of the pair used in F2, by symmetry at each grid point.
+
+Put $T=b^{-2}\tr C_0^2$. The length variance estimate of F2 gives
+$\E(\|W\|^2/b-1)^2\le C/b$, hence also
+$\E(q_0-q)^2\le C/b$ by the conditional lower covariance bound.
+In the off-diagonal covariance truncation take $A^2=C_1 L_m$, with
+$C_1$ a sufficiently large multiple of the uniform Gaussian covariance
+bound. The squared mean error in removing this truncation is
+$\le C m^{-2}$ by Gaussian coordinate tails and conditional
+Cauchy--Schwarz. In detail, the joint term is bounded in squared mean by
+$\E |W_a W_{a'}|^2\one_{\max(|W_a|,|W_{a'}|)>A}$ for distinct sites,
+and in the product term one uses a conditional copy for the second site.
+Apply Cauchy--Schwarz and the two marginal eighth moments. The truncated
+covariance is bounded by $2A^2$ times conditional TV, whose squared mean
+is bounded by $\delta_{ij}/2$ by Pinsker. The diagonal entries have
+bounded second moment. Consequently
+\[
+ \E T\le C(b^{-1}+L_m^2\delta_{ij}+m^{-2}),\qquad
+ \mathcal A\E T\le C L_m^2/m
+\]
+since $\mathcal A(1/b)\le C L_m/m$.
+
+\paragraph*{A centered characteristic function.}
+Use the Fourier convention $\exp(i\re\bar u w)$ on $\C$. For a site
+$a$ and frequency $u$ write $\widehat P$ for the characteristic function
+of $W_a-v_a$ conditional on $\mathcal H$. The Husimi form of that law
+gives the deterministic bound
+\begin{equation}
+ |\widehat P(u)|\le \exp(-d|u|^2/8).
+ \label{eq:w5char}
+\end{equation}
+For a verification put $\zeta=i\sqrt d\,u/2$ and integrate the coherent
+projector $|y\rangle\langle y|$ against
+$\exp(\zeta\bar y-\bar\zeta y)\dd^2 y/\pi$. Between coherent vectors of
+parameters $x,x'$ the complex Gaussian integral gives
+$\langle x|x'\rangle\exp(\bar x\zeta-\bar\zeta x'-|\zeta|^2)$.
+This is the matrix element of $e^{-|\zeta|^2/2}D_\zeta$ with
+$D_\zeta|x'\rangle=e^{(\zeta\bar x'-\bar\zeta x')/2}|x'+\zeta\rangle$,
+unitary by the coherent inner products and density of the span.
+The integral defines a bounded form by Cauchy--Schwarz and resolution
+of identity. Evaluating in the conditional state and centering (a
+unit phase) proves \eqref{eq:w5char}.
+
+Set $X=\|W-v\|^2/b$, $Y=\|W-W'\|^2/b$, $x_0=1-q$,
+$h(x)=e^{-|u|^2x/4}$. Expanding the squared error and applying the
+unread Haar rotation to the two replicas gives
+\[
+ \E|\widehat P(u)-h(x_0)|^2
+ =\E[h(Y)-2h(x_0)h(X)+h(x_0)^2]+O(C|u|/\sqrt b).
+\]
+Indeed for a fixed vector of normalized squared length $X$ the row
+projection multiplied by an independent length $\|G\|/\sqrt b$,
+$G$ a standard circular vector in $\C^b$, has circular
+normal law of variance $X$. The mean absolute difference from the row
+projection is at most $\sqrt{X/b}$ by the variance of $\|G\|^2/b$.
+Use $\E X,\E Y\le C$ and apply the same bound to the difference of
+the replicas. The factor $h(x_0)$ is unchanged by rotation.
+
+Expand $h(X)$ at $x_0$ and $h(Y)$ at $2x_0$. The constant terms cancel,
+and the first-order terms cancel in conditional mean since
+$\E(Y\mid\mathcal H)=2\E(X\mid\mathcal H)$ and
+$h'(2x_0)=h(x_0)h'(x_0)$. For the remainder, one has
+\[
+ \E(X-x_0)^2+\E(Y-2x_0)^2
+ \le C\{b^{-1}+\sqrt{\E T}+\E T\}.
+\]
+In fact $X-x_0=(\|W\|^2/b-1)-(q_0-q)-2\re(v^\dagger(W-v))/b$.
+The last inner product divided by $b$ has second moment at most
+$\E(q_0\sqrt T)\le C\sqrt{\E T}$. For $Y$ add the two centered lengths
+and the cross term whose squared mean is bounded by $4\E T$.
+Since $|h''|\le |u|^4/16$ this proves
+\[
+ \mathcal A\E|\widehat P(u)-h(x_0)|^2
+ \le C (|u|+|u|^4)L_m/\sqrt m .
+\]
+Here $\mathcal A b^{-1/2}\le C m^{-1/2}$ by summing over $b$.
+
+Let $P_a$ be the conditional density before centering and $G_a$ the
+normal density of mean $v_a$ and circular variance $1-q$. Fourier
+inversion applies by \eqref{eq:w5char} and $1-q\ge d$. In the disk
+$|u|\le\sqrt{C_2 L_m}$ integrate the square root of the last bound,
+using the common centering phase. Outside the disk use the two Gaussian
+bounds, taking $C_2$ sufficiently large in terms of $\inf d$.
+Thus
+\begin{equation}
+ \mathcal A\E\|P_a-G_a\|_\infty\le C m^{-1/4} L_m^{5/2}.
+ \label{eq:w5dens}
+\end{equation}
+This proof bounds a conditional marginal in mean and makes no assertion
+of a Gaussian posterior for the full vector.
+
+\paragraph*{Integrated equation.}
+On a fixed bounded interval of nonnegative density values,
+$x\log x$ has modulus at most $C s\log(C/s)$ for a difference $s$,
+by integrating $1+\log x$ (choose $C$ so the bound is increasing).
+This modulus is concave. Both density values are bounded uniformly.
+The mean laws of the two densities have exponential tails in squared
+radius. For $P_a$ this follows from the marginal Gaussian before
+conditioning on outcomes. For $G_a$ use conditional Jensen for
+$e^{c|v_a|^2}$ from $W_a$ and the independent normal with variance
+$\le1$. Integrate the divergence difference first on a disk of radius
+$\sqrt{C_3 L_m}$ and use the F2 divergence tail bound outside for
+large enough $C_3$. The area and quadratic reference cost each contribute
+at most $C L_m$ on the disk. Jensen and \eqref{eq:w5dens} give
+\[
+ \mathcal A\E|D_a-(|v_a|^2-q-\log(1-q))|
+ \le C m^{-1/4}L_m^{9/2}.
+\]
+Average over sites, using $\E(q_0-q)^2\le C/b$ and the secant estimate,
+to obtain the same upper bound for
+$\mathcal A\E|D_h+\log(1-q)|$.
+
+For bits, evaluate the density approximation at zero with multiplier
+$\pi d$. Use the same entropy modulus for binary divergence. In the
+comparison probability one can replace $v_a$ by $\sqrt q\,G$ for an
+independent standard circular scalar, in the sense of a coupling of
+joint laws with $q$. Indeed rotate $v$ by a Haar row as above to couple
+it to $\sqrt{q_0}G$ conditionally on the original vector and past,
+at mean error $O(b^{-1/2})$ after averaging. Changing $\sqrt{q_0}$ to
+$\sqrt q$ costs $O(b^{-1/2})$ since $q_0\ne q$ implies $q=p$ bounded
+below. The comparison probability is uniformly Lipschitz in this complex
+argument. Thus the error in $D_b$ against $\E\phi(-\log(1-q))$
+has $\mathcal A$-sum at most $C m^{-1/4}L_m^{9/2}$. Extend $\phi$
+linearly beyond its right endpoint with its terminal slope and by zero
+to the left. It remains convex with slopes in $[0,1]$. We have proved
+\[
+ \mathcal A|D_b-\phi(D_h)|\le C m^{-1/4} L_m^{9/2}.
+\]
+
+On $f+g\le 1-2/m$ let $F_m^{\rm lin}$ be bilinear interpolation on
+the grid squares. It is separately convex, since on any strip each
+slope in one variable is an interpolation of two nondecreasing sets
+of slopes with the same weights along that line. Its derivatives
+are the forward slopes interpolated in the opposite variable.
+The $L^1$ change from using the lower-left slopes is $O(1/m)$ by
+telescoping their nonnegative differences over each row or column.
+The omitted strip $b<l$ costs $O(l/m)$ by bounded slopes. Thus the
+area integral of
+$|\partial_f F_m^{\rm lin}-\phi(\partial_g F_m^{\rm lin})|$
+is at most $C m^{-1/4}L_m^{9/2}$.
+
+On $f=0$ the sup error against $K$ is $O(L_m/m)$ by the initial-data
+argument of F2, uniformly on the grid. More explicitly, on the finite
+density interval a factorial comparison has log error $O(L_m)$ even
+when $m-j=1$ (write rising factorials as gamma ratios and separate
+the zero arguments). Rounding the continuous maximizer changes the
+objective by $O(L_m/m)$ by the modulus of $x\log x$. The tail bound
+is uniform by using a tilt below $-\log\sup\lambda$. At $j=m$ use
+the exact vacuum value. The interpolation error uses bounded $K'$.
+
+For $E=F_m^{\rm lin}-\mathcal F_{[m]}$ apply the comparison of F2 with
+$|E|$ in place of $E^2$. Almost everywhere,
+$\partial_f|E|\le H\partial_g|E|+|\partial_f F_m^{\rm lin}-
+\phi(\partial_g F_m^{\rm lin})|$ with the same monotone divided slope.
+The chain rule holds also almost everywhere on the zero set, by
+absolute continuity on lines. Integration by parts including the
+moving upper boundary gives
+\[
+ \sup_f\int_0^{1-2/m-f}|E|\,\dd g\le C m^{-1/4}L_m^{9/2}.
+\]
+Set $w=m^{-1/8}L_m^{9/4}$. For large $m$, if the row has length at
+least $w$, average over a subinterval of length $w$ containing the point
+and use the common Lipschitz bound to get $|E|\le Cw$. For shorter
+rows shift $f$ down by $w$ and use the same bound and Lipschitz
+continuity. The last two grid layers follow by bounded slopes. Finitely
+many small sizes are covered by increasing $C$ using the same elementary
+bounds. Equation~\eqref{eq:w5fluct} proves \eqref{eq:w5bias}.
+
+For the bit reference let $h$ count dark sites among $i$ on the
+Haar mean. Given $n$ and $m\ge3$ the dark marginal is
+$s_n=(m-1)/(m+n-1)$ and the two-site dark probability is
+$s_n(m-2)/(m+n-2)\le s_n^2$ by C1. Hence
+$\E(h-i d)^2\le C i$ by conditional variance, since
+$\E(s_n-d)^2\le C/m$ by the number variance $2k\nu_m(1+\nu_m)$
+and the derivative bound $1/(m-1)$ for $s_n$. For $i>0$, the
+binomial probability at $h$ with parameter $h/i$ is at least
+$1/(i+1)$ by the ratio of successive probabilities. With
+$D_{\rm b}(x\|d)\le (x-d)^2/(d(1-d))$ this bounds the reference
+divergence by $\log(i+1)+C$. Use the negative-part estimate of F2.
+All constants here use only the indicated compact bounds, finite
+Gaussian moments and elementary Lipschitz and tail estimates.
+\eop
+
+For a fixed limiting point the change in $\mathcal F$ due to a parameter
+change of size $\delta\le1/2$ on such a compact box is
+$O(\delta\log(\mathrm e/\delta))$. Indeed $K$ is Lipschitz in the
+parameters by its bounded maximizing density. For $K'$ clear denominators
+in \eqref{eq:xz} to use
+$(x+\alpha)(1-z+x)^2-(1+1/\nu)x(1+x)^2=0$.
+The $x$ derivative is nonzero at the root even for $z=1$, so it is
+bounded away from zero by compactness. The bound can be found by
+subdivision, testing where this polynomial can vanish on the bounded
+root range. Near $z=1$ the parameter derivatives of $x$ are
+$O((1-z)^2)$ by this polynomial and the endpoint bound in F2.
+Hence $K'$ is uniformly Lipschitz in the parameters. The binary probability
+in \eqref{eq:phi} then changes by at most $C\delta(1+s)$ under the integral,
+and the entropy modulus and Jensen give the claim. A maximum preserves
+the uniform bound. In particular \eqref{eq:w5bias} has the same order
+with limiting parameters for $k=\lceil\alpha m\rceil$ at fixed squeezing.
+Markov gives conditional versions, for example outside a Haar fraction
+$\eta$ the conditional mean absolute error for any one prescribed
+experiment is at most the bound divided by $\eta$.
+
+\begin{proposition}[Statistical transition and scope of the list bound]\label{thm:transition}
+The information rate $\mathcal I$ is positive exactly when
+$\alpha(3+\alpha\nu)<2$, or equivalently
+$\alpha<4/(3+\sqrt{9+8\nu})$. It is zero at equality. The fixed-sector
+second-moment transition uses the separate hypothesis C6 that the limiting
+log second moment per mode for the sector likelihood, when the number
+and click densities tend to $\rho,p$, is positive below that curve and
+zero on and above it.
+If $0<b\le\mathcal I$, any selection of an unchanged entry of a random list
+independent of $U$ of length at most $e^{m(\mathcal I-b)}$ has TV error
+tending to one in Haar probability.
+\end{proposition}
+\pf Use $1-\beta=\nu[\alpha(3+\alpha\nu)-2]/(1+\rho)^2$ and F1--F2.
+By F2 the event $P_U(S)/\overline P(S)\ge e^{m(\mathcal I-b/2)}$ has
+true mass tending to one in mean. For each fixed mask of positive reference
+mass, its probability over Haar is at most $e^{-m(\mathcal I-b/2)}$ by
+Markov. Zero-reference masks are null almost surely. Conditioning on the
+whole list and taking a union bound gives mean selected mass there at most
+$e^{-mb/2}$. Hence the mean TV tends to one, implying convergence in
+probability. For $b>\mathcal I$ no nonempty list meets the length bound.
+For the converse with unrestricted computation and any $b>0$, propose from
+$\overline P$ and accept with probability
+$\min(1,P_U(S)/(M\overline P(S)))$, $M=e^{m(\mathcal I+b/2)}$.
+The omitted true mass due to clipping is $o(1)$ in mean by F2. When it is
+at most $1/2$, the probability of acceptance per trial is at least
+$1/(2M)$ and TV after normalization is at most the omitted mass. Thus
+$\lfloor e^{m(\mathcal I+b)}\rfloor$ proposals suffice with vanishing
+Haar-mean error. This characterizes a statistical restriction on list
+selection and gives no general computational lower bound.
+Including the total number in the output does not change the limiting
+information rate. By the chain rule the increase is between zero and
+the entropy of $n$, at most the entropy of the geometric law of the
+same mean by nonnegative divergence, hence $O(\log(m+1))$ by C1. \eop
+
+\subsection{Fixed totals and conditional probabilities}
+\begin{proposition}[Information at a prescribed total]\label{prop:w5sector}
+Let $n=2N>0$ and take $k/m$ and $n/k$ in compact positive intervals
+with $k\le m$. Write $P_{U,n}$ for the mask law at exactly that total
+and $\overline P_n$ for its Haar mean. With $U$ Haar and $S$ drawn
+from $P_{U,n}$, \eqref{eq:w5bias} holds for
+$m^{-1}\log(P_{U,n}(S)/\overline P_n(S))$ with target
+$\mathcal F_{[m]}(1,0)$ at $(k/m,n/k)$. Thus if $k/m\to\alpha$,
+$n/m\to\rho>0$, the same information transition and list bound hold
+at $\nu=\rho/\alpha$.
+
+In both the full unconditioned bit experiment of F2 and this prescribed
+sector, for every fixed $\xi>0$, at sufficiently large $m$,
+\begin{equation}
+ \Pr_U\left\{\Pr_{S\mid U}\left(
+   \left|\frac1m\log\frac{P(S\mid U)}{\overline P(S)}
+                  -\mathcal F_{[m]}(1,0)\right|>\xi
+ \right)>C e^{-c\sqrt m}\right\}\le C e^{-c m},
+ \label{eq:w5bits}
+\end{equation}
+using each experiment's own laws and finite parameters.
+Constants and onset here can be taken effective in $\xi$ and compact
+bounds on $k/m$ and the mean per active input.
+\end{proposition}
+\pf In the sector take the auxiliary mean $\nu_m=n/k$. Indeed, the
+squeezing parameter enters the vector at total $2N$ only by a common
+scalar factor. The conditional law of $U$ stays Haar by C1. The number
+mass $p_n$ at the mean is between $c/\sqrt m$ and $C/\sqrt m$ by
+Stirling applied to
+\[
+ \frac{\Gamma(k/2+N)}{\Gamma(k/2)\Gamma(N+1)}
+ \left(\frac{k/2}{k/2+N}\right)^{k/2}
+ \left(\frac{N}{k/2+N}\right)^N .
+\]
+All three gamma arguments grow linearly. Use the unconditioned bit
+product reference at this mean. With the smoothed $B$ of F2 at its
+original $\eta=(m+1)^{-4}$, total variance is $\le C m L_m^2$ by
+the fixed-circuit bound and integration of the Haar tail. Under
+conditioning on the number the mean absolute normalized deviation
+from the unconditioned smoothed mean is at most
+$C L_m/\sqrt{m p_n}$ by Cauchy--Schwarz. The $L^1$ smoothing cost
+is increased by at most $1/p_n$. The log of the change in the true
+numerator to the sector law is bounded above by $\log(1/p_n)$, and
+its negative part has conditional expectation at most $1/\mathrm e$,
+since $P_U(S)\ge p_n P_{U,n}(S)$. The reference change estimate of
+E.2 holds with $n$ fixed at the mean, by the same nonpositive pair
+covariance of darkness. Together with \eqref{eq:w5bias} for the
+unconditioned experiment these give the asserted order. The list proof
+uses only the log likelihood limit and Haar averaging, so it applies here.
+
+For the conditional probability estimate, first use the unconditioned
+bits with product reference. Smooth with a \emph{fixed} flip probability
+$0<\eta<1/2$ chosen so $-\log(1-\eta)<\xi/20$. Then
+$B-\mathcal L\ge-m\xi/20$ and
+$\Pr(B-\mathcal L>m\xi/20\mid U)\le e^{-m\xi/20}$ by integrating the
+density ratio under the original law. The mean of $B$ is below the
+mean of $\mathcal L$ by at most $m\xi/20$, by nonnegative divergence
+and the same lower bound. The bit differences of $B$ are bounded by
+a constant $K$ uniform on the compact data.
+
+At each $U$ put $Z=B-\E_{p^0}B$. For any function of the bits the
+number-gap argument of F2 bounds the variance by $e^{2r}$ times
+the sum over sites of the mean squared change on a bit flip.
+Indeed only $0\leftrightarrow1$ contributes, and for each
+annihilator or creator all contributing number images are mutually
+orthogonal. With $M(s)=\E_{p^0}e^{sZ}$ apply this to $e^{sZ/2}$ for
+either sign of $s$. For $K|s|\le1$ we obtain
+\[
+ M(s)-M(s/2)^2\le e^{2r}m K^2s^2 M(s).
+\]
+Choose $|s|=c_0/\sqrt m$ small enough for the coefficient to be
+$\le1/4$. Taking logs, using $-\log(1-x)\le2x$ there and iterating
+at $s/2^j$ gives $\log M(s)\le4e^{2r}m K^2 s^2$, since
+$\lim_{j\to\infty}2^j\log M(s/2^j)=0$. Thus each fixed normalized
+deviation of $B$ from its conditional mean costs $C e^{-c\sqrt m}$.
+
+To locate this conditional mean use the \emph{original}, unsmoothed
+conditional mean of $\mathcal L$. With the size-dependent smoothing
+from F2 its approximation error at each $U$ is $O(m^{-3})$, uniformly.
+Its smoothed version is $O(\sqrt m L_m)$-Lipschitz by F2, so a fixed
+normalized error has Haar probability at most
+$2 e^{-c m^2/L_m^2}$. By E.2 the unconditional mean divided by $m$
+is within $\xi/20$ of the target eventually. At each $U$ the mean of
+the fixed-flip $B$ differs from the unsmoothed one by at most
+$m\xi/20$. Taking the Haar and conditional thresholds each at
+$\xi/20$ proves the product-reference assertion with room to spare.
+This use of two smoothing scales needs no uniform score domination
+for a fixed flip probability.
+
+Finally the change of denominator from product to Haar mean has absolute
+log above $\xi m/4$ with probability $O(e^{-c m})$ under the Haar mean.
+For the lower tail integrate the reciprocal likelihood, and for the upper
+tail use the pointwise count bound
+$mD_{\rm b}(h/m\|d_m)+\log(m+1)$ from E.2 for $h$ dark sites. The dark
+fraction deviates from $d_m$ by any fixed positive amount with exponentially
+small probability. Indeed the number tails follow by exponential tilts
+of the generating function in F2. For each number in a sufficiently small
+fixed density neighborhood condition independent geometrics of that
+mean density on their sum, giving C1's uniform composition. The conditioning
+cost is $O(\sqrt m)$ by Stirling and the independent dark indicators
+have exponential tails for the prescribed deviation from their mean
+by exponential Markov. The same argument covers a sector fixed at the
+mean. Markov in $U$ splits this exponential cost between the conditional
+and Haar probabilities. For the sector inherit the product-reference
+estimate by dividing the conditional exceptional probability by $p_n$,
+and use $\log(1/p_n)=O(L_m)$ and the reciprocal likelihood tail at each
+$U$ for the numerator change. Absorb the polynomial factors by reducing
+$c$. This proves \eqref{eq:w5bits}. \eop

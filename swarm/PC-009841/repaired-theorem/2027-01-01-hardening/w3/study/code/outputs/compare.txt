@@ -1,0 +1,18 @@
+Arb
+  0: 9596 leaves, depth 12, 937089 panels
+  1: 6213 leaves, depth 6, 591809 panels
+  2: 17862 leaves, depth 2, 4143574 panels
+  3: 132 leaves, depth 2, 14487 panels
+MPFR
+  0: 9596 leaves, depth 12, 937089 panels
+  1: 6213 leaves, depth 6, 591809 panels
+  2: 17862 leaves, depth 2, 4143574 panels
+  3: 132 leaves, depth 2, 14487 panels
+MPFR strictly tighter on all 33935 recorded bounds
+group    legacy       Arb          MPFR     (8 significant figures rounded up)
+0    -6.4948458E-7 -8.6747002E-6 -8.6758189E-6
+1    -1.2503740E-6 -1.4145589E-5 -1.4148655E-5
+2    -4.9251403E-25 -3.9532481E-23 -3.9532759E-23
+dK    -3.5924389E-2 -3.9477530E-2 -3.9477532E-2
+dv    -2.5051380E-2 -2.5226508E-2 -2.5226508E-2
+PASS same grids, modes and panel counts, comparison of strict upper bounds

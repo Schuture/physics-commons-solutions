@@ -1,0 +1,912 @@
+\section{A data-only pilot}\label{app:pilot}
+Fix $\beta>1$ and $f<1$ with $f\beta>1$. The proof uses a disjoint
+heterodyne block of limiting fraction $g\in(0,1-f)$. For two nested
+prefixes use the same block outside the larger one. The full
+heterodyne vector before threshold measurements is denoted by $Z=U\xi$.
+Its input coordinates are independent centered Gaussians with independent
+quadratures of variances $C_{m,s}/2$, using the list of F8 with $d_m$
+and the actual squeezing. This follows from the full Husimi density
+in F2. The letter $A_i$ here denotes a scaled iterate, and $i$ indexes
+queries.
+
+\subsection{Probability spaces and limit order}\label{sec:pilot-spaces}
+The regression proof will condition on $(\xi,Z)$ and randomized marks
+in a positive channel. A separate continuation of \emph{observable
+moments} gives the physical mixed experiment. It performs no conditioning
+on a latent continuous value at a clicked site. Finally, for a fixed
+prefix and fixed nonlinear depth $j$, compare to mixed iterates after
+$t$ linear steps in the order
+\[
+ m\longrightarrow\infty,\qquad t\longrightarrow\infty,\qquad
+ g\downarrow0 .
+\]
+The mixed proof uses one common sign throughout each trajectory. For two
+prefixes compare fields on the common unread block before minimizing
+over signs. To design the data-only pilot for a fixed tolerance, take
+$f$ sufficiently near one, then $j$ sufficiently large for that $f$.
+These are finite constants. No mixed data, noise or linear warmup steps
+are used by the implemented pilot.
+
+\subsection{Joint polynomial regression}
+\begin{plemma}{F3}{finite histories}\label{lem:F3}
+Use a fixed partition into finitely many classes of positive limiting
+proportions formed by the prefixes, heterodyne and unread blocks, with
+a positive fraction unread. A site of a smaller prefix's unread class
+may be measured by the larger prefix. In a fixed finite interlacing use
+\[
+ B_i=\eta_i(A_1,\ldots,A_{i-1},O)-\sum_{j<i}c_{ij}A_j,\quad
+ Y_i=U^\dagger B_i,\quad X_i=L_i Y_i,\quad A_i=UX_i .
+\]
+The functions are fixed sitewise rotation-equivariant polynomials in
+available complex coordinates and conjugates, respecting conjugation,
+with real coefficients depending on class and available bit. A continuous
+datum is available as input only on the heterodyne block. The deterministic
+sector entries of $L_i$ are bounded, converge and have limiting normalized
+trace zero. Use the centerings below. Empirical polynomial averages of
+the fields and observable site data on each class converge in every
+finite $L^b$ in the true mixed experiment to the scalar moments below.
+Tests may include a heterodyne outcome on sites with no bit measurement,
+measured additionally without using it in the updates. Field moments
+alone have the same limits on each class.
+
+More precisely for each fixed polynomial average and $b<\infty$ the
+$L^b$ error is $O_b(m^{-1/2}+\Delta_m)$, where $\Delta_m$ bounds the
+errors of the deterministic proportions, physical parameters, filter
+entries and any converging polynomial coefficients, including centerings,
+from the stated limits. Constants depend also on the fixed histories,
+tests and limiting data. For deterministic coefficients converging without
+a specified rate this estimate asserts convergence. The rate does not
+apply to a growing history or to the later approximation by nonpolynomial
+updates.
+\end{plemma}
+
+\paragraph*{Scalar rule.}
+Draw a class with its limiting fraction. Integrate over standard circular
+$Z$ independently of the class. On a bit site the dark integral replaces
+this Gaussian by mass $d$ at zero, and the click integral is the ordinary
+integral minus the dark term. A repeated bit is evaluated only once.
+The rule is signed and is used to compute moments. Form $A_j=a_j Z+G_j$
+in the rule, with centered jointly proper Gaussian residuals independent
+of base data. Proper means $\E G_i G_j=0$. Use Wick expansion until
+positivity of their covariance has been established. With
+$\partial_z=(\partial_x-i\partial_y)/2$ for $z=x+iy$, put
+\begin{align}
+ c_{ij}&=\E\partial_{A_j}\eta_i,\qquad
+ \ell_i=\E\bar Z B_i,\qquad u_{ji}=\E\bar B_j B_i-\ell_j\ell_i,\nonumber\\
+ a_i&=\ell_i\langle C L_i\rangle,\qquad
+ \E\bar G_j G_i=u_{ji}\langle L_jL_i\rangle+
+ \ell_j\ell_i\langle C L_jL_i\rangle-a_j a_i\quad (j\le i).
+ \label{eq:joint}
+\end{align}
+Here and below scalar filters use limiting entries and brackets have
+the F8 weights. Conjugation symmetry makes these numbers real.
+Everything needed for $c_{ij}$ and $B_i$ uses only earlier fields, so
+the recursion is triangular.
+
+\pf For $0\le s<1$ insert a factor
+\[
+ h_s(Z_i)=\frac{d_m}{1-s}\exp[-s|Z_i|^2/(1-s)]
+\]
+on dark and $1-h_s$ on click, using the full $Z=U\xi$. For
+$0\le s\le p/2$ these give conditional probabilities for independent marks
+eventually since $d_m<1-p/2$. At $s=1$ replace a dark factor by
+$\pi d_m$ times a point mass at zero acting on the joint area density.
+This is exact for the physical law of the observable data. Indeed dark
+means projection on vacuum, obtained by evaluating the coherent projector
+at zero. Inclusion and exclusion on distinct sites gives the click
+projectors, and integrating unused continuous outcomes gives identity.
+At a marked site of the scalar rule use mass $d$ times a circular
+Gaussian of variance $1-s$, with variance zero interpreted as a point mass.
+For regularization add a fresh independent standard circular vector times
+$\sigma>0$ after forming each $B_i$ and each $X_i$. Include the $B$ noise
+in $u$ and add $\sigma^2\one_{i=j}$ in the last covariance.
+Recompute all scalar centerings for this modified rule. A deterministic
+vanishing perturbation of the implemented centerings can be added
+unchanged throughout the interpolation.
+
+\paragraph*{Haar regression on the positive interval.}
+Expose the initial pair $(\xi,Z)$ and the marks. Since the marks depend
+on the unitary only through $Z$, the remaining identification is Haar
+between the complex complements. At either type of query the image of
+a fresh perpendicular component is uniform on the opposite sphere of
+its length, and conditional on this image the unused identification
+is again Haar. This follows from left and right invariance covering each
+fiber of a given isometry on the exposed span. Expose each independent
+noise just before its use. Normalize complex inner products by $m$.
+The normalized squared lengths of $\xi,Z$ tend to one.
+
+The induction keeps two empirical descriptions. On the input the
+$Y_i-\ell_i\xi$ are jointly proper normals independent of type, the base
+input and past input noises. On the output the $A_i-a_i Z$ are jointly
+proper normals independent of class, $Z$, marks and past output noises.
+Each independence statement is in its own scalar description. At the
+start the input coordinates have their given laws by type. The output
+is an independent standard circular vector rescaled to length $\|\xi\|$.
+The limiting base law follows, including the conditional coin probabilities.
+The paired columns after projection off the initial pair have limiting
+Gram matrix
+\begin{equation}
+ \begin{gathered}
+ (Y_i^\perp,B_i^\perp)=(Y_i-\ell_i\xi,B_i-\ell_i Z),\qquad
+ (X_i^\perp,A_i^\perp)=(X_i-a_i\xi,A_i-a_i Z),\\
+ \begin{pmatrix} u&0\\0&\Sigma\end{pmatrix},\qquad
+ \Sigma_{ji}=u_{ji}\langle L_jL_i\rangle+
+ \ell_j\ell_i\langle C L_jL_i\rangle-a_j a_i+\sigma^2\one_{j=i}.
+ \end{gathered}
+ \label{eq:residual-grams}
+\end{equation}
+The first line uses limiting projection coefficients. The exact finite
+projections use the empirical correlations divided by the initial
+squared length and give the same limits.
+
+Before the adjoint query the projection on $Z$ tends to $\ell_i$.
+For every earlier $G_j$, including those of other trajectories, proper
+Gaussian integration by parts gives
+\[
+ \E\bar G_j\eta_i=\sum_{l<i}\Sigma_{jl}\E\partial_{A_l}\eta_i .
+\]
+For polynomials this just pairs $\bar G_j$ with each unbarred factor
+in turn. Thus $B_i-\ell_i Z$ has zero limiting projection on all the
+$A^\perp$ columns. Its remaining correlations are $u_{ji}$ with the
+earlier $B^\perp$ columns. If $u_-$ is their Gram matrix and $b$ this
+column of correlations, the regression coefficients tend to $u_-^{-1}b$
+and the fresh squared length divided by $m$ tends to
+$u_{ii}-b^*u_-^{-1}b$. This is at least $\sigma^2$ since the new independent
+output noise has that variance and is orthogonal to every past column
+in the limit. Transport to the input therefore gives the indicated
+combination of earlier $Y^\perp$ plus a proper independent innovation
+of the remaining variance. This realizes the law with Gram $u$.
+
+For the forward query the limiting projection of $L_iY_i$ onto $\xi$
+is $\ell_i\langle C L_i\rangle$. To see the other orthogonality explicitly,
+on each type a real quadrature filter acts as
+$\lambda_0 y+\lambda_1\bar y$, with coefficients the half sum and half
+difference of the two entries. Paired against any $Y_j^\perp$, $j\le i$,
+the filtered base term has zero correlation by independence. The residual
+term gives $u_{ji}\langle L_i\rangle=0$, since the conjugate term pairs
+to zero by properness. The input noise gives zero as well.
+For the $X_j$ correlations, real and imaginary residual covariances are
+each $u_{ji}/2$, with mixed covariances zero by reality and properness.
+The filtered base has variances $C_s/2$ before the filters, so the
+correlation after subtracting the base term is exactly $\Sigma_{ji}$
+in \eqref{eq:residual-grams}. The regression is therefore on the
+earlier $X^\perp$ alone, and the Schur variance is at least $\sigma^2$
+by the fresh input noise. Transport gives the stated output Gaussian
+innovation. These statements include the first query with empty regression
+and prove by induction strict positivity of both Gram blocks at positive
+noise.
+
+\paragraph*{Empirical justification and rates.}
+We justify this induction simultaneously for the Gram entries and
+every fixed polynomial average. At fixed positive noise and a fixed
+positive-channel point keep two estimates for each average. Its deviation
+from its limit has $L^b$ norm $O_b(m^{-1/2}+\Delta_m)$ at every fixed
+order, and for each fixed tolerance the failure probability is
+$O_L(m^{-L})$ for every fixed $L$. For independent Gaussian columns with
+bounded covariances by type both follow by the following elementary bound.
+Conditional on an old array, for a fresh centered independent polynomial
+value $g_i$ per site with uniformly bounded moments through $2l$,
+\[
+ \E\left|\frac1m\sum_i a_i g_i\right|^{2l}
+ \le C_l m^{-l}\frac1m\sum_i |a_i|^{2l}
+\]
+with the $a_i$ fixed by that array. Expand the product. Only index
+partitions with multiplicities at least two survive, giving at most $l$
+distinct indices. For each partition sum absolute values using
+$\sum |a_i|^j\le m(m^{-1}\sum|a_i|^{2l})^{j/(2l)}$ and multiply.
+The same proof covers centered bounded coins. A positive-proportion class
+costs only a constant. Conditional means in the initial marking step are
+handled by first using independent standard output coordinates. Replacing
+them by the radially rescaled coordinates costs $O_b(m^{-1/2}+\Delta_m)$
+in each weighted average by the bounded gradient of $h_s$, the polynomial
+growth of the weights and concentration of both squared lengths about
+their deterministic means. Restrict first to lengths bounded below after
+normalization. The discarded probability is smaller than any inverse
+power by the moment bound about the deterministic means. This also
+explains why a slow deterministic drift does not reduce the fixed-error
+probability estimate.
+
+To implement a transported innovation, project an independent circular
+normal vector off the finite old span, then normalize and multiply by
+the prescribed length. The empirical inner products with the old
+columns are $O_b(m^{-1/2})$ by the displayed bound. The Gram inverse
+and the square roots of the positive Schur variances are smooth with
+bounded derivatives on a small fixed neighborhood of the limiting
+data. On that neighborhood the projection coefficients of the fresh
+normal are $O_b(m^{-1/2})$, and its normalized length is
+$1+O_b(m^{-1/2})$ in the same moment sense. Regression coefficients
+and the required normalized query lengths differ from their limits by
+$O_b(m^{-1/2}+\Delta_m)$. Expanding any fixed polynomial and applying
+Hölder to products of coefficients and empirical moments transfers
+both estimates through the update. Fixed-error estimates use continuity
+and a finite union bound on the required moments. On exceptional sets
+the actual queried columns have at most polynomially growing absolute
+moments by direct finite-depth expansion using bounded entries of $U$,
+the base moments and the independent noise moments. The base coins are
+bounded. Cauchy--Schwarz with the arbitrary fixed powers of the exceptional
+probabilities absorbs this polynomial growth. Thus neither estimate
+requires bounds on a regression inverse on a bad event. These arguments
+justify the induction jointly for the finitely many histories.
+
+\paragraph*{Continuation of the observable averages.}
+Fix first all degrees, queries, a test average $A$ and an even integer
+$2l$. Let $\mu(s,\sigma)$ denote its scalar moment. The limiting scalar
+recursion, centerings included, consists of polynomials in $s,\sigma$
+because Wick expansion uses covariances only and the marked base variance is
+$1-s$. No inverse regression matrices enter that recursion. Use the
+modified scalar coefficients in the finite algorithm, with any specified
+vanishing coefficient errors added as constants. For a fixed $\sigma>0$
+consider $\E|A-\mu(s,\sigma)|^{2l}$ with the marked integration rule.
+Only the positive channel and the endpoint will require a probability law.
+
+Expanding in entries of $U,\bar U$ and site data at fixed depth produces
+at most $O(m^K)$ monomials for some fixed $K$ with bounded deterministic
+coefficients on $[0,1]$ at fixed $\sigma$. Integrate independent noises
+and collapse repeated bit indicators before expanding clicks. Unused
+marks integrate out because their two factors sum to one. Each term
+uses the full heterodyne law only at a bounded number of sites,
+independent of $m$. At fixed $U$ the real covariance on those sites in
+the $\sqrt2$ convention is $I+E$ with common positive lower and finite
+upper bounds. Every entry of $E$ has mean zero by phase invariance,
+permutation symmetry and the exact scale $d_m$. Each entry is
+$O_\nu(1)$-Lipschitz by the real conjugation formula, so
+$\E_U\|E\|^j=O_j(m^{-j/2})$ for each fixed $j$ by \eqref{eq:w5haar}.
+No entrywise independence is required.
+
+Expand the Gaussian density on this fixed-dimensional block along $I+tE$
+at $t=0$ through degree $N>2K+2l+2$. The remainder has absolute bound
+\[
+ C_N\|E\|^{N+1}(1+\|Z\|^{C_N})e^{-c\|Z\|^2}.
+\]
+Indeed each differentiation of the inverse inserts one $E$ between
+bounded inverses, that of the determinant logarithm gives a trace of
+such products, and derivatives of the exponent add at most quadratic
+coordinate factors at each step. The segment is uniformly positive
+definite. Integrals of the envelope times any fixed coordinate polynomial
+and the expanded marks are bounded uniformly through $s=1$ since
+$h_s\le2$ for $s\le1/2$, and
+$\int h_s\,\dd^2 Z=\pi d_m/s\le2\pi$ thereafter, with the stated
+mass at the endpoint. The total remainder after Haar averaging is
+$O(m^{K-(N+1)/2})=o(m^{-l})$.
+
+Each retained coefficient is a polynomial in $s$ of bounded degree
+because the base standard Gaussian times $h_s$ is $d_m$ times a circular
+Gaussian of variance $1-s$. Degree bounds are independent of $m$ since
+$K,N$ and the number of used sites are fixed. Lagrange interpolation
+at one more point than this degree in $(0,p/2)$ gives the bound
+$O_l((m^{-1/2}+\Delta_m)^{2l})$ at one from the positive-channel moment
+bounds, with the same order for the remainder. The exact endpoint
+expression is a polynomial in $\sigma$ of bounded degree by finite
+expansion since the physical data law is independent of the noises.
+Interpolate from finitely many fixed positive values to zero. At this
+endpoint the integrand uses only observables, so the result is a genuine
+nonnegative moment. Taking roots and increasing $2l$ gives the claim.
+If a continuous variable is retained on the common unread class, the
+covariance of the residuals there is the limit of the Gram of
+$A_i-a_i Z$ and hence positive semidefinite. Summing the two bit integrals
+restores the ordinary Gaussian base for field-only tests, which proves
+the class assertion. \eop
+
+For comparison, if $B=\one_{\rm het}Z$ and $L$ alternates between zero
+and the filter $(1,-1,0)$, then although both are centered, the limiting
+output energy along the latter subsequence is
+$g(1-g)\alpha+g^2\langle C L^2\rangle>0$ by \eqref{eq:joint}.
+Entry convergence in F3 avoids this obstruction. Also a positive joint
+law with a continuous Gaussian marginal $Z$ cannot have a positive
+dark submeasure at $Z=0$. Only the observable interpolation was used.
+
+\subsection{Two scalar updates}
+Let $Q(y)=1-e^{-K'(y)}$, $J_q=\phi'(-\log(1-q))$ and
+$j_q=q/(\rho+q)$. The one-field scalar rule at state $q$ will be
+\[
+ A=qZ+\sqrt{q(1-q)}\,G,\qquad G\ \text{independent standard circular}.
+\]
+It starts with $A=0,q=0$. For $0<q<p$ the dark submeasure of $A$
+is $d$ times the circular normal of variance $q(1-q)$, while the total
+law has variance $q$. Thus the observable conditional dark probability is
+$R_q=d(1-q)^{-1}\exp(-|A|^2/(1-q))$, also valid at $q=0$.
+Use $\eta=Z$ on the heterodyne block, $A$ on unread sites and zero on
+dark. On clicks choose a rule as follows, with the indicated $z$.
+\[
+ \eta_{\rm L}=\frac{1+\rho}{\rho+q}A,\quad z=g+fj_q,\qquad
+ \eta_{\rm N}=\frac{A}{1-R_q},\quad z=g+fJ_q .
+\]
+Here unread means ignored by that trajectory. With $\tau=(1-z)(1-q)$
+solve
+\begin{equation}
+ \frac{(1-y)(1-Q(y))}{y}=\frac{\tau}{z},\qquad
+ \tau_y=(1-y)(1-Q(y)).
+ \label{eq:ysolve}
+\end{equation}
+For $0<z<1$ the left side decreases strictly from infinity to zero.
+Define the update by
+\begin{equation}
+ B=\eta-(1-z)A,\quad L=\frac{y}{z(1-y)}
+       \left(\frac C{yC+\tau_y}-I\right),\quad
+ A_{\rm next}=U L U^\dagger B,\quad q_{\rm next}=Q(y).
+ \label{eq:ideal}
+\end{equation}
+All division in lists is entrywise. F8 gives $\langle L\rangle=0$.
+
+\paragraph*{Checking the scalar rule.}
+In the ordinary Gaussian integral $\E[Z\mid A]=A$, whereas the dark
+term sets $Z=0$. At a threshold site testing $Z$ against any integrable
+function of $A$ and the bit is therefore equivalent to testing
+$\eta_{\rm N}$. This uses a signed integral only on the $Z$ side.
+The click integrals of $\bar Z A$ and $|A|^2$ are $q$ and $q-dq(1-q)$.
+Their ratio at positive $q$ gives the linear rule. Thus
+$\eta_{\rm L}$ is the orthogonal projection of $\eta_{\rm N}$ on the
+space of bit-dependent multiples of $A$ in the positive observable law.
+The squared norms at a bit site are $q+(1-q)j_q$ and $q+(1-q)J_q$,
+respectively. For the second use
+$\E |A|^2 R_q/(1-R_q)=(1-q)J_q$ by \eqref{eq:J}.
+Consequently $j_q<J_q$ at $0<q<p$ because $(1-R_q)^{-1}$ varies on
+a continuous range on clicks. They agree at zero. Including all classes,
+\[
+ \E\bar Z\eta=\E|\eta|^2=q+(1-q)z,\qquad
+ \E\bar A\eta=q,\qquad \E\partial_A\eta=1-z .
+\]
+For the last equality use Gaussian integration by parts with
+$(\bar A-q\bar Z)/(q(1-q))$ in each of the ordinary and marked
+integrals, or differentiate at zero where the average slope is $1-g$.
+At zero $B=\one_{\rm het}Z$. Expanding at any state gives
+$\ell_i=z$ and $u_{ii}=z\tau$ in \eqref{eq:joint}.
+For $D_C=C/(yC+\tau_y)-I$, the new projection and squared norm are
+\[
+ \frac y{1-y}\langle C D_C\rangle=Q(y),\qquad
+ \frac y{(1-y)^2}\langle (y C+\tau_y)D_C^2\rangle=Q(y).
+\]
+For the second expression substitute $z\tau=z^2\tau_y/y$ in
+\eqref{eq:joint} after adding back $a_i^2$. To evaluate, use
+$\langle C^2/(yC+\tau_y)\rangle=(1-\tau_y)/y$ from F8 and
+$\langle C\rangle=1$, then expand the square. This proves the one-field
+recursion, with residual variance $Q(y)(1-Q(y))$.
+
+\paragraph*{Passing to the smooth maps at fixed depth.}
+For the polynomial approximants, on each class the ordinary field has
+law $aZ+\sqrt v G$ in the scalar rule, for its actual scalar projection
+$a$ and variance $v$. The dark measure is $d$ times the centered normal
+of variance $v$. Near every ideal positive-time state,
+$v>0$ and $a^2/(a^2+v)<p$, so the ratio of the dark density to the
+total one is at most $d(a^2+v)/v<1$. These observable one-field moments
+determine a law by Gaussian tails. To pass from F3 to weak empirical
+convergence in probability, from every subsequence extract one with all
+monomial averages converging almost surely by a diagonal choice. The
+bounded second moments imply tightness and higher moments pass all
+polynomial integrals to weak limits. The unique limit is therefore
+the indicated law. On unread or continuous classes apply the same
+argument to $(A,Z)$. Continuous tests of fixed polynomial growth converge
+also in expectation by higher moment bounds. This applies in particular
+to the squared difference of a polynomial update and the desired update
+on that polynomial trajectory.
+
+Approximate $(1-R_q)^{-1}$ by real polynomials in $x=|A|^2$ in
+$L^2(x e^{-x/q}\dd x)$ at the ideal state. To prove density take
+a function orthogonal to all polynomials. Its Laplace transform against this measure
+is analytic about zero by Cauchy--Schwarz, with all derivatives zero.
+Continuation to the imaginary axis and Fourier uniqueness give zero.
+This controls the $L^2$ error after multiplying by $A$ in both ordinary
+and marked integrals, by the bounded ratio of their radial densities.
+The mean derivative error is controlled by the integration by parts
+formula and Cauchy--Schwarz for the same integrals. Include the computed
+F3 centerings of each approximant. Thus the centered step and all its
+one-field scalar parameters approximate those for \eqref{eq:ideal} at
+the desired input parameters. Once a polynomial is fixed the errors vary
+continuously on a small neighborhood of that input, by Gaussian integration
+and the fixed denominator gap for the desired map.
+
+Choose polynomials backwards in the trajectory. Prescribe a small error
+per step and for the final scalar outputs. Once the last map is chosen,
+its continuity specifies an admissible incoming scalar error. Use that
+error as the preceding step's outgoing requirement and continue, with
+the first step exact. This works for any finite collection of trajectories
+in the proof, by imposing the smallest incoming tolerances at common
+steps. The filters and desired rule coefficients stay at their prescribed
+deterministic values. If the error of a step evaluated on its polynomial
+input has limiting mean square at most $\xi^2$ in normalized norm, the
+root mean square difference of the two output fields is bounded in limsup
+by $C(\xi+\Delta)$ where $\Delta$ is the preceding root mean square
+difference. Indeed use the operator bound and the Lipschitz constant of
+the desired centered rule, finite since $R_q\le d/(1-q)<1$ and
+$x e^{-x}$ is bounded. Iterating this inequality at fixed depth and
+sending $\xi$ to zero proves convergence for bounded Lipschitz tests in
+probability, for second moments in $L^1$ and for the expected inner
+products with $Z$ on nonthreshold sites by Cauchy--Schwarz. In particular
+for two such fields the difference between their expected squared
+distances per coordinate on any two classes tends to zero. For fixed
+polynomial approximants this holds by \eqref{eq:joint} after summing
+the bit integrals, even if the two trajectories use different prefixes.
+The mean square comparison then gives the assertion for the desired maps.
+It requires no positive joint law of hidden amplitudes at bit sites.
+
+\paragraph*{Fixed points and scalar rates.}
+Write $q_*(f,g)=Q(z_*)$ for the nonlinear fixed point
+$z_*=g+fJ_{Q(z_*)}$ from F1 and $q_L(g)=Q(z_L)$ for the linear one
+$z_L=g+fj_{Q(z_L)}$. Use the positive roots at $g=0$ in the present
+regime. The linear rule has the same uniqueness and strict crossing
+by the F1 proof. Indeed for $q=t/(1+t)$ and $h=t/(\rho-t)$ we have
+$j_q<t/\rho$, and writing $j=j_q$,
+\[
+ 1-q+h-(1+h)j-tj'/j=\frac{h\rho-q^2}{\rho+q}>0 .
+\]
+Here $h\rho>t>q^2$ and $j$ has the same initial slope as $J(t)$.
+Both roots persist continuously as $g\downarrow0$ by strict crossing
+and local differentiability. If $q=Q(v)$ is below its fixed point
+and $q+g>0$, then $v<z$ by the sign of the crossing residual.
+Also $z$ is at most the fixed coordinate by monotonicity. Comparing
+the two sides of \eqref{eq:ysolve} at $v$ and $z$ puts $y$ strictly
+between them. Hence both iterations from zero at $g>0$ increase to
+their fixed points. At $g=0$ nonlinear iteration from $q_L(0)>0$
+increases to $q_*(f,0)$ by the strict comparison on clicks.
+Denote its states by $q_j(f)$, including $q_0(f)=q_L(0)$.
+
+There is geometric convergence at each strict fixed point. Write
+$z=z(q)$ for the chosen output rule and $T(q)=Q(y)$ for the update.
+At a fixed point with $y=z$, implicit differentiation gives
+\[
+ T'(q)=Q'(z)\,
+ \frac{(1-z)/z+(1-q)z'(q)/z^2}
+      {(1-q)/z^2+(1-z)Q'(z)/z}\in(0,1).
+\]
+The denominator minus the numerator including $Q'$ is
+$(1-q)(1-Q'z')/z^2>0$ by strict crossing. A small interval therefore
+has contraction factor $\theta<1$, entered after finitely many steps
+by monotonicity. For $g=0$ these choices can be common for $f$ near
+one by continuity, first using the iteration at one with strict slack.
+In particular $0\le q_*(f,0)-q_j(f)\le C\theta^j$ there. Strict brackets,
+derivative bounds and finite entry into such an interval are effective
+at a given interior point by continuity with effective local enclosures
+from \eqref{eq:J}, \eqref{eq:xz} and \eqref{eq:ysolve}.
+
+\begin{plemma}{F5}{spectral initialization and refinement}\label{lem:F5}
+Use $q_L=q_L(0)$ for this prefix. In the real spectral problem of F4
+let $v$ be a real unit eigenvector for the largest positive eigenvalue
+of $W^{1/2}H W^{1/2}$. Set
+\[
+ M_L=P_{\rm unread}+\frac{1+\rho}{\rho+q_L}P_{\rm click},\qquad
+ R_L=d(I-M_L)+(1-q_L)M_L .
+\]
+Normalize $R_L^{-1}HW^{1/2}v$ to norm $\sqrt{mq_L}$ to obtain $w(f,0)$.
+Use zero fallback on ties or undefined operations. Take $j$ nonlinear
+steps \eqref{eq:ideal} with $g=0$ starting there at $q_L$, using only
+$U$ and prefix bits, to obtain $w(f,j)$. For fixed $f,j$ the prefix
+empirical law of field and bit converges in probability with second
+moments to the F9 target with $q$ replaced by $q_j(f)$. The remaining
+empirical field alone has the corresponding circular Gaussian limit.
+Moreover
+\[
+ \limsup_{m\to\infty}\E\|w(f,j+1)-w(f,j)\|_m^2
+ \le 4(q_*(f,0)-q_j(f)) .
+\]
+\end{plemma}
+\pf Take $g>0$ first and iterate the linear rule from zero with mixed
+data. Use subscripts $s,t$ for time, so $L_t$ is the filter at state
+$q_t$, $z_t=g+fj_{q_t}$, $c_t=1-z_t$. The notation $q_t$ in this
+paragraph refers to this linear trajectory. Write
+$B_t=\one_{\rm het} Z+(M_t-c_t)A_t$, where $M_t$ denotes the linear
+slopes (zero on heterodyne and dark). Denote limiting empirical inner
+products by $R_{st}=\E\bar A_s A_t$ from F3. Its formula gives
+\[
+ R_{s+1,t+1}=\langle L_s L_t\rangle\E\bar B_s B_t+
+                       z_s z_t\langle (C-I)L_sL_t\rangle .
+\]
+The right side is affine in $R_{st}$ with coefficient
+$\langle L_sL_t\rangle\E[(M_s-c_s)(M_t-c_t)]$. Indeed
+$A_s=q_s Z+G_s$ and $\E\bar G_s G_t=R_{st}-q_s q_t$, and all other
+terms contain only $Z$, slopes, bits and the two scalar states.
+The intercept is continuous in those states. For adjacent times the
+coefficient tends at the linear fixed point $z=z_L,q=q_L(g)$ to
+\[
+ \langle L^2\rangle\{z(1-z)+(1-q) f\rho/(\rho+q)^2\}<1.
+\]
+In fact $\E M=1-z$,
+$\E M^2=1-f-g+fp(1+\rho)^2/(\rho+q)^2$, and its variance is the
+bracket. At $y=z$ the filter is the one from F8 at that point of the
+input curve. The strict inequality is exactly
+$Q'(z)f\,\partial_q j_q<1$ by \eqref{eq:w5input}.
+The limiting coefficient is nonnegative. The limiting affine map
+fixes $q$ by evaluating at two copies of the identical field.
+Thus $|R_{t,t+1}-q|$ eventually obeys a recursion bounded by a fixed
+factor below one times the previous error plus a quantity tending to
+zero. Iterating and splitting at any fixed late time gives convergence
+to zero. Since the one-time norms tend to $q$ as well,
+$\lim_t\limsup_m\E\|A_{t+1}-A_t\|_m^2=0$.
+
+Write $\simeq$ for vanishing root mean squared normalized distance
+in the three successive limits $m\to\infty,\ t\to\infty,\ g\downarrow0$,
+using limsups. For the next calculation let
+$q=q_L$, $z=fj_q$, $\gamma=1-q$, $\mathcal C=U C U^\dagger$.
+All linear coefficients converge to these limiting ones. Replacing the
+auxiliary block by unread sites costs $O(\sqrt g)$ in root mean square by
+the class second moments of $Z,A_t$ and the bounded filter. Consequently
+\[
+ A_t\simeq (\mathcal C-\gamma I)(z\mathcal C+(1-z)\gamma I)^{-1}
+                      (M_L-(1-z)I)A_t .
+\]
+Multiplying by the bounded denominator and collecting yields
+$[\mathcal C(I-M_L)+\gamma M_L]A_t\simeq0$. The three entries of $R_L$
+are $d$ on dark, $\gamma$ on unread and
+$\gamma(1+\rho)\omega/(\rho+q)$ on click, all positive.
+Substitution gives $d(I-M_L)R_L^{-1}=I-W/\omega$. Using
+$\mathcal C=d(I-\lambda H)^{-1}$ and multiplying on the left by
+$I-\lambda H$ gives
+\[
+ (I-(\lambda/\omega)HW)R_L A_t\simeq0 .
+\]
+Left multiplication by $W^{1/2}$ puts this in the self-adjoint
+eigenproblem of F4. In that mixed experiment the prefix marginal is
+exactly the true one. Off the exponentially small F4 event all eigenvalues
+on the complement of the real top line are separated from $\omega/\lambda$
+by a fixed positive gap. Hence $W^{1/2}R_L A_t$ approaches the real span
+of $v$ in normalized root mean square. Substitution back into the last
+display gives the same assertion for $A_t$ and the line of
+$R_L^{-1}HW^{1/2}v$. Its unnormalized generating vector has norm at least
+the top eigenvalue divided by $\|R_L\|$, by the eigenvector equation.
+For fixed $g,t$ the exceptional events cost $o(1)$ by F3's fourth moments.
+The normalized length of $A_t$ tends to $\sqrt{q_L}$ in these limits.
+The distance to one of two vectors of prescribed length on a line is
+at most twice the distance to the line plus the error in length
+by orthogonal projection. We have proved
+\[
+ \min_\pm\|A_t\mp w(f,0)\|_m\simeq 0
+\]
+where for a scalar distance this means convergence to zero in root
+mean square.
+
+Follow with $j$ nonlinear steps on the same mixed data, producing
+$A_{t,j}$ with scalar $q_{t,j}$. For each fixed $j$ these states tend
+to $q_j(f)$ as $t\to\infty$ then $g\downarrow0$. The denominator gap and
+all filter bounds are uniform on a small neighborhood of these finitely
+many limiting states. Apply the preceding comparison inductively with
+the \emph{same} sign from the linear comparison. The desired rules are
+odd on bit and unread sites. On the disappearing heterodyne sites the
+cost is bounded in root mean square by the two class norms of $Z,A_{t,j}$
+times $\sqrt g$ and fixed multipliers, plus the previous comparison error.
+On other sites use the Lipschitz constants and scalar continuity, with
+coefficient errors bounded by a vanishing constant times the field
+norm. Thus the distance to the signed $w(f,j)$ vanishes in the same
+three limits. Both signs of the empirical mixed field, jointly with a bit where
+present and omitting any heterodyne outcome, converge to the same
+limiting symmetric law on each class. Apply the bounded Lipschitz
+and second moment comparisons to each sign before making the random
+choice. Since the marginal law of the data-only vector does not depend
+on $t,g$, this proves its asserted empirical convergence. No bit needs
+to be observed together with an amplitude at the same site.
+
+Let $B'$ be a deterministic positive-proportion group unread by the
+mixed experiment. Write $v_f=\E[Z_{B'}\mid U,O_f]$, where $O_f$
+includes the mixed data actually used. F1 and \eqref{eq:w5project} imply
+$\E\|v_f\|^2/|B'|\to q_*(f,g)$.
+Using additionally measured heterodyne coordinates on $B'$ as tests
+in F3 gives
+\begin{equation}
+ \lim_m \frac{\E\|(A_{t,j})_{B'}-v_f\|^2}{|B'|}
+           =q_*(f,g)-q_{t,j}.
+ \label{eq:unread}
+\end{equation}
+Indeed the expected cross product with $v_f$ equals that with $Z_{B'}$
+by measurability, and the latter divided by $|B'|$ tends to $q_{t,j}$
+as does the squared field norm there. For two consecutive iterates the
+triangle inequality in root mean square on $B'$ bounds their distance
+by the sum of two square roots from \eqref{eq:unread}. The cross-class
+comparison after F3 gives this same bound on all sites. Pass through
+the three limits, using the common sign. This proves the claimed bound
+on successive squared distances by monotonicity of the scalar states.
+\eop
+
+\paragraph*{Finite linear residual identity.}
+As a direct check on this initialization let $q=q_L$, $z=fj_q$,
+$\gamma=1-q$, $\mathcal C=U C U^\dagger$, and let $F_L$ be the linear
+fixed-point residual
+\[
+ F_L(w)=w-(\mathcal C-\gamma I)[z\mathcal C+(1-z)\gamma I]^{-1}
+                       [M_L-(1-z)I]w .
+\]
+For $w=w(f,0)$ and $s$ the positive top value, the exact identity is
+\[
+ [zd I+(1-z)\gamma(I-\lambda H)]F_L(w)
+       =(1-\lambda s/\omega)R_L w .
+\]
+Indeed the clearing calculation in F5 is an equality before the errors
+are dropped, giving $(I-(\lambda/\omega)HW)R_L w$ on the right.
+This reduces as displayed since $HW$ acts on $HW^{1/2}v$ by $s$.
+The left multiplier has smallest eigenvalue at least
+$z d+(1-z)\gamma(1-\lambda)>0$. Thus the normalized linear residual
+has failure $\le C_\eta e^{-c_\eta m}$ at each fixed tolerance $\eta$
+by F4. This conclusion uses the linear fixed-point map, distinct from
+the nonlinear full-record equation of F6.
+
+The squared norms of $w(f,0)$ on the prefix dark group, prefix click
+group and unread group divided by $m q_L$ tend to
+\[
+ f d(1-q_L),\qquad f[1-d(1-q_L)],\qquad 1-f
+\]
+by F5, since the dark submeasure of the scalar field has mass $d$ and
+conditional variance $q_L(1-q_L)$. For spectral diagnostics these
+three masses and the linear residual norm admit the two-direction
+experiment of H.1. Rotations within the three groups commute with
+$W,M_L,R_L$ and conjugate $H,\mathcal C$. On a simple top line they
+rotate the real eigenvector and the field with at most a common sign.
+Thus all four quantities are invariant. With the stated fallback that
+invariance holds also on ties. The special coordinate choices for the
+input in H.1 preserve these tests as well since an active real orthogonal
+change and an inactive unitary commute with $A$ of H and $C$ of G,
+and a common phase can be taken on output rows. No sitewise nonlinear
+statistics are sampled this way.
+
+\begin{plemma}{F6 and F13}{residual and sign comparison}
+\label{lem:F6}\label{lem:F13}
+For every fixed tolerance and fixed $\xi>0$, for $f<1$ sufficiently
+close to one and every sufficiently large fixed $j$ depending on $f$,
+the pilot $w(f,j)$ is typical for the full record and has full F9
+normalized residual within the tolerance with probability at least
+$1-\xi$ eventually. For every $\varepsilon>0$ there is a coarse
+$(f_0,j_0)$ such that for all fixed $f_0<f<1$ and sufficiently large
+fixed $j$ depending on $f$,
+\[
+ \limsup_m \E\min_\pm\|w(f,j)\mp w(f_0,j_0)\|_m^2<\varepsilon .
+\]
+\end{plemma}
+\pf For $f$ near one, the scalar fixed points differ from the full ones
+by $O(1-f)$ by the strict crossing and implicit differentiation.
+By the scalar rate, the coefficients at step $j$ thus differ from the
+full coefficients by $O(1-f+\theta^j)$. At $y=z$ the filter reduces
+to F8. The site changes away from the omitted block are bounded by
+$C(1-f+\theta^j)|w_i|$ by the denominator gap and boundedness of
+$T e^{-T}$. Filling the omitted bits costs at most $C$ times the field
+norm on that block, whose squared normalized value tends in mean to
+$(1-f)q_j(f)$ by F5. The expected squared change in the next step
+therefore yields
+\begin{equation}
+ \limsup_m\E\|F(w(f,j))\|_m^2\le C(1-f+\theta^j)
+ \label{eq:w5pilotrate}
+\end{equation}
+by F5 and the triangle inequality. The empirical bounded Lipschitz
+tests lose at most $2(1-f)$ on the omitted block, and the prefix target
+depends continuously on $q_j$ by the explicit Gaussian and conditional
+bit probabilities. The second moment follows from F5 on both blocks.
+Markov gives the first assertion.
+
+For two prefixes use a common auxiliary block and a common $B'$ beyond
+both. Measurements on disjoint sites commute. In this mixed experiment
+the two conditioning data sets are nested, so the two conditional
+means are nested orthogonal projections of the same square-integrable
+vector. The limiting expected squared distance per site of the means
+is $q_*(f,g)-q_*(f_0,g)$. Apply \eqref{eq:unread} on the common unread
+block at both ends. F3 transfers the squared distance between the two
+mixed fields to all sites before minimizing over signs. Comparing to the
+two data-only trajectories and minimizing over their relative sign then
+gives the root mean square limsup bound
+\[
+ \sqrt{q_*(f_0,0)-q_{j_0}(f_0)}
+ +\sqrt{q_*(f,0)-q_*(f_0,0)}
+ +\sqrt{q_*(f,0)-q_j(f)} .
+\]
+The common mixed experiment has the correct marginal for both nested
+prefixes. The first and third terms can be made arbitrarily small at
+their respective fixed fractions. The middle term is small uniformly
+over $f>f_0$ by monotonicity from the same projections and continuity
+at one. Choose $f_0$ first, then $j_0$, then $j$ for each $f$. \eop
+
+\begin{plemma}{F12(c,d)}{amplification and finite computation}\label{lem:F12}
+Choose fixed outer typicality and stability tests as in F9--F11, with
+slack. A sufficiently accurate fixed pilot followed by the local solve
+reaches a typical stable zero except with probability
+$\le C\exp(-c\sqrt m)$ for all sufficiently large $m$. More precisely,
+outside a Haar set of probability $\le C e^{-c m}$, conditional failure
+over masks is $\le C e^{-c\sqrt m}$. The constants depend on the physical
+point, thresholds and chosen pilot. In particular any prescribed inverse
+power is available eventually with the same pilot. For any polynomial
+bit target $D'$ there is a capped polynomial-bit procedure on sufficiently
+precise internal readings giving Euclidean error $2^{-D'}$ up to the
+common sign on the success event.
+\end{plemma}
+
+\pf At any fixed circuit and its true unconditioned mask law $\pi$
+we need the following special case of S1, the neighborhood
+inequality with $x_t=f(t)$, in the form
+\[
+ \Var_\pi f\le G_r\sum_s\pi(s)\sum_{t\sim s}(f(t)-f(s))^2 ,
+ \qquad t\sim s\ \text{means one flipped bit}.
+\]
+It follows also directly from the number-gap argument of F2 with
+$G_r=e^{2r}$. Indeed apply that argument to the diagonal operator
+$f$ on the number basis. In the annihilation commutator at site $i$
+only input occupation one contributes, and in the creation commutator
+only occupation zero contributes. In each case distinct contributing
+basis elements have distinct images. The sum of the two squared
+commutator norms on the state is exactly the mean squared change on
+flipping bit $i$. The change to the squeezed annihilators costs at
+most $e^{2r}$ in squared norm. This gives the displayed inequality
+and a uniform upper bound on compact squeezing intervals. The full
+local-chain gap theorem is unnecessary for this use.
+
+\paragraph*{Amplifying a stable event.}
+For a compact event $\mathcal A$ in circuit and mask with joint
+probability at least $0.95$, the set of circuits at which its section
+has mass at least $1/2$ has Haar measure at least $0.9$ by averaging.
+It is compact since the mask set is finite and the probabilities are
+continuous by \eqref{eq:w5speed}. Inner approximation gives such a
+compact event from a measurable event with slightly higher probability.
+Apply \eqref{eq:w5haar} to the distance to this circuit set.
+Its mean is $O(1/\sqrt m)$ by using the mass at zero in the lower tail.
+Thus outside Haar probability at most $e^{-c_\eta m}$ a circuit is
+within any fixed $\eta>0$ in Frobenius norm of some circuit in that
+set. Take $\eta$ small using \eqref{eq:w5speed}. The good strings at
+the latter circuit have mass at least $1/4$ at the former.
+
+At the given circuit let $D$ be Hamming distance to this set of strings.
+Then $\E D^2\le4\Var D\le4G_r m$ by Cauchy--Schwarz on $D>0$ and S1.
+Enlarge $G_r$ to at least one. For $M(t)=\E e^{tD}$ and
+$0<t\le1/(2\sqrt{G_r m})$, applying S1 to $e^{tD/2}$ gives
+\[
+ M(t)-M(t/2)^2\le G_r m(e^{t/2}-1)^2 M(t)\le G_r mt^2 M(t).
+\]
+Use $-\log(1-x)\le2x$ through $1/4$, iterate
+$\log M(t)\le 2\log M(t/2)+2G_r mt^2$ and let the iteration number
+tend to infinity at fixed $m$ (the variable is bounded). This gives
+$\log M(t)\le t\E D+4G_r mt^2\le2$ at the stated upper endpoint.
+For any fixed $\xi>0$,
+\begin{equation}
+ \Pr_\pi(D>\xi m)\le\exp(2-\xi\sqrt m/(2\sqrt{G_r})) .
+ \label{eq:w5ham}
+\end{equation}
+This proves the neighborhood principle. If extra events at the new
+data have joint failure $\le e^{-c m}$, impose them by Markov, losing
+at most $e^{-c m/2}$ in each of the two probability estimates.
+
+\paragraph*{Simultaneity for a typical observed pair.}
+In particular the F10 conclusion itself admits the two probability
+rates of F12 after decreasing the fixed field tolerances and reserving
+further slack in the inverse and compression bounds. To see this, use
+as initial event the F10 conclusion for \emph{all} eligible fields at
+the given mask and circuit, with stronger constants than desired. Take
+a compact subset as above. Suppose $(U',S')$ is in the enlargement of
+a pair $(U,S)$ in this subset. Any $w$ meeting the new, tighter
+typicality test meets the old one because changing bits increases
+bounded Lipschitz distance by at most the Hamming fraction. The second
+moment is unchanged. If $E$ is the set of differing sites,
+\[
+ \|F(w;U,S)-F(w;U',S')\|_m
+ \le C(\|U-U'\|\|w\|_m+\|P_E w\|_m).
+\]
+This follows by telescoping and the site growth bound. The right side
+is below half the old residual threshold by the squared-tail bound
+of F9, choosing the enlargement and tighter typicality tolerance after
+the old threshold. Thus every new eligible field with residual less
+than half that old threshold qualifies at the old data. The neighborhood
+proof of F9 transfers its inverse and compression bounds. A sufficiently
+small fixed variation of the scalar multipliers and site-map parameters
+is allowed too by bounded parameter derivatives, with linear growth
+allowed in the residual itself. The probability statement concerns
+one observed pair with all its eligible fields. It gives no uniform
+event for every mask at a good circuit.
+
+\paragraph*{Stability under this enlargement.}
+First choose the outer constants for the solver and any fixed number
+of perturbations in F9. Choose stronger tests at the initial pilot so
+the total solver travel lies strictly inside the desired ball.
+F6 and F10 give arbitrarily high fixed probability of those initial
+tests. Add the F4 gap and location, including a lower bound on the top
+eigenvalue, and the following tests on a finite list of vectors.
+On every site subset of size at most $\xi_0 m$ the normalized squared
+mass must be small for all pilot iterates, and for $\sqrt m v$ and
+$\sqrt m H W^{1/2}v$ at initialization. Each prescribed small mass
+is available with high probability by first truncating the second
+moment in F5 then taking $\xi_0$ small. For the two spectral vectors
+use $H W^{1/2}v$ proportional to $R_L w(f,0)$ with proportionality
+bounded by $C/\sqrt m$ by normalization, and
+$v=W^{1/2}H W^{1/2}v/\lambda_{\rm top}$ with the positive eigenvalue
+bounded below. The choices of required mass and then fraction can be
+made after fixing the finite depth.
+
+Use this compact good event in the neighborhood principle. Impose F4
+again on the new data. If primes indicate new objects, the difference
+of the two spectral matrices applied to the old top vector is bounded by
+\[
+ 2\|U'-U\|+\|(W'^{1/2}-W^{1/2})v\|
+       +\|(W'^{1/2}-W^{1/2})H W^{1/2}v\|.
+\]
+This follows by telescoping and the operator bounds. Both weight errors
+are controlled by the two mass tests. The old top eigenvalue is separated
+from the new complementary eigenvalues by a fixed margin if both F4
+location tolerances are small enough. Expanding in the new eigenbasis
+bounds the norm outside the new top line by this residual divided by
+that margin. Align the sign. The lower bound on the initialization
+norm, the mass test on its image and bounded $R_L^{-1}$ give arbitrarily
+small normalized starting error. At each subsequent fixed step the
+new error is at most a fixed constant times the previous error, circuit
+change and old field mass in norm on flipped sites. This follows by
+splitting the weight change at the old field and then applying the
+Lipschitz bound at the new bits. Choose the required masses and
+neighborhood small enough for this finite recursion. The full residual
+has the same continuity bound, and the empirical tests persist by
+Cauchy--Schwarz, Hamming fraction and target sign symmetry.
+F9 transfers the geometric bounds. The local solve now succeeds with
+the claimed probabilities. If comparison of roots is desired, use the
+old root as an approximate root at the new data. Its small-set mass is
+controlled by typicality or by the old displacement from the pilot.
+F11 makes the displacement small and local uniqueness identifies this
+zero with the one reached from the new pilot.
+
+The same proof with just the F4 and mass tests upgrades the fixed-error
+empirical assertions of F5 for each fixed $f,j$ to these two probability
+rates. For F6 choose the fraction and depth for a smaller tolerance first.
+A finite number of pilots, common-sign comparisons with slack and fixed
+continuous tests stable under the same enlargement are allowed. In
+particular this gives fixed-tolerance consistency, and a diagonal choice
+of pilots with errors tending to zero if no rate in $m$ is prescribed.
+For example take tolerances $1/l$, $l=1,2,\ldots$, with fixed
+fraction and depth chosen separately for each, and increase the size
+switches so both failure bounds for the selected tolerance are at most
+$m^{-3}$. This gives a deterministic sequence of designs with vanishing
+normalized residual and typicality error in probability. For any
+coupling of the Haar circuits across sizes, almost every circuit sequence
+eventually has the asserted conditional success by summability. This
+diagonal example is not a complexity claim for a growing-depth pilot.
+The algorithm uses one fixed design for the chosen margins. We make no
+claim of recovery of a uniquely defined global field.
+
+\paragraph*{Precision and caps.}
+Use the actual $k/m$ and squeezing consistently in the field equation.
+At large $m$ these perturbations preserve all fixed margins. For the
+scalar roots isolate strict brackets near the chosen positive solutions,
+bounded away from the endpoints. The equations are \eqref{eq:xz},
+\eqref{eq:ysolve} and F1 including its linear variant. All crossings
+used here are transverse, as are the input root and the monotone scalar
+solve. The series \eqref{eq:J} and its local derivatives have geometric
+tails times polynomials on compact interior intervals. For a target
+of $P$ bits an $O(P+1)$ number of terms with a fixed large multiplier
+suffices there. Logarithms and exponentials can be bounded by rescaling
+to bounded arguments and summing the power series with a geometric or
+factorial tail, and square roots by rational bisection. For example use
+$\log x=2\sum_{j\ge0}[(x-1)/(x+1)]^{2j+1}/(2j+1)$ after power-of-two
+rescaling to $[1,2]$, also computing $\log 2$ this way. Taylor's formula
+on arguments of size polynomial in $m$ uses polynomially many terms
+and guard bits by the factorial bound. Use two trisection probes and
+retain a shorter bracket as soon as one sign is certified. With a strict
+local derivative bound one probe is separated by a constant times the
+width in function value. The nested scalar solves have fixed depth and
+bounded local sensitivity. Thus polynomial-bit targets cost polynomial
+bit time. A finite initial bracket search can be hardwired on the
+chosen neighborhoods or by increasing precision until strict signs and
+derivative bounds are certified.
+
+For initialization power $I+W^{1/2}H W^{1/2}$ to $m^2$ on every real
+basis vector, selecting a column of nearly largest norm and normalizing.
+This real symmetric matrix is positive semidefinite with top value
+$\Lambda$ bounded away from one on the good event. Every complementary
+value is at most $r_1\Lambda$ for fixed $r_1<1$. Some column has top
+component at least $\Lambda^{m^2}/\sqrt{2m}$ in magnitude, and each has
+complementary norm at most $(r_1\Lambda)^{m^2}$. Even a column within a
+factor of two of maximal length gives vanishing directional error.
+Norm growth at most $2^{m^2}$ and telescoping allow
+$O(m^2+\log(m+1))$ guard bits to preserve this comparison. If the pilot
+itself is tested to a higher precision one may increase the power to a
+fixed multiple of $m^2+P$ and the guard proportionally. The initialization
+sign is immaterial.
+
+Use $N=O(m(D'+m))$ damped steps for a final ideal error
+$\le2^{-D'-m}$, with a sufficiently large constant by F11. The
+finite-depth initialization only needs small fixed error, since a
+nearby initial vector at the exact data satisfies the solver bounds with
+slack and reaches the same local root up to sign. For the step arithmetic
+use neighborhoods with inverse bound doubled and norm $\le C\sqrt m$.
+The inverse identity and bounded site derivatives give a polynomial
+Lipschitz bound $m^{C'}$ per step including data and coefficient
+perturbations, with a possible fixed multiplier. Round to dyadics after
+linear solves. Rational elimination on dyadic matrices has polynomial
+bit cost by clearing denominators and using minors for the successive
+Schur entries, whose bit sizes are bounded by the determinant expansion.
+Use $D'+O(m+(N+1)\log(m+1))$ bits with sufficiently large constants,
+in addition to the initialization guards, for internal readings and local
+arithmetic. Indeed the accumulated error is bounded by summing the
+geometric propagation of the per-step errors with factor $m^{C'}$,
+so it can be kept below $2^{-D'-m}$ throughout. The ideal paths stay
+strictly inside the bounds, justifying the perturbation induction.
+Set fixed polynomial work and magnitude caps with fallback on singular
+or inconclusive operations. They can be chosen to cover the good paths,
+yielding a worst-case bit bound. Constants for pilot choice, margins and
+the onset need only exist. This is an internal precision assertion. Using
+short external input readings requires the separate circuit and squeezing
+couplings. \eop

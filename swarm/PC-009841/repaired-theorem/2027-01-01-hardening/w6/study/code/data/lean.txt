@@ -1,0 +1,8 @@
+'W6.conditional_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.cap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.fiber' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.positive_redraw' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.list_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.norm_J' depends on axioms: [propext, Classical.choice, Quot.sound]
+'W6.lowering_J' depends on axioms: [propext, Classical.choice, Quot.sound]

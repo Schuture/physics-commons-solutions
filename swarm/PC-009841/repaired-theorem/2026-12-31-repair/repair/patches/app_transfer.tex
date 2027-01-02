@@ -1,0 +1,281 @@
+
+\section{From a fixed record to a fitted root}\label{app:transfer}\label{sec:transfer}
+This section proves an implication to Criterion E. For a fixed physical point with $\beta>1$ the only further inputs to the implication are the following two conditional-completion bounds, analyzed in the subsequent sections.
+\begin{description}
+ \item[W10.] For some fixed $h>0,C<\infty$, $\E_V(\Pw+\Pb)^{1+h}\le m^C W_*^{1+h}$ uniformly at sufficiently small tolerance with alignment.
+ \item[W11.] For every $D_1$ an estimator for the fixed record and completion, capped to $[0,\min(1,m^{C_2}W_*)]$, has mean absolute error $\le m^{-D_1}W_*$ for $\Pw$, in $V$ and its coins. Here $C_2$ may depend on $D_1$. We require the estimate also for the supremum of the mean coin error over sufficiently accurate polynomial-bit readings of one exact record and completion. Computation has polynomial bit caps on all inputs.
+\end{description}
+Neither assumption is used for T1--T3 or T5--T8 below. The actual solver will need only finitely many fixed-accuracy tests in addition to a small residual. Use $w=\sqrt d A$ as the variable of integration. For fixed scalar $v$ and record $S$ set
+\[
+ \mathcal B=\sqrt d(M_v(A)-c A),\quad F=w-U L_v U^\dagger\mathcal B,
+ \quad L_v(s)=\frac{s-v}{1-v-c(s-v)}\quad(s=\lambda,-\lambda,0),
+ \quad J=\partial_w F.
+\]
+Thus $F=\sqrt d F_v$. Count regular roots with Haar weight in the circuit and counting measure in $S$ and the roots (write $\mathcal R_v$ for this measure). All neighborhoods and constants in the transfer are at a fixed physical point.
+
+\subsection{The integration measure}
+\begin{plemma}{T1--T3}{root and reference integrals, proved}\label{lem:rootint}\label{lem:T1}\label{lem:T2}\label{lem:T3}
+On the typical base locus, for nonnegative measurable $G$,
+\begin{equation}
+ \int G\,\dd\mathcal R_v
+ =\sum_S\int\dd^{2m}w\,\varrho_v(w)\int \dd\pi_w(Y',b)
+                         \int\dd V\,|\det J|G .
+ \label{eq:T1}
+\end{equation}
+Here $Y'=U^\dagger\mathcal B$, $b$ is the extra unit image in the matched frame, $\varrho_v(w)$ the density of $F$ at zero at fixed $S,w$, and $\pi_w$ is the disintegration described below. The base consists of $(S,w,Y')$, with scalar $v$ fixed. For each $\eta>0$, sufficiently small fixed \emph{base} tolerances in $|v-a|$ and F9 typicality give
+\begin{equation}
+ \sum_S\int\dd^{2m}w\,\varrho_v(w)\int\dd\pi_w\, W_*\le e^{\eta m}
+ \label{eq:T3}
+\end{equation}
+on that locus even without alignment or any extra-column tests. Choose $\kappa>0$ sufficiently small. For $\mathsf J=\sum_i\log\max(s_i(J),\kappa)$ and $M_0=\E_V\mathsf J$ at fixed record,
+\begin{equation}
+ |\det J|\le e^{\mathsf J},\quad |M_0|\le\eta m,\qquad
+ \Pr_V(|\mathsf J-M_0|>u)\le 2e^{-c_\kappa u^2}.
+ \label{eq:T2}
+\end{equation}
+Equality in the first bound holds on $\|J^{-1}\|\le1/\kappa$. The three estimates also hold with just the base tolerances.
+\end{plemma}
+\pf Write $w'=U L_vY'$. First $Y'$ is uniform on the complex sphere of radius $\|\mathcal B\|$. Its two real active lists and inactive block have Dirichlet squared fractions as in F10. Independently, the cosine between the active lists has density proportional to $(1-u^2)^{(k-3)/2}$. The real parallel product $\re \mathcal B^\dagger w'$ and squared length $\|w'\|^2$ equal the sums of the three squared lengths weighted by $L_v(s)$ and $L_v(s)^2$. The imaginary product is the dot product of the active lists times $L_v(-\lambda)-L_v(\lambda)$. The perpendicular direction of $w'$ is uniform in complex dimension $m-1$. Fixing the lengths, cosine and direction in this order gives a regular disintegration at $w'=w$, sampling orientations of the input lists by conditional rotations. Then $U$ is fixed on two matched complex directions, with a Haar completion in dimension $m-2$. Revealing the extra unit image $b$ leaves Haar $V$. These facts follow from conditional frame invariance and the Vandermonde determinant for the three distinct real multipliers. On the base locus all squared lengths divided by $m$, both Gram pivots and the perpendicular squared radius divided by $m$ are bounded away from zero and the cosine stays away from its endpoints by F9. Thus these are smooth local coordinates (using sphere charts), since taking a frame to its prescribed images is a smooth submersion, locally trivialized by Gram--Schmidt. In particular $U\mapsto F$ has full real rank there.
+
+For a direct proof of the Jacobian in \eqref{eq:T1}, in a Haar chart $U=(u_1,u_2)$ solve for $u_1$ of real dimension $2m$ using the nonsingular minor $\partial_{u_1}F$. At a regular root $(w,u_2)\mapsto(u_1(w,u_2),u_2)$ has absolute Jacobian $|\det J|/|\det\partial_{u_1}F|$. The Haar chart density divided by the latter denominator gives the fixed-$w$ disintegration density at zero by changing from $u_1$ to $F$. This agrees pointwise with the smooth sphere construction above by continuous change of variables for compactly supported chart tests. Partition the regular incidence locus by countably many such local charts, using smaller patches to have injectivity; integrating nonnegative functions counts each regular root once. No claim about singular roots is needed.
+
+The lengths and cosine to the two normalized parallel coordinates and squared perpendicular radius have Jacobian and reciprocal at most polynomial by the uniform margins and the Vandermonde calculation. The cosine density is polynomially bounded. The perpendicular volume element per unit squared radius $R^2$ and normalized angular measure is
+$\pi^{m-1}(R^2)^{m-2}/(m-2)!$.
+Consequently on the base locus, with errors as small as desired in normalized log by shrinking those tolerances, F10's Dirichlet calculation gives
+\[
+ \varrho_v(w)\le(\pi\mathrm e r_0)^{-m}
+ \exp\left[m\left(\left\langle\log\frac{zC+c\gamma}{z+c\gamma}\right\rangle
+                    +o(1)\right)\right],\qquad r_0=\frac{q\gamma}{z+c\gamma}.
+\]
+This proof includes all three scalar widths. A spherical cap alone has power $2m-3$ in its small radius at fixed $m$, by local coordinates on the real sphere in $\C^{m-1}$. Thus an estimate with power $2m$ for that conditional cap, uniform down to radius zero, is false. Multiplying the density bound by the bit-weighted field volume in F10 gives normalized log at most $-\mathcal I$ plus the stated errors.
+
+Write $P_{\rm ref}$ for independent bits with dark probability $d$. At the target the normalized log ratio $W_*/P_{\rm ref}(S)$ is
+\[
+ -\tfrac\alpha2\log(1+\nu)+f_0(x)-x\log a-\log t+
+                       \phi(-\log\gamma)=\mathcal I .
+\]
+Indeed $-\mu+a\E|M|^2=-\ell$ cancels the mean $t|A|^2$ inside the remaining log terms of $\Phi$, including the dark identity $t|A_i|^2+\log R_i-\log t=0$. Use $\Ent(1-z,x)=-x\log a-(1-z)\log t$, $t=d/\gamma$, and \eqref{eq:Ffg}. All comparisons use continuous tests with at most quadratic growth and the required scalar closeness. This proves \eqref{eq:T3} independently of $b,V$.
+
+Finally $J$ is uniformly Lipschitz in $V$ in Frobenius metric by its product formula. Singular-value comparison makes $\mathsf J$ Lipschitz with constant $O_\kappa(\sqrt m)$. This proves the tails by Haar concentration and implies $\E_V e^{q_0(\mathsf J-M_0)}\le C_{q_0}$ for each fixed real $q_0$. Deleting the matched blocks changes the clipped sum by $O_\kappa(1)$ by singular-value interlacing and bounded norm. The rest satisfies \eqref{eq:logint} and the same mean estimate by boundedness, after centering errors are made small. Here one may fix any sufficiently small $\kappa$ before choosing $\eta$, as shown by the limiting inverse bound in F7. This proves \eqref{eq:T2}.\eop
+
+\subsection{Null derivatives and the location of the photons}
+The following localization estimates will be used in removing the windows. For this subsection use actual $a=v$, $t=1-v$, $B=M-c A$, $H=H_v$, $D=M'_v-cI$, $R_J=J^{-1}$. Put $P_I$ equal to the complex projector on the rotated inactive inputs, $P_d$ the dark projection, and $Z=P_I M,\ V_d=P_d A$. Use $[u,v]=u^\dagger v/m$. The matched orthonormal frame $e_i$ can be taken by orthogonalizing $A,M,Z$, with $e_3$ the extra line. Indeed $M-Z$ and $Y$ span the two active directions. All pivots for the normalized Gram matrices stay bounded away from zero.
+
+On regular branches use the derivative $\partial_E$ in the tangent direction $EU$ for skew-Hermitian $E$, extended complex linearly to all matrices. For variable coefficients it acts only to its right. Put $L_E=\partial_E/m$. For $f_n=\Pi_S\Psi_n(U)$ with $\Psi_n$ the \emph{physically normalized component} at total $n$, one has
+\[
+ L_E f_n=m^{-1}\Pi_S\,\dd\Gamma(E)\Psi_n,\qquad
+ \dd\Gamma(E)=\sum_{ij} E_{ij}a_i^\dagger a_j .
+\]
+The adjoint for the pulled-back Haar volume with compact localization is
+\[
+ L_E^*=L_{E^\dagger}-\eta(E^\dagger),\qquad
+ \eta(E)=-m^{-1}\sum_{ij}\partial_{ij} E_{ij}
+\]
+where $\partial_{ij}$ is indexed by the ordinary coordinate matrix unit. Indeed the matrix Lie algebra conjugation is $E\mapsto-E^\dagger$ and fixed invariant directions have zero divergence. For a varying field the divergence is the trace of its differential in this trivialization. For each $i$ put
+\[
+ E_{Zi}=Ze_i^\dagger/\sqrt m,\quad E_{iV}=e_iV_d^\dagger/\sqrt m,\quad
+ E_{ZV}=ZV_d^\dagger/m,\quad E_{ii}=e_ie_i^\dagger .
+\]
+Each of the first three adjoint matrix fields $E^\dagger$ satisfies $L_{E^\dagger} f_n=0$, by annihilation in an unoccupied input mode or creation on a dark site. This statement is pointwise.
+
+\paragraph{The restricted divergence calculation.}\label{sec:div}
+The estimate needed, to any fixed accuracy outside exponentially small conditional probability and at sufficiently small record errors, is
+\begin{equation}
+ \eta(uv^\dagger/m)=[M,u][v,Y]+o(1)
+ \label{eq:div}
+\end{equation}
+for $u=Z$ and $v=A,M,Z,V_d$, and for $v=V_d$ and $u=A,M,Z$. Here $o(1)$ uses the successive fixed-error convention. This includes linear combinations for the indicated frame with the derivative of each frame coefficient accounted for below. For arbitrary columns it would be false. Holding the columns fixed at the numerical values of $M,Y$ at a point gives zero divergence of an invariant field but a strictly positive right side.
+
+For skew-Hermitian $E$ differentiation gives
+\[
+ \dot A=R_J(EA-H E B),\qquad
+ \dot Z=E Z-P_I E M+P_I M'_v\dot A .
+\]
+Use $\dot M=M'_v\dot A,\ \dot V_d=P_d\dot A$. Under complexification the action on conjugate coordinates is $-E^T$. For a term $T(Eh)$ in $\dot u$, the first-column contribution to $-\eta(uv^\dagger/m)$ is
+$\tr_+(T)[v,h]+O(m^{-1})$, where $\tr_+$ is normalized complex trace of the complex-linear part. Indeed if $Tz=T_+z+T_-\bar z$, then on direction $ij$ the $i$th component is $(T_+)_{ii}h_j-(T_-)_{ij}\bar h_i$. The second term sums to a bilinear form divided by $m^2$, bounded by $O(1/m)$. The second-column contribution has the opposite sign and the reversed conjugate pairing by the same rule. Each normalized Gram coefficient has first derivatives bounded by a constant along unit Frobenius directions by the displayed derivative formulas, so its contribution to the normalized divergence along a bounded outer product is $O(1/m)$.
+
+There is an equivalent finite check that keeps the antilinear corrections and the effects of the moving frame. Let $X_l$ be a Frobenius-orthonormal real basis of skew-Hermitian matrices. It is also a complex orthonormal basis of the complexified matrix space, and
+\[
+ \eta(uv^\dagger/m)=m^{-2}\sum_l
+   \left[(\partial_{X_l}v)^\dagger X_lu-(X_lv)^\dagger\partial_{X_l}u\right].
+\]
+For a term $T(X_lh)$ in the variation of $u$ the contracted second sum before its minus sign is exactly
+\[
+ m\,\tr_+(T)\,v^\dagger h-\bar h^T T_- \bar v .
+\]
+Indeed $\sum_l\overline{(X_l)_{ij}}(X_l)_{ab}=\delta_{ia}\delta_{jb}$ and $(X_l)_{ab}=-\overline{(X_l)_{ba}}$. This also shows why scalar frame coefficients have a lower-order derivative contribution. For a coefficient $s$ multiplying $u$, that extra term is $-m^{-2}\partial_{uv^\dagger}s$. For $s$ multiplying $v$ it is $-m^{-2}\partial_{uv^\dagger}\bar s$. The norm of this direction is $O(m)$ for the unscaled columns. Thus either term is $O(m^{-1})$ under the stated bounds.
+
+Here are the trace limits used in this computation.
+\[
+\begin{array}{c|rrrr}
+ T&I&M'_v&P_d&P_I M'_v\\ \hline
+ \tr_+(T R_J)&1&c&d&(1-\alpha)c\\
+ \tr_+(T R_J H)&0&0&0&(1-\alpha)c\,l_0
+\end{array}\qquad l_0=-a/(t+ac)
+\]
+with limiting scalars on the right. To prove the table discard the matched block by a bounded-rank change on the inverse-bounded event of F9, also discarding finite rows and columns of the multipliers. On the remaining space the F7 disk permits uniform fixed-degree approximation by the geometric series. For real trace apply the word calculation there to products with centered $H,D$, and any of the displayed input or output factors. For example, for a single output factor $T$, terms $T(HD)^j$ with $j\ge1$ end by combining $DT$ cyclically. The centered and scalar parts leave alternating centered words with zero trace. Terms $T(HD)^j H$ have the same zero trace by centering $T$ or removing it. For $P_I(cI+D)(HD)^j$ center $P_I$ in the $D$ term. In the scalar term combine $P_I H$ for $j>0$, leaving centered alternating words after splitting the product into its scalar and centered parts. With a final $H$ in the $D$ term combine it cyclically with $P_I$, and in the scalar term with $j>0$ combine both end $H$ factors with $P_I$. Only $j=0$ in the scalar term contributes, with inactive-sector mean $(1-\alpha)c l_0$. These reductions use that $P_I$ and $H$ are jointly diagonal on the input and $P_d,M'_v$ jointly diagonal in the site phases. Small trace errors cost arbitrarily little at fixed word length. For imaginary parts, in these gauges complex conjugation of the Haar isometry preserves its law and reverses the imaginary trace. The gauges persist up to bounded rank after moving the removed modes to coordinate axes as in F9. Thus the imaginary means vanish up to $O(1/m)$, and fixed trace words concentrate by the trace Lipschitz estimate. All statements allow the conditional probabilities indicated above.
+
+Consequently $-\eta(uv^\dagger/m)=[v,\Lambda_u]-[\Lambda_v,u]+o(1)$, with
+\[
+ \Lambda_A=A,\quad\Lambda_M=cA,\quad\Lambda_{V_d}=dA,\quad
+ \Lambda_Z=Z-b B,\qquad b=(1-\alpha)t/(t+ac).
+\]
+For clarity, at the limit set $g=\ell/t$, $Z_0=[Z,Z]=bz$. Then
+\begin{align*}
+ [A,A]=[A,M]&=g,\quad [M,M]=g+z/t,\quad [Z,M]=Z_0,\quad [A,Z]=-u_0Z_0,\\
+ [V_d,A]=[V_d,V_d]&=d\gamma g,\quad[V_d,M]=0,\quad
+ [Z,V_d]=-d\gamma Z_0(u_0+g/z),\quad u_0=a/t .
+\end{align*}
+The inactive length follows by applying $1+cL$ to the F9 input lengths and dividing squared sizes by $d$. Use $[Y,Z]=0$ and the dark Gaussian integral for the next entries. For the last entry project $Z$ onto $A,M-A$, perpendicular with squared normalized lengths $g,z/t$, since the extra direction has zero limiting overlap with $V_d$. Substituting these Gram entries gives, for the row $u=Z$ and $v=A,M,Z,V_d$, respectively, the four values of $-\eta$
+\[
+ -Z_0(g,\ \mu,\ 0,\ t d\gamma g).
+\]
+For $v=V_d$ the three values for $u=A,M,Z$ are $-td\gamma g(g,g+z/t,Z_0)$. This proves \eqref{eq:div}. Equivalently, if $\mathcal G$ is the limiting Gram matrix ordered as $A,M,Z,V_d$, and the columns of $\mathcal C$ are the coefficients of the four $\Lambda$'s in that basis, the limiting matrix of $\eta$ is $\mathcal G\mathcal C-\mathcal C^T\mathcal G$. The seven entries are also checked symbolically in \texttt{code/identities.py}. In particular with $p_0=\eta(E_{ZV})$,
+\[
+ p_0\longrightarrow t Z_0d\gamma g>0,\qquad
+ \omega_i=\eta(E_{Zi})\eta(E_{iV})/p_0,\qquad
+ \sum_i\omega_i=\mu+o(1),\quad \omega_3=o(1).
+\]
+The center scalars may be complex. All accuracy assertions in this paragraph are for the specified varying fields only.
+
+
+\subsection{Localization with slack}\label{sec:slack}
+Fix an inverse bound, a sufficiently small sparse compression threshold and then a positive sparsity fraction from F9, leaving slack for neighborhood perturbations. Denote a lower bound on the resulting radius of local uniqueness by $\mathfrak b$ in scaled normalized norm. In fact when the inverse and sparse bounds hold with these constants at a root, local uniqueness with a common radius follows from the sparse perturbation proof of F9 by integrating the derivative on a segment, whether or not the root is typical. At fixed bits the change in $D$ has small norm except on a small fraction of sites by its Lipschitz bound. Choose $\mathfrak b$ small also compared to the limiting field norm.
+
+Use a coarse F5 pilot fixed by F13. At the actual circuit the inner pilot condition imposes distance up to sign $<\mathfrak b/30$ from this pilot, a top eigenvalue close to $\sqrt{b_+}$ and a lower gap and normalization bound in F5. Use an interval strictly above $\sqrt{b_*}$, with successively nested intervals around $\sqrt{b_+}$ and a second eigenvalue cutoff strictly below their lower endpoints. The outer pilot condition relaxes the constant bounds strictly and allows distance $\mathfrak b/4$. Allow intermediate margins throughout. At the inner level include small squared-mass tests for the scaled top vector, its image and all coarse iterates on every set of at most a sufficiently small fixed fraction of coordinates, using a fixed positive bound. They are met with any prescribed large fixed probability by F5, with the fraction chosen after the bound. The maximum is computed by sorting squared moduli.
+
+At any root consider
+\[
+ U_{\theta,\theta'}=(P_0-P_3+e^{-i\theta'}P_3+e^{-i\theta}Q_0)U,
+ \qquad P_3=e_3e_3^\dagger .
+\]
+These rotations leave the root and the two matched constraints unchanged. Require the following properties for a \emph{localized} root.
+\begin{enumerate}
+ \item The outer pilot condition holds at zero phase. The normalized norm and Gram bounds hold with strict slack. The inverse and sparse bounds, a positive lower bound on $|p_0|$, and $|\sum\omega_i-\mu|,|\omega_3|$ below small fractions of the respective window widths hold on the entire torus. Use errors well inside the plateaus.
+ \item On the torus the absolute phase derivatives of $\log|\det J|$ are at most $C'\sqrt m$.
+ \item At every shifted circuit a real unit vector in the larger fixed top spectral interval, of admissible normalization, yields by the coarse pilot formula a vector within $\mathfrak b/4$ of the root up to sign. The threshold below this interval is above the unshifted second eigenvalue cutoff.
+\end{enumerate}
+The root may have additional typicality or alignment constraints. The conditions above are for analysis. The algorithm need not make the sparse or torus tests.
+
+\begin{plemma}{T5--T6}{common bases and multiplicity, proved}\label{lem:T5}\label{lem:T6}
+At sufficiently small base tolerance, call a base common if the probability of the inner pilot condition over the entire remaining Haar isometry in dimension $m-2$ is at least $e^{-c_1m}$ for a sufficiently small fixed $c_1>0$. Otherwise call it rare. On common bases the conditional probability of failure of localization is at most $e^{-2c_5m}$ for some $c_5>0$. In particular except for a set of third images of probability at most $e^{-c_5m}$ the failure probability in $V$ at a common base is at most $e^{-c_5m}$. At unshifted circuits localized roots have multiplicity at most two per mask and grid value, and at shifted circuits their images have bounded multiplicity.
+\end{plemma}
+\pf Take the distance in Frobenius metric to the inner event. Its mean is at most $\sqrt{(c_1+o(1))/c_{\rm H}}$ by the lower tail at zero in Haar concentration with constant $c_{\rm H}$. A fixed-radius neighborhood is contained in a strictly relaxed condition by the operator-norm Lipschitz bound on the pilot matrix, perturbation of its simple top line by spectral projection, and finitely many Lipschitz steps with normalization bounded below. The small-mass conditions persist with slightly larger thresholds by triangle inequality. Take $c_1$ small relative to the squared radius. The upper tail now gives exponentially small probability of failing that relaxed condition. At the base, before revealing $b$, the two phases act by right multiplication on the remaining input line and its complementary input space and hence preserve Haar measure. Use a fixed fine phase net and operator-norm continuity to obtain the relaxed properties including the gap and masses simultaneously. This argument would be invalid for an already conditioned third image if its own phase were still to be varied.
+
+For any fixed target accuracy of the third-image test its failure at a sufficiently typical base costs $e^{-c_bm}$ by the sphere argument in F14, uniformly in its phase by circularity and a fixed net. Conditional F9 and the divergence calculation supply the inverse, sparse and center conditions at fixed phases, allowing strengthened constants, then small fixed base and third-image tolerances, with exponentially small failure. The same holds at nearby $v$ since the multipliers vary continuously, all moment errors are arbitrarily small and the proof uses strict margins. Extend by a fixed net and perturbation: at fixed field and bits the matrices vary Lipschitzly in phase in operator norm, as do inverses on the gap set. In the exact divergence formulas the trace terms and the bounded bilinear corrections vary Lipschitzly by the same proof; the frame derivative terms have the same bound after the normalized Gram construction. In particular both $\omega$ centers vary by $O(|\delta\theta|+|\delta\theta'|)$ on such neighborhoods.
+
+For the log determinant derivative take a smooth real function $h(s)$ of squared singular value equal to $\tfrac12\log s$ above the squared inverse gap with slack and constant near zero, interpolating by a smooth step on a smaller positive interval. Its first two derivatives are bounded on the common spectral range. For $T=J^T J$ the derivative of $\tr h(T)$ is $\tr h'(T)\dot T$ by polynomial approximation in $C^1$. Both $T,\dot T$ are uniformly bounded in operator norm and Lipschitz in Frobenius norm in the remaining isometry, directly by the product formula for $J$. The dotted matrices refer to either phase. Divided differences bound the Frobenius Lipschitz constant of $h'(T)$ by $\sup|h''|$. Thus the derivative of the trace is $O(\sqrt m)$-Lipschitz in that isometry and $O(m)$-Lipschitz in phases. Its conditional mean is zero by Haar phase invariance on the whole completion. A polynomial phase net and concentration imply a failure probability below $e^{-Lm}$ for any chosen $L$ by increasing $C'$. This uses a smooth function only here, with no differentiation of the clipped log of T2. On the inverse event this is the required derivative. A union bound gives the stated failure estimate; disintegrating and using Markov gives the assertion about $b$.
+
+For the actual circuit there are two signed pilot balls of diameter below the uniqueness radius. For a shifted circuit, up to common phase the shift changes $U$ by complex rank at most three. The weighted pair matrix changes by complex rank at most six, hence the real symmetric matrix by rank at most twelve, with the common phase producing an orthogonal similarity. By the unshifted gap and min--max the new subspace above the specified threshold has real dimension at most thirteen. This anchor is part of the assertion. At a given shifted circuit, cover its admissible normalized starting vectors in that subspace by a fixed fine net, requiring at most $(1+2/\varepsilon)^{13}$ centers. With the fixed normalization bound the final pilot map is uniformly Lipschitz in the starting vector in normalized norm. Two roots covered by one net ball and sign are therefore within $\mathfrak b$ and coincide. The shift can be inverted from the new circuit and root since $P_0,P_3$ are unchanged. This proves bounded multiplicity.\eop
+
+\begin{plemma}{T7}{window replacement, proved}\label{lem:window}\label{lem:T7}
+Choose the windows of W2 as below. Integrated in $\mathcal R_v$ over localized roots, $|\Pw-P_U(S)|$ is smaller than every inverse power of $m$. For $\Pb$ the same holds compared to the joint probability of that mask and the pinned total, even though the latter total depends on the root. Both estimates allow summing over polynomially many grid values.
+\end{plemma}
+\pf We give the localization needed for integration by parts first. On the unshifted regular incidence manifold impose only the following open restrictions, relaxing each through finitely many nested positive margins: the actual pilot gap, normalization and distance up to sign (outer radius still below $\mathfrak b/2$), field and Gram bounds, inverse and sparse bounds sufficient for the same uniqueness radius, and the pivot lower bound. These include a neighborhood of the localized set, and permit all shifts of size $o(1)$ in the torus, using the fixed slacks. Use no test of the full torus on cutoff supports. Each enlarged set has multiplicity at most two, and its closure is compact within the regular locus because $U$ is compact, the field bounded at fixed size, and the inverse and Gram bounds closed there.
+
+Call a scalar bounded in this calculus if its order-$r$ derivatives in fixed left directions of Frobenius norm at most one are $O_r(m^{r/2})$ including $r=0$. For a column require bounded Euclidean length and derivative bounds $O_r(m^{(r-1)/2})$ for $r\ge1$. The columns $A,M,Z,V_d$ divided by $\sqrt m$ and the matched frame satisfy these bounds. The first derivative follows from the formula in Section~\ref{sec:div}. For higher orders differentiate the implicit equation, putting the highest derivative on the left with $J$. Each other term uses products of lower derivatives of total order at most $r$, with site products bounded in Euclidean norm by the product of norms and bounded derivatives of all positive orders of the site function. Terms with no differentiated field have norm $O(\sqrt m)$, and operator derivatives of the filter and $P_I$ are bounded. Thus unscaled derivatives cost $O_r(m^{r/2})$, and orthogonalization preserves the column bounds. For a column outer product $\eta$ is a bounded scalar. In the first-column variation in its trace sum contract the second column first, leaving $m$ bounded directions selecting one coordinate each. Divide by $m$ and apply the first derivative bound. The second-column variation works the same way, and higher derivatives use the product rule and the bound for one more column derivative. This proves the scalar claim also for $1/p_0$ on these sets.
+
+Between successive margins take a Lipschitz cutoff, one on the smaller closure and supported in the larger set, with gradient $O(\sqrt m)$ in Haar chart metric. Indeed the inverse and compressed inverse tests have these local Lipschitz bounds by the implicit derivative and the inverse identity, also for maxima over sparse sets. The pivot has it by the preceding calculation. Gram tests, the gapped pilot and distance up to sign have it by the first derivative estimates. Take products of piecewise linear ramps of these tests, defining them only where preceding denominator tests have slack and extending by zero. Equivalently use the distance to the inner closure in the pulled-back metric with radius a sufficiently small constant times $m^{-1/2}$, by these local bounds up to first exit. Integration by parts with such a compact Lipschitz cutoff holds by local weak differentiation. A single normalized derivative costs $O(\delta)$ with $\delta=m^{-1/2}$; no higher derivatives of cutoffs are needed.
+
+Call scalar multiplication and $L_{gh^\dagger}$ with these scalar or column bounds ordinary operators. Words have fixed finite length. Their commutators are $\delta$ times bounded sums of ordinary words. Indeed a derivative divided by $m$ of a scalar gives $\delta$ times an allowed scalar, by the product rule. For a field bracket the constant matrix bracket has an extra $1/m$ and derivatives of coefficients divided by $m$ have the required extra $\delta$, since a directional column derivative divided by $\sqrt m$ again has the column bounds. The same argument covers variable directions by expanding the product rule. All ordinary words on the array $f=(f_n)_{n\le Km}$ have bounded integrated $L^2$ norm over the enlarged domains, for any fixed $K$. Expand derivatives of coefficients. For each frozen product apply Cauchy--Schwarz to the tensor of all matrix-unit derivatives divided by $m$ per derivative; the contracting tensors have bounded norms. Summing then over roots costs bounded multiplicity. Sum over masks using orthogonal projectors. Each unscaled differentiation in the tensor sum costs squared factor $n(n+m-1)$ since
+$\sum_{ij}(a_i^\dagger a_j)^\dagger(a_i^\dagger a_j)=N(N+m-1)$.
+Iterate in the reversed operator order for fixed left derivatives and use $\sum_n\|\Psi_n\|^2=1$.
+
+Designate as special factors a null derivative from the first three fields above, its adjoint, or the operator
+\[
+ \mathcal D_i=L_{E_{ZV}}L_{E_{ii}}-L_{E_{Zi}}L_{E_{iV}} .
+\]
+At the right end acting on $f$ the last difference is $\delta$ times ordinary words: normally order the two one-body products. The terms with two creators and two annihilators agree by symmetry. The contraction terms are one-body terms with extra $1/m$, and derivatives of a coefficient have the ordinary $\delta$ cost. Each special factor is itself a bounded sum of ordinary words.
+
+A word with $l$ designated factors has integrated norm $O(\delta^{l/2})$ on a smaller set. Induct on $l$ for arbitrary fixed words, leaving enough intermediate margins. If a null or $\mathcal D_i$ occurs, move it to the right. Commuting past another factor costs $\delta$ and removes at most two designations, so all error terms satisfy the claim by induction. The terminal action gives zero or another $\delta$ with at most one designation lost. If all special factors are adjoints, commute one to the left in the same way, leaving $N^*g$ where $N$ is null and $g$ has $l-1$ designations. On a cutoff $\chi$, integration by parts twice using one derivative of $\chi^2$ at a time gives
+\[
+ \|\chi N^*g\|^2\le\|\chi Ng\|^2+
+ |\langle\chi g,\chi[N,N^*]g\rangle|+
+ C\delta\|g\|_{\rm outer}(\|\chi Ng\|+\|\chi N^*g\|).
+\]
+The case just treated bounds the first term by $O(\delta^l)$. The commutator gives $\delta$ times the product of two norms bounded by $O(\delta^{(l-1)/2})$ on the larger support by induction. The last term is absorbed by the square inequality. This proves the assertion with supports of all derivatives covered.
+
+There is an exact identity
+\begin{align*}
+ p_0(L_{E_{ii}}-\omega_i)
+ ={}&-(L_{E_{ZV}}-p_0)L_{E_{ii}}+\mathcal D_i\\
+    &+(L_{E_{Zi}}-\eta(E_{Zi}))L_{E_{iV}}
+       +\eta(E_{Zi})(L_{E_{iV}}-\eta(E_{iV})).
+\end{align*}
+Each term has a special factor. Take powers of the sum of these differences for an index set $I=\{1,2,3\}$ or $\{3\}$, using the pivot inverse. The same norm bound holds when freezing coefficients before differentiation. To specify this step algebraically, expand any product of first-order factors $L_E-b$ by Leibniz in a fixed invariant basis. A derivative either reaches the final function or differentiates a later coefficient. Draw an edge for each latter choice from its factor to the later factor. A connected component of $j\ge2$ factors has $j-1$ such edges, since edges are forward with at most one outgoing edge per vertex. It supplies $\delta^{j-1}$ times an ordinary frozen multiplication or first-order factor at its last vertex: recursively each action on the column coefficients divided by $m$ is $\delta$ times a column or scalar of the allowed class. This remains true for a derivative with direction held fixed under earlier derivatives, by multilinearity in its directions and the same derivative bounds. Untouched singleton vertices sum to the original differences in their original order. Subtract the nonempty edge terms to express the wholly frozen product by the unfrozen one and shorter frozen products, allowing ordinary factors as well. This triangular induction requires no exchanges of fixed derivatives. Each joined component loses at most $j\le2(j-1)$ differences, paid for by its $\delta^{j-1}$. Thus for $N_I=\dd\Gamma(\sum_{i\in I}E_{ii})$, $\omega_I=\sum_{i\in I}\omega_i$,
+\begin{equation}
+ \int_{\rm inner\ domain}\sum_{n\le Km}
+    \|\Pi_S(N_I/m-\omega_I)^j\Psi_n(U)\|^2\,\dd\mathcal R_v
+               \le C_j m^{-j/2}.
+ \label{eq:T7}
+\end{equation}
+Here the inner domain of this nested argument includes the small shifts described above.
+
+
+\paragraph{Joint window removal.}
+Choose $K>\rho+1$, and smooth windows $w_I$ as in W2, centered at $\mu,0$ respectively. On $[0,K]$ write
+$1-w_I(l)=(l-\omega_I)^j q_I(l)$,
+taking the quotient to be zero on the plateau. Choose the steps by translating and scaling integrals of the normalized bump $\exp[-(1-s^2)^{-2}]$ on $(-1,1)$ extended by zero. Apply an outer cutoff of the same type equal to one on $[0,K]$ to each Fourier representation. Then
+\[
+ |\widehat q_I(\tau)|+|\widehat w_I(\tau)|
+                    \le C_j e^{-c_j|\tau|^{2/3}}
+\]
+uniformly under the strict plateau margins. Indeed Cauchy estimation at a radius a small fraction of the endpoint distance $d'$ bounds the $l$th bump derivative by $l!(C/d')^l e^{-c/(d')^2}$. Optimizing gives $C^{l+1}(l!)^{3/2}$. Integration, multiplication and division away from the complex pole preserve these bounds by Leibniz, since the denominator is separated off the plateau. Integrate by parts with order a small multiple of $|\tau|^{2/3}$.
+
+The two numbers commute. Expand $1-w_{123} w_3=(1-w_{123})+w_{123}(1-w_3)$. Fourier inversion in each term gives powers from \eqref{eq:T7} times the phase
+$\exp(i(\tau N_{123}+\tau' N_3)/m)$
+before projection, with the first term using $\tau'=0$. On $\Psi_n$ this replaces $U$ by $U_{\tau/m,-\tau'/m}$ up to phase $e^{i n\tau/m}$. The change of variables on the incidence locus in \eqref{eq:T1} is a right translation of the whole conditional completion. It preserves $P_0,P_3$ and all base coordinates, and changes the squared-norm measure by at most
+\[
+ \exp\{C'\sqrt m(\min(|\tau|/m,\pi)+\min(|\tau'|/m,\pi))\}
+\]
+by the determinant condition on the original torus. No independently fixed third line orientation is imposed in this substitution. When both frequencies are at most $m^{1/4}$ in modulus, the moved root is in the domain of \eqref{eq:T7}, and the change in either center is $O(m^{-3/4})$ by the exact phase continuity above. Binomial expansion and \eqref{eq:T7} bound the integrated norm (square root) by $O_j(m^{-j/4})$ before the Fourier factors. For larger frequencies the frozen tensor estimate gives a constant bound at the shifted points by the shifted multiplicity in T6, even with the original bounded center. The measure exponent is bounded by $C m^{-1/6}(|\tau|^{2/3}+|\tau'|^{2/3})$ by splitting each frequency at $\pi m$. Thus Minkowski and the uniform Fourier bounds make the large-frequency contribution smaller than any inverse power. This proves the same for the norm of the window error by taking $j$ arbitrarily large. The frequency weights may depend on the root since we used their uniform envelopes.
+
+For $\Pw$ the omitted true number tail costs less than every inverse power by \eqref{eq:pairlaw} and unshifted multiplicity. For $\Pb$ compare just the selected term among $n\le Km$ using the same norm estimate for the whole array. Finally use Cauchy--Schwarz on the difference of squared norms and bounded integrated squared norm of the true array. This proves T7.\eop
+
+\subsection{Selecting approximate solutions}
+\begin{plemma}{T8}{acceptance and localization, proved}\label{lem:T8}
+For each sufficiently small prescribed outer record tolerance and polynomial precision requirement, there is a polynomial-bit procedure on any readings of the model whose accepted points correspond to exact regular roots passing the inner pilot, record and alignment tests. On true data, except on a set smaller than any inverse power, it accepts at least one point and every accepted root is localized. These true-data assertions hold simultaneously over all sufficiently accurate readings.
+\end{plemma}
+\pf The order of margins matters. Fix the inverse, sparsity and local uniqueness constants first, then the windows, pivot and divergence accuracies, and fixed coarse pilot. By F13 choose this pilot close in mean square up to sign to all sufficiently late fine pilots near full readout, enough for a fixed high probability of distance well inside $\mathfrak b/30$ by Markov. Choose the coarse small-mass threshold small enough for the finitely many perturbations below, and its set fraction small enough for the F5 conclusions. Use several nested levels of the pilot test, strengthening also the spectral interval, gap and mass inequalities, all with fixed positive margins. T5 applies both from the algorithm's inner tests to localization and from stronger preliminary tests to intermediate conclusions, including a simple gap, top location and small masses throughout the torus. In the latter use the same fixed pilot and a finite torus net. Its concentration rates depend on the pilot and margins. Choose a third-image tolerance sufficient for all conditional estimates and then base tolerances sufficiently small, in particular for the third-image failure exponent and the T5 rates. For the preliminary argument one may use even smaller tolerances. The whole base estimate T3 and the clipped mean T2 need no third-image test, which is essential here.
+
+Choose the fine pilot using F6 and F13 after these choices, with errors sufficiently small for F10--F14 and for closeness to the coarse pilot after refinement. On true data with probability above $0.98$ eventually we may impose all initial strict bounds, including small masses of the finitely many fine steps. Indeed all fixed large probability constants in F6 can be made arbitrarily close to one by its proof, and the same freedom is available in F13. Use a sufficiently short fixed parameter interval for the F14 branch and then sufficiently small initial typicality and residual bounds. At every grid value in that interval there is a nearby root satisfying the stronger pilot and base tests, and the derivative has strict slack throughout. The third image is also typical at these roots by F14. We detail an additional bound that does not assume this last conclusion.
+
+By F2 and the log ratio calculation of T3, with true probability $1-o(1)$ one has $P_U(S)\le e^{\varepsilon m}W_*$ simultaneously at all sufficiently typical bases over this mask and all grid values for any fixed $\varepsilon>0$. An event with conditional probability at most $e^{-c_6m}$ at every such base costs at most
+\[
+ m^{O(1)} e^{(\varepsilon+2\eta-c_6/2)m}
+\]
+in true mass on this comparison set, by summing regular roots using T1, Cauchy--Schwarz on the determinant with T2, and T3. Here the $b,V$ integration includes all third images. This excludes failure of the required third-image test, and excludes the joint event of passing the stronger pilot tests but failing the simultaneous intermediate torus bounds by T5, using rare and common bases separately. Fix the rates before $\eta,\varepsilon$, decreasing the base tolerances last. No alignment is used for this step. For the smoothed log derivative failure one may use $P_U(S)\le1\le e^{C m}W_*$ since all logarithms per mode are bounded on the base locus, and take the adjustable rate $L$ in T5 large enough to obtain an exponentially small true probability even without the comparison event. This last estimate applies directly after amplification.
+
+The resulting strict preliminary event has probability above $0.95$. Use F12(c) to reach its small Frobenius and Hamming neighborhood outside every inverse power. At the new circuit impose F4 for the two unshifted pilots, costing only exponentially small probability. The F12 perturbation proof now applies to both. The old roots have small residual at the new data uniformly on the interval by the old field mass and Hamming bounds. The nearby roots agree with the ones reached by the fine solver by local uniqueness, and F14 preserves the slope and the straddling of zero (use fixed strict endpoint mismatches). The matched frames change by arbitrarily small norm by the Gram pivots, as do the shifted circuits in operator norm throughout the torus. The inverse and sparse conditions persist by F9. For the divergence terms the changes of $M'_v$ and $P_d$ split into small norm and bounded small relative rank. By the inverse identity so do changes of $R_J$ at bounded inverse, and every normalized trace in the exact calculation changes by an arbitrarily small amount by telescoping. Normalized vector pairings change by little using small masses on flipped sites, and all $O(m^{-1})$ contributions stay uniformly small.
+
+For the shifted pilot the old top vector has uniformly small residual at its old top value in the new matrix because the two weight factors act on the old top vector and its image, both having the required simultaneous mass bounds. The old value lies inside a strictly smaller interval. Project that vector to the enlarged interval of the new matrix and renormalize. The change is at most twice the residual divided by the interval margin by the spectral theorem. Its F5 normalization remains bounded below by the old margins and mass bounds. Starting from that projected vector, the difference at each subsequent step is bounded by a fixed constant times the preceding normalized difference plus a small circuit error and the old iterate mass on flipped sites. The finitely many old mass tests were imposed simultaneously on the torus using the strengthened T5 argument. This proves property 3 even without a new shifted gap. The unshifted outer pilot test persists directly. The derivative condition follows from the independent large-rate estimate above. Any other accepted regular root for the same grid value within the inner pilot bound agrees up to sign by local uniqueness of the constructed root. This proves the claimed amplification.
+
+\paragraph{Finite tests and caps.}
+Use strict internal acceptance thresholds, weaker than the high-probability margins and stronger than the stated acceptance conditions. Fix a polynomial $p(m)$ dominating the bit need of any subsequent computation, with $p(m)\ge m^2$. At each grid value take the F12 capped computation with residual target $2^{-3p(m)}$ and test the residual below $2^{-2p(m)}$ and inverse norm below a fixed constant, in addition to the pilot, Gram, empirical and alignment conditions. Failed or inconclusive computations may be rejected. For all inputs, a point passing these tests has a unique exact zero within Euclidean distance $O(2^{-2p(m)})$ using the true readings: on that ball the frozen-inverse Newton map sends the ball to itself and contracts by the bounded Hessian with the inverse margin. The data and rounding errors can be taken below $2^{-4p(m)}$ in these tests. Multiplication by fixed polynomial factors is absorbed by the spare bits. All other tests pass at the exact zero with slightly relaxed margins. The unscaled equation, frame and projections are then obtained with error below $2^{-p(m)}$. This is a local assertion, independent of how many failed Newton searches preceded this one.
+
+To implement the empirical tests, bound the second moments and use a large fixed coordinate box giving a small upper bound on mass outside by Markov. Use a finite uniform mesh on it and continuous piecewise linear hat functions with a one-mesh taper past the boundary, separately for the two bit values. Interpolating any bounded unit Lipschitz test on the mesh costs at most the mesh diameter plus twice the tail probability. Require the sum of absolute differences in the finitely many hat integrals small and test the joint second moment separately. These tests imply the desired bounded Lipschitz tolerance and are implied by sufficiently tighter typicality, by their bounded Lipschitz constants. Their target integrals can be fixed rational approximations with strict margins by Gaussian tail truncation and quadrature; the same can be done for all fixed scalar brackets. This includes the joint extra-image test. A phase convention for the third line uses the residual of $Z$ in Gram--Schmidt, with tests imposed with slack uniformly in phase at the preliminary stage.
+
+For gap and inverse tests, symmetric eigenvalues can be enclosed to the working precision by dyadic bisection with inertia by exact rational congruence, using the Hermitian square for singular values. Pivot on a nonzero diagonal or create one by a sum of two axes if only an off-diagonal is nonzero, dropping zero rows. Minor formulas or fraction-free elimination give polynomial bit sizes (the basis changes before elimination in the zero-diagonal case use only sums of remaining original axes). Weyl bounds account for initial rounding. The powered columns in F12 give a pilot direction to exponentially small error at the tested gap; use a larger polynomial power if needed. The normalization and scalar coefficient tests on those vectors tolerate fixed errors. Exact computations of an input name need never be used in a comparison to a boundary. Use the polynomial guards of F12, elementary-function intervals from P3 and rejection on violated range or time caps. On the amplified event the constructions meeting the stronger tests survive every allowed reading and at least one grid value passes alignment. Pick any passing grid value, returning zero if none. All conclusions are about all passing grid values, so there is no continuity requirement on a first-hit decision.\eop
+
+
+\begin{theorem}[T4 and T9, proved conditional on W10 and W11]\label{lem:T9}\label{lem:T4}
+The two conditional-completion bounds at the start of this section imply Criterion E for the fixed physical point, including arbitrary fixed polynomial accuracy exponents.
+\end{theorem}
+\pf For each exact regular accepted candidate let $e$ bound its mean error for $\Pw$ uniformly over allowed readings as in W11. Put $q_0=2(1+h)/h$. For any event $\mathcal X$ in $V$, T2, W10, the cap, and Hölder with exponents $q_0,q_0,1+h$ give
+\[
+ \E_V\one_{\mathcal X}|\det J|(\Pw+\Pb+m^{C_2}W_*)
+ \le m^{C'}\Pr_V(\mathcal X)^{1/q_0}e^{M_0}W_* .
+\]
+On $\mathsf J\le M_0+\log m$ use W11 and outside it use this estimate with the T2 tail. Thus $\E_V|\det J|e\le m^{2-D_1}e^{M_0}W_*$. The latter two statements are T4. If the failure event is over $(b,V)$ jointly, apply the first bound at each admissible $b$, then use $M_0\le\eta m$ and Jensen for the conditional probability to power $1/q_0$ before T3. On this use of the cap and the moment bound the polynomial powers may depend on the requested accuracy. The exponential rates do not.
+
+Return the clipped estimate from W11 at a passing candidate chosen before the estimator coins. Over all readings the mass charged for no acceptance or a nonlocalized acceptance, at true weights, is superpolynomially small by T8. Returned weights on nonlocalized accepted roots are negligible by the cap and T5: the event of passing inner tests and failing localization is exponentially unlikely at every base, and T1--T3 absorb the cap by Cauchy--Schwarz. For localized accepted roots T7 charges the window error, summing over all such roots and grid values. The estimator error on rare bases or exceptional third images of common bases is exponentially small after summation by the joint bound of the previous paragraph and T3, since rare bases require the exponentially rare inner test. Here restrict to admissible records; no W11 assertion on other records is used.
+
+On common bases with nonexceptional third image use W3 even when the pinned total is outside the physical truncation window. At each admissible such record, the event of localization and $\mathsf J\ge M_0-\log m$ excludes only superpolynomially small conditional probability. W10 and Hölder remove this exceptional mass from the pinned mean at superpolynomially small cost relative to $W_*$. Choose the clipping level below the inverse gap required by localization. By W3,
+\[
+ \E_V\one_{\rm localized}|\det J|\Pb
+ \ge \tfrac12 m^{-C-1}e^{M_0}W_* .
+\]
+Integrate by T1. The integrated left side is bounded by two plus negligible error per grid value by T7, the unshifted multiplicity and the fact that the pinned physical joint probability is bounded by the full mask probability. Thus the reference integral of $e^{M_0}W_*$ on these records is polynomial with exponent independent of $D_1$. Use T4 with $D_1$ larger than this exponent plus the desired accuracy exponent and the fixed grid and error powers. All charging bounds are by sums of nonnegative terms over exact candidates. This proves the supremum formulation of E even for changing selections.
+
+To summarize choices, fix physical parameters, stability constants with spare margins and the uniqueness radius, the two windows and the strict W10 moment and W3 powers. Fix the coarse pilot and its perturbation thresholds before the concentration rates of T5. Fix an outer record tolerance small for the weight estimates and a third-image test small for the conditional stability estimates. Shrink the base tolerances so $2\eta+\varepsilon$ is less than the required positive exponents after Hölder, including the rate for failure of this third-image test. Use still stronger preliminary tests as in T8, the fine pilot, a short fixed grid interval and tighter initial errors. The remaining accuracy powers, cap and polynomial arithmetic precisions can then be chosen. Subsequent tightening of the tolerances needed for W11 is harmless if imposed before the fine pilot, with third-image tolerance chosen before the corresponding smaller base tolerance. All these constructions work along counts with $|k-\alpha m|\le2$, using the fixed limiting coefficients or consistent convergent finite parameters and actual $k/m$ for alignment. The constants and rational choices may be existential at the fixed physical point.\eop
+

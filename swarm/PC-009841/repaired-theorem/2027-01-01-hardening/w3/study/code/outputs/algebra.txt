@@ -1,0 +1,14 @@
+entropy  2
+scalar  5
+roots  8
+atoms  3
+row  12
+logs  6
+scaled  1
+corner  2
+reference  6
+W3 row  20
+W3 geometry  52
+W3 outside  13
+W3 bounds  8
+PASS 138 identities or local assignments

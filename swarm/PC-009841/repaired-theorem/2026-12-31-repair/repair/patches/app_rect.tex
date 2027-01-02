@@ -1,0 +1,106 @@
+
+\section{Logarithmic degree on the clicked subspace}\label{app:rect}
+Here the assumption remains $(\alpha,r_{\rm phys})\in\mathcal O$; $r,s$ are residual counts. We give the finite identities and the full truncation estimates, with no equality of the two counts assumed.
+
+\paragraph{Rectangular harmonics.}
+For maps from $r$ to $s$ particles in $B$ modes use the lift
+$\mathcal E X=\sum_i a_i^\dagger X a_i/\sqrt{(r+1)(s+1)}$
+and its Hilbert--Schmidt adjoint. The lift contracts operator norm by the isometry $v\mapsto(a_i v)_i/\sqrt n$ on degree $n$. The adjoint contracts trace norm. In the coherent polynomial model with monomial squared norms the multi-factorials (Fischer norm), the unnormalized lift is multiplication by $P=\sum_i Z_i Y_i$ and lowering is $D=\sum_i\partial_{Z_i}\partial_{Y_i}$. Their commutator $[D,P]$ at bidegree $(i,j)$ is $B+i+j$. Call $\ker D$ harmonic. A normalized $l$-fold lift from harmonic indices $i,j$ has squared norm multiplier
+\begin{equation}
+ \Lambda_{ij}(l)=\frac{l!(B+i+j)_l}{(i+1)_l(j+1)_l},
+ \label{eq:liftrect}
+\end{equation}
+by applying $D P^l$ to such a vector, with multiplier $l(B+i+j+l-1)$ before normalization. Hence the lift is injective and the space splits orthogonally by repeated lifting of the kernels, with $r-i=s-j=l\ge0$. These subspaces are irreducible and inequivalent under spatial conjugation: the commutant has dimension $\min(r,s)+1$ by permuting the four tensor factors into the commutant on $\Sym^r\otimes\Sym^s$ and using the color decomposition of C2 at weight $k'$. The orthogonal difference projectors already attain that dimension, each harmonic kernel having positive dimension
+$D_i(B)D_j(B)-D_{i-1}(B)D_{j-1}(B)$.
+
+Represent the reduced tensor by the bidegree $(i,j)$ of
+\[
+             \tr X e^{a^\dagger Z} e^{Y a}.
+\]
+Its coordinates in the factorial basis are those of $(\mathcal E^*)^l X$ times $\sqrt{\binom ri\binom sj}$, identifying the slots by the trace convention (the $Z$ slots index input). Indeed in the occupation entry with remaining multi-indices $\gamma,\zeta$ of degrees $i,j$, a common contracted occupation $\nu$ of degree $l$ occurs in the adjoint with $l!/\nu!$ orders and factors
+$\sqrt{(\nu+\gamma)!(\nu+\zeta)!/(\gamma!\zeta!)}$
+divided by $\sqrt{r!s!/(i!j!)}$. The trace coefficient times $\sqrt{\gamma!\zeta!}$ uses the same square root divided by $\nu!$. This proves the multiplier. Write $H_{ij}(X)$ for its harmonic projection and $I_{ij}=H_{ij}(|\tau_s\rangle\langle\tau_r|)$. Since $\Lambda_{ij}(l)\binom ri\binom sj=D_l(B+i+j)$,
+\begin{equation}
+ L_E=\sum_{r-i=s-j\ge0}
+ \frac{\sqrt{D_r(B)D_s(B)}}{D_{r-i}(B+i+j)}
+               \langle I_{ij},H_{ij}(X)\rangle .
+ \label{eq:recteval}
+\end{equation}
+Here the inner product is conjugate linear in the first slot. A superscript $\#$ means restricting to $i+j\le d_0$.
+
+The trace transform has the identity
+\begin{align}
+ \mathcal F_X\begin{pmatrix}1&u\\v&1\end{pmatrix}
+ &=\sum_{r-i=s-j\ge0} c_{ij}u^i v^j
+             G_{r-i,s-j,B+i+j}(uv),\qquad c_{ij}=\|H_{ij}(X)\|^2,\nonumber\\
+ G_{l,l',b}(w)&=\sum_{k\ge0}\frac{l^{\underline k}(l')^{\underline k}}{k!(b)_k}w^k .
+ \label{eq:harmonic}
+\end{align}
+Here underlines denote falling factorials. To check, the coefficient at $u^i v^j$ is
+$\binom ri\binom sj\|(\mathcal E^*)^{r-i}X\|_{\rm HS}^2$
+when $r-i=s-j\ge0$, zero otherwise. In the coherent kernel of the color action expand the four exponentials pairing bra and ket coordinates. There are $r-i,s-j$ same-color contractions and $i,j$ transfers. The occupation-normalized tensor powers give prefactor $r!s!/((r-i)!(s-j)!i!j!)$ with normalized reductions, proving the identity on coherent outer products by polarization and hence for all blocks. For a fixed harmonic its first coefficient equals $c_{ij}$. At $i+k,j+k$ the reduced norm squared is divided by $\Lambda_{ij}(k)$ relative to its first occurrence, by \eqref{eq:liftrect}, and the binomial ratio is $(r-i)^{\underline k}(s-j)^{\underline k}/((i+1)_k(j+1)_k)$. This gives \eqref{eq:harmonic}. For general $T$ multiply by $T_{11}^r T_{22}^s$ and set $u=T_{12}/T_{11},v=T_{21}/T_{22}$, extending polynomially at zero diagonals. Orthogonality of all reduced ladders kills every cross term. Thus the transform for the discarded part is $\mathcal F_X-\mathcal F_{X^\#}$ and the analogous equality holds for each spin coefficient by unitary inversion.
+
+\begin{plemma}{W9}{harmonic error, proved on $\mathcal O$}\label{lem:W9}
+For each fixed central width $K_0$ and exponent $A_1$ choose $K_2,K_3$ in order. On typical planes as in \eqref{eq:combined}, the conditional spatial mean square of $L_E$ for $|r-s|>K_2\log m$, and of $L_E-L_E^\#$ otherwise with $d_0=\lceil K_3\log m\rceil$, is at most $m^{-A_1}$.
+\end{plemma}
+\pf Write $T=U_1\diag(e^{\varsigma/2},e^{-\varsigma/2})U_2$ for $U_1,U_2\in\mathrm{SU}(2)$ and let $\omega$ be the off-diagonal modulus in $U_1U_2$. For any such transform, Schur orthogonality on the two unitary factors yields
+\begin{equation}
+ |p_J|\le (2J+1)^2 e^{-\varsigma J}
+                         \sup_{U_1,U_2}|\mathcal F_X(T)|.
+ \label{eq:suinv}
+\end{equation}
+Indeed pair with the conjugates of the spin $J$ coefficients from highest weight to $k'$ on the left and from $-k'$ to highest weight on the right. The central diagonal entry contributes $e^{\varsigma J}$. At zero boost a single unitary integral suffices. We will use
+\begin{align}
+ |\mathcal F_X(T)|&\le m^C e^{Cm\varsigma^2-cm\omega^2},\nonumber\\
+ |\mathcal F_{X^\#}(T)|&\le m^{C'} e^{m((C_++\varepsilon)\varsigma^2/4-c'\omega^2)}
+                      \quad (|r-s|\le K_2\log m)
+ \label{eq:complexboost}
+\end{align}
+for sufficiently small $\varsigma\ge0$. The powers can depend on $K_0$ and, in the second line, on $K_2$ but are independent of fixed $K_3$ at sufficiently large sizes.
+
+\paragraph{Original transform and the site loss (W9$'$).}\label{lem:W9p}
+Fourier select the two number pairs by diagonal phases on either side of the color matrix and work on all spatial modes. By W4 the vacuum restriction to $Q$ already gives the same transform as restriction to $E$. Indeed after the first restriction the maps vanish on nonvacuum in $Q\ominus E$, and the color action preserves the common vacuum projector. The matched vacuum projection in both colors commutes with the full color action. Split the positive diagonal boost in two equal halves and insert this projection just once between the halves, writing it by the Gaussian displacement formula of W3 in both colors. The Fourier and displacement integrals now factor sitewise into Hilbert--Schmidt pairings. In detail the trace before the projection and phases is between the product maps $\mathcal W_2\otimes\mathcal W_1$ and $\mathcal W_1\otimes\mathcal W_2$ with the color operator on their input. Assign the right unitary and half boost by adjoint to the first map, and the left unitary and half boost to the second; the remaining displacement between them is unitary. The number Fourier phases only change external row and column phases. Absolute integrability follows from the following norm bounds, equivalently first perform these operations on finite sectors and use the exponential number margin to pass to the limit.
+
+Squared norms of the two tilted maps are product-state traces with a unitary conjugate of the boost. At the center the site derivative at zero vanishes for any such traceless generator since both colors have the same number and zero mean amplitude, even at different common phases. The uniform second derivative and perturbation estimates used for \eqref{eq:pJ} give a product of norms at most $m^C e^{Cm\varsigma^2}$, absorbing $O(\sqrt{m\log m}\varsigma)$ by the square inequality.
+
+At zero boost, for a compact clicked site as in W3, the modulus of the normalized pairing for centered data is $\le1-c\omega^2$, uniformly over the displacement. To prove it, move the two color unitaries together using displacement covariance. Equality forces proportionality of the two Hilbert--Schmidt maps. On coherent inputs $z\in\C^2$, compare ratios of output coefficients $(2,1)$ and $(1,2)$ to $(1,1)$ on the open set with nonzero denominators. These ratios recover both affine amplitudes divided by $\sqrt2$. Thus for connecting unitary $U_0$ and displacement $b$, each amplitude $\zeta_i+\sqrt a(U_0z+b)_i$ equals the exchanged amplitude $\zeta_{3-i}+\sqrt a z_i$. It follows that $U_0=I$ and $\sqrt a b_i=\zeta_{3-i}-\zeta_i$. Comparing the scalar exponentials with the displacement action on unnormalized kets gives $b_i=\sqrt a(h_{3-i}-h_i)$. As $\zeta_i,h_i$ are common-phase multiples of $Y,M$ and $Y-aM=tA\ne0$, the phases coincide and $b=0$. The same argument differentiates at equality: a derivative proportional to the map forces the two affine derivatives of the ratios to agree, killing the unitary generator and fixing the displacement variation; the exponent then kills the relative phase variation and hence the displacement. Modulo the common phase parameter the differential of the difference in projective Hilbert space is injective. The minimum singular value on this finite-dimensional parameter tangent space stays positive by compactness. Taylor of the squared distance modulo scalar phase proves a uniform quadratic loss near equality. On compact sets away from equality use continuity. At large displacement the overlap tends uniformly to zero by finite-rank approximation of the compact Hilbert--Schmidt families and the finite number matrix elements of displacement, polynomials times $e^{-\|b\|^2/2}$.
+
+At the selected sites the tilted normalized vectors change in Hilbert--Schmidt norm by at most $C(\varsigma+\sqrt{\log m/m})$ from these centered maps, uniformly in the displacement placed between the vectors. This follows from bounded first derivatives on the compact set with the same input exponential margin. Triangle inequality for projective distance preserves a log loss $-c'\omega^2$ at cost $O(\varsigma^2+\log m/m)$ per selected site. Multiply over the positive fraction and use Cauchy--Schwarz elsewhere. Integrate the fixed-dimensional Gaussian weights to get the first bound of \eqref{eq:complexboost}.
+
+\paragraph{Projected transform.}
+For $l,l',b$ comparable to $m$, uniform in a small complex disk,
+\begin{equation}
+ G_{l,l',b}(w)=\exp[(ll'/b)w+O(1+m|w|^2)] .
+ \label{eq:flatrect}
+\end{equation}
+Indeed it is the coefficient of $z_1^l z_2^{l'}$ in
+$[(1-z_1)(1-z_2)-w z_1z_2]^{-b}$ divided by $D_l(b)D_{l'}(b)$, by expansion. At zero the saddle is at $l/(l+b),l'/(l'+b)$, with independent geometric variables. Use the two-variable integral of C4a, now with separate saddle radii by the two analytic equations and invertible covariance at zero. The same mass gap from neighboring atoms and positive real Hessian persist in the small disk. The partial derivative of the optimized log at zero is $ll'/b$ and the prefactor stays bounded above and away from zero. This proves the expansion.
+
+On the real transverse boost with $\tanh(\varsigma/2)=w$ use the original single measurement bounds on $|p_J|$ and the upper matrix element $e^{\varsigma J}$. Completing the square and taking $\varsigma$ small gives
+$|\mathcal F_X(T)|\le m^C e^{m(C_++\varepsilon_1)\varsigma^2/4}$
+for arbitrarily small $\varepsilon_1>0$, since beyond the small-spin range $|p_J|$ is exponentially small. For the retained terms the diagonal prefactor and $G$ in \eqref{eq:harmonic} have combined log
+$(N+rs/B)w^2+O(1+d_0w^2+mw^4)$
+by \eqref{eq:flatrect}. The coefficient $(N+rs/B)/m$ is as close to $B_p$ as needed by small fixed tolerances. Thus positivity gives for small real $w\ge0$
+\[
+ \sum_{i+j\le d_0} c_{ij}w^{i+j}
+ \le m^C\exp[m(C_+-B_p+3\varepsilon_1)w^2].
+\]
+The $d_0w^2$ is absorbed for sufficiently large $m$ after fixing $K_3$.
+
+For small $\omega,\varsigma$ set $u=T_{12}/T_{11},v=T_{21}/T_{22}$ and $w^2=(|u|^2+|v|^2)/2$. Then
+\[
+ |u^i v^j|\le2^{|r-s|/2}w^{i+j},\quad
+ \re(uv)\le\varsigma^2/4-\omega^2+O((\varsigma+\omega)^3),\quad
+ w^2\le\varsigma^2/4+\omega^2+O((\varsigma+\omega)^3).
+\]
+The first uses $i-j=r-s$. For the others remove diagonal phases and use the polar factorization of $T$ near the identity. To first order its off-diagonals are $b+h,-\bar b+\bar h$ with $|b|=\omega$, $|h|\le\varsigma/2$ by unitary and Hermitian symmetry. Since $T_{11}T_{22}=(1-uv)^{-1}$ the combined log modulus of the diagonal and flat factors is at most
+$(N+rs/B)\re(uv)+O(1+|r-s|\varsigma+d_0w^2+mw^4)$
+by \eqref{eq:flatrect}. Multiply by the coefficient bound above. The $\omega^2$ coefficient per mode before slack is $C_+-2B_p<0$, and the $\varsigma^2$ coefficient at most $C_+/4$. This proves the second bound with the required independence of $K_3$ locally.
+
+When $\omega$ is bounded away from zero, keep $T_{12}^i T_{21}^j$ outside the flat factor, using the remaining diagonal powers $l,l'$ in it, so no small diagonal divisor is needed. The normalized flat expression is the same coefficient as in \eqref{eq:flatrect} with determinant $\det(I-\diag(z_1,z_2)T)$ in the denominator. Take both radii $z=(l+l')/(2b+l+l')$. At zero boost each one-site trace has modulus at most $(1-z)^{-2}$ with a uniform relative loss from just the diagonal element at occupations $(1,0)$ since $|T_{11}|<1$ with margin. The bound persists for sufficiently small fixed boost by continuity at radii uniformly below one. Raising to power $b$ wins exponentially; the equal-radii cost is at most $\exp[O(\log m+(l-l')^2/m)]$ by Stirling. The coefficients cost at most $\exp[O_{K_3}(\log^2m)]$ by trace-norm contraction of the adjoint lifts and the binomials. This proves \eqref{eq:complexboost} throughout, decreasing $c'$.
+
+\paragraph{Inversion and order of cutoffs.}
+For omission, \eqref{eq:combined} makes spins above $T_1\sqrt{m\log m}$ negligible to any desired power by choosing $T_1$ large enough. Below this threshold $\mathsf D_J$ is polynomial with power depending on $T_1$. Invert on the unitary group. Outside $\omega\le T_2\sqrt{\log m/m}$ the first bound of \eqref{eq:complexboost} suffices for $T_2$ large after $T_1$. Inside, $|u|,|v|\le T_3\sqrt{\log m/m}$ for a fixed $T_3$. Compare \eqref{eq:harmonic} by positivity with evaluation at both arguments equal to $2T_3\sqrt{\log m/m}$. This costs a polynomial by the real boost bound, since its diagonal prefactor is at least one. On the unitary the diagonal prefactor has modulus at most one. Every term costs an additional factor at most $2^{-|r-s|}$. Take $K_2$ large enough to pay all these powers, including the spin sum.
+
+For projection with $|r-s|\le K_2\log m$, use \eqref{eq:suinv} at $\varsigma=2J/[m(C_++\varepsilon)]$ and the second bound in \eqref{eq:complexboost}. This gives the same small-spin Gaussian estimate for $|p_J^\#|$, up to polynomial powers independent of $K_3$, through a sufficiently small fixed fraction. Above that fraction $\mathsf D_J |p_J^\#|\le e^{O_{K_3}(\log^2m)}$. In fact $\|X^\#\|_{\op}\le e^{O_{K_3}(\log^2m)}/\sqrt{D_r(B)D_s(B)}$ by the harmonic projection formula $\mathcal E^l\operatorname{proj}_{\ker D}(\mathcal E^*)^l/\Lambda_{ij}(l)$, trace and operator contractions, and factorial shifts in \eqref{eq:liftrect}. The trace norm of the magnetic matrix unit is $d_{N,J}$. This proves the bound, which is absorbed by the fixed exponential decay of $\omega_J$. Repeat the spin and angle choices, enlarging $T_1,T_2,T_3$ now after $K_2$ but before $K_3$. At the remaining angles the discarded transform has only degrees above $d_0$ in \eqref{eq:harmonic}. Comparison at doubled arguments now gains $2^{-d_0}$ at polynomial cost independent of $K_3$. Equation \eqref{eq:rot2} applied to the discarded operator completes the proof.\eop
+

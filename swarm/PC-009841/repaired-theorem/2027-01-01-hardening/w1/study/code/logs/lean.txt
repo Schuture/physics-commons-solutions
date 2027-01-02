@@ -1,0 +1,4 @@
+'Frozen.one_hit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frozen.suffix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frozen.pay' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Frozen.tagged' depends on axioms: [propext, Classical.choice, Quot.sound]

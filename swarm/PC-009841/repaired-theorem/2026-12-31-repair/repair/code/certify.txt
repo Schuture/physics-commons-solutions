@@ -1,0 +1,8 @@
+critical boxes 512 largest derivative bounds -0x1.264ae7ed264bep-5 -0x1.9a711b76737d1p-6 failed 0
+group 0 initial 4352 tests 78149 accepted leaves 36803 integration intervals 7154987 failed 0
+largest upper -0x1.5cb07b290bfffp-21 elapsed 24.51s
+group 1 initial 4096 tests 89347 accepted leaves 46524 integration intervals 5695796 failed 0
+largest upper -0x1.4fa50cfd57fffp-20 elapsed 48.18s
+group 2 initial 15872 tests 66264 accepted leaves 41068 integration intervals 29452158 failed 0
+largest upper -0x1.30d9f6b91e7ffp-81 elapsed 158.23s
+PASS

@@ -1,0 +1,5 @@
+tail preliminary < 10^-66 < 2^-150
+tail preliminary derivative < 10^-88 < 2^-150
+tail ordinary < 10^-25 < 2^-45
+tail derivative < 10^-54 < 2^-45
+PASS 68 rational checks

@@ -1,0 +1,326 @@
+
+\section{Centered packets and the count window}\label{app:weights}\label{sec:weight}
+This section concerns $\beta>1$. Use the scalars of F8. For a trial $v\in(0,1)$ set $t_v=1-v,\ u_v=v/t_v$. Use unscaled output coordinates $A=w/\sqrt d$ and
+\[
+ R_i=t_v e^{-t_v|A_i|^2},\quad M_i=\one_{\rm click}A_i/(1-R_i),\quad
+ \mathcal K b=\mathsf K\bar b,\qquad \mathsf K=\lambda RR^T.
+\]
+Here the frame $R$ and the scalar $R_i$ are distinct. Write $\Pi_S$ for the mask projector. Use normalized coherent kets $|b\rangle$, unnormalized ones $|b))=\exp(b^T a^\dagger)|0\rangle$, displacement $D_b$ and one-mode thermal state $\vartheta_u$ of mean $u$. Set
+\[
+ H_v=\frac{\mathcal K-vI}{t_v I-c(\mathcal K-vI)},\qquad
+ F_v=A-H_v(M-cA).
+\]
+The denominator is positive definite since $\|\mathcal K\|\le\lambda<1$. At $v=a$ this is the F9 equation divided by $\sqrt d$.
+
+\begin{plemma}{W1}{exact recentering with cutoffs, proved}\label{lem:recenter}\label{lem:W1}
+For all $A,v$ put $b=\mathcal K M-vM-t_v A$, $P_i=R_i$ on dark, $1-R_i$ on click, and
+\[
+ G_0=\re(M^\dagger\mathcal K M)-v\|M\|^2-2t_v\re(A^\dagger M)+t_v\|A\|^2.
+\]
+Then $b=0$ iff $F_v=0$, and
+\begin{equation}
+ P_U(S)=(1+\nu)^{-k/2}e^{G_0}\prod_i(P_i/t_v)
+   \lim_{D\to\infty}\langle\Xi_{\le D}|\bigotimes_i\varpi_i|\Xi_{\le D}\rangle.
+ \label{eq:W1}
+\end{equation}
+Here $\Xi_{\le D}$ is the polynomial of total degree through $D$ in the creation operators from the pair exponential of matrix $\mathsf K/v$ with added linear exponent $b^Ta^\dagger/\sqrt v$ applied to vacuum. On dark $\varpi_i$ is vacuum. On click, with $\mu_i=\sqrt v(A_i-M_i)$, $\mu_{0i}=-\sqrt v M_i$, it is
+\begin{equation}
+ \varpi_i=\frac{D_{\mu_i}\vartheta_{u_v}D_{\mu_i}^\dagger
+                   -R_i|\mu_{0i}\rangle\langle\mu_{0i}|}{1-R_i}.
+ \label{eq:nui}
+\end{equation}
+These are positive trace-one operators with mean annihilation zero.
+\end{plemma}
+\pf Multiply by the denominator for the first equivalence. For \eqref{eq:W1} use coherent resolution of identity minus the atom at zero on each click and the atom alone on each dark. The scalar integrand before the squeezing prefactor is $\exp(-\|\zeta\|^2+\re(\zeta^\dagger\mathsf K\bar\zeta))$. Extract $e^{-t_v\|\zeta-A\|^2}$ and substitute $z=\sqrt v(\zeta-M)$. What remains is $e^{G_0}$ times the squared modulus of the normalized coherent overlap with the formal exponential, by expansion of the quadratic. Under the extracted measure a continuous coordinate has total mass $1/t_v$ and is sent to a circular Gaussian with mean $\mu_i$, variance $u_v$. Mixing the coherent projector gives the indicated displaced thermal operator by the radial Gaussian moments. The atom has mass $R_i/t_v$ and image $\mu_{0i}$. In particular $M_i=0$ on dark. Although the formal exponential need not be a vector, the absolute Taylor sums of the overlaps are bounded by
+\[
+ \exp\big[-\|z\|^2/2+\lambda\|z\|^2/(2v)+\|b\|\,\|z\|/\sqrt v\big].
+\]
+After squaring and restoring the extracted Gaussian the quadratic coefficient at infinity in $\zeta$ is $-(1-\lambda)<0$ on every coordinate subspace. Thus dominated convergence applies for each fixed $m$ to each signed term. The inverse thermal quadratic form on the subtracted coherent state is $t_v^{-1}\exp[(1/v-1)|\mu_i-\mu_{0i}|^2]=1/R_i$ by the geometric thermal spectrum. Cauchy--Schwarz proves positivity, and trace and centering follow by subtraction.\eop
+
+\paragraph{Refuted stronger interpretation.}
+For a nonzero active rank the singular norm of the pair matrix is $\lambda/v$, above, equal to or below one according as $v<\lambda$, $v=\lambda$ or $v>\lambda$. With one mode and $0<v\le\lambda$, even at $A=0$ the squared norm series of $\Xi$ contains $\binom{2j}j4^{-j}(\lambda/v)^{2j}$, so a Hilbert-space ket without the cutoff convention is unavailable.
+
+On a click, with $T=t_v|A_i|^2$, the number $n_i$ and anomalous moment $s_i$ are
+\begin{equation}
+ n_i=u_v\left(\frac1{1-R_i}-\frac{TR_i}{(1-R_i)^2}\right),\qquad
+ s_i=-\frac{v A_i^2 R_i}{(1-R_i)^2} .
+ \label{eq:xmu}
+\end{equation}
+Both vanish on dark. These formulas follow from \eqref{eq:nui}. Put $x=[n_i]$ with brackets denoting site average, and at a root set $Y=vM+t_v A=\mathcal K M,\ \mu=M^\dagger Y/m$. When computing limits the same symbols denote target values and $v=a,t_v=t$. Then $T$ is exponential of mean $\ell$, and
+\[
+ x=(1-z)u,\qquad \mu=(1+u)\ell+u z=\rho-x
+\]
+by $\E|M|^2=(\ell+z)/t$ and $\E\bar M A=\ell/t$. These numbers are strictly positive.
+
+\begin{plemma}{W7}{central inequalities, proved}\label{lem:W7}
+For $f=1$ in Section~\ref{app:edge}, put $F(y)=\tfrac12\Ent(\alpha,y)+\Ent(p,y)-\Ent(1,y)$ and
+\[
+ f_0(y)=\tfrac12\Ent(\alpha,y)-\Ent(1,y)+y\log\lambda,\quad
+ D_0=f_0''(x)=\frac1{x(1+x)}-\frac1{2x(1+x/\alpha)}.
+\]
+At the limiting $x$ one has $f_0'(x)=\log a$, $0<x<x_*<\rho$, and writing $C_+=x+\E(n_i^2+|s_i|^2)$, $B_p=x(1+x/p)$, $G=1/l_2-d_2$,
+\begin{equation}
+ D_0^{-1}=C_++u^2G,\quad
+ B_p\le C_+<2B_p,\qquad -F''(x)+1/C_+>1/B_p .
+ \label{eq:smallspin}
+\end{equation}
+\end{plemma}
+\pf The first identity is \eqref{eq:xz} with $a=x/(1-z+x)$. Since the nonlinear improvement strictly exceeds the linear one ($R_q$ varies on a continuous interval), $z>q/(\rho+q)$. With $\omega=(p+\rho)/(1+\rho)$,
+$p+x-\omega(1-z+x)=d[z(\rho+q)-q]>0$. Thus $e^{2F'(x)}=(1+\alpha/\rho)((p+x)/(1-z+x))^2>e^{2F'(\rho)}$. Apply the shape proved for W6 and $x<\rho$.
+
+For an independent check, square \eqref{eq:xmu}, multiply by click probability $1-R$ and integrate. With the F8 notation this gives
+\[
+ (C_+-x)/u^2=1+C_1+z/\ell-2C_1+2(K_2+K_3)=d_2+c^2.
+\]
+On the input curve $\ell=(1+u)^{-1}/d-1$, $x=(1-z)u$. Differentiation of $\log a=f_0'(x)$ with $a=u/(1+u)$ gives
+\[
+ \frac{\ell'}{1+\ell}=\frac{u^2D_0}{1-x(1+u)D_0}
+                   =\frac{l_2}{1-zc l_2}
+\]
+by F8. The denominator on the left fraction cannot vanish since $D_0>0$ and the derivative is finite. Rearrangement gives \eqref{eq:smallspin}'s first assertion. F8 gives $G>0$, and $F''(x)=D_0-1/B_p$. The lower bound on $C_+$ follows from Cauchy--Schwarz over clicks, its upper bound from $D_0\ge1/[2x(1+x)]\ge1/(2B_p)$.\eop
+
+
+\subsection{Three matched modes and response}
+At a root the real and imaginary active lists of $U^\dagger M$ are perpendicular because $M^\dagger Y$ is real. Normalize them and the inactive complex list, taking images $f_1,f_2,f_3$. They span the F9 space $P_0$ since in scaled variables $U^\dagger M$ before unscaling is $(1+cL)U^\dagger B$ and each multiplier is positive. Thus
+\[
+ M=\sqrt m(b_1 f_1+i b_2 f_2+b_3 f_3),\qquad
+ Y=\lambda\sqrt m (b_1 f_1-i b_2 f_2),\qquad
+ \mu=\lambda(b_1^2-b_2^2).
+\]
+The $b_i$ are positive with strictly positive limits by F9. Continue to write $P_0$ also for the projection and $Q_0=I-P_0$. The real span of $f_1,if_2,f_3$ is called radial in this calculation, its multiple by $i$ the phase block. Let $e_3$ be a radial unit vector orthogonal to $A,M$ in $P_0$. Define
+\[
+ Z_1=\frac{\lambda}{\sqrt\mu}(b_1 f_1-i b_2 f_2),\qquad
+ Z_2=\frac{\lambda}{\sqrt\mu}(i b_2 f_1+b_1 f_2).
+\]
+Hence $Y=\sqrt{m\mu}\,Z_1$, $M^\dagger Z_2=0$ and the pair matrix on the three modes is $Z_1Z_1^T+Z_2Z_2^T$. A record specifies the mask, field, scalar, input and output frames. The remaining identification $V$ between the complements in dimension $m-3$ is taken Haar when evaluating conditional estimates. This is a reference law for those estimates. Selection of the field under the true law requires a separate transfer.
+
+\paragraph{Tolerances.}
+A good record to tolerance $e$ has $|v-a|\le e$ and joint empirical law of $(\sqrt d A_i,S_i,\sqrt m\, e_{3,i})$ within $e$ of the F9 target times an independent standard circular normal, in bounded Lipschitz distance and second moments. For count estimates also require alignment
+\begin{equation}
+ |\log v-f_0'(x)|\le C/m
+ \label{eq:align}
+\end{equation}
+using actual $k/m$ in $f_0$; here and subsequently we use a fixed constant $C$. Uniform estimates at sufficiently small fixed tolerance follow when proved along every sequence of tolerances tending to zero with $m\to\infty$, by contradiction. Along these sequences the scaled frame entries have uniformly integrable squares because their coordinate vectors are bounded linear combinations of $A,M,\sqrt m e_3$ with limiting Gram nonsingular. Thus $\max_{i,j}|f_{j,i}|=o(1)$. A fixed small tolerance gives a correspondingly small constant bound, without a rate as a function of $m$.
+
+\begin{plemma}{F14}{alignment, proved}\label{lem:F14}
+In the limiting matched calculation the count derivative along $v=ae^\sigma$ is
+\begin{equation}
+ x'=C_++u^2\frac{r_0G}{G+2r_0},\qquad
+ r_0=C_2 K_2/K_1,\qquad 1-D_0 x'>0.
+ \label{eq:xprime}
+\end{equation}
+For every sufficiently small fixed tolerance one can find a root meeting \eqref{eq:align} and that tolerance with the F12 failure bounds by testing a prescribed polynomial grid near $a$. Here existence refers to exact roots, found to any polynomial number of bits with slack in the tests.
+\end{plemma}
+\pf We first evaluate the response with all variations constrained to $P_0$, projecting $M_v$ there in the equation but evaluating the count on all sites. Write $D=M'_a-cI$, using real amplitude derivatives, $N=M-A$, $B_*=\dot M-u M'_a N$ where the dot differentiates in $\sigma$ at fixed $A$. Differentiating $\mathcal K M=vM+t_vA$ and setting $W'=A'+uN$ gives, for the full system,
+\begin{equation}
+ (I-H_a D)W'=H_a B_*,\qquad
+ x'=V_0+\frac{2t}m\re B_*^\dagger W' .
+ \label{eq:E12}
+\end{equation}
+In the reduced system compress and project to the matched space in the first equation. Indeed on dark $B_*=0$ and on click
+\[
+ B_*=-u\frac R{(1-R)^2}\left(2-T\frac{1+R}{1-R}\right) A .
+\]
+The real gradient of $n_i$ in \eqref{eq:xmu} is $2tB_{*,i}$. Here $V_0$ is the count derivative at amplitude variation $-uN$.
+
+For explicit computation introduce the real function
+\[
+ \Phi(v,\zeta,h)=\frac{v\|h\|^2}m+
+ \frac1m\sum_{\rm clicks}\log\left(\frac{e^{t_v|\widetilde A_i|^2}}{t_v}-1\right),
+ \qquad\widetilde A=(\zeta-vh)/t_v.
+\]
+At fixed $\zeta,h$ its derivative in $\log v$ is
+$[n_i(v,\widetilde A)]+v\|M_v(\widetilde A)-h\|_m^2$
+by differentiation. Thus $V_0$ is its second derivative at $a,Y,M$, since there the square vanishes and $\widetilde A'=-uN$. For use below the Hessian at $(0,1)$ of
+$F_1(\sigma,b)=-b\mu+\Phi(ae^\sigma,\sqrt bY,\sqrt bM)$
+has limiting entries
+\begin{align*}
+ (F_1)_{bb}&=-K_1,\qquad (F_1)_{\sigma b}=-u(2z-K_1-2K_2),\\
+ (F_1)_{\sigma\sigma}&=V_0=x+u^2(1+5C_1-4z-z/\ell-K_1-4K_2-4K_3).
+\end{align*}
+To check, on clicks the argument before application of $h\mapsto\log(e^h-1)$ is $bL-\log(1-v)$, with $L=(1-tR-v)^2 |M_i|^2/(1-v)$ and $R$ fixed at the center. Then $L(0)=T$, $L'=-u T(1+R)/(1-R)$, $L''=L'+2u^2 T R^2/(1-R)^2$. Multiply the first and second derivatives $1/(1-R),-R/(1-R)^2$ by the corresponding terms of the chain rule and the click probability $1-R$, using $\E R/(1-R)=C_1+z/\ell$. This gives the display.
+
+At the limit the additional column has zero centered derivative and no forcing projection by independence and circularity. The first two coordinates solve the F9 radial system. More explicitly in the basis $A,N$ of lengths squared per mode $\ell/t,z/t$, take the matrix of the bilinear form of $H_r^{-1}-D_r$ multiplied by $t/m$, and the similarly scaled pairings with $B_*$. They are
+\[
+ \begin{pmatrix}2K_1&2K_2\\2K_2&2K_3+a_0-1/l_2\end{pmatrix},
+ \qquad
+ \binom{V_1}{V_N}=-u\binom{2z-K_1-2K_2}{2(C_1-z)-K_2-2K_3}.
+\]
+Use the F9 inverse with entries $z,g_0,(g_0^2-1/l_2)/z$ in its orthonormal radial basis, and multiply the site formula for $B_*$ by $\bar A,\bar N$ before averaging. By the F8 identities $2(K_2+K_3)=2C_1-C_2/q,\ 2z=K_1/\ell+C_2,\ C_2=K_1+K_2$, the Schur complement is $-G-2r_0$ and the eliminated forcing is $V_N-V_1K_2/K_1=-u r_0$. Also
+\[
+ \frac{V_0+V_1^2/K_1-C_+}{u^2}
+ =-4z-2z/\ell-K_1+3C_2/q+(2z-K_1-2K_2)^2/K_1=r_0 .
+\]
+Substitution into \eqref{eq:E12} proves \eqref{eq:xprime}, including strictness by W7.
+
+\paragraph{Transfer of this derivative.}
+Here are details for the full derivative on actual roots, since invertibility in the full space alone would only bound the derivative. Conditional on the two matched constraints add $Q_0 B_*$ to the finite test directions in F9. The extra column has the asserted joint empirical law up to any fixed error except on $e^{-\Omega(m)}$ probability: project an independent circular Gaussian off the two fixed vectors and normalize. The squared projected mass and the length deviations have exponential tails at fixed normalized errors. For a bounded Lipschitz test use independent concentration before projection, and take a finite net of tests on a compact box with tails controlled by the second moments. This works also for a phase chosen using the input data. The limiting mixed entries with the third column and its centered derivative entry are therefore zero as required.
+
+At an approximate match use \eqref{eq:E12} as the definition of the response statistic. All matched quantities are continuous up to vanishing errors by the F9 Gram calculation. The block solution there shows that $W'$ has first block within arbitrarily small fixed normalized error of the reduced solution and
+\[
+ Q_0 W'=R_*Q_0(B_*+DP_0 W').
+\]
+Its pairing with $Q_0B_*/m$ is arbitrarily small, as is its normalized mass on every sufficiently small coordinate subset, by the augmented F9 compressions. The same mass statement holds for $P_0W'$ by empirical convergence. These properties persist with slack under sufficiently small normalized field, Hamming fraction, scalar and operator-norm changes. In detail the inhomogeneous term changes by small normalized norm since its site functions are bounded Lipschitz or have linear growth with bounded derivatives and the old fields have small mass on sparse sets. The change of $D$ is a sum of a small norm term and a bounded sparse term, so its action on the original $W'$ has small normalized norm. Subtract the two linear equations and use the uniform inverse bound to conclude continuity of the solution vector and the scalar statistic. The matched frame changes continuously by normalized Gram--Schmidt with pivots bounded below, taking at approximate matches the actual input lists of the F9 construction. The third direction can be tested up to phase by circularity.
+
+Consequently the ellipsoid argument of F10 with the extra failure conditions, at fixed errors with their own exponential rates, excludes these failures with probability tending to one. Indeed a failure at a center with the relaxed thresholds gives failure at the stronger thresholds throughout the small ellipsoid by the continuity just proved. The argument of F12 then transfers the properties with any polynomial failure bound, including robustness to a fixed further neighborhood.
+
+Along the local branch the derivative of $\log v-f_0'(x)$ is therefore bounded between fixed positive constants by \eqref{eq:xprime}, throughout a sufficiently short fixed interval about zero. The implicit function theorem starts the branch. It continues through this interval by the uniform normalized derivative bound, taking the interval short enough to stay strictly inside the neighborhood. Any interior endpoint would then have a limit with invertible Jacobian. The same pilot serves Newton at every such parameter by taking the interval small for the initial residual bound. After the interval and all outer errors are fixed, impose a tighter initial typicality so the initial absolute mismatch is below a quarter of the interval radius times the lower derivative bound, possible by W7. Thus there is an interior zero. A deterministic grid of mesh $m^{-2}$ in $v$ gives mismatch $O(m^{-2})$ with slack in \eqref{eq:align}. Fixed rational endpoints close enough to the limiting interval may be used, with no dependence of the grid on $U$ or on a fitted root. Approximations from F12 preserve the slack.\eop
+
+
+\subsection{The windowed amplitude}
+In conditional estimates write $a$ for the \emph{actual aligned} parameter of a record, $t=1-a$. Use $v$ for a separate trial tilt. Put $Q=Q_0\C^m$ and $I_Q$ for Fock embedding with vacuum on $P_0$. For even $r$ let $\chi_r$ be the normalized squeezed sector on the remaining $k-2$ active inputs in dimension $m-3$ and $g_r=\lambda^r((k-2)/2)_{r/2}/(r/2)!$. Direct factorization of \eqref{eq:state} gives
+\begin{equation}
+ P_U(S)=(1+\nu)^{-k/2}\sum_{n\ {\rm even}}\left\|
+  \sum_{r+L=n}\sqrt{g_r}\Pi_S\big(\psi_L\otimes\Gamma(V)\chi_r\big)\right\|^2 .
+ \label{eq:split2}
+\end{equation}
+All counts $r,L$ are even. For $L>0$,
+\begin{equation}
+ \psi_L=c_Le^{-L/2}\int e^{-iL\varphi}|\zeta))\frac{\dd\theta\dd\varphi}{(2\pi)^2},
+ \quad \zeta=e^{i\varphi}\sqrt L(Z_1\cos\theta+Z_2\sin\theta),\quad
+ c_L=e^{L/2}2^{L/2}(L/2)!\,L^{-L/2}.
+ \label{eq:psil}
+\end{equation}
+This is phase extraction followed by the two-dimensional real Gaussian moment formula, its radial $L$th moment being $2^{L/2}(L/2)!$. Both integrals are over one period. At zero take vacuum. The change of generating columns need only hold as a polynomial identity in each sector.
+
+For $h\in P_0$ define the product $\mathcal W$ of the following operators divided individually by their Hilbert--Schmidt norms:
+\[
+ S_i|z))=e^{-\sqrt v\,\bar h_i z}\Pi_{S_i}|\zeta_i+\sqrt v z)).
+\]
+The squared norms are $e^{v|h_i|^2}$ on dark, and $e^{v|h_i|^2}(t_v^{-1}\exp(t_v|\widetilde A_i|^2)-1)$ on clicks. In fact the kernel of $S_i^\dagger S_i$ on coherent inputs $z',z$ on a click is
+\[
+ e^{|\zeta_i|^2+\sqrt v[(\bar\zeta_i-\bar h_i)z+(\zeta_i-h_i)\bar z']+v\bar z'z}
+ -e^{-\sqrt v(\bar h_i z+h_i\bar z')}.
+\]
+On dark use the second exponential alone. Integrating on the coherent diagonal gives the traces, or completing the square gives after normalization exactly \eqref{eq:nui} at $\widetilde A$ displaced further by $\sqrt v(M_v(\widetilde A)-h)$, with the corresponding displacement of vacuum on dark. In particular at $a,Y,M$ one gets the centered product. The scalar linear factors cancel on $Q$, hence extracting degree $r$ there gives
+\begin{equation}
+ \Pi_S\big(|\zeta))\otimes\chi\big)= e^{m\Phi/2}v^{-r/2}\mathcal W I_Q\chi
+ \qquad(\chi\in\Sym^r Q).
+ \label{eq:packet}
+\end{equation}
+In this expression the mask projection acts on the tensor product under the orthogonal-mode identification.
+
+Define for $y=r/m,l=L/m$
+\begin{equation}
+ E=f_0(y)-y\log v-l+\Phi,\quad E_*=f_0(x)-x\log a-\mu+\Phi(a,Y,M),
+ \qquad W_*=(1+\nu)^{-k/2}e^{mE_*}.
+ \label{eq:Wstar}
+\end{equation}
+Use actual $k/m$ in $f_0$. For the vector integrand of a split including all factors and the square root of the physical prefactor,
+\begin{equation}
+ \E_V\|\mathsf u_{r,L,\theta,\varphi}\|^2\le m^C W_* e^{m(E-E_*)}.
+ \label{eq:firstmoment}
+\end{equation}
+Indeed $g_r/D_r(m-3)=m^{O(1)}e^{mf_0(y)}$ by Stirling uniformly for bounded densities (both upper and lower polynomial factors). The averaged input projector is flat, and $\|\mathcal W\|_{\rm HS}=1$. The bound holds for every trial $v,h$.
+
+\begin{plemma}{W2}{curvature and two windows, proved}\label{lem:W2}
+Restrict \eqref{eq:split2} to $|n-k\nu|\le\sqrt m\log m$ and insert two smooth windows before $\Pi_S$, each between zero and one. The first is one for $|L/m-\mu|\le \epsilon_L/2$ and zero above $\epsilon_L$, the second one for occupation of $e_3$ below $\epsilon_3m/2$ and zero above $\epsilon_3m$. Call this probability expression $\Pw$. Use $\Pb$ for the expression with the total restriction replaced by the single total obtained by adding the nearest even counts to $mx,m\mu$. It need not belong to the total window. For sufficiently small fixed $\epsilon_3$ and then $\epsilon_L$ and record tolerance, both expressions admit the following estimates.
+
+Shift $\theta$ by $i\kappa D_0(y-x)$ for a fixed real $\kappa$. Discard angles outside a fixed small neighborhood of $0\bmod\pi$ and remove the second window inside. The squared norm cost of these amplitude changes, summed over totals and averaged over $V$, is at most $W_*e^{-c_0m}$. At retained angles there are trials giving
+\begin{equation}
+ E-E_*\le-c_0[(y-x)^2+(l-\mu)^2+\sin^2\theta]+C/m .
+ \label{eq:localgauss}
+\end{equation}
+Here $\theta$ on the right denotes the real angle. The shifted contours are used only after inserting the windows.
+\end{plemma}
+\pf First use the limiting empirical calculation. The real phase $\varphi$ can be suppressed by using the same scalar phase on $h$ as on $\zeta$. At $v=a$ the concave function $\log(t^{-1}e^{ts}-1)$ has derivative $t/(1-R_i)$ at $s=|A_i|^2$ on clicks. Its tangent bounds $\Phi$ from above by a constant plus
+\begin{equation}
+ \frac1m\left(a\|h\|^2+t^{-1}(\zeta-ah)^\dagger G_1(\zeta-ah)\right)
+ \label{eq:tangent}
+\end{equation}
+where $G_1$ is the compression of the diagonal $\one_{\rm click}/(1-R_i)$ to $P_0$. The minimum over $h$ uses $h=N_1\zeta$, $N_1=G_1(t+aG_1)^{-1}$, and is $\zeta^\dagger N_1\zeta/m$ for this quadratic. Since $G_1 A=M$, $N_1Y=M$. Thus the bound is exact at the center, with $Z_1^\dagger N_1 Z_1=1$ and $Z_2^\dagger N_1 Z_1=0$.
+
+On $i$ times the radial space the true amplitude derivative $M'_a$ agrees with $G_1$ on the two coordinates generated by $iA,iM$. On $e_3,ie_3$ it has scalar compression $c$ by the trace calculation of F8 and independent circularity, with mixed entries zero. In contrast $G_1$ has extra diagonal one there. Set $G_\varphi=G_1-zP_{\C e_3}$ in the limit, $N_\varphi=G_\varphi(t+aG_\varphi)^{-1}$. On the phase block let $\mathcal K_\varphi$ denote the pair map in real coordinates, the positive outer square of $Z_2$ minus that of $iZ_1$. By the matrix determinant lemma and the same identities with $N_\varphi Y=M$,
+\[
+ 2(1-Z_2^\dagger N_\varphi Z_2)
+ =\frac{\det(tI-(\mathcal K_\varphi-aI)G_\varphi)}
+             {\det(tI+a G_\varphi)}>0 .
+\]
+Indeed factor the numerator matrix as $[tI-c(\mathcal K_\varphi-aI)](I-H_{a,\varphi}(G_\varphi-cI))$. The first factor is positive definite and the second determinant equals the positive phase determinant of \eqref{eq:blockdets} since the centered third column vanishes.
+
+At $l=\mu$ take $h=M\cos\theta+\sqrt{m\mu}N_\varphi Z_2\sin\theta$. The true Hessian along phase variations of $\zeta,h$ is precisely the Hessian of \eqref{eq:tangent} with $G_\varphi$ replacing $G_1$, since the gradient of the click log sum in amplitude coordinates is $2tM$. The second derivative of the circular path adds the same gradient term as for the tangent. Hence the quadratic coefficient is $-\mu(1-Z_2^\dagger N_\varphi Z_2)<0$. If the extra component of $Z_2$ is multiplied by any complex scalar of modulus at most $1+\eta$ with $\eta$ sufficiently small, doing the same to the trial's corresponding component preserves the strict gap. Indeed the additional two directions have equal derivative $c$ and the extra contribution is nonnegative times squared modulus. For arbitrarily distant real angles, use \eqref{eq:tangent} with the minimizing $N_1$ and multiply the extra component of $Z_2$ by a scalar of small fixed modulus $r_-$. At zero scaling the upper quadratic gives at least the previous loss times $\sin^2\theta$ since both matrices agree on the first two modes and the third contribution has been dropped. The strict bound persists at small $r_-$.
+
+\paragraph{Joint radial and angular expansion.}
+For complex $g_1,g_2$, $\zeta=\sqrt m(Z_1g_1+Z_2g_2)$ put
+$\Psi=\Phi-\re(g_1^2+g_2^2)$. Its stationary equations in $g,h$ are
+\[
+ h=P_0M_v(\widetilde A),\qquad
+ g_j=M_v(\widetilde A)^\dagger Z_j/\sqrt m .
+\]
+These follow by real differentiation, with the conjugation in the second equation due to the real part of a square. Substitution gives the reduced field equation of F14. The reduced inverse is nonsingular there by F9. The stationary branch through $g=(\sqrt\mu,0),h=M$ exists smoothly by the implicit function theorem applied to the reduced equation. At the limiting law it stays radial for real $\sigma=\log(v/a)$, since conjugating the radial coefficients conjugates the projected response by the independent circular law on the additional direction and real ratios on $A,M$. Thus $g_1$ is real and $g_2$ imaginary. The derivative of the stationary value in $\sigma$ equals the partial derivative in F14. Its first two derivatives at zero are $x,x'$ from that lemma because the squared displacement has zero derivative there.
+
+Choose $i\sqrt\mu\,\kappa=g_2'(0)$ and $l'=2\sqrt\mu\,g_1'(0)$. Use $\sigma=D_0(y-x)$ with limiting $D_0$, and
+\[
+ (g_1,g_2)=\sqrt l\,(\cos(\theta+i\kappa\sigma),\sin(\theta+i\kappa\sigma)),\qquad
+ h=\sqrt{l/\mu}\,M\cos\theta+\sqrt{ml}\,N_\varphi Z_2\sin\theta+
+            \sigma\cos\theta\,H_1 ,
+\]
+where $H_1=h_{\rm stat}'(0)-l'M/(2\mu)$. Restore $e^{i\varphi}$ in the two long vectors. At $\theta=0,l=\mu+l'\sigma$ this trial matches the stationary derivative. Moreover $\re\sum g_j^2=l$ exactly. In coordinates $\sigma,l-\mu-l'\sigma$ the mixed second derivative of $-l+\Phi$ is zero since the first derivative in the second coordinate vanishes along the stationary branch and we match its tangent. Its second derivative in the second coordinate is $-K_1/\mu^2$ by F14. Mixed terms with the real angle vanish by the same radial conjugation symmetry (reversal of $\theta$). Thus on adding $f_0(y)-y\log v$, the quadratic part of the full difference is
+\[
+ -\tfrac12 D_0(1-D_0x')(y-x)^2
+ -\frac{K_1}{2\mu^2}(l-\mu-l'\sigma)^2
+ -\mu(1-Z_2^\dagger N_\varphi Z_2)\theta^2 .
+\]
+It is strictly negative definite. Small fixed errors in the trial derivative choices are allowed. Use the limiting coefficients in the empirical radial basis with actual centers. All derivatives through order two of these averaged expressions converge uniformly on small compact parameter boxes as the empirical tolerances vanish. Indeed the site log is a quadratic plus a constant and $\log(1-t_v e^{-t_v|\widetilde A|^2})$, with bounded field derivatives including the mixed tilt derivatives on the boxes. The composed tests through order two have at most quadratic growth in the scaled frame entries, so truncate the tails by uniform integrability and use uniform continuity on the rest. At the empirical center the exact first derivatives vanish by stationarity except the $y$ derivative $O(1/m)$ by alignment. Taylor's inequality proves \eqref{eq:localgauss}. At the split rounded from the center one may equally use zero shift at cost $O(1/m)$ per mode.
+
+\paragraph{Using the extra occupation window.}
+Contour translation is exact since the coherent vector is entire and periodic in $\theta$ with locally bounded norm. If a complex $z'$ multiplies the extra component of $Z_2$, the coefficient of $(z')^j$ is exactly the amplitude with $j$ photons on $e_3$ before the measurement, since $Z_1$ and $Q$ have no such component. Apply Cauchy's formula in the Hilbert space of square-integrable vector amplitudes over $V$. For angles bounded away from zero modulo $\pi$, \eqref{eq:firstmoment} on $|z'|=r_-$ gives strict exponential loss at the reference counts. Coefficients kept in the window cost at most $m^{O(1)}r_-^{-\epsilon_3m}$ in norm, so choose $\epsilon_3$ small. Near the angles, on $|z'|=1+\eta$ at the reference counts there is no exponential growth by the local angular calculation. The discarded coefficients cost $O((1+\eta)^{-\epsilon_3m/2})$ in norm by geometric summation. Choose the radial range after these choices so that continuity preserves both exponential savings with slack, even with the prescribed shift. This requires no assertion of the same joint Hessian at modified $z'$. Now choose $\epsilon_L$ and the record tolerances sufficiently small to keep both radii in that range since $x+\mu$ tends to $\rho$. Triangle inequality over the polynomially many counts and bounded angle integrals proves the claim.\eop
+
+
+\begin{plemma}{W3}{pinned split lower bound, proved}\label{lem:W3}
+Uniformly at sufficiently small fixed record tolerance with alignment,
+$\E_V\Pb\ge m^{-C}W_*$.
+\end{plemma}
+\pf Common phase of $V$ removes cross terms between different $r$ even with both windows. Keep the rounded split defining the pinned total. The first window equals one, and W2 permits replacing the angular integral by its near part with the second window removed at exponentially small cost in root mean square relative to $\sqrt{W_*}$. One cannot deduce from the split counts that this second window is one. For example, $M^\dagger Z_2=0$, but $Z_2$ has a nonzero component on $e_3$ because $M$ has a nonzero inactive component and $Z_1,Z_2$ span the two active modes. The pure $L$-photon component along $e_3$ in $\psi_L$ is then nonzero and is removed for $\epsilon_3<\mu/2$. Nor does a projection before a second projection give an order bound on probabilities: for orthogonal unit vectors $e,f$ project $(e-f)/\sqrt2$ first onto $e$ and then onto $(e+f)/\sqrt2$.
+
+For the retained part take real angles with the trial at $v=a$. Haar averaging gives, up to factors between fixed powers of $m$ times $W_*$, the squared Hilbert--Schmidt norm on $r$ photons of the integral of
+\[
+ e^{-i L\varphi}e^{m(\Phi-\Phi_*)/2}\mathcal W(\zeta,h;a) I_Q ,
+ \qquad \Phi_*=\Phi(a,Y,M),
+\]
+by \eqref{eq:packet} and Stirling with the two roundings. Test against the corresponding restriction of $\mathcal W_* I_Q$ at $Y,M$, of Hilbert--Schmidt norm at most one. For an orthonormal frame $B$ of $P_0$ use
+\[
+ I_Q I_Q^\dagger=\int_{\C^3}e^{-\|u'\|^2/2}D_{Bu'}\,\dd^6u'/\pi^3 .
+\]
+This is obtained by integrating the coherent kernel
+$((z'|D_b|z))=\exp(\bar z'z+\bar z'b-\bar b z-\|b\|^2/2)$
+in the three modes. Use also a number phase $\xi$ to select $r$ on the full space. Thus the scalar test integrates
+\begin{equation}
+ e^{-i(L\varphi+r\xi)} e^{m(\Phi-\Phi_*)/2-\|u'\|^2/2}
+ \prod_i\tr(\mathcal W_{i,*}^\dagger\mathcal W_i
+                     e^{i\xi N_i}D_{(Bu')_i}) .
+ \label{eq:test}
+\end{equation}
+All site factors have modulus at most one. Work in one period of $\theta$ modulo $\pi$ since adding $\pi$ and adjusting $\varphi$ by $\pi$ preserves the integrand for even $L$. The two parts therefore add.
+
+Use principal angles. W2 gives a bound $C e^{-c m\theta^2-\|u'\|^2/2}$. A fixed positive fraction of sites are clicks with $|A_i|$ in a compact subinterval of $(0,\infty)$ and all $\sqrt m B_{ij}$ in a bounded set, by the target and column norms. At the reference radius, $\theta=0,u'=0$ on such sites, the dependence of $\mathcal W_i$ on $\varphi$ is conjugation by its number phase. A site overlap of modulus one requires the same phase on every occupied matrix entry. The output entries one and two at input zero are nonzero since $Y_i=(1-tR_i)M_i\ne0$. Thus $\varphi=0$ modulo $2\pi$. Differentiating the coherent kernel for the ket gives a nonzero entry with input one (outputs one and two cannot both cancel), forcing $\xi=0$. These three entries also give a positive variance in every nonzero linear combination of the two phase generators, since the matrix-entry weights are squared moduli summing to one. Compactness and Taylor expansion imply a squared-distance loss at least $c(\varphi^2+\xi^2)$ for the unit vectors modulo scalar phase. The distance changes by at most $C(|\theta|+m^{-1}+\|u'\|/\sqrt m)$ by bounded derivatives on the selected compact set and the trivial distance bound for large displacement. The distance squared is twice one minus the modulus. Hence on these sites the log modulus is at most
+$-c'(\varphi^2+\xi^2)+C'(\theta^2+m^{-2}+\|u'\|^2/m)$.
+Use this estimate to a sufficiently small fixed positive power and the unit bound for the remaining power. Combined with the previous losses this bounds \eqref{eq:test} by
+\[
+ C\exp[-c(m\theta^2+m\varphi^2+m\xi^2+\|u'\|^2)].
+\]
+
+For completeness we control the complex phase of this integral. At exact center absorb $e^{m(\Phi-\Phi_*)/2}$ by replacing the variable operators by $S_i$ divided by their fixed central norms. They are analytic in $\zeta_i,\bar h_i$. The first derivative of the log overlap sum in these variables is $M^\dagger\delta\zeta$ with zero contribution from $\delta\bar h$, by differentiation of the squared norms at the center holding the opposite variables fixed. This cancels $im\mu$ from phase extraction and gives zero angular derivative by orthogonality to $Z_2$. The number phase derivative cancels $imx$, and the displacement derivatives vanish by centering.
+
+In coordinates $\sqrt m\theta,\sqrt m\varphi,\sqrt m\xi,u'$ on any fixed ball, coordinate perturbations at site $i$ and their derivatives are bounded by constants times $e_i=m^{-1/2}+\sum_j|B_{ij}|$, with $\sum e_i^2=O(1)$ and $\max e_i=o(1)$ along vanishing tolerances. Factor out $\exp(\bar M_i\delta\zeta_i)$ from the variable operator. Its remaining Hilbert--Schmidt norm is uniformly bounded on a fixed complex disk in $\delta\zeta_i,\delta\bar h_i$: the log squared norm has uniformly bounded real Hessian by the formula for $\Phi$ and its linear term has been removed exactly. Cauchy estimates give uniform derivative bounds through order three on a smaller disk. Move right phase and displacement unitaries by adjoints to the fixed Hilbert--Schmidt vector in the scalar product. All required derivatives there are bounded since input number moments of every fixed order at the center are uniformly bounded. Indeed the first displaced thermal term in \eqref{eq:nui} dominates the state up to a fixed constant, $\sqrt a(A-M)$ is bounded by the exponential in $R_i$, and displacement of bounded size shifts the annihilators by constants. These bounds apply to the centered log overlap locally, since it starts at one. Thus after the linear exponential the Taylor remainder on a rescaled ball is $O(\sum_i e_i^3)=o(1)$, using the ordinary angle Taylor expansions (second and third angle derivatives of the perturbations gain the corresponding further factors of $m^{-1/2}$). The scalar exponential itself has bounded rescaled quadratic coefficients and vanishing higher remainder by the frame norms. Replacing the exact center radius by the rounded one changes $\zeta,h$ there by $O(m^{-1/2})$ in ordinary Euclidean norm and the frequency factors by $O(1)$. This changes the centered log by $o(1)$ on fixed balls by Cauchy--Schwarz, and the extracted linear exponent by a bounded real constant plus $o(1)$ since the radial scaling is real and $M^\dagger Y$ real.
+
+Take convergent subsequences of the bounded rescaled Hessians and constants. The limit after rescaling is therefore a positive constant times a centered complex Gaussian exponential with strictly negative real quadratic part by the modulus bound. Its integral is nonzero: whiten its real part and diagonalize the real symmetric imaginary part, obtaining a product of one-dimensional Gaussian integrals with positive real precisions. The modulus bound justifies dominated convergence. Thus the test has magnitude bounded below by a fixed multiple of $m^{-3/2}$ for sufficiently small tolerance, since any violating sequence with tolerances tending to zero would have such a subsequence. This proves the pinned estimate.
+
+\emph{Refuted fixed-displacement estimate.}
+In particular there is no $e^{-c m}$ bound at every fixed nonzero $u'$ with central angles. Already the centered trace product at zero angles has a nonzero subsequential limit for any fixed $u'$ on a vanishing-tolerance sequence. The displacement terms have zero first derivative, bounded summed quadratic term and $o(1)$ summed remainder as just proved. The extra factor $e^{-\|u'\|^2/2}$ is integrable and independent of $m$.\eop
+
+\begin{plemma}{W4--W5}{clicked subspace, proved}\label{lem:W4}\label{lem:W5}
+Put $E=Q_0\ran P_{\rm click}$, $h'=\dim E$, $B=m-3$. Then $h'=|S|-1$ and the positive singular values of $Q_0 P_{\rm click}$ stay uniformly bounded below. The restriction $\mathcal W I_Q$ acts on $\mathrm{Fock}(E)$ times the vacuum bra on the remaining modes of $Q$. In the conditional Haar average one can first draw the plane $V^\dagger E$, then a Haar rotation into $E$. With
+\[
+ T_r=\frac{D_r(B)}{D_r(h')}\|\Pi_{\Sym^r E}\Gamma(V)\chi_r\|^2
+\]
+one has $\E T_r=1$, $\E T_r^2\le m^C$ for $r/m$ in a sufficiently small fixed neighborhood of $x$. For the normalized projection $\tau_r$, a packet contraction with operator $X$ from $r$ to $s$ on $E$, normalized by $\sqrt{D_r(B)D_s(B)}$, is $\sqrt{T_rT_s}$ times the contraction with $\tau_r,\tau_s$ normalized by $\sqrt{D_r(h')D_s(h')}$. A zero projection gives zero contribution.
+\end{plemma}
+\pf $M$ lies on clicks while the Gram of the dark restrictions of $A,\sqrt m e_3$ stays nonsingular by empirical convergence. This proves the intersection and the singular-value bound by the principal angles, equivalently by restricting the rank-three compression of $P_{\rm click}$ to $P_0$. On coherent inputs from $Q$ the scalar factors cancel and the ket depends only on the clicked coordinates of the input. This proves the factorization and the contraction identity follows by normalization. The conditional plane and rotation assertion follows from unitary invariance. The first moment is irreducibility, the second C2 with flat projection, $k-2$ active modes and actual dimensions. By C4 each term has, up to fixed polynomial factors, exponential rate at $J/m=y$
+\[
+ I_1(y)-I_\alpha(y)/2-I_p(y)
+\]
+where the total density in the flat rates is $r/m$ and the subscripts here are replaced by actual fractions $B/m,(k-2)/m,h'/m$. To see the sign, write $v=r/m,\ q_b=v/(v+b)$, $F_s(u)=\atanh(uy/v)$. The rate derivative is
+$-[F_s(1)+2F_s(q_{B/m})-F_s(q_{(k-2)/m})-2F_s(q_{h'/m})]$.
+By $F''(x)<0$ from W7, $q_{(k-2)/m}+2q_{h'/m}<1+2q_{B/m}$ with strict slack for all these ratios. Convexity and monotonicity on $[q_{B/m},1]$ bound the three subtracted evaluations by the endpoint chord. Thus the rate is nonpositive through the endpoint by continuity, proving the polynomial bound.\eop
+

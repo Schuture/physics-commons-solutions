@@ -1,0 +1,5 @@
+K1 squared scalar Jacobian verified. Signed Jacobian = -h**2*sqrt(u)*sqrt(v)*(ln - lp)**2*(ln - lz)*(lp - lz)
+K4 all seven listed contractions, the pivot and Y pairings verified.
+K12 click formula for B_* and radial x-gradient verified.
+Complex skew-basis covariances verified exactly in dimensions 1 through 5.
+elapsed 0.40s

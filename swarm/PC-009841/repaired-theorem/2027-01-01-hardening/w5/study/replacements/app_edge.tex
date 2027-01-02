@@ -1,0 +1,529 @@
+\section{The spectral gap and its rates}\label{app:edge}
+Suppose $\beta>1$, $0<f\le1$ and $f\beta>1$. Measure a fixed prefix of
+$\lfloor fm\rfloor$ sites. Use diagonal weight $W=1,0,\omega$ on clicked,
+dark and unread rows respectively, with $\omega=1-d^2$. The limiting
+fractions are $c_1=fp,fd,c_2=1-f$. Let $A$ be conjugation on the active
+inputs, zero elsewhere, and $H=UAU^\dagger$. In this section the
+$\lambda_i$ are the decreasing squared singular values of
+$W^{1/2}RR^T W^{1/2}$, including zeros. By unitary congruence
+diagonalization of a complex symmetric matrix the real symmetric operator
+$W^{1/2}H W^{1/2}$ has eigenvalues $\pm\sqrt{\lambda_i}$. Equivalently
+multiplication by $i$ pairs the positive and negative eigenvectors of the
+antilinear map, whose square has the singular-value squares. Orthogonal
+real eigenbases for positive eigenvalues are complex orthonormal since
+their imaginary multiples lie in negative eigenspaces. This also proves
+the diagonalization, by completing on the complex kernel.
+
+For a density $x>0$ use the unique $0<z<1$ with $c_1d_1+c_2d_2=x$ and
+\[
+ y=\sqrt{x/(\alpha+x)},\qquad d_1=\frac z{1-z},\qquad
+ d_2=\frac{\omega z}{1-\omega z},\qquad
+ t(x)=\frac{x}{(1+x)yz},\qquad
+ \chi=\frac{c_1d_1^2+c_2d_2^2}{x^2}.
+\]
+The equation increases from zero to infinity since $c_1>0$.
+Using $z\,\dd x/\dd z=x+x^2\chi$ gives
+\[
+ t'/t=\frac1{x(1+x)}-\frac{\alpha}{2x(\alpha+x)}
+                       -\frac1{x(1+x\chi)}.
+\]
+This has the sign of
+$\chi-(2x^2+3\alpha x+\alpha)/[(2-\alpha)x^2+\alpha x]$.
+The subtracted ratio decreases strictly, its derivative numerator being
+$\alpha(3\alpha-4)x^2-2\alpha(2-\alpha)x-\alpha^2$.
+The function $\chi$ is nondecreasing, since as a function of
+$r=d_1/d_2>1$ it has derivative
+$2c_1c_2(r-1)/(c_1 r+c_2)^3$ and $r$ increases.
+At $x=\rho$ one has $y=\lambda$, $z=(1+\rho)/(2+\rho)$,
+$d_1=1+\rho$, $d_2=\rho$ and $\chi=1+f/\rho$.
+In particular
+\[
+ P(x)=(x+(2/\alpha-1)x^2)(\chi-1)/(1+x)^2,\quad
+ x t'/t=(P(x)-1)\frac{\alpha(1+x)}{2(\alpha+x)(1+x\chi)},
+ \qquad P(\rho)=f\beta .
+\]
+Thus $t$ decreases from infinity to a unique minimum at
+$x_*\in(0,\rho)$ and then increases to one. Write
+$b_*=t(x_*)^2$, $b_+=t(\rho)^2=(\omega/\lambda)^2$,
+so $b_*<b_+<1$. Let $x_-(s)$ be the decreasing-branch solution of
+$t(x)^2=s>b_*$.
+
+For $f=1$ one can also quantify the collapse of the limiting separation.
+With the same order of limits and $\delta,\rho_c$ as in E.1, write
+\[
+ b(x)=t(x)^2=\frac{(\alpha+x)(p+x)^2}{x(1+x)^2},\qquad
+ D(x)=\frac{b'(x)}{b(x)}
+     =\frac{2d}{(p+x)(1+x)}-\frac{\alpha}{x(\alpha+x)} .
+\]
+Then $D(\rho)=\delta(1+\rho)/[\nu(\alpha+\rho)(2+\rho)]$.
+At criticality $D_c'(\rho_c)>0$, since clearing the positive denominator
+gives a quadratic with positive leading coefficient $2d_c-\alpha_c$
+and negative constant $-\alpha_c p_c$, vanishing at $\rho_c$.
+The implicit function theorem at this simple root gives
+$\rho-x_*=D(\rho)/D_c'(\rho_c)+O_\nu(\delta^2)$.
+Expanding $b$ at its stationary point yields
+\[
+ b_+-b_*=\frac{b_c(\rho_c)}{2D_c'(\rho_c)}D(\rho)^2+O_\nu(\delta^3).
+\]
+All remainders can be bounded by local rational derivatives using the
+strict sign of $D_c'$. The probability estimates below keep $f\beta>1$
+fixed before taking the size limit.
+
+\begin{plemma}{W6}{Haar edge and capped traces}\label{lem:W6}
+For deterministic groups with the indicated limiting ratios and independent
+Haar circuit, for every fixed $\eta>0$,
+$\Pr(\lambda_1>b_*+\eta)\le e^{-c_\eta m}$. For fixed $b_*<b<s$,
+\[
+ T_{b,s}=\frac1m\sum_i\frac{\lambda_i\wedge b}{s-(\lambda_i\wedge b)}
+ \ \longrightarrow\ x_-(s)
+\]
+with probability of deviation by $\eta$ at most
+$e^{-c_{\eta,b,s}m^2}$. Constants depend also on the physical point and
+$f$. They apply at large $m$ uniformly in a sufficiently small fixed
+neighborhood of the group, weight and dimension ratios. In particular
+bounded dimension changes are allowed. Ordinary traces without capping
+at the indicated spectral distance have at least the speed $m$.
+\end{plemma}
+\pf For $0<x<x_*$ put
+\[
+ L_0=y A(I-y A)^{-1}-xI,\qquad D_0=z W(I-z W)^{-1}-xI .
+\]
+The first uncentered mean is $\alpha y^2/(1-y^2)=x$, and its second
+moment is $\alpha y^2(1+y^2)/(1-y^2)^2=x+2x^2/\alpha$.
+For the output these are $x,x^2\chi$. Thus the centered product of
+second moments divided by $[x(1+x)]^2$ is $P(x)<1$. Multiplication,
+in the given order, gives
+\begin{equation}
+ I-H W/t(x)=(1+x)(I-y H)
+ \left(I-\frac{U L_0U^\dagger D_0}{x(1+x)}\right)(I-z W).
+ \label{eq:centeredge}
+\end{equation}
+Indeed the subtracted product after clearing denominators is
+$[(1+x)yH-xI][(1+x)zW-xI]/x$. For any $b>b_*$ the inverse on
+$\sqrt b\le t\le2$, if nonempty, is bounded at fixed mesh points by
+F7 except with probability $e^{-\Omega(m)}$. Here the branch lies in
+a compact subinterval of $(0,x_*)$ and the product margin, multiplier
+bounds and outer inverse bounds are uniform. Since
+$\|HW\|\le1$, choose the mesh with change in $1/t$ less than half the
+reciprocal inverse bound, and invert throughout by a Neumann series.
+Nonzero spectra of $HW$ and $W^{1/2}H W^{1/2}$ agree. This excludes
+all squared singular values $\ge b$, since they are at most one.
+
+For $t=t(x)$ on this branch, \eqref{eq:centeredge} and \eqref{eq:logint}
+with $\kappa$ below the middle inverse gap give convergence in probability
+of $m^{-1}\log|\det_{\R}(I-HW/t)|$ to
+\[
+ 2\log(1+x)+2\langle\log(1-yA)\rangle+2\langle\log(1-zW)\rangle .
+\]
+Use the edge bound also on a small fixed interval about $t$ to ensure
+separation there. The determinant on the left is
+$\prod_i(1-\lambda_i/t^2)$. Its normalized log has second derivative
+in $\log t$ bounded there by the uniform separation. For a fixed small
+difference step the first derivative differs from its difference quotient
+by at most a constant times the step, on that event. First take $m$ large
+at the two endpoints, then send the step to zero. The limiting derivative
+is $2x$ since half the differential of the display is
+$\dd x/(1+x)-x(\dd\log y+\dd\log z)=x\,\dd\log t$. The finite derivative
+is $2m^{-1}\sum_i\lambda_i/(t^2-\lambda_i)$, equal to $2T_{b,s}$ with
+high probability for $s=t^2$ and the stated $b$. The capped statistic
+is bounded and thus converges in mean. Its Lipschitz constant is
+$O_{b,s}(1/\sqrt m)$ by the singular value inequality in F7, since the
+scalar capped function of the singular value on $[0,1]$ is Lipschitz and
+the matrix is $2$-Lipschitz in Frobenius norm by telescoping. Use
+\eqref{eq:w5haar} for the stronger tail. A finite number of tests uses
+the minimum of their rates. The strict margins give common exponents
+for converging ratios. If no fixed neighborhood and onset worked, one
+could choose failures at ratios converging to the limit with $m$ tending
+to infinity, contradicting these estimates with a slightly reduced
+exponent. \eop
+
+\begin{plemma}{F4}{true prefix gap}\label{lem:F4}
+For the prescribed prefix in the joint true experiment and every fixed
+$\eta>0$, for all sufficiently large $m$,
+\[
+ \Pr\{|\lambda_1-b_+|>\eta\ \text{or}\ \lambda_2>b_*+\eta\}
+ \le \exp(-c_\eta m).
+\]
+The exponent depends on the physical point, $f$ and $\eta$. By Markov
+the conditional probability over records is $\le e^{-c_\eta m/2}$ for
+all circuits except Haar probability $\le e^{-c_\eta m/2}$.
+\end{plemma}
+\pf We first use deterministic groups of the limiting proportions and
+fixed $n=2N$ with $n/m\to\rho$. Write $h$ for clicked rows,
+$b_0$ for unread rows and
+\[
+ g_j=[v^j]\prod_i(1-\lambda_i v)^{-1/2},\qquad
+ G_j=\E_{\haar}g_j,\qquad \dd T=(g_N/G_N)\dd\haar .
+\]
+The norm squared of the degree-$2j$ sector of the pair exponential
+with unscaled pairing $W^{1/2}RR^T W^{1/2}$ is $g_j$. Diagonalize by
+unitary congruence and use the one-mode coefficients
+$4^{-l}\binom{2l}l$. Before multiplication by the row weights that norm
+squared is $(k/2)_j/j!$. Thus C1 gives
+\[
+ G_j=\frac{(k/2)_j}{j!\,D_{2j}(m)}
+       \sum_{l=0}^{2j}D_{2j-l}(h)D_l(b_0)\omega^l .
+\]
+When $2j/m\to x>0$ the log divided by $m$ tends to
+\[
+ F(x)=\tfrac12\Ent(\alpha,x)-\Ent(1,x)
+      -c_1\log(1-z)-c_2\log(1-\omega z)-x\log z .
+\]
+In fact Stirling gives the last three terms by maximizing
+$\Ent(c_1,x-w)+\Ent(c_2,w)+w\log\omega$ on $[0,x]$.
+For two positive classes the negative second derivative and the endpoint
+derivatives force the split $x-w=c_1d_1,\ w=c_2d_2$ by equality of marginal
+derivatives. For $c_2=0$ the limiting maximizer is zero since
+$\log\omega<0$. A zero finite group uses only its allowed count.
+The log of a nonzero summand has $O(\log m)$ Stirling error at actual
+ratios even for a sublinear group, by the integer factorial estimates.
+Continuity and a rounded maximizing split suffice. Differentiation gives
+$F'(x)=\log t(x)$. Also $g_N/G_N\le e^{O(m)}$ since all $\lambda_i\le1$,
+so fixed capped trace deviations in W6 are negligible under $T$.
+
+\paragraph*{The largest singular value under the tilt.}
+For $l=\lceil r m\rceil$ and small fixed $r>0$, adding $l$ to the
+exponent of $\lambda_1$ gives
+$g_{N+l}\ge \lambda_1^l g_N/(2l+1)$. The ratios of successive central
+binomial weights are increasing and $4^{-l}\binom{2l}l\ge1/(2l+1)$ by
+the largest binomial coefficient. Since
+\[
+ \log(G_{N\pm l}/G_N)=\pm l\log b_++O(r^2m)+o(m)
+\]
+by Taylor near $\rho$, the tilted mass on $\lambda_1\ge b_++\eta$
+is exponentially small after choosing $r$ sufficiently small.
+For the lower tail choose
+$\max(b_*,b_+-\eta)<b<s<b_+$. Set
+$H_j=[v^j]\prod_{i\ {\rm odd}}(1-\lambda_i v)^{-1}$.
+We have $g_j\le H_j\le(2j+1)g_j$. Replacing each even entry by its
+preceding odd one gives the first inequality, padding with zeros as
+necessary. Replacing by the following odd one gives a lower bound on
+$g_j$ with only the first odd exponent halved, costing at most $2j+1$.
+The $H_j$ are log-concave. For each geometric sequence the lower
+triangular Toeplitz matrix has nonnegative two-by-two minors by direct
+substitution, and convolution preserves this by matrix multiplication
+and Cauchy--Binet on each finite truncation. Adjacent minors give the
+claim.
+
+On $\lambda_1\le b$, normalizing $H_j s^{-j}$ gives the law of a sum
+of independent geometrics with ratios $\lambda_i/s$ for odd $i$. Its
+variance is $O_{b,s}(m)$, and its mean differs from $mT_{b,s}/2$ by
+$O_{b,s}(1)$ by the alternating sum bound for a decreasing list.
+Since $x_-(s)<x_*<\rho$, off a small fixed capped-trace deviation the
+mean lies a fixed multiple of $m$ below $N-l$ if $r$ is sufficiently
+small. The mode must then be below $N-l$. Indeed Chebyshev puts
+$1-o(1)$ of the probability within $m^{2/3}$ of the mean. Nondecrease
+up to $N-l$ would force order $m$ subsequent terms of size at least a
+constant times $m^{-2/3}$. A point mass at zero also has the required
+mode. It follows that $g_N\le H_N\le s^l H_{N-l}\le(2N+1)s^l g_{N-l}$.
+The resulting mass bound $(2N+1)s^lG_{N-l}/G_N$ is exponentially small
+after reducing $r$. These arguments use no global smoothness of
+$\log g_N$.
+
+\paragraph*{A coherent direction for the tilt.}
+Draw $a_0$ independently uniform on the complex unit sphere of the support
+of $W$, and reweight this joint law by
+$|a_0^\dagger W^{1/2}RR^T W^{1/2}\bar a_0|^{2N}$.
+The circuit marginal is $T$. Indeed the overlap of the weighted sector
+with $a_0^{\otimes n}$ is a scalar depending only on $n$ times the $N$-th
+power of the displayed quadratic form. The integral of its squared
+modulus extracts the squared norm divided by the dimension by the
+symmetric-sector twirl. Conditional on $a_0$ put
+$y_0=W^{1/2}a_0/\|W^{1/2}a_0\|$, $u=U^\dagger y_0$.
+The tilt factors as $\|W^{1/2}a_0\|^{2n}|\sum_{j\le k}u_j^2|^n$.
+Only the direction $u$ is biased for this fixed $y_0$, leaving a uniform
+completion between complex complements. Rotate the common phase of
+$y_0,u$ to make $\ell=u^\dagger A u$ nonnegative, and set
+$\tau=\sum_{j\le k}|u_j|^2$. The active real and imaginary lists are
+then perpendicular, with squared lengths $(\tau+\ell)/2,(\tau-\ell)/2$.
+
+Before tilting, $\tau\sim\mathrm{Beta}(k,m-k)$ by independent normals,
+independent of $D=(\ell/\tau)^2\sim\mathrm{Beta}(1,(k-1)/2)$.
+To see the latter take two independent standard real normal lists
+$x,y$ of length $k$. Put $a=\|x\|^2$, $b=x^Ty$, $c=\|y\|^2$.
+Conditional on $x$, $b/\sqrt a$ and $c-b^2/a$ are independent normal
+and chi-square of $k-1$ degrees, with unit variance for the normal.
+The change of variables has factor $a^{-1/2}$. Multiplying densities
+gives $(ac-b^2)^{(k-3)/2}e^{-(a+c)/2}$ up to a constant.
+At given $a+c$ the normalized coordinates $(a-c,2b)/(a+c)$ have
+density proportional to $(1-r^2)^{(k-3)/2}$ on the unit disk.
+Their squared radius is $D$. The tilt adds $n$ and $n/2$ to the
+respective first beta shapes. Therefore under it
+\[
+ \tau\longrightarrow\frac{\alpha+\rho}{1+\rho},\qquad
+ \ell\longrightarrow\frac{\sqrt{\rho(\alpha+\rho)}}{1+\rho}.
+\]
+Fixed deviations cost $e^{-c m}$ by writing beta variables as ratios
+of independent gammas and using the transform $(1-s)^{-a}$ at shape $a$.
+For the untilted first shape one in $D$, a fixed positive deviation has
+probability $(1-D_{\rm threshold})^{(k-1)/2}$. The tilted limits give
+$\tau+\ell>\alpha$ and $\tau-\ell<\alpha$ with fixed margins, since
+$\sqrt{\rho(\alpha+\rho)}>(1-\alpha)\rho$.
+
+\paragraph*{No second outlier.}
+Fix $\sqrt{b_*}<t<1$. The number of singular values above $t$ is the
+positive index of the real form
+\[
+ (U^\dagger s,A U^\dagger s)-t(s,W^{-1}s)
+\]
+on the support, by congruence. Here $(\ ,\ )$ denotes the real inner
+product. Raise the weight of the line of the unread component of $y_0$
+to one if the component is nonzero. This increases the form and makes
+$y_0$ a weight-one vector. The remaining inverse weights in $y_0^\perp$
+on the support are a diagonal $K\ge I$, $\|K\|\le1/\omega$, with group
+counts changed by at most one from the original groups. Conditional on
+$u,y_0$ the enlarged form is
+\[
+ (a u+V s',A(a u+V s'))-t|a|^2-t(s',K s'),\quad a\in\C ,
+\]
+where $V$ is a uniform complex frame into $u^\perp$. We prove negativity
+on the whole real hyperplane $\re a=0$ with exponentially small failure.
+
+By real orthogonal symmetry on active coordinates and unitary symmetry on
+inactive ones, $u$ can be supported on two active and one inactive
+coordinates. Take their complex span plus one extra active coordinate,
+denote this space by $\mathcal D$, and zero $A$ there to get $A_0$.
+Put $A_{\mathcal D}=A|_{\mathcal D}$. For both $A'=A,A_0$,
+\[
+ tK-V^*A'V\ \succeq\ c_t I
+\]
+except with probability $\le e^{-c_t' m}$, uniformly for the prescribed
+$u$. Here $*$ denotes real adjoint. Indeed the compression of $A'$ to
+$u^\perp$ is antilinear symmetric of norm at most one and complex rank
+at most $k$. By the diagonalization at the start of this section it is,
+in a unitary basis, a convex combination of conjugations times diagonal
+signs on $k$ entries and zeros elsewhere. Choose independent signs
+of prescribed means on those entries. The signs can be removed by phases.
+For $K^{-1/2}V^*A'V K^{-1/2}$ the expected norm is thus at most
+$\sqrt{b_*}+o(1)$ by convexity and W6 in dimension $m-1$ with zeros
+on the remaining output coordinates. All norms are $\le1$ there, and
+$k\le m-1$ eventually. The norm is $2$-Lipschitz on the frame, giving
+the assertion by \eqref{eq:w5haar} and congruence.
+
+Let $H_0=tK-V^*A_0 V$, $P=P_{\mathcal D}$, $\Pi=P_{\mathcal D\cap u^\perp}$.
+With fixed errors of exponentially small probability,
+\[
+ M=P V H_0^{-1}V^*P=c_m\Pi+o_P(1)
+\]
+on $\mathcal D$, where $c_m\ge0$ is bounded and independent of $u$ for
+these dimensions and $K$. For the proof clip $H_0$ from below at $c_t$.
+Spectral clipping is Frobenius 1-Lipschitz for self-adjoint matrices,
+by expanding in their two eigenbases and bounding the differences of
+the clipped eigenvalues by the original differences. Use the inverse
+identity for the clipped matrix. Thus each of the finitely many entries
+has a fixed Lipschitz bound in $V$. Its expected matrix is zero on
+$\C u$ and scalar on the remaining complex subspace of $\mathcal D$,
+since it is real symmetric and invariant under all unitary conjugations
+fixing $u$ there. Rotating $u$ within $\mathcal D$ does not change the
+scalar because $A_0$ vanishes there. The two positivity events and
+\eqref{eq:w5haar} give the claim.
+
+There is $\eta_0>0$ with $c_m\le1-\eta_0$ eventually. Indeed put
+$B=P V H_0^{-1/2}$ on the good event. Then $BB^*=M$ and
+$I-B^*A_{\mathcal D}B\succeq c_t I/\|H_0\|$, by conjugating the positivity
+bound for $A$. The norm of $H_0$ is at most $t/\omega+1$. The nonzero
+eigenvalues of $B^*A_{\mathcal D}B$ agree with those of
+$M^{1/2}A_{\mathcal D}M^{1/2}$ by polar decomposition. In the latter
+matrix replace $M$ by $c_m\Pi$ to any small fixed error using uniform
+continuity of the square root on the compact bounded positive matrices
+of this dimension. Testing the extra active real direction gives $c_m$
+for this replacement. The events have positive probability eventually,
+forcing the deterministic gap.
+
+At fixed $a$, maximize over $s'$ by completing the square. The resulting
+form on $\C u$ is the compression of
+\[
+ A_{\mathcal D}(I-MA_{\mathcal D})^{-1}-tI .
+\]
+Indeed the positive matrix for the square is
+$H_0-V^*P A_{\mathcal D}P V$ and the added quadratic matrix is
+$A_{\mathcal D}P V(H_0-V^*P A_{\mathcal D}P V)^{-1}V^*P A_{\mathcal D}$.
+Multiplying out gives the displayed inverse. Replace $M$ by $c_m\Pi$
+with arbitrarily small fixed error by the gap for $c_m$. Let $J_c$ denote
+the compression to $\C u$ of
+$A_{\mathcal D}(I-c_m A_{\mathcal D})^{-1}$.
+Since $\Pi=I_{\mathcal D}-P_{\C u}$, the inverse identity gives the
+compression before subtracting $tI$ as $J_c(I+c_m J_c)^{-1}$.
+Indeed the new compression $X$ satisfies $X=J_c-c_m J_c X$.
+All eigenvalues of $J_c$ are at least $-1/(1+c_m)$, so this scalar
+transform is increasing with uniformly bounded derivative. In the phase
+chosen above, $J_c$ is diagonal in $u,iu$ by perpendicularity of the
+active lists. Its $iu$ entry is
+\[
+ \frac{\tau-\ell}{2(1-c_m)}-\frac{\tau+\ell}{2(1+c_m)} .
+\]
+
+Compare with an \emph{untilted} uniform $u$ with the same conditional
+frame law and the same $K$. Then the weights in these two terms converge
+to $\alpha/2,\alpha/2$ with exponential tails. The enlarged frame before
+changing the phase of the first column is Haar. That phase leaves the
+index and gap unchanged. By W6 for the enlarged weights, the full form
+is bounded above by $-\eta_2(|a|^2+\|s'\|^2)$ outside exponentially small
+probability for some $\eta_2>0$. Hence at $a=i$ its maximum is at most
+$-\eta_2$. The approximations already proved, applied with errors below
+$\eta_2/4$ in the final form, force the deterministic comparison value
+with weights $\alpha/2,\alpha/2$ and this same $c_m$ to be strictly
+negative after subtracting $t$. Under the tilt the first weight decreases
+and the second increases by fixed margins, up to arbitrarily small errors
+with exponential tails. The transformed entry thus retains a negative
+margin. Homogeneity covers all purely imaginary $a\ne0$ after maximizing
+over $s'$, and the positivity estimate for $A$ handles $a=0,s'\ne0$.
+This proves the hyperplane claim. A real positive subspace of dimension
+two must intersect that hyperplane, so there is at most one singular
+value above $t$. Taking $t^2$ between $b_*$ and
+$\min(1,b_*+\eta)$ proves the second-value bound under $T$.
+
+\paragraph*{From the tilt to the optical law.}
+The total $n$, number $l$ of photons in unread rows, and prefix click
+count $h$ divided by $m$ have limiting values $\rho,c_2\rho,c_1$,
+respectively, with exponentially small probability of any fixed deviation.
+The number generating function gives the first assertion by exponential
+Markov at small positive and negative exponents. Given $n/m$ in a
+sufficiently small fixed neighborhood, represent the uniform composition
+by independent geometrics of mean $n/m$ conditioned on sum $n$. Their
+product has the same mass at each composition of that sum. Multiplying by
+$D_n(m)$ and using Stirling shows the conditioning costs $O(\sqrt m)$.
+The exponential moments of the geometric variables and the bounded click indicators
+give the two other assertions by the same Markov inequalities.
+
+Given these counts and a specified prefix mask, the spectral events are
+invariant under all row rotations within the clicked group. Twirl the
+threshold projector over that group on its $n-l$ sector. The result is
+a nonnegative scalar times identity by irreducibility, strictly positive
+for counts of positive probability. The scalar cancels in the conditional
+probability. Thus for these events the conditional density against Haar
+can be taken to be the squared sector norm for containment in the two
+support groups with the prescribed split, divided by its mean. This
+squared norm with factor $\omega^l$ is one nonnegative summand of the
+weighted norm for $g_N$ in a common normalization. By the formula for
+$G_N$ the density is bounded by the tilt density times
+\[
+ \frac{\sum_j D_{n-j}(h)D_j(b_0)\omega^j}
+      {D_{n-l}(h)D_l(b_0)\omega^l}.
+\]
+The normalized log ratio tends to zero at the limiting counts by the
+maximizing split, since $d_2(\rho)=\rho$ and $c_1 d_1(\rho)=f\rho$.
+All tilt rates above use strict margins at the limiting ratios,
+a fixed number of trace tests and fixed Lipschitz constants. Choose a
+common positive rate by using half the margins on sufficiently close
+ratios, as in W6. Then shrink the count neighborhood so the normalized
+log ratio is below half that rate, using continuity of the entropies and
+Stirling. Average the conditional estimates and include the exponential
+count tails. This proves F4. \eop
+
+\paragraph*{Why a coefficient logarithm cannot replace the cap.}
+At $\alpha=1/10,\nu=1,f=4/5$, take multiples giving integral groups.
+Here $f\beta>1$ and $fd=8/11>\alpha$. Put all active columns in dark
+rows and rotate just one toward a clicked axis by angle $\theta$. Then
+$g_j=4^{-j}\binom{2j}j\sin^{4j}\theta$ for $j>0$. Its log diverges at
+zero and has derivative $4j\cot\theta$ at speed $\sqrt2$ in Frobenius
+norm. Thus even at a fixed interior angle a global $O(\sqrt m)$
+Lipschitz claim for $j$ proportional to $m$ fails.
+
+\subsection{Finite full-readout spectral identity}\label{sec:edgecheck}
+For $f=1$, $2\le k<m$, one can sample the joint law of
+$(n,h,\{\lambda_i\})$ as follows. Draw $n$ by C1 and use $h=0$ and
+all eigenvalues zero at vacuum. Otherwise draw $h$ by the hypergeometric
+law in F2 and independently given $n$ draw
+\[
+ \tau\sim\mathrm{Beta}(k+n,m-k),\qquad
+ D\sim\mathrm{Beta}(1+n/2,(k-1)/2),\qquad \ell=\tau\sqrt D
+\]
+with independent betas. Let
+$u_0=(\sqrt{(\tau+\ell)/2},i\sqrt{(\tau-\ell)/2},0,\ldots)^T\in\C^k$.
+Take the first $h-1$ rows $V_0$ of a Haar $(m-1)$-by-$k$ frame independent
+of those draws. Use the squared singular values of $R_0R_0^T$ padded with
+zeros to length $m$, where
+\[
+ R_0=\begin{bmatrix}
+       u_0^\dagger\\ V_0(I-u_0u_0^\dagger/(1+\sqrt{1-\tau}))
+      \end{bmatrix}.
+\]
+Indeed with no unread rows the density comparison in F4 is equality for
+spectral observables. Put the coherent direction on the first clicked
+axis by row symmetry, and use the active real rotation and phase choice
+of F4. The remaining active frame has Gram matrix $I-u_0u_0^\dagger$
+and uniform left orientation by conditional Haar invariance. Its positive
+square root is the factor multiplying $V_0$, including when there are
+no further clicked rows. This identity integrates out the circuit.
+It provides no conditional sampler at a specified $U$.
+
+\paragraph*{Finite prefix extension for spectral checks.}
+Here is a two-direction version of the identity for a strict prefix,
+which also gives a way to test F4 without its asymptotic estimates.
+Consider a fixed prefix of size $i$ with $0<i<m$ and $b_0=m-i$,
+$2\le k\le m-2$. Write $n=2N$ and $l$ for the unread photon total.
+Draw $n$ by C1. Conditional on it, first draw $r$ of law
+$\mathrm{Beta}(b_0,i)$ and then $l\sim\mathrm{Bin}(n,r)$.
+Indeed integrating the binomial mass gives
+$D_l(b_0)D_{n-l}(i)/D_n(m)$ by the beta integral. Within the prefix
+with $n-l>0$ use the hypergeometric law of F2 at $i,n-l$ for
+the number $h$ of clicks, and set $h=0$ if $n=l$.
+By permutation symmetry use a canonical set of size $h$ for the clicks.
+
+Given these counts we want the weighted spectrum under the true law
+after integrating the circuit. For $n=0$ the circuit remains Haar.
+If $n>0$ and $l=0$ or $n=l$, the photon state is confined to one
+of the two groups, respectively clicked or unread. Use one coherent
+direction there, with $u$ distributed by the same two beta variables
+as at full readout and a Haar completion, using the actual weights of
+all groups in the spectral test. Indeed the single-group containment
+norm is the only weight after twirling, up to a scalar, so the one-line
+coherent calculation applies.
+
+For $0<l<n$ take a unit vector $y_j$ in each group $j=1,2$ (clicked
+and unread), and write $u_j=U^\dagger y_j$. Put
+\[
+ P(s,t)=\left[\sum_{a\le k}(s u_{1a}+t u_{2a})^2\right]^N
+      =\sum_{j=0}^n p_j s^{n-j} t^j .
+\]
+The correct circuit law for the spectrum is Haar biased by
+$|p_l|^2$. To verify this, twirl the clicked projector as in F4.
+On the tensor product of the two sectors of sizes $n-l,l$, average
+the projectors onto $y_1^{\otimes(n-l)}\otimes y_2^{\otimes l}$ over
+the two spheres. This gives the identity divided by the sector dimension.
+The overlap is, up to conjugation and a scalar depending on the counts,
+the indicated coefficient. This follows by evaluating against
+$(s y_1+t y_2)^{\otimes n}$ and extracting the term with the
+prescribed split, using orthogonality of the groups. Spectral statistics
+are invariant under the two row rotations, so both directions can be
+fixed. The change of measure depends only on two columns of $U^\dagger$.
+
+Set $w=1-l/n$. A proposal biases Haar by the phase average
+\[
+ B_w=\int_0^{2\pi}|P(\sqrt w,\sqrt{1-w}\,e^{i\theta})|^2
+                     \frac{\dd\theta}{2\pi}
+    =\sum_{j=0}^n |p_j|^2 w^{n-j}(1-w)^j .
+\]
+To draw it, choose a uniform phase, draw the image of
+$\sqrt w\,y_1+\sqrt{1-w}\,e^{i\theta}y_2$ by the one-direction tilt,
+and the perpendicular direction in their plane by uniform completion.
+The phase can be fixed at zero for the spectrum and the test below,
+since a phase change on the second row preserves both. In the
+one-direction law a common phase, an active real orthogonal basis and
+an inactive unitary basis can likewise be fixed as in the full-readout
+identity. Accept with probability
+$|p_l|^2 w^{n-l}(1-w)^l/B_w$, using any convention on the proposal-null
+set $B_w=0$. Complete the other rows by conditional Haar after acceptance.
+Multiplication by $B_w$ gives exactly the required relative density.
+Under unweighted Haar, $\E B_w$ is a positive constant independent of
+$w\in(0,1)$ by unitary invariance, so
+$\E |p_j|^2=\binom nj\E B_w$ by coefficient comparison after division
+by $w^n$. The mean acceptance probability is therefore
+$\binom nl w^{n-l}(1-w)^l$, at least a universal positive constant
+times $1/\sqrt{n+1}$ by the two-sided Stirling inequalities.
+Discrete Fourier coefficients at any number of evenly spaced phases
+larger than $n$ give the same ratio exactly in exact arithmetic,
+by summing the roots of unity.
+
+For an implementation let $C$ contain the first $k$ entries of the
+$d'=1$ or $2$ prescribed input columns. The remaining rows of the active
+frame have Gram matrix $I-CC^\dagger$ and conditional left invariance,
+so they can be generated by a Haar $(m-d')$-by-$k$ frame times
+$(I-CC^\dagger)^{1/2}$. One can compute the latter as
+$I-C(I+(I-C^\dagger C)^{1/2})^{-1}C^\dagger$, by scalar evaluation
+on singular vectors. This construction gives the averaged spectrum with counts and extends
+to other statistics with the same group invariances, since twirling
+was the only use of spectral invariance. A nonlinear
+pilot after the spectral step is not invariant under these group
+rotations. Its numerical tests require actual masks and circuits.

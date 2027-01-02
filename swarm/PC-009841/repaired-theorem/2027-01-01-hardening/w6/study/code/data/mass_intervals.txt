@@ -1,0 +1,3 @@
+12 modes, k=2, exact minimum probability in [2406809,2406810] * 10^(-54)
+12 modes, k=12, exact minimum probability in [3865608,3865609] * 10^(-59)
+12 modes, k=1, exact minimum probability in [4479939,4479940] * 10^(-70)

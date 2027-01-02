@@ -1,0 +1,176 @@
+
+\section{An explicit open set on the informative side}\label{app:spin}
+All scalar definitions here are at the \emph{limiting} target of F8 with $\beta>1$. Let $F_c$ be $F$ of W7 up to $x_*$ and its tangent continuation above $x_*$. Use $I_b$ of Section~\ref{sec:rates} at total density $x$. With two colors at one site put
+\[
+ H_\varphi=(e^{i\varphi}a_1^\dagger a_2+e^{-i\varphi}a_2^\dagger a_1)/2,\quad
+ N=N_1+N_2,\qquad
+ G(\Delta,\sigma)=\max_\varphi\E\log\tr(\varpi_i^{\otimes2}e^{\Delta N+\sigma H_\varphi}).
+\]
+Here $\varpi_i$ is from W1, and the maximum is after the site expectation. Define the parameter region $\mathcal O$ by the following strict test, in addition to $\beta>1$. For every $0<y\le x$ there must exist $\sigma\ge0,\ \Delta\in\R,\ ae^{\Delta+\sigma/2}<1$ with
+\begin{equation}
+ F_c(x-y)+F_c(x+y)-2F(x)+I_p(y)+G(\Delta,\sigma)-2x\Delta-y\sigma<0.
+ \label{eq:spin}
+\end{equation}
+This definition uses only two physical scalars, one one-dimensional expectation and elementary optimizations. At fixed tilts with strict margin the log is continuous by W1, has a uniform lower bound by Jensen, and has a uniform upper bound by the displaced thermal term. In detail, the moment at base $s>1$ of a displaced thermal state with displacement $b$ and mean $a/(1-a)$ is
+\[
+ \frac{1-a}{1-as}
+   \exp\left(\frac{(1-a)(s-1)|b|^2}{1-as}\right),\qquad as<1 ,
+\]
+by its coherent Gaussian mixture. The displacement in the dominating thermal is uniformly bounded, and the denominator $1-R_i$ is bounded below by $a$. This also gives uniform fixed derivatives in the transform variables on compact subsets with margin. Indeed insert powers of total number and use a slightly larger base, as the two observables commute and $|H_\varphi|\le N/2$.
+
+\begin{plemma}{W8a}{a nonempty neighborhood, computer-assisted via C5}\label{lem:W8a}
+The region $\mathcal O$ is open in the positive physical parameter plane. For every point on $\alpha(3+\rho)=2$ at finite positive $\nu$, some neighborhood on its $\beta>1$ side is contained in $\mathcal O$.
+\end{plemma}
+\pf At any fixed point in the informative regime small $y$ works uniformly nearby by W7. Indeed the two-color mean of $H_\varphi$ vanishes by centering. Its variance is $(n_i+n_i^2+|s_i|^2\cos(2\varphi))/2$ by normal ordering. At $\Delta=0,\sigma=2y/C_+$ this gives measurement cost $\le-y^2/C_++O(y^3)$. The remaining quadratic coefficient is $F''(x)+1/B_p=D_0$. The strict margin persists by continuity and $x<x_*$. Compactness in $y/x$ away from zero gives a finite list with strict margins on the rest at every point satisfying the test. This proves openness.
+
+For the approach to the boundary it suffices to replace the first four terms (through $I_p$) by
+$I_1(y)-I_\alpha(y)/2$,
+an upper bound since $F_c\le F$. As one approaches a fixed critical point, $z,q,\ell\to0$ by F1, $a\to p,x\to\rho$ and on clicks the site state tends to a thermal state conditioned positive, with occupation weights $p^j/\rho$ for $j\ge1$ at the limit. The dark state is vacuum. In particular $G$ tends at each interior tilt to
+$p\log H_M(p e^\Delta,p e^\Delta,\sigma)-2p\log \rho$
+by the moment bound. This is independent of phase. Optimizing $G-2\rho\Delta-y\sigma$ gives $-I_M(y)$ from Section~\ref{sec:rates}. Thus C5 gives the desired strict inequality at every fixed $0<y/\rho\le1$ in this limit, with finite admissible tilts by the definition of supremum. A finite subcover suffices on any compact ratio interval away from zero.
+
+We need uniformity for small $y$ since the quadratic margin vanishes. Use $\ell$ small, keeping $u$ in a compact positive interval, so $\rho=u+(1+u)\ell$. Direct expansion gives
+\begin{align*}
+ z&=\ell/u-2(1+u)\ell^2/u^2+O(\ell^3),\qquad x=u(1-z),\\
+ \alpha&=\frac2{u+3}-\frac{2u^3+4u^2+5u+2}{u^2(u+3)^2}\ell+O(\ell^2),\\
+ C_+&=u(u+2)-(3u+4)\ell+O(\ell^2),\\
+ 1-D_0 C_+&=\frac{2u+1}{2u(1+u)^2}\ell+O(\ell^2).
+\end{align*}
+For the first line expand $TR/(1-R)$ at $T=0$ with $R=e^{-T}/(1+u)$ and use $\E T^j=j!\ell^j$. All required fixed derivatives are bounded on compact $u$ ranges. For the second substitute into
+\[
+ \alpha=\frac{x\rho[(1+x)^2-(1-z+x)^2]}
+                  {\rho(1-z+x)^2-x(1+x)^2}
+\]
+and cancel one factor of $\ell$ in the expansions. The third follows from
+$C_+=x(1+u)+u^2[(1+\ell)\partial_\ell z-(1+u)\partial_u z]$
+for the output integral $z(\ell,u)$, by F8's derivative and integration identities or direct squaring. The Taylor errors permit the indicated first derivatives by the same bounded integrands. Substitution gives the last line.
+
+At the critical point the optimizing tilts near zero are analytic with
+$\sigma=2y/C_{+,\rm crit}+O(y^3)$ and $\Delta=d_*y^2+O(y^4)$.
+Indeed at zero the total number variance and the transverse variance are positive, the mixed covariance zero, and reflection of $\sigma$ preserves the diagonal-state trace. The implicit solution is the minimum by convexity. Use the limiting $d_*$ and take $\sigma=2y/C_+,\Delta=d_*y^2$ at nearby points. At the critical point this differs from optimum in cost by $O(y^6)$ by stationarity. Thus the quartic coefficient of the total upper bound there is strictly negative by C5. To justify a uniform estimate, expand first at each phase. The quadratic coefficient is at most $D_0-1/C_+\le-c\ell$. The mixed number-hopping covariance is exactly zero because one of the two one-point functions occurs in each term and vanishes. The third transverse moment is $O(\ell)$ uniformly in phase: each product contains an odd monomial of length three in each color, whose expectation is $O(|A_i|)$ by the displacement formula at small field and the uniform moment bound elsewhere. Average using $\E|A_i|^2=\ell/t$. The fourth coefficients tend uniformly to their phase-independent negative critical values, and fifth remainders are uniformly bounded by the exponential moments. Hence for sufficiently small $y$ the upper bound is at most
+$-c\ell y^2+C\ell y^3-c' y^4$.
+Taking this interval first and using the finite subcover outside proves the lemma.\eop
+
+\paragraph{Lemma W8 (global version, computer-assisted).}\label{lem:W8}\label{thm:spin}
+Every fixed point with $\beta>1$ belongs to $\mathcal O$. This is proved in Section~\ref{app:cert}. The implication from membership below and W8a are independent of the global floating-point sign check.
+
+
+\subsection{Two-color estimates for the residual packets}
+Assume membership in $\mathcal O$ for the rest of the weight analysis. The notation $x_0$ will mean the limiting $x$ in W7, while $x$ in a count window is the actual record value. All estimates are uniform for sufficiently small fixed record errors with alignment. Fix $K_0$. In the central range
+\[
+ |r-mx|+|L-m\mu|\le K_0\sqrt{m\log m},\qquad
+ |\sin\theta|\le K_0\sqrt{\log m/m},
+\]
+retain the shifted kets of W2. Represent them by \eqref{eq:packet} using the actual $v=a$ and
+\[
+ h=e^{i\varphi}\sqrt{l/\mu}M\cos\theta
+\]
+with the sign change near $\pi$ understood. This choice is allowed because the vector identity holds for every $h,v$. At the center the first derivatives of $E$ along the contour vanish up to alignment error. The bounded Hessian and \eqref{eq:firstmoment} therefore bound the absolute value of the coefficient of $\sqrt{D_r(m-3)}\mathcal W I_Q\Gamma(V)\chi_r$ by $m^{C(K_0)}\sqrt{W_*}$. After removing a common phase the two long trial vectors differ from $Y,M$ in total squared norm $O(\log m)$. In a small fixed neighborhood write
+\[
+ \mathfrak d^2=m[(r/m-x)^2+(L/m-\mu)^2+\sin^2\theta].
+\]
+The same argument gives bounds by $m^C e^{C\mathfrak d^2}$ in the indicated units and total squared difference $O(\mathfrak d^2)$.
+
+Take two such packets labeled $1,2$ at counts $r,s$, put $N=(r+s)/2,k'=(r-s)/2$ and write $B=h'$ for the clicked subspace dimension for the moment. Set
+\[
+ X=\Pi_s I_E^\dagger \mathcal W_2^\dagger\mathcal W_1 I_E\Pi_r,\qquad
+ L_E=\sqrt{D_r(B)D_s(B)}\,\langle\tau_s|X|\tau_r\rangle ,
+\]
+where $I_E$ is Fock embedding with vacuum outside $E$. Then $\|X\|_1\le1$ by Hilbert--Schmidt Cauchy--Schwarz. Conditional on the plane in W5, the projected states have a common uniform spatial rotation in $E$. To avoid ambiguity, $L_E$ in this section is a scalar contraction, unrelated to the differential operators above.
+
+For a two-color matrix $T$ let
+\[
+ \mathcal F_X(T)=\tr[(X\otimes X^\dagger)\Gamma_{2N}(T)]
+   =\sum_{J\ge|k'|}p_J\,\mathcal D^J_{k',-k'}(T)
+       \quad(\det T=1).
+\]
+For general complex $T$ include $\det(T)^{N-J}$ in each summand by the color decomposition in C2. For example at $r=s=2$, on the spin-zero component $T=bI$ acts by $b^4$ while the bare spin-zero matrix is one. In spatial $\operatorname{Hom}(\Sym^r,\Sym^s)$ a central phase $e^{i\theta}$ acts by $e^{i(s-r)\theta}$. Thus away from equal counts a decomposition with the equal-count central character cannot be used. The trace uses the component taking counts $(s,r)$ to $(r,s)$; $\mathcal D^J$ is the normalized magnetic matrix of $\Sym^{2J}\C^2$. Define $\omega_J$ to be the spin weight of $\tau_r\otimes\tau_s$. By C2's decomposition the spatial dimension is $d_{N,J}=D_N(B)^2p_B(J)$ evaluated at equal total $N$ per color, and
+\begin{equation}
+ \E_{\rm rot}|L_E|^2\le\sum_J \mathsf D_J\omega_J |p_J|,\qquad
+ \mathsf D_J=D_r(B)D_s(B)/d_{N,J}.
+ \label{eq:rot2}
+\end{equation}
+Indeed the twirled cross operator between the input vector and its color exchange is a scalar times identity on each spatial factor between the two magnetic lines. The absolute scalar is at most $\omega_J/d_{N,J}$ by Cauchy--Schwarz since exchange preserves the spin projector. Contraction with $X\otimes X^\dagger$ proves the bound. For the same reason the spin coefficients for the rank-one block $|\tau_s\rangle\langle\tau_r|$ have moduli bounded by $\omega_J$.
+
+\paragraph{Input bounds and correction of the fugacity.}\label{sec:inputspin}
+Write $\lambda_i$ for the squared singular values in W6 on the plane. Conditional on nonvanishing sectors, both $\tau$'s are number projections of the same product of squeezers in the Takagi basis, of squared parameters $\lambda_i/b$ for \emph{any} $b>\max_i\lambda_i$. Choose $b$ by
+\begin{equation}
+ m^{-1}\sum_i\lambda_i/(b-\lambda_i)=N/m.
+ \label{eq:tune}
+\end{equation}
+W6 at two numbers bracketing $b_0=e^{2F'(x_0)}$ on the inverse branch ensures a solution in an arbitrarily small fixed neighborhood, uniformly as $N/m$ approaches $x_0$, with a fixed gap from the edge. This uses $x_0<x_*$. All plane assertions below need only finitely many W6 tests with fixed strict errors, and have exponentially small exceptional probability. More explicitly, convergence at a finite mesh plus the uniform derivative bounds on compact intervals separated from the edge gives uniform trace accuracy. Central differences and bounded second derivatives there give any fixed accuracy of the first derivative by taking the mesh small. Thus the number variance per mode
+\[
+ \frac2m\sum_i\frac{b\lambda_i}{(b-\lambda_i)^2}
+\]
+is close to $-2b_0 x_-'(b_0)=-1/F''(x_0)$, positive. These estimates hold also for a sufficiently small fixed neighborhood of $N/m$, with prescribed fixed errors.
+
+Write $P_b$ for the one-copy photon count law. The two probabilities $P_b(r),P_b(s)$ are at least $m^{-C}$ in the central range. To prove this, tilt each separately by $e^{uN_1}$ to exact mean $r$ or $s$. The log generating function is
+\[
+ \Lambda_b(u)=\tfrac12\sum_i\log\frac{1-\lambda_i/b}{1-e^{2u}\lambda_i/b}.
+\]
+Its second derivative is comparable to $m$ near zero and its first three derivatives are $O(m)$ there. Hence $|u|=O(\sqrt{\log m/m})$ and undoing the tilt costs $e^{O(\log m)}$. At the tilted center use Fourier inversion on pair counts. A positive fraction of squared parameters belong to a compact subinterval of $(0,1)$ by the mean and upper gap. Their characteristic functions have modulus bounded by $e^{-c\theta^2}$ on $[-\pi,\pi]$ from the explicit factors. Taylor on scale $1/\sqrt m$ gives center probability comparable to $1/\sqrt m$ by the dominated Gaussian integral. For $r=s$ with $r/m$ in the small fixed neighborhood no initial tilt is necessary.
+
+The product of two identical squeezed copies is invariant under real rotations mixing the colors, by its quadratic exponent. In a spin $J$ summand the invariant line is proportional to $(z_1^2+z_2^2)^J$ in the degree $2J$ model by using eigenvariables $z_1\pm iz_2$. Its extreme mass is $4^{-J}\binom{2J}J$ by factorial normalization (sum the two central binomial series). Projecting the product first onto total $2N$ and then onto magnetic weight $k'$ thus bounds
+\begin{equation}
+ \omega_J\le (2J+1)\frac{P_b(N+J)P_b(N-J)}{P_b(r)P_b(s)} .
+ \label{eq:omegatune}
+\end{equation}
+For small fixed $\varepsilon>0$, one obtains, with $A_{\rm in}=-1/(2F''(x_0))$,
+\begin{align}
+ \mathsf D_J&\le m^C e^{(1/B_p+\varepsilon)J^2/m},&
+ \omega_J&\le m^C e^{-(1/(2A_{\rm in})-\varepsilon)J^2/m}
+ \qquad (J\le c_0m).
+ \label{eq:centralspin}
+\end{align}
+For $\mathsf D_J$ use the C2 dimension at actual $B/m,N/m$ and concavity in the two occupations for the numerator, then Taylor. For the other use opposite Chernoff tilts of size $J/\Lambda_b''(0)$ and the variance and third derivative bounds.
+
+For limiting $y=J/m>0$ the upper rates for these factors are $I_p(y)$ and
+$\mathsf F(y)=F_c(x_0+y)+F_c(x_0-y)-2F(x_0)$
+up to arbitrarily small fixed errors. This means that along any limiting spin fraction as tolerances tend to zero and W6 tests are refined the limsup is at most the stated value, including the endpoint. The dimension bound follows by Stirling. For the input,
+$m^{-1}\Lambda_b'(u)$ tends to $x_-(b_0e^{-2u})$ on compact subintervals of $u<\tfrac12\log(b_0/b_*)$. Integrate from zero, using W6 on a mesh. The Chernoff upper exponent for density $v$ optimized over this interval is
+\[
+ F_c(v)-F(x_0)-(v-x_0)F'(x_0).
+\]
+Indeed for $0<v<x_*$ the optimal $u$ equals $F'(x_0)-F'(v)$ by inversion, and differentiating the optimized bound in $v$ and comparing at $x_0$ gives the formula. At $v\ge x_*$ take the upper endpoint limit. At zero take $u\to-\infty$, using continuity and $v F'(v)\to0$ or the explicit decaying mean. Adding the two rates proves the claim. For every compact spin-ratio range away from zero a finite list of strict trials suffices by continuity, also for nearby actual counts including $N/m>x_0$ with $J=N$. Since $F$ is strictly concave near $x_0$, $\mathsf F(y)<0$ for $y>0$. No exact geometric tail for the finite photon distribution is required.
+
+\paragraph{Refuted fixed tilt.}
+At $\alpha=0.3,\nu=1$ one has $p=3/13<\min(\alpha,1-\alpha)$. Start with plane spectra obeying any finite W6 tests with slack, with a gap below $b_0$ and mean ratio at $b_0$ tending to $x_0$, available by W6. Multiply every squared singular value by $1-\eta$ for sufficiently small fixed $\eta>0$. The tests persist, while $\lambda/(b_0-\lambda)$ decreases to at most $1-\eta$ times its old value. The new list is realizable by a real plane on distinct active-inactive pairs with axes $\cos\theta_i e_i+\sin\theta_i e'_i$, yielding $\cos^4\theta_i$ as arbitrary squared values. These strict conditions persist in a neighborhood. For equal even counts nearest $mx_0$, the fixed-$b_0$ mean is now below target by order $m$. A small positive constant Chernoff tilt gives $e^{-\Omega(m)}$ for the prescribed sum in the two copies. Summing the proposed polynomial-times-unconditioned upper bounds over $J$ would bound one by an exponentially small quantity. The denominator in \eqref{eq:omegatune} cannot be dropped without tuning or an additional quantitative centering test.
+
+
+\paragraph{Measurement bounds.}
+Taking Hilbert--Schmidt inner products of the two ordered product maps on corresponding spatial basis vectors in the two magnetic lines gives
+\[
+ |p_J|\le\tr[(\mathcal W_1^\dagger\mathcal W_1\otimes
+             \mathcal W_2^\dagger\mathcal W_2)\Pi_{r,s}\Pi_J]
+\]
+on all modes. Indeed use Cauchy--Schwarz, with equal squared norm sums by color exchange. The initial common vacuum restriction outside $E$ commutes with counts and color, so can be dropped against positive operators. Dephase the two input counts by relative phase averaging of $e^{\Delta N_{\rm tot}+\sigma H_{\varphi,\rm tot}}$, where both generators sum over sites. In spin $J$ the diagonal magnetic entry at $k'$ for the second exponential is at least $e^{(J-|k'|)\sigma}/(2J+1)$ by keeping the binomials of $J-|k'|$ in both colors and using the Legendre bound in Section~\ref{sec:rates}. The extra diagonal cosh factors are at least one. It follows for fixed tilts with margin that
+\begin{align}
+ \log|p_J|\le{}&mG_{\rm emp}(\Delta,\sigma)-2N\Delta-J\sigma
+       +C(\log m+D^2)+C\sqrt m D(|\Delta|+\sigma),
+ \label{eq:pJ}
+\end{align}
+where $G_{\rm emp}$ uses the empirical average of the \emph{centered} states before the phase maximum. Here $D=O(\sqrt{\log m})$ in the central range and $D=O(\mathfrak d)$ for a diagonal integrand $r=s$ near the center. Independent common phases on the packets merely shift the phase maximum for this transverse generator.
+
+For details of the error, let $\Delta_i$ bound the local parameter changes from the phase-rotated center in the two long vectors of each map, with $\sum\Delta_i^2=O(D^2)$. For changes through one the log trace is Lipschitz with constant $C(|\Delta|+\sigma)$ in those parameters. Indeed the displaced-product formula following \eqref{eq:psil} has bounded first parameter derivatives in trace norm weighted on both sides by $s^{N/2}$ for some $s>\max(1,e^{\Delta+\sigma/2})$ with $as<1$. Differentiate the Gaussian mixture of the displaced thermal for this bound. For the subtracted term the factor $R_i$ absorbs the coherent exponential and any fixed powers of the displacement since $a(s-1)<1-a$ and the growing displacement has modulus at most $\sqrt a\,|\widetilde A_i|+O(1)$, as follows directly from its formula. The geometric denominator is bounded below. At dark sites use the displaced vacuum. The extra exponential margin permits one transform derivative as well. The trace is bounded below by Jensen using bounded first moments; at zero tilt its parameter derivative is zero since it equals one. This proves the claimed Lipschitz bound. Larger changes cost at most $C(1+\Delta_i^2)$ in the upper bound on log by thermal domination and the same lower bound at center. Summing gives \eqref{eq:pJ} including the magnetic error. For general unitary conjugates of a traceless two-color boost the same perturbation estimate applies before replacing the unperturbed trace by its maximum.
+
+The centered log average for each fixed pair of tilts converges along vanishing tolerances to the target uniformly in phase by the exponential margin, continuity and a finite net. No $m^{-1/2}$ convergence rate of this empirical average at fixed record tolerance is asserted. At $\Delta=0$ the linear coefficient in $\sigma$ is exactly zero, the quadratic at most $(C_++o(1))/4$ by the variance calculation, and the cubic remainder uniform. For $J\le c_0m$ take $\sigma=2J/[m(C_++\varepsilon/2)]$, using slightly smaller internal errors, and absorb the last term by Young's inequality. This yields
+\[
+ |p_J|\le m^C e^{CD^2-J^2/[m(C_++\varepsilon)]}.
+\]
+A small positive fixed tilt gives an exponential bound on $|p_J|$ by itself at every spin ratio bounded away from zero for sufficiently small $D/\sqrt m$. Combining \eqref{eq:centralspin} with W7 for small spins and the finite strict trials of \eqref{eq:spin} for all remaining spins proves, uniformly,
+\begin{equation}
+ \mathsf D_J \omega_J |p_J|\le m^C e^{CD^2-\eta J^2/m}
+ \qquad (|k'|\le J\le N)
+ \label{eq:combined}
+\end{equation}
+for some fixed $\eta>0$. Choose the small-spin interval first and then take all empirical, plane and fixed-neighborhood radii small enough for the finite trials. On macroscopic spins the extra $D/\sqrt m$ errors can be taken below half the fixed margin.
+
+\begin{plemma}{W10}{moment above one on $\mathcal O$, proved}\label{lem:W10}
+The W10 bound used in T9 holds at every point in $\mathcal O$.
+\end{plemma}
+\pf For a single retained vector put $Y_0=\|\mathsf u\|^2/W_*$. W2 gives $\E Y_0\le m^C e^{-c\mathfrak d^2}$. On the typical planes if $\mathfrak d^2\le c'm$ for small fixed $c'$, \eqref{eq:rot2}, \eqref{eq:combined} for identical packets and W5 yield
+$\E\one_{\rm typ}Y_0^2\le m^C e^{C\mathfrak d^2}$.
+Indeed the scalar before the normalized contraction in these units is at most $m^Ce^{C\mathfrak d^2}$ using the trial in this section, and the plane factor has bounded polynomial second moment. Conditional first moments on any plane are bounded by $T_r$ times the unconditional bound of \eqref{eq:firstmoment} by irreducibility within $E$ and W4, using the W2 trial. Thus atypical planes cost exponentially little in first moment by W5, W6 and Cauchy--Schwarz. Outside the small neighborhood the first moment is exponentially small by W2. All individual squared norms in these units have crude bound $e^{Cm}$ by the coherent norm, bounded scaled columns and $|\log W_*|=O(m)$, including the discarded angle and extra-window contributions (the extra window is a contraction). On those contributions use their squared norm after integration and the W2 exponential bound. Taking a small positive $h$ now suffices: on the typical near part use
+$\E\one_{\rm typ}Y_0^{1+h}\le(\E Y_0)^{1-h}(\E\one_{\rm typ}Y_0^2)^h$
+and choose $h$ so $c(1-h)>Ch$. On the other parts multiply the exponential first-moment estimates by the crude bound to power $h$. Minkowski in $L^{2(1+h)}$ over the vectors, the angle integrals and polynomially many counts proves W10 with powers independent of any later accuracy requests.\eop
+

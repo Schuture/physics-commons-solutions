@@ -1,0 +1,38 @@
+m=7 n=4 word=a3x2 start
+  direct 0.10s
+  prefix length, allowed forests, direct norm, abs error, error/term L1
+   0         1 1.1631e-04 4.68e-20 4.03e-16
+   1         4 6.6228e-03 4.81e-18 5.32e-16
+   2        12 8.4772e-03 3.1e-18 2.31e-16
+   3        24 6.1948e-01 1.8e-16 2.29e-16
+   4        24 6.1948e-01 1.8e-16 2.29e-16
+  nodes=24 elapsed 0.22s
+m=7 n=4 word=1Ab2s start
+  direct 0.27s
+  prefix length, allowed forests, direct norm, abs error, error/term L1
+   0         1 1.6261e-07 6.63e-22 4.07e-15
+   1         5 1.9688e-20 1.76e-20 5.42e-14
+   2        20 1.2762e-03 2.35e-18 2.7e-16
+   3        60 4.0028e-03 7.87e-17 2.94e-16
+   4       120 1.5180e-02 7.66e-17 2.54e-16
+   5       120 1.5180e-02 7.66e-17 2.54e-16
+  nodes=89 elapsed 1.06s
+m=7 n=4 word=b1x3c start
+  direct 0.26s
+  prefix length, allowed forests, direct norm, abs error, error/term L1
+   0         1 1.2734e-04 1.04e-19 8.15e-16
+   1         5 6.0380e-03 6.47e-18 7.93e-16
+   2        20 7.2897e-02 1.14e-16 1.11e-15
+   3        60 8.2745e+00 1e-14 9.37e-16
+   4       120 8.2682e+00 1.05e-14 9.74e-16
+   5       120 8.2682e+00 1.05e-14 9.74e-16
+  nodes=89 elapsed 0.88s
+m=7 n=4 word=3ayB start
+  direct 0.13s
+  prefix length, allowed forests, direct norm, abs error, error/term L1
+   0         1 2.3791e-06 2.93e-21 1.23e-15
+   1         4 2.2112e-06 2.69e-21 6.17e-16
+   2        12 1.2424e-05 1.32e-20 5.03e-16
+   3        24 1.8363e-20 1.32e-20 2.66e-16
+   4        24 1.8363e-20 1.32e-20 2.66e-16
+  nodes=24 elapsed 0.26s

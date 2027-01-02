@@ -1,0 +1,25 @@
+Ubuntu 22.04.5 LTS x86_64 glibc 2.35
+AMD EPYC 7302 16-Core Processor
+g++ (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+tiling Python 3.10.19
+algebra Python 3.12.16 SymPy 1.14.0
+wheel python-flint 0.9.0
+Tectonic 0.15.0
+linked by verify
+   libflint-6839011d.so.24.0.0 871a4132fd1e9f3638391b2208e07088f8e3e72a10e41d45f58b150a60c2a1a9
+   libstdc++.so.6.0.30 ff0825e113603c3866680d5d52216bc6d8eedf3a59f52a0aef67ff01994db128
+   libgomp.so.1.0.0 d46f9225c1883039e8a6853e6d96ca1af11d034ce186a090952e4a7c8a7c2fdc
+   libmpfr-be332c05.so.6.2.2 c4dfcfc7c5c7ab71d427e15f2f9fae4ace88592a81d4596a918dcc02eadfc6e3
+   libgmp-e0c82b6b.so.10.5.0 33d24e675b10f8b1ab93a8ad3fa2ed5012e1b0d89dcdb97273877c6c6b9450d8
+  GMP 6.3.0
+  GMP bits per limb 64
+  MPFR 4.2.2 TLS 1
+  FLINT 3.6.0
+linked by verify_mpfr
+   libmpfr.so.6.2.2 9cfaeb2e2139886b0021aca02d592aa175636226aa71184ad4d3e4365bfee11b
+   libstdc++.so.6.0.34 d3f1293e2d2161711b793ab445cfcf579e6fd45e6dd03ae2b70ddf6be2f9c3c7
+   libgomp.so.1.0.0 9695a4d9ff838726ec403c5eab52840cc5737da18905f72f5ce094cc805eb036
+   libgmp.so.10.5.0 42d12c2b0a0178e4e452a1d21fc130d8dc521ec0c364c1025357e8e8902f2f8c
+  GMP 6.3.0
+  GMP bits per limb 64
+  MPFR 4.2.2 TLS 1

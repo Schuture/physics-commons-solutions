@@ -1,0 +1,2823 @@
+% Standalone. To replace A--D in the manuscript, define \WFourEmbedded
+% and supply the shared S1 source as w4_shared_gap.tex. See paper_changes.md.
+\ifdefined\WFourEmbedded
+\else
+\documentclass[11pt]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!45!black]{hyperref}
+\hypersetup{pdftitle={Threshold sampling on the closed branch},pdfsubject={W4 proof audit}}
+% Theorem-like environments and notation
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\makeatletter
+\newcounter{plem}
+\newenvironment{plemma}[2]{\par\addvspace{7pt plus 2pt}\refstepcounter{plem}\protected@edef\@currentlabel{#1}%
+  \noindent\textbf{Lemma #1} (#2)\textbf{.}\hskip .5em\itshape\ignorespaces}{\par\addvspace{4pt plus 1pt}}
+\makeatother
+\newcommand{\pf}{\noindent\emph{Proof.}\ }
+\newcommand{\eop}{\hfill$\square$\par}
+\newcommand{\E}{\mathbb E}
+\newcommand{\C}{\mathbb C}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Ent}{\mathsf D}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\ran}{\operatorname{ran}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\atanh}{\operatorname{artanh}}
+\newcommand{\re}{\operatorname{Re}}
+\newcommand{\im}{\operatorname{Im}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\haar}{\mathrm{Haar}}
+\setlength{\emergencystretch}{3em}
+\allowdisplaybreaks
+\setlength{\parskip}{3pt}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Threshold sampling on the closed branch\par}
+\medskip
+{\large Fixed sectors, critical spin asymptotics and finite sampling\par}
+\smallskip
+W4 \quad Replacement for Appendices A--D
+\end{center}
+
+\paragraph*{Reading convention.}
+The argument below contains the closed-branch calculations. It takes as
+hypotheses two shared results, the optical gap S1 for the continuation
+algorithm and the finite-input coupling of Appendix P for replacing internal
+circuit readings by short readings. The precise hypotheses are restated
+where they enter. The fixed-accuracy determinant test uses no gap.
+All logarithms are natural except those marked with base two.
+
+\begin{theorem}[Closed part of the finite-string result]\label{thm:main}
+Fix $a_{\rm tol}\ge0,c_{\rm tol}>0$. The positive dyadic tolerances
+$\epsilon,\delta<1$ in ordinary binary satisfy
+$\min(\epsilon,\delta)\ge c_{\rm tol}(m+1)^{-a_{\rm tol}}$.
+For fixed $0<\alpha\le1$, $0<\nu<\infty$ set
+\begin{equation}
+ \rho=\alpha\nu,\quad p=\rho/(1+\rho),\quad
+ \beta=\frac{1+(2-\alpha)\nu}{(1+\rho)^2},\qquad
+ 1-\beta=\frac{\nu[\alpha(3+\rho)-2]}{(1+\rho)^2}.
+ \label{eq:transition-intro}
+\end{equation}
+Take $k=\lceil\alpha m\rceil$, or any actual admissible count
+$k=\alpha m+O(1)$, and assume
+\begin{equation}
+ \alpha(3+\rho)\ge2.\label{eq:closed}
+\end{equation}
+We also allow sequences in any compact subset of
+$(0,1]\times(0,\infty)$ for the actual pairs $(k/m,\nu)$ satisfying
+\begin{equation}
+ (\beta_m-1)_+\le C_0m^{-1/4-\xi},\qquad C_0,\xi>0
+ \quad\text{fixed},\label{eq:strip}
+\end{equation}
+where $\beta_m$ uses $k/m$ in place of $\alpha$.
+The input contains $m,k$, the two tolerances, a dyadic mean reading fixed
+independently of the ideal Haar circuit $U$ and dyadic readings of its
+entries. Error at $b$ fractional places is at most $2^{-b}$ per real part or
+imaginary part, or per scalar. Integer parts are included. See D for
+sufficient precisions. With the physical parameters (or compact bounds),
+strip constants when used and tolerance lower bounds fixed first, a single
+randomized finite program suffices for all sizes. For every admissible
+measurable rounding of $U$, the conditional law $Q_U$ of the returned photon total and click mask satisfies
+\begin{equation}
+ \E_U\|Q_U-P_U\|_{\TV}\le\epsilon\delta,\qquad
+ \Pr_U\{\|Q_U-P_U\|_{\TV}>\epsilon\}\le\delta .
+ \label{eq:main}
+\end{equation}
+Here $P_U$ is the ideal joint law of A, TV is half the $\ell^1$ distance
+and the cost is polynomial in $m$ and the tolerance lengths on every
+promised input and every coin string.
+\end{theorem}
+
+\begin{proposition}[Closed part of the degree bound]\label{prop:degree}
+For fixed tolerances in \eqref{eq:closed}, eventually at most
+$\lceil2m\log(1/\tau_0)\rceil$ online containment series suffice for every
+$0<\tau_0<\epsilon\delta/20$, with a common bit exponent.
+Excluding data acquisition and tolerance handling, inverse-power degrees
+can be taken $O(1+a_{\rm tol})$ under \eqref{eq:closed} and
+$O((1+a_{\rm tol})(1+1/\xi))$ under \eqref{eq:strip}.
+\end{proposition}
+
+\begin{proposition}[Input interface, closed part]\label{prop:access}
+Sufficient numbers of fractional places for the mean and for each real
+circuit component respectively are
+$\frac12\log_2m+\log_2(1/(\epsilon\delta))+O(1)$ and
+$2\log_2(m+1)+2\log_2(1/(\epsilon\delta))+O(1)$.
+The additive constants can be uniform on compact positive mean intervals.
+\end{proposition}
+\tableofcontents
+\clearpage
+\appendix
+\fi
+% BEGIN A
+\section{Exact sectors and two copies}\label{app:closed}\label{sec:closed}
+\subsection{Model and quantifiers}
+There are $m\ge1$ modes, of which the first $1\le k\le m$ have common
+squeezing $0<r<\infty$. The others are vacuum. A zero active count, if
+allowed at a finite exception, returns vacuum. Set $\nu=\sinh^2 r$,
+$\lambda=\tanh r$ and $q=\lambda^2=\nu/(1+\nu)$.
+For $U\in U(m)$ let $R$ be its first $k$ columns.
+Represent a creation operator by multiplication by $x_i$, its adjoint by
+$\partial_i$, and use the Fischer inner product
+$\langle x^a,x^b\rangle=\one_{a=b}\prod_i a_i!$, linear in the
+second argument. The occupation basis consists of normalized monomials.
+The degree $n$ subspace is $\Sym^n\C^m$ with action $\Gamma(U)$ sending
+$x_i$ to $\sum_j U_{ji}x_j$. The squeezed vacuum is defined with positive
+pair phase, so the output series is
+\[
+ (1+\nu)^{-k/4}\exp\bigl(\lambda x^T RR^T x/2\bigr).
+\]
+Write $P_U(n,S)$ for the squared norm at total degree $n$ and exact
+monomial support $S$, $h=|S|$, and $\overline P=\E_U P_U$ for the average
+in normalized Haar measure. TV contracts on dropping the total since
+$|\sum_n d_n|\le\sum_n |d_n|$.
+
+Use $D_n(b)=\binom{n+b-1}n$ for the dimension in $b$ modes, $D_{-1}(b)=0$,
+and $(u)_j=\prod_{l=0}^{j-1}(u+l)$. For $n>0$ we always assume
+$n=2N$ and $1\le h\le\min(n,m)$. At vacuum $S=\varnothing$, and all
+likelihoods used for sampling are one. For the finite-to-asymptotic
+statements fix the physical parameters or their compact bounds, strip
+constants if used and the two tolerance lower-bound constants
+$a_{\rm tol},c_{\rm tol}$ (called $a,c$ in the main theorem)
+\emph{before} $m$ tends to infinity. The count and readings are data.
+In the compact case the algorithm below uses actual ratios. Positive
+compact bounds can be enlarged to rational bounds strictly away from zero.
+
+\begin{plemma}{C1}{number, support and tails}\label{lem:C1}
+\begin{equation}
+ b_N(\nu)=\Pr(n=2N)=(1+\nu)^{-k/2}\frac{(k/2)_N}{N!}q^N,
+ \qquad \overline P(S\mid n)=\frac{\binom{n-1}{h-1}}{D_n(m)}
+ \quad(n>0).
+ \label{eq:pairlaw}
+\end{equation}
+For $k/m\ge a_*>0$, $0<\nu_*\le\nu\le\nu^*<\infty$ and
+$\rho_m^0=k\nu/m$, write $p_m^0=\rho_m^0/(1+\rho_m^0)$. For any fixed
+$b_*>0$, uniformly in these bounds, eventually
+\[
+ \overline P\{|n-k\nu|+|h-mp_m^0|>C_{b_*}\sqrt{m\log m}\}
+ \le m^{-b_*}.
+\]
+Both deviations divided by $\sqrt m$ are uniformly tight. At fixed
+$(\alpha,\nu)$ and $k=\alpha m+O(1)$ one can instead center at
+$\rho m,pm$.
+\end{plemma}
+\pf A single mode has probability
+$(1+\nu)^{-1/2}4^{-j}\binom{2j}j q^j$ at degree $2j$. The generating
+function for the total number of pairs is $((1-q)/(1-qu))^{k/2}$.
+This proves normalization and the first formula since the rotation
+preserves degree. In particular
+$\E n=k\nu$, $\Var n=2k\nu(1+\nu)$, and the input ray conditional on $n$
+is $X^N$, $X=\sum_{i\le k}x_i^2$, independent of $\nu$.
+Any invariant subspace of the degree $n$ representation is spanned by a
+selection of monomials by the diagonal torus. Its complexified infinitesimal
+operators $x_i\partial_j$ move a unit of degree between sites, connecting all
+monomials. Thus the Haar mean projector is the normalized identity.
+There are $\binom{n-1}{h-1}$ positive compositions on a given support.
+
+Here are usable tail constants. Put $q^*=\nu^*/(1+\nu^*)$,
+$t_0=-\tfrac14\log q^*$ and $M_1=\sqrt{q^*}/(1-\sqrt{q^*})^2$.
+The second derivative of the log moment generating function is
+$2kqe^{2t}/(1-qe^{2t})^2\le2mM_1$ for $|t|\le t_0$.
+For $u\le2mM_1t_0$, use $t=\pm u/(2mM_1)$ to bound the two-sided number
+tail by $2\exp(-u^2/(4mM_1))$.
+There is a useful sharper count estimate without a conditioning
+penalty. By factorial cancellation at $n>0$,
+\[
+ \overline P(h\mid n)
+ =\frac{\binom mh\binom{n-1}{h-1}}{\binom{m+n-1}n}
+ =\frac{\binom nh\binom{m-1}{m-h}}{\binom{m+n-1}m}.
+\]
+This is sampling $m$ items without replacement from $m+n-1$ items of
+which $n$ are marked. For the moment generating function average the
+product of $m$ distinct weights, each $e^t$ on a mark and $1$ elsewhere.
+This is at most the $m$th power of the average weight. Indeed replacing
+two extreme weights by their common average preserves terms using
+exactly one of the two in sum and increases or preserves every term
+using both. Iteration converges to equal weights because each replacement
+decreases the sum of squared deviations by half the squared range.
+Thus the moment generating function is bounded by the binomial one with
+success probability $n/(m+n-1)$ and the same mean. Its centered log is
+at most $mt^2/8$ since the second derivative per trial is a Bernoulli
+variance. Chernoff's inequality at $\pm4u/m$ gives
+\begin{equation}
+ \overline P\{|h-mn/(m+n-1)|>u\mid n\}\le2e^{-2u^2/m}.
+ \label{eq:w4hyper}
+\end{equation}
+At vacuum use the center zero. The difference of this center from
+$mp_m^0$ is $\le1+|n-k\nu|$, by comparison with $mn/(m+n)$ and
+the derivative of $x/(1+x)$.
+For $u\le2mM_1t_0$ the combined tail at $3u+1$ is consequently
+$\le2e^{-u^2/(4mM_1)}+2e^{-2u^2/m}$.
+Take $u=2\sqrt{\max(1,M_1)(b_*+2)m\log m}$ and
+$C_{b_*}=4u/\sqrt{m\log m}$. The only eventual restrictions are
+$1\le u\le2mM_1t_0$ and absorption of the constant factor.
+
+For tightness the one- and two-site empty probabilities are, by counting,
+$(m-1)/(m+n-1)$ and $(m-1)(m-2)/[(m+n-1)(m+n-2)]$ for $m\ge3$.
+The latter is at most the square of the former. Thus
+$\Var(h\mid n)\le m/4$, and
+$|\E(h\mid n)-mn/(m+n)|\le1$.
+Chebyshev's inequality and the same Lipschitz bound give a uniform
+$O(D^{-2})$ tail at combined width $D\sqrt m$ for $D\ge4$.
+A bounded change of the centers preserves tightness.\eop
+
+\paragraph*{Collisions.}
+The conditional probability of an occupation with no collisions under
+the average law is zero for $n>m$, and for $n\le m$ it is
+\[
+ \binom mn/D_n(m)
+ =\prod_{i=0}^{n-1}\frac{m-i}{m+i}
+ \le e^{-n(n-1)/m}
+\]
+by $\log((1-t)/(1+t))\le-2t$ for $0\le t<1$.
+Put $d=\min(a_*\nu_*/2,M_1t_0,1/2)>0$.
+The number bound with $u=dm$ gives
+$\Pr(n<dm)\le2e^{-d^2 m/(4M_1)}$. Hence the probability of no
+collision is at most $2e^{-d^2 m/(4M_1)}+e^{-d^2m/2}$ for $m\ge2/d$.
+
+\subsection{Two qualifications on the reference}
+\label{sec:countability}
+With $k=m$, $h/m$ concentrates at $\nu/(1+\nu)$ in the average law. A
+program with only common circuit data and $\epsilon=\delta=1/10$
+would have to put at least $0.8-o(1)$ of its averaged mass in every fixed
+neighborhood of this limit by the exceptional-set guarantee. Two distinct
+means give disjoint such neighborhoods and identical averaged program laws,
+a contradiction. A countable set of programs cannot serve all real means
+under a common circuit rounding protocol without advice. Also at
+$0<\alpha<1$ with $\alpha m$ integral, finitely many approximate answers
+chosen with strict slack at $\alpha$ can hold at a slightly larger filling,
+changing the ceiling. This explains the count input.
+
+\paragraph*{Mean versus median.}\label{sec:median}
+For $m=k=2$, $\nu=1$, put $X_*=2\im(u_1\bar u_2)$ for the first row of
+$U$. It is the difference of two squared moduli after a fixed unitary basis
+change. The normalized complex Gaussian construction gives a ratio of one
+exponential variable to a sum of two independent ones, uniform on $[0,1]$,
+so $X_*$ is uniform on $[-1,1]$. The diagonal squared moduli of $UU^T$
+are both $1-X_*^2$ by expansion and unitarity. The one-mode series gives
+the vacuum and the two singleton probabilities as $1/2,t,t$ with
+$t=(\sqrt{2/(1+X_*^2)}-1)/2$. The remaining probability is $1/2-2t$.
+Within this family, loss against a fixed $t_0$ is $2|t-t_0|$ in TV.
+The derivative of its expectation is $2(2\Pr(t<t_0)-1)$ in the interior.
+The unique median $(\sqrt{8/5}-1)/2$ exceeds the mean
+$(\sqrt2\log(1+\sqrt2)-1)/2$, since the exponential series through degree
+five at $0.89$ exceeds $1+\sqrt2$ and $0.89^2<4/5$.
+Thus Haar averaging need not minimize mean TV.
+
+\subsection{The multiplicity-free equal-count space}
+Write $I$ for the normalized input projector in the sector, $F_b$ for the
+normalized identity in a fixed $b$-plane of modes, and $M$ for the
+uniform mixture on occupations of exact support $S$. Take $F_h$ on $S$.
+For a Hermitian observable $A'$ put
+\[
+ L_{A'}=D_n(m)\tr(A'\Gamma(U)I\Gamma(U)^\dagger),\qquad
+ L=L_M=P_U(S\mid n)/\overline P(S\mid n).
+\]
+In two copies use variables $u,v$, called colors, and define
+$E=u\cdot\partial_v$, $F=v\cdot\partial_u=E^\dagger$, and
+$H=[E,F]=\deg_u-\deg_v$ on bihomogeneous polynomials.
+They commute with the simultaneous spatial action. A color weight $t$
+has bidegrees $(n+t,n-t)$. In weight zero let $Q_J$ project onto the
+$J(J+1)$ eigenspace of $FE$. Set
+$p_{A'}(J)=\tr[(A'\otimes A')Q_J]$, $p_b=p_{F_b}$. These are probabilities
+for states. A signed observable need not give nonnegative values.
+
+\begin{plemma}{C2}{two-copy identity}\label{lem:C2}
+For $m\ge2$, $Q_0,\ldots,Q_n$ are the irreducible summands, with spatial
+highest weights $(n+J,n-J,0,\ldots)$, and
+\begin{equation}
+ \begin{split}
+ \E_U L_{A'}^2&=\sum_{J=0}^n p_I(J)p_{A'}(J)/p_m(J),\\
+ p_b(J)&=\frac{D_{n+J}(b)D_{n-J}(b)}{D_n(b)^2}
+ \frac{(2J+1)(b-1)}{(n+J+1)(b+n-J-1)},\qquad b\ge2 .
+ \end{split}\label{eq:twocopy}
+\end{equation}
+In one mode the only spin is $n$. The first formula works for any input
+state in place of $I$ and for any trace of $A'$.
+\end{plemma}
+\pf The following elementary highest-weight argument also fixes the
+normalization of a spin. In a nonzero invariant subspace, take a spatial
+torus weight that is lexicographically maximal. It is killed by
+$u_i\partial_{u_j}+v_i\partial_{v_j}$ for $i<j$, since these operators
+in the complexified Lie algebra raise that weight. Such a polynomial is
+invariant under adding any multiple of row $i$ of $(u,v)$ to row $j$.
+On the dense set $u_1\ne0$, $D_{12}=u_1v_2-u_2v_1\ne0$ first eliminate
+rows $j>2$, then set $u_2$ to zero, leaving $v_2=D_{12}/u_1$.
+In weight zero, every surviving monomial becomes
+\[
+ u_1^{n-l}v_1^{n-l}D_{12}^l,\qquad 0\le l\le n.
+\]
+They have distinct spatial weights and extend as polynomials everywhere.
+For $J=n-l$ this vector has eigenvalue $J(J+1)$ under $FE$ since
+$E,F$ kill the minor. Each eigenspace is invariant and has exactly one
+highest line. A proper nonzero invariant subspace and its orthogonal
+complement within that eigenspace would require two lines. Any further
+eigenvalue would also require a highest vector. This proves irreducibility
+and completeness. An intertwining isomorphism preserves highest weights,
+so different summands are inequivalent.
+
+For dimensions, use the self-adjoint color Casimir
+$\mathcal A=FE+(H/2)(H/2+1)$, commuting with $E,F$ by the commutators
+$[H,E]=2E$, $[H,F]=-2F$. In weight $t>0$,
+$EF=FE+2t$ is invertible. Thus $E$ maps weight $t-1$ onto weight $t$.
+On the image of spin $J$ under $E^t$ the squared raising factor is
+$J(J+1)-t(t+1)$. Consequently weight $t\ge0$ consists of one image
+of each spin $J\ge t$. Subtract dimensions at $J$ and $J+1$ in $b$
+modes to obtain
+\[
+ D_{n+J}(b)D_{n-J}(b)-D_{n+J+1}(b)D_{n-J-1}(b).
+\]
+Division by $D_n(b)^2$ and cancellation give \eqref{eq:twocopy}.
+For $b=1$ compute $FE$ on $u_1^n v_1^n$. Both $FE$ and its projectors
+restrict to smaller spatial subspaces, first by deleting unused modes
+and then by unitary covariance. This justifies using the same $p_b$
+in larger dimension.
+
+Averaging $(\Gamma(U)I\Gamma(U)^\dagger)^{\otimes2}$ gives an
+intertwiner, hence a scalar on each summand by Schur's lemma. Taking
+the trace there gives the scalar $p_I(J)/(D_n(m)^2p_m(J))$. Testing
+against $(A')^{\otimes2}$ proves the identity. The same reasoning with
+$A'\otimes A''$ gives the polarized formula.\eop
+
+\begin{plemma}{C3}{input spins}\label{lem:C3}
+For $k=1$ only $J=n$ occurs. For $k\ge2$ put $K=k/2$. Odd spins vanish.
+At $J=2l$, $s=N-l$,
+\begin{equation}
+ p_I(J)=\frac{(N!)^2\binom{2l}l^2(K-1/2)_s(K+N)_l}
+ {J!\,s!\binom{2J}J(J+3/2)_s(K)_N}.
+ \label{eq:pI}
+\end{equation}
+\end{plemma}
+\pf Restrict to the $k$ active coordinates. Write
+$X=u^Tu$, $Y=v^Tv$, $Z=u^Tv$, $D=XY-Z^2$. The input vector is
+$P=X^NY^N$ up to normalization, invariant under real $O(k)$ on both
+colors simultaneously. Its spin projection retains this invariance.
+In weight $J$ the corresponding highest color vectors satisfy $Ef=0$.
+For real $u\ne0$, replace $v$ by $v-Zu/X$ using this equation. An
+orthogonal change then brings $u$ and the new $v$ to the first and
+second axes. Reflections force even degrees on both axes. Bihomogeneity
+shows that $f$ is proportional to
+$X^{(n+J)/2}(Y-Z^2/X)^{(n-J)/2}=X^J D^s$ when $n-J=2s$,
+and zero otherwise. This polynomial identity on real arguments holds
+over $\C$. Conversely $X^J D^s$ is highest. C2's raising factors show
+that the invariant zero-weight line is spanned by
+\[
+ H_J=\frac{F^J}{J!}X^JD^s
+     =[t^J](X+2tZ+t^2Y)^J D^s,\qquad
+ \|H_J\|^2=\binom{2J}J\|X^JD^s\|^2.
+\]
+Indeed the successive squared lowering factors at weights $t=J,\ldots,1$
+are $(J+t)(J-t+1)$. Dividing their product by $(J!)^2$ gives this binomial.
+
+
+Here is the norm computation in detail. Set $C_\partial=\partial_u\cdot
+\partial_v$, $d_s=2s(k+2s-3)$, with terms multiplied by $d_0$ omitted.
+The gradients of $D$ are $2(uY-vZ)$ and $2(vX-uZ)$. Their dot product is
+$-4ZD$, their squared bilinear lengths are $4YD,4XD$, and
+$C_\partial D=-2(k-1)Z$. Taking the two divergences gives
+$\Delta_u D=2(k-1)Y$, $\Delta_v D=2(k-1)X$. The product rule now gives
+\begin{align*}
+ \Delta_v(X^jD^s)&=d_s X^{j+1}D^{s-1},\\
+ \Delta_u(X^jD^s)&=4j(K+j-1+2s)X^{j-1}D^s+d_s X^jY D^{s-1},\\
+ C_\partial(X^jD^s)&=-d_s X^j Z D^{s-1},\\
+ C_\partial(Zf)&=Z C_\partial f+(k+\deg f)f
+ \quad(f\text{ homogeneous}).
+\end{align*}
+Thus the adjoint of multiplying by $D$, namely
+$\Delta_u\Delta_v-C_\partial^2$, takes $X^JD^s$ for $s\ge1$ to
+$X^JD^{s-1}$ times
+\begin{align*}
+ &d_s[4(J+1)(K+J+2s-2)+d_{s-1}+k+2J+4s-4]\\
+ &\hspace{1cm}=16s(J+s+1/2)(s+K-3/2)(J+s+K-1).
+\end{align*}
+The $d_{s-1}$ term uses $XY-Z^2=D$. Starting with
+$\|X^J\|^2=4^JJ!(K)_J$ from the Laplacian formula at $s=0$, multiplication
+of these factors yields
+\[
+ \|X^JD^s\|^2=4^n J!\,s!(J+3/2)_s(K-1/2)_s(K)_{J+s},
+ \qquad \|P\|^2=4^n(N!)^2(K)_N^2 .
+\]
+
+Averaging separately over two real unit vectors computes
+$\langle P,H_J\rangle/\|P\|^2$, because independent orthogonal averaging
+projects onto the radial line $P$ with value one there. At $X=Y=1$,
+$Z^2$ has the beta law with parameters $1/2,K-1/2$, by taking the ratio
+of one squared normal to the sum of $k$ squares. The term with $2i$
+mixed factors in $H_J$ is
+$(2l)!\,4^i Z^{2i}(1-Z^2)^s/[(2i)!(l-i)!^2]$. Its power average uses
+$(1/2)_i(K-1/2)_s/(K)_{i+s}$. Summing gives
+\[
+ \frac{\langle P,H_J\rangle}{\|P\|^2}
+ =\binom{2l}l\frac{(K-1/2)_s}{(K)_s}
+   \sum_{i=0}^l\binom li\frac{l!}{(l-i)!(K+s)_i}
+ =\binom{2l}l\frac{(K-1/2)_s(K+N)_l}{(K)_N}.
+\]
+For the sum, multiply by $(a)_l/l!$ with $a=K+s$ to obtain
+$\sum_i\binom li\binom{a+l-1}{l-i}=\binom{a+2l-1}l$ by multiplying two
+binomial series. Divide $|\langle P,H_J\rangle|^2$ by
+$\|P\|^2\|H_J\|^2$, use $J+s=N+l$, and cancel to get
+\eqref{eq:pI}.\eop
+
+\subsection{Containment and the plane law}
+\begin{plemma}{C7}{conditional and averaged identities}\label{lem:C7}\label{prop:cond}
+For $W=U^\dagger\C^S$ define
+\begin{equation}
+ \begin{gathered}
+ D_S=(RR^T)_{S,S},\qquad g_i=[z^i]\det(1-zD_S^\dagger D_S)^{-1/2},\\
+ G_i=\frac{(k/2)_i}{i!}\frac{D_{2i}(h)}{D_{2i}(m)},\qquad
+ T=L_0=\frac{g_N}{G_N}.
+ \end{gathered}\label{eq:L0}
+\end{equation}
+Then $\E g_i=G_i$, $T=L_{F_h}=\E[L\mid W]$ and for $m\ge2$,
+\begin{equation}
+ \E_U(L-T)^2=\sum_{J=0}^n p_I(J)\frac{p_M(J)-p_h(J)}{p_m(J)} .
+ \label{eq:variance}
+\end{equation}
+For $h\ge2$ let $\zeta_W$ be the projector of the normalized input
+projected to $\Sym^n W$, in a frame chosen before its internal rotation
+$V\in U(h)$. Write $p_W=p_{\zeta_W}$, $B_J=p_M(J)/p_h(J)$ and
+$L_{\rm in}=D_n(h)\tr(M\Gamma(V)\zeta_W\Gamma(V)^\dagger)$.
+Then
+\begin{equation}
+ \begin{split}
+ L&=T L_{\rm in},\qquad \E[L_{\rm in}\mid W]=1,\qquad
+ \E[L_{\rm in}^2\mid W]=\sum_J p_W(J)B_J,\\
+ \E_W T^2p_W(J)&=p_I(J)p_h(J)/p_m(J).
+ \end{split}\label{eq:plane}
+\end{equation}
+When the projection vanishes, choose any normalized input in its place.
+For $h=1$, $L=T$.
+\end{plemma}
+\pf Delete all variables outside $S$. In a Takagi factorization
+$D_S=V_0\diag(s_i)V_0^T$ the $s_i$ are the singular values in $[0,1]$.
+For clarity, the antilinear map $v\mapsto D_S\bar v$ squares to
+$D_SD_S^\dagger$. On each positive eigenspace dividing by the singular
+value gives an antiunitary involution, with a real orthonormal fixed basis
+(decompose any vector into real and imaginary fixed parts). On the kernel
+use any orthonormal basis. This proves the factorization. Apply the
+one-mode series to the factors
+$(1-zs_i^2)^{-1/2}$, using the branch with constant one. The conditional
+containment probability is $g_N N!/(k/2)_N$, with mean
+$D_n(h)/D_n(m)$ by C1. Repeat at count $2i$ to obtain $\E g_i=G_i$.
+All $g_i$ are nonnegative, including when some $s_i=0$.
+
+The numbers $g_i$ depend only on $W$ since two choices with the same
+preimage plane give orthonormal frames on $W$ differing by a unitary,
+which changes $D_S$ by unitary congruence. Haar invariance by all rotations within $S$ makes
+$V$ conditionally Haar. A measurable frame can be fixed by Gram--Schmidt
+on the first independent projected coordinate vectors in index order.
+The conditional mean probability of full support after containment is
+$\binom{n-1}{h-1}/D_n(h)$ by irreducibility in $h$ modes. This gives
+the conditional mean and product identity. Apply C2 in $h$ modes for
+the conditional second moment. Orthogonal subtraction of the conditional
+mean gives \eqref{eq:variance} by C2 in $m$ modes, with the one-mode
+convention for $p_h$. Finally compress the averaged two-copy projector
+in C2 to the two copies in $S$ and take its trace in spin $J$.
+Before averaging the trace is the squared containment probability times
+$p_W(J)$. After averaging it is
+$p_I(J)D_n(h)^2p_h(J)/(D_n(m)^2p_m(J))$. Divide by the squared mean
+containment probability to obtain the last identity of \eqref{eq:plane}.
+\eop
+% END A
+
+
+% BEGIN B
+\section{Uniform spin estimates}\label{sec:rates}
+\subsection{Ratios and constants}
+In B and C the letter $a$ means $k/m$. Put $r_0=n/m$, $b=h/m$.
+Use the actual ratios, also inside exponents. A compact sector range
+$\mathcal K$ may be bounded by
+\[
+ \gamma\le a,b\le1,\qquad b+\gamma\le r_0\le R_*,\qquad
+ 0<\gamma<1,\quad R_*<\infty.
+\]
+The assertions hold for all sufficiently large admissible integers on
+this range. Constants in $O(\cdot),o(\cdot)$, positive bounds, disk radii
+and sufficiently small proportional cutoffs depend only on
+$\gamma,R_*$ unless a further restriction is stated. Additional fixed
+disk radii, tilt bounds, distances from the right endpoint, degrees and
+window exponents enter only when used. Limits of varying ratios are taken
+along the specified sequences, without assuming any speed of convergence.
+In the rate sums, a positive margin inside the strict region, or a bound on
+the scaled critical mismatch, enters explicitly. We give the effectivity
+convention below.
+Define
+\begin{align*}
+ A_m&=r_0(1+r_0/a),\quad B_m=r_0(1+r_0),\quad C_m=r_0(1+r_0/b),\\
+ \Ent(c,v)&=(c+v)\log(c+v)-c\log c-v\log v,\\
+ I_c(x)&=2\Ent(c,r_0)-\Ent(c,r_0+x)-\Ent(c,r_0-x)
+ \quad (0\le x\le r_0).
+\end{align*}
+Use $0\log 0=0$. At $(\alpha,\rho,p)$, $p=\rho/(1+\rho)$, write $A,B,C$
+for the limits. In particular $C=\rho(2+\rho)$.
+The rates $I_c$ are continuous, strictly increasing off zero, with
+\begin{align*}
+ I_c'(x)&=2\left(\atanh(x/r_0)-\atanh(x/(r_0+c))\right),\\
+ I_c(x)&=\frac{x^2}{r_0(1+r_0/c)}
+ +\frac{r_0^{-3}-(r_0+c)^{-3}}6 x^4+O(x^6).
+\end{align*}
+
+\subsection{Tilt and coefficient extraction}
+For $T'=M,F_h$ let $f_{T'}(z)=\sum_Jp_{T'}(J)P_J(\cosh z)$ where
+$P_J$ is the Legendre polynomial with $P_J(1)=1$.
+Set $c_z=\cosh(z/2),s_z=\sinh(z/2)$. The color matrix with diagonal
+$c_z$ and off-diagonal $s_z$ is $\exp(z\sigma_x/2)$ with $\sigma_x$
+the exchange matrix. Its weight-zero compression commutes with spatial
+unitaries. Apply it to the highest vectors of C2. The minor is unchanged
+since the color determinant is one. Keeping equal powers at the first
+coordinate gives the spin scalar
+\[
+ \sum_{l=0}^J\binom Jl^2 c_z^{2J-2l}s_z^{2l}
+ =P_J(\cosh z)=\frac1\pi\int_0^\pi
+ (\cosh z+\sinh z\cos t)^J\,\dd t.
+\]
+The first equality follows by Leibniz's rule in
+$P_J(w)=\partial_w^J(w^2-1)^J/(2^J J!)$.
+For the integral take the constant Fourier coefficient of
+$(c_z+s_z e^{it})^J(c_z+s_z e^{-it})^J$.
+In particular $|P_J(\cos\theta)|\le1$ for real $\theta$.
+The coefficients of $e^{kz}$ in $P_J(\cosh z)$ are nonnegative, by
+expanding the integral with coefficients $(1\pm\cos t)/2$. The leading
+one is $4^{-J}\binom{2J}J\ge1/(2J+1)$ by the largest binomial term.
+Thus $P_J(\cosh z)\ge e^{Jz}/(2J+1)$ on $z\ge0$.
+The same scalar description holds for an arbitrary input state in place
+of $T'$.
+
+At one spatial site with counts $(i,j)$ the diagonal entry is
+\[
+ d_{ij}(z)=\sum_{l\le\min(i,j)}
+ \binom il\binom jl c_z^{i+j-2l}s_z^{2l}.
+\]
+This is the moment generating function of a spectral variable $R_0$
+in $[-(i+j)/2,(i+j)/2]$ since the color generator is Hermitian on
+the symmetric power, with eigenvalues obtained by adding $i+j$ values
+$\pm1/2$. The top spectral mass is
+$2^{-(i+j)}\binom{i+j}i>0$ by projecting the normalized occupation onto
+the positive color eigenmode.
+Write $b_M=1,b_{F_h}=0$ and
+$H_{T'}(u,v,z)=\sum_{i,j\ge b_{T'}}u^iv^j d_{ij}(z)$.
+Independence of choices before fixing the two totals gives the exact ratio
+\[
+ f_{T'}(z)=
+ \frac{[u^nv^n]H_{T'}(u,v,z)^h}{[u^nv^n]H_{T'}(u,v,0)^h}.
+\]
+Summing at fixed transfer $l$ via
+$\sum_{i\ge l}\binom il u^i c_z^{i-l}=u^l/(1-uc_z)^{l+1}$ gives
+\begin{align*}
+ H_{F_h}(u,v,z)&=(1-c_z(u+v)+uv)^{-1},\\
+ H_M(u,v,z)&=H_{F_h}(u,v,z)-(1-uc_z)^{-1}-(1-vc_z)^{-1}+1 .
+\end{align*}
+In particular for $z\ge0$, $0<t<e^{-z/2}$,
+\begin{equation}
+ H_M(t,t,z)=\frac{1}{(1-te^{z/2})(1-te^{-z/2})}
+ -\frac{2}{1-tc_z}+1 .\label{eq:Hsite}
+\end{equation}
+The two independent complex coefficient variables must be retained when
+estimating the ratio.
+
+With $s=\log t$ let
+\[
+ \Phi_{T'}(s,z)=b\log H_{T'}(e^s,e^s,z)-2r_0s,
+\]
+\[
+ g_{T'}(z)=\min_{s<-|z|/2}\Phi_{T'}(s,z)
+              -\min_{s<0}\Phi_{T'}(s,0),
+ \qquad I_M(x)=\sup_{z\ge0}(xz-g_M(z)).
+\]
+For real tilts use the normalized site weights
+$e^{s(i+j)+zR_0}$ times the spectral masses. Derivatives of $\log H$ in
+$s,z$ are means, then covariances. At fixed $z$, the mean of $i+j$
+increases strictly from $2b_{T'}$ to infinity by positivity of the
+variance and the pole at the endpoint (at zero tilt it is a double
+pole). Hence the minimizer $s(z)$ is unique and the two means there
+are $n/h$. The covariance of $(i,j,R_0)$ is positive definite since the
+counts contain three noncollinear points and $R_0$ varies at fixed counts.
+Differentiation of $\partial_s\Phi=0$ yields
+\[
+ g_{T'}'=b\E R_0,\quad
+ g_{T'}''=b\left(\Var R_0-
+    \frac{\Cov(R_0,i+j)^2}{\Var(i+j)}\right)>0 .
+\]
+The slope for $z\ge0$ increases from zero to $r_0$. Indeed it is bounded
+by $b\E(i+j)/2=r_0$. Retain in the site sum one count pair at each of the
+two integers bracketing $2n/h$ for the site total, with top spectral mass.
+Use the weighted geometric mean with weights interpolating the two
+integers to $2n/h$ (one term suffices at an integer). This gives
+$\Phi_{T'}(s,z)\ge r_0 z-O(1)$ independently of $s$, since the chosen
+integers are uniformly bounded. A smaller limiting slope is impossible.
+In particular $I_M$ is finite on the closed interval. It is continuous at
+$r_0$ because it is increasing and lower semicontinuous there as a supremum
+of continuous functions. At $0\le x<r_0$ its optimizer solves $g_M'(z)=x$.
+For $r_0-x$ bounded below by a positive constant this optimizer is bounded
+uniformly, by the lower bound on $g_M$ and the trial $z=0$.
+
+
+\begin{plemma}{C4a}{analytic coefficient estimate}\label{lem:C4a}
+Take any fixed bounded real tilt interval containing zero. On a complex
+neighborhood of it there are analytic functions $g_{T'}$ and $d_{T'}$,
+even about zero, with
+\begin{equation}
+ \begin{split}
+ f_{T'}(z)&=e^{m g_{T'}(z)}d_{T'}(z),\qquad
+ g_{T'}(z)=C_m z^2/4+O(z^4)\quad(z\to0),\\
+ d_{T'}(z)&=\sqrt{\det V_{T'}(0)/\det V_{T'}(z)}+O(m^{-1}),
+ \end{split}\label{eq:analytic}
+\end{equation}
+where $V_{T'}$ is the covariance of $(i,j)$ at the saddle, analytically
+continued. The functions and $1/d_{T'}$ are uniformly bounded on a smaller
+neighborhood. For real $\sigma$ in the interval and $|\theta|\le\pi$,
+\begin{equation}
+ |f_{T'}(\sigma+i\theta)|\le C_1
+      e^{m g_{T'}(\sigma)-c_1m\theta^2},\qquad c_1>0.
+ \label{eq:decay}
+\end{equation}
+The constants here also depend on the interval.
+\end{plemma}
+\pf Work on a symmetric compact interval containing the specified tilts.
+Continuity and compactness give a strict convergence margin
+$e^{s(z)+|z|/2}<1$ on the real saddles. The spectral bound then gives
+normal convergence on slightly enlarged complex neighborhoods, also at
+all phases of both count variables. The implicit function theorem applies
+to the saddle equation since $\partial_{ss}\Phi=b\Var(i+j)>0$.
+Use the log branches real on the real axis. Symmetry in the two counts
+makes the linear terms in both count phases vanish after centering, also
+at complex $z$. Evenness follows from $d_{ij}(-z)=d_{ij}(z)$.
+At $z=0$ the two counts are independent geometric or shifted geometric
+with mean $r_0/b$, and $d_{ij}''(0)=(i+j+2ij)/4$, $d_{ij}'(0)=0$.
+This gives $g_{T'}''(0)=C_m/2$.
+
+Abbreviate $t=e^{s(z)}$ and $H=H_{T'}$. After removing
+$H(t,t,z)^h t^{-2n}$ the exact coefficient is
+\begin{equation}
+ \frac1{(2\pi)^2}\int_{[-\pi,\pi]^2}
+ \left[\frac{H(te^{i\phi_1},te^{i\phi_2},z)}{H(t,t,z)}
+           e^{-i(n/h)(\phi_1+\phi_2)}\right]^h\dd^2\phi .
+ \label{eq:w4saddle}
+\end{equation}
+For complex $t$, this parametrizes both full circles with shifted starting
+points. At a real saddle, the count support contains
+$(b_{T'},b_{T'})$ and its two unit increments. Thus the bracket has
+modulus strictly less than one away from the origin. Off each fixed small
+ball this gap is uniform by compactness and persists in a complex
+neighborhood. In a small ball the log of the bracket is
+$-\phi^T V_{T'}(z)\phi/2+P_3(\phi)+O(|\phi|^4)$, with $P_3$
+homogeneous cubic with bounded coefficients. The real part of $V_{T'}$
+is uniformly positive after shrinking the neighborhood. Thus the bracket
+to power $h$ is bounded by $e^{-c h|\phi|^2}$ there.
+For $y=\sqrt h\,\phi$, $|y|\le h^{1/12}$, the integrand becomes
+\[
+ e^{-y^TV_{T'}(z)y/2}
+ \left[1+h^{-1/2}P_3(y)+O(h^{-1}(|y|^4+|y|^6))\right],
+\]
+by the exponential series with bounded argument. The odd term integrates
+to zero. The remainder is integrable with cost $O(h^{-1})$ at this
+scale and both discarded tails cost $O(e^{-c' h^{1/6}})$ after scaling.
+The Gaussian integral equals $2\pi/\sqrt{\det V_{T'}(z)}$ by diagonalization
+on the real axis and analytic continuation in $z$, using the positive
+square root there. Hence \eqref{eq:w4saddle} is
+$(1+O(h^{-1}))/(2\pi h\sqrt{\det V_{T'}(z)})$.
+Divide by its untilted counterpart and define the exact prefactor by
+$f_{T'}e^{-mg_{T'}}$. This proves the claimed error and nonvanishing,
+with all fixed derivative bounds on smaller disks by Cauchy's formula.
+
+For \eqref{eq:decay} use the radius at the real tilt $\sigma$ in both
+circles. Up to centering phases the integrand at $\sigma+i\theta$
+now involves the joint characteristic function of $(i,j,R_0)$ at
+$(\phi_1,\phi_2,\theta)$. At $(i,j)=(1,2)$,
+$d_{12}=(3\cosh(3z/2)+\cosh(z/2))/4$, so two spectral values differ by
+one. Modulus one on the frequency cube forces $\theta=0$ and then the
+three count atoms force both count phases to vanish. Near the origin
+positive definite covariance bounds the modulus by
+$\exp(-c(|\phi|^2+\theta^2))$. Away from zero use the uniform strict
+gap and decrease $c>0$ to get the same bound on the cube.
+The integral of the $h$th power in the two count variables costs
+$O(1/h)$, canceled by the untilted coefficient. Since $h\ge\gamma m$,
+this proves \eqref{eq:decay}.\eop
+
+Consequently $I_M$ has an even analytic extension at zero with
+$I_M(x)=x^2/C_m+O(x^4)$ by local inversion. The radii and the Taylor
+bounds can be common on $\mathcal K$ by compactness.
+
+
+\begin{plemma}{C4}{spin scales, including bounded spins}\label{lem:C4}
+Write $x=J/m$, $c_l=4^{-l}\binom{2l}l$.
+For $J=o(m)$ the following estimates hold uniformly in the sequential
+sense, thus also uniformly through $J\le m^{19/25}$, with a growing
+lower cutoff for the last equivalent.
+\begin{equation}
+ \begin{aligned}
+ p_m(J)&\sim\frac{2J+1}{mB_m} e^{-mI_1(x)},&
+ p_h(J)&\sim\frac{2J+1}{mC_m} e^{-mI_b(x)},\\
+ p_M(J)&\sim\frac{2J+1}{mC_m} e^{-mI_M(x)},&
+ p_I(J)&\sim\sqrt{\frac8{\pi m A_m}} e^{-mI_a(x)/2}
+       \quad(J\ {\rm even},\ J\to\infty).
+ \end{aligned}\label{eq:local}
+\end{equation}
+In the last formula multiply the right side by
+$(\pi/2)(J+1/2)c_{J/2}^2$ to include all even $J$.
+For sufficiently small fixed $c_0>0$ and $0\le J\le c_0m$
+the right sides give two-sided constant-factor bounds for the two flat
+laws and upper bounds for the others, including bounded spins.
+For convergent ratios and $x$ converging to an interior point of the
+limiting interval, $m^{-1}\log p$ converges to the corresponding signed
+rate $-I_1,-I_b,-I_M,-I_a/2$ there, using even $J$ for the input. At
+the endpoints the corresponding upper bounds in log rate hold, with
+equality for the flats.
+\end{plemma}
+\pf For $u,c$ bounded above and away from zero, Stirling gives
+\[
+ D_{um}(cm)=e^{m\Ent(c,u)}
+   \sqrt{\frac{c}{2\pi m u(c+u)}}(1+O(m^{-1})).
+\]
+This follows by multiplying $\binom{(c+u)m}{um}$ by $c/(c+u)$.
+The log error after subtracting entropy remains $O(\log m)$ uniformly
+through $u=0$, with $D_0=1$. In C2 the smooth dimension prefactors
+cancel to $1+O(x+m^{-1})$ at small $x$, and the rational factor is
+\[
+ \frac{2J+1}{m r_0(1+r_0/c)}(1+O(x+m^{-1}))
+\]
+for $b$ modes replaced by $cm$ modes. On the whole interval the rational
+factor and its reciprocal are at most polynomial in $m$.
+
+For the input substitute $(u)_s=\Gamma(u+s)/\Gamma(u)$ into C3.
+Use $\Gamma(2J+1)=4^J\Gamma(J+1/2)\Gamma(J+1)/\sqrt\pi$
+and $\Gamma(J+3/2)/\Gamma(J+1/2)=J+1/2$. The exact expression becomes
+\[
+ \sqrt{\pi}(J+1/2)c_l^2
+ \frac{\Gamma(N+1)^2}{\Gamma(N-l+1)\Gamma(N+l+3/2)}
+ \frac{\Gamma(K)}{\Gamma(K-1/2)}
+ \frac{\Gamma(K+N-l-1/2)\Gamma(K+N+l)}{\Gamma(K+N)^2}.
+\]
+For $J\le c_0m$ use
+$\Gamma(y+v)=\sqrt{2\pi}\,e^{-y} y^{y+v-1/2}(1+O(1/y))$
+for the displayed fixed shifts. The powers $y^y$ give $e^{-mI_a(x)/2}$,
+since $N\pm l=m(r_0\pm x)/2$ and $K=ma/2$. The remaining powers,
+excluding the initial $\sqrt{\pi}(J+1/2)c_l^2$, are
+\[
+ \frac{N}{(N-l)^{1/2}(N+l)}
+ K^{1/2}
+ \frac{K+N}{(K+N-l)(K+N+l)^{1/2}}
+ =\sqrt{\frac2{m A_m}}(1+O(x)).
+\]
+For $l\ge1$, $c_l=(\pi l)^{-1/2}(1+O(l^{-1}))$.
+At $J=0$ this computation instead gives
+$\sqrt m\,p_I(0)\sim\sqrt{\pi/(2A_m)}$, a factor $\pi/4$ of the
+growing-spin extrapolation. For the log bound on the full interval
+only $N-l$ can approach zero among the large scales above. Use the
+factorial bound for $N-l\ge1$ and $\Gamma(1)=1$ at zero. All log errors
+are $O(\log m)$.
+
+\paragraph*{Real inversion near the origin.}
+Rodrigues's formula and integration by parts make $P_J$ orthogonal to
+all lower powers, with
+$\frac12\int_{-1}^1P_J(t)t^J\dd t=2^J(J!)^2/(2J+1)!$
+by integrating $(1-t^2)^J$. Its leading coefficient is
+$2^{-J}\binom{2J}J$, giving squared norm $1/(2J+1)$ in $\dd t/2$.
+Thus
+\[
+ \frac{p_M(J)}{2J+1}=\frac12\int_0^\pi
+ f_M(i\theta)P_J(\cos\theta)\sin\theta\,\dd\theta .
+\]
+At $\theta=u/\sqrt m$, $0\le u\le m^{1/12}$, C4a, $d_M(0)=1$ and
+evenness give
+$f_M(i\theta)=e^{-C_m u^2/4}(1+O((u^2+u^4)/m))$.
+The angular integrand of $P_J$ is a power of a number of modulus at
+most one differing by $O(\theta^2)$ from $e^{i\theta\cos t}$. Its
+$J$th power differs by $O(J\theta^2)$ by telescoping. Use
+$\sin\theta=\theta+O(\theta^3)$ and \eqref{eq:decay} beyond the cutoff.
+For $v=J/\sqrt m$ this gives the absolute estimate
+\begin{equation}
+ \frac{mp_M(J)}{2J+1}
+ =\frac{e^{-v^2/C_m}}{C_m}+O((1+J)/m).
+ \label{eq:w4real}
+\end{equation}
+Indeed the leading integral is $(4\pi)^{-1}\int_{\R^2}
+e^{-C_m |y|^2/4+i v y_1}\dd^2 y$ by polar coordinates.
+For bounded $v$, $mI_M(x)=v^2/C_m+O(v^4/m)$ gives the equivalent.
+
+
+\paragraph*{Inversion on an ellipse.}
+For $0<x\le r_0-\epsilon_*$, $\epsilon_*>0$ fixed, let
+$\sigma>0$ solve $g_M'(\sigma)=x$. The tilt is uniformly bounded and
+$\sigma\asymp x$ by positive upper and lower curvature bounds.
+For $w$ outside $[-1,1]$ put
+$Q_J^*(w)=\tfrac12\int_{-1}^1P_J(t)/(w-t)\,\dd t$. Apply the Cauchy
+formula to the polynomial in $w=\cosh z$ defining $f_M$. The ellipse
+$z=\sigma+i\theta$, $-\pi\le\theta\le\pi$, winds once counterclockwise.
+Integrating in $t$ gives
+\begin{equation}
+ \frac{p_M(J)}{2J+1}=\frac{1}{2\pi}
+ \int_{-\pi}^{\pi} f_M(\sigma+i\theta)
+ Q_J^*(\cosh(\sigma+i\theta))\sinh(\sigma+i\theta)\,\dd\theta .
+ \label{eq:legendreinv}
+\end{equation}
+This inversion holds for any finite Legendre expansion.
+For $\re z>0$ the kernel has the decaying representation
+\[
+ Q_J^*(\cosh z)=
+ \frac{\sqrt{\pi}\,J!}{\Gamma(J+3/2)}e^{-(J+1)z}
+ \sum_{l\ge0}c_l\,\frac{(J+1)_l}{(J+3/2)_l}e^{-2lz}.
+\]
+To verify it, the operator
+$\partial_w((w^2-1)\partial_w)$ applied to $(w-t)^{-1}$ agrees with
+the corresponding operator in $t$, by differentiation. Integration
+by parts twice, with boundary factors $t^2-1$, gives the Legendre
+equation, since $\partial_t((t^2-1)P'_J)=J(J+1)P_J$ by Rodrigues.
+In $z$ it reads $y''+\coth z\,y'-J(J+1)y=0$.
+The expansion in $e^{-z}$ at $+\infty$ begins with
+$2^{J+1}e^{-(J+1)z}\frac12\int_{-1}^1 t^J P_J(t)\dd t$,
+and only even increments occur by parity. Multiplication of the equation
+by $1-e^{-2z}$ gives the successive ratio
+$(l+1/2)(J+1+l)/((l+1)(J+3/2+l))$. The series converges on the
+half-plane, hence continues the integral. In particular
+\begin{equation}
+ |Q_J^*(\cosh z)|\le
+ \frac{C_2 e^{-(J+1)\sigma}}
+ {\sqrt{(J+1)(1-e^{-2\sigma})}},
+ \qquad \sigma=\re z>0,
+ \label{eq:w4kernel}
+\end{equation}
+by the binomial series and the factorial ratio.
+
+Take $J\ge\sqrt m$, $u=\sqrt m\,\theta$. The series factor in the
+kernel is
+\[
+ (1-e^{-2\sigma})^{-1/2}
+ \left[1+O\left(\frac1{J\sigma}+\frac{|u|}{\sigma\sqrt m}\right)\right].
+\]
+Indeed the rising-factorial quotient is in $[0,1]$ with deficit at most
+$l/(2J+2)$ by multiplying factors. Use
+$|e^{-2il\theta}-1|\le2l|\theta|$ and
+$\sum_l l c_l r^l=r(1-r)^{-3/2}/2$ with $r=e^{-2\sigma}$.
+Also $e^{-i\theta}\sinh(\sigma+i\theta)/\sinh\sigma
+=1+O(|u|/(\sigma\sqrt m))$. At $|u|\le m^{1/12}$ the analytic estimate
+at the real saddle gives
+\[
+ e^{-mg_M(\sigma)-iJ\theta} f_M(\sigma+i\theta)
+ =\sqrt{\frac{\det V_M(0)}{\det V_M(\sigma)}}\,
+ e^{-g_M''(\sigma)u^2/2}
+ \left[1+O\left(\frac{1+|u|^3}{\sqrt m}\right)\right].
+\]
+The linear phase cancels that of the kernel. On the whole interval the
+integrand, with the leading exponential and factors extracted, is bounded
+by $C_3(1+|u|)e^{-c_1u^2}$ by \eqref{eq:decay}, \eqref{eq:w4kernel}
+and $|\sinh(\sigma+i\theta)|\le C_4(\sigma+|\theta|)$, since
+$\sigma\sqrt m$ is bounded below. Integrating the errors by Gaussian
+moments, using $J!/\Gamma(J+3/2)=J^{-1/2}(1+O(1/J))$ and
+$e^{-\sigma}\sinh\sigma=(1-e^{-2\sigma})/2$, yields
+\begin{equation}
+ \begin{split}
+ \frac{p_M(J)}{2J+1}
+ &=\sqrt{\frac{\det V_M(0)}{\det V_M(\sigma)}}
+   \frac{\sqrt{1-e^{-2\sigma}}}{2\sqrt{2Jm g_M''(\sigma)}}\,
+       e^{-mI_M(x)}(1+O(E_m)),\\
+ E_m&=m^{-1/2}+J^{-1}+(J\sigma)^{-1}+(\sigma\sqrt m)^{-1}.
+ \end{split}\label{eq:moderate}
+\end{equation}
+The constants also depend on $\epsilon_*$. This is a relative equivalent
+when $J/\sqrt m\to\infty$ and a uniform upper bound starting at $\sqrt m$.
+For $x\to0$, $\sigma=2x/C_m+O(x^3)$, so the prefactor is
+$(1+O(x))/(mC_m)$. To make the overlap explicit one can use
+\eqref{eq:w4real} through $v^2\le(\inf_{\mathcal K}C_m)\log m/8$
+and \eqref{eq:moderate} beyond that. The real inversion error divided
+by the leading term is then $O(m^{-3/8}\sqrt{\log m})$ on its range.
+The choice $J=m^{19/25}$ lies well inside the validity of the second
+calculation. Finally
+$p_M(J)\le (2J+1)e^{-Jz}f_M(z)$ for each fixed $z\ge0$. At the right
+endpoint first take the limsup at that fixed tilt by C4a and then the
+infimum over tilts. At zero use $p_M\le1$. This proves all rate claims.
+\eop
+
+
+\subsection{Global comparison and its integer certificate}\label{app:certC}
+\begin{plemma}{C5}{comparison at central ratios, computer-assisted}\label{lem:C5}
+At $a=\alpha$, $r_0=\rho$, $b=p=\rho/(1+\rho)$ and
+$\alpha(3+\rho)\ge2$,
+\begin{equation}
+ \Psi(x)=I_M(x)+I_\alpha(x)/2-I_1(x)>0\qquad(0<x\le\rho).
+ \label{eq:rateineq}
+\end{equation}
+The quadratic coefficient is $1/C+1/(2A)-1/B$. At equality the
+quartic coefficient is
+\[
+ \mu=\frac{2\rho^2+4\rho+1}{2\rho^2(1+\rho)^3(2+\rho)^4}>0 .
+\]
+\end{plemma}
+\pf At fixed $\rho$, $I_c'(x)$ increases with $c$. It suffices to use
+$\alpha=2/(3+\rho)$. Write $u=x/\rho$, $w=\rho/(\rho+\alpha)$ and
+$z=I_M'(x)$ for $0<x<\rho$. Then
+\[
+ \Psi'(x)=z-\atanh u+2\atanh(pu)-\atanh(wu).
+\]
+Let $P=t e^{z/2},Q=t e^{-z/2}$ at the optimizing radius $t$. Thus
+$0<Q<P<1$. In these variables put
+\[
+ Z=\frac{1}{(1-P)(1-Q)}-\frac4{2-P-Q}+1,\quad
+ N_0\pm X_0=\begin{cases}
+ P\partial_P\log Z & (+),\\
+ Q\partial_Q\log Z & (-).
+ \end{cases}
+\]
+Indeed $Z$ is \eqref{eq:Hsite},
+$2N_0=\partial_{\log t}\log Z$ and $X_0=\partial_z\log Z$ at fixed
+$t$. The saddle and slope equations give
+\[
+ N_0=1+\rho,\quad X_0=x/p,\quad
+ u=X_0/N_0,\quad p=(N_0-1)/N_0,\quad
+ w=(N_0-1)(N_0+2)/(N_0(N_0+1)).
+\]
+To recover the original sign table set
+$B_0=(P-Q)/(2(1-P))$, $y=Q/(1-P)$, both positive. For this calculation
+only write $d=B_0$, $s=1+2d+y$, so $P=(2d+y)/s$, $Q=y/s$. Equivalently
+the variables $t c_z/(1-tc_z),t s_z/(1-tc_z)$ are
+$(d+y)/(1+d),d/(1+d)$. Define
+\[
+ D=(1+d)(1+2d)((1+d)(d+y)^2+(1+3d+2y)d^2),\qquad
+ T=DN_0,\quad V=DX_0 .
+\]
+For example $P\partial_P Z=P[(1-P)^{-2}(1-Q)^{-1}-4/(2-P-Q)^2]$.
+Substitution in both derivatives gives the integer polynomials
+\begin{align*}
+ T+V&=(1+2d)(2d+y)s(2d^3+d^2y+5d^2+2dy+2d+y),\\
+ T-V&=ys(2d^3+d^2y+d^2+2dy+y).
+\end{align*}
+The sum and difference have even coefficients. For $j=\pm1$ put
+\begin{equation}
+ \begin{split}
+ W(j)={}&(d+y+jd)^2[T^2+j(T-D)V]^2(T-jV)\\
+        &\qquad {}\cdot[T^2(T+D)-j(T-D)(T+2D)V].
+ \end{split}\label{eq:w4sign}
+\end{equation}
+Dividing by $T^7(T+D)$ gives
+$(d+y+jd)^2(1+jpu)^2(1-ju)(1-jwu)>0$.
+Since $e^z=P/Q$, $W(1)/W(-1)=\exp(2\Psi'(x))$.
+
+Here are two ways to check the finite computation. A proof verifier
+needs only the following integer instructions. An array represents
+$\sum a_{ij}d^iy^j$ for $0\le i+j\le50$. Initialize $1,d,y$ by single
+ones at $(0,0),(1,0),(0,1)$. Add and subtract entrywise. A product
+starts with a zero array and adds $a_{ij}b_{kl}$ at $(i+k,j+l)$ for
+each nonzero pair. Use exact signed integers. Degrees of $D,T,V$ are at
+most $5,6,6$, so the final bound is $2+24+6+18=50$. In particular no
+discarded entry is needed. The complete sign loop is
+\begin{verbatim}
+ R = TplusV + TminusV
+ S = TplusV - TminusV
+ check every entry of R and S is even
+ T = R/2
+ V = S/2
+ L = (T-D)*V
+ H = T*T
+ K = H*(T+D)
+ for j in [1,-1]:
+     W[j] = (y+(1+j)*d)^2*(H+j*L)^2*(T-j*V)*(K-j*(T+2*D)*L)
+ A = W[1]-W[-1]
+ check every entry of A >= 0
+ check A[3,16] == 4
+\end{verbatim}
+The nonzero count, largest total degree, minimum nonzero value, maximum
+and sum, in order, are
+\[
+ 637,\quad47,\quad4,\quad63180258621935104,\quad2265159627984863232 .
+\]
+An independent reconstruction uses only rational values of the site
+derivatives at $(d,y)\in\{1,\ldots,51\}^2$. Evaluate
+$T^7(T+D)(d+y+jd)^2(1+jpu)^2(1-ju)(1-jwu)$ there.
+Interpolate in each variable by adding
+$\Delta^i f(1)\prod_{k=1}^i(x-k)/i!$ for $i=0,\ldots,50$, where
+$\Delta f(t)=f(t+1)-f(t)$. The basis has unit diagonal on consecutive
+nodes after division by $i!$, and the binomial difference identity
+$\Delta\binom{x-1}i=\binom{x-1}{i-1}$ gives those coefficients.
+The degree bound makes interpolation exact. Both calculations give
+\begin{align*}
+ W(1)-W(-1)&=4d^3y^{16}(1+y)^4(2y^2+4y+1)+O(d^4),\\
+ W(1)|_{d=0}&=y^{18}(1+y)^7(2+y).
+\end{align*}
+This proves strict positivity of $\Psi'$ on the open interval.
+The value at zero is zero. Continuity up to the endpoints proves
+\eqref{eq:rateineq}.
+
+At zero tilt $t=\rho/(1+\rho)$ for positive counts, so $y\to\rho$ and
+$d\sim\rho z/2\sim x/(2+\rho)$. Taking half the log ratio and integrating,
+the $x^4$ coefficient is
+\[
+ \frac{4}{8}\frac{\rho^{16}(1+\rho)^4(2\rho^2+4\rho+1)}
+ {(2+\rho)^3\rho^{18}(1+\rho)^7(2+\rho)}=\mu .
+\]
+The quadratic coefficient follows from the rates at zero. At central
+ratios it simplifies to
+\begin{equation}
+ \frac{1}{C}+\frac{1}{2A}-\frac{1}{B}
+ =\frac{\alpha(3+\rho)-2}{2(1+\rho)(\alpha+\rho)(2+\rho)} .
+ \label{eq:w4theta}
+\end{equation}
+\eop
+
+
+\paragraph*{Comparison for the uniform law in the plane.}
+Let $\Psi^F=I_p+I_\alpha/2-I_1$. Again it suffices to consider equality
+in \eqref{eq:closed}. With $q_0=(1+\rho)/(2+\rho)$ its derivative there
+is
+\[
+ \atanh u+2\atanh(pu)-\atanh(wu)-2\atanh(q_0u).
+\]
+We have $1+2p=w+2q_0$ and $p<\min(w,q_0)\le\max(w,q_0)<1$ by substitution.
+For any convex function on $[p,1]$ bound its values at $w,q_0,q_0$ by
+the chord joining the endpoints. On adding, the chord values sum to the
+function at 1 plus twice its value at $p$. Apply this to positive odd
+powers and use the positive series for $\atanh$ on $[0,1)$. Strictness
+of the cubic gives both strict positivity away from zero and a positive
+quartic coefficient. At the boundary the flat quartic is
+\begin{equation}
+ \mu_F=\mu+\kappa,\qquad
+ \kappa=\frac{1+\rho}{\rho^3(2+\rho)^4}.
+ \label{eq:w4flat}
+\end{equation}
+Indeed with $I_4(c)=(\rho^{-3}-(\rho+c)^{-3})/6$ it is
+$I_4(p)+I_4(2/(3+\rho))/2-I_4(1)$. Substitute
+$\rho+p=\rho(2+\rho)/(1+\rho)$ and
+$\rho+2/(3+\rho)=(1+\rho)(2+\rho)/(3+\rho)$ and put over the common
+denominator $2\rho^3(1+\rho)^3(2+\rho)^4$.
+
+\begin{plemma}{C6}{second moments, using C5}\label{lem:C6}
+Let the ratios tend to $(\alpha,\rho,p)$.
+Then $m^{-1}\log\E_U L^2\to-\min_{[0,\rho]}\Psi$, which is positive
+when $\alpha(3+\rho)<2$. In the strict region $\alpha(3+\rho)>2$,
+\[
+ \E L^2,\ \E L_0^2\ \longrightarrow\
+ \Lambda=\frac BC\bigl[1-2A(1/B-1/C)\bigr]^{-1/2}.
+\]
+At equality put $\theta_m=1/C_m+1/(2A_m)-1/B_m$.
+If $\sqrt m\,\theta_m\to\ell\in\R$, then
+\begin{equation}
+ m^{-1/4}\E L^2\ \longrightarrow\
+ \frac BC\sqrt{\frac{2}{\pi A}}
+        \int_0^\infty e^{-\ell y^2-\mu y^4}\dd y .
+ \label{eq:crit}
+\end{equation}
+For $L_0$ replace $\mu$ by $\mu_F$. Both moments are
+$\Theta(m^{1/4})$ for bounded $\sqrt m\,|\theta_m|$. The integral
+limits hold also with a fixed polynomial multiplier in the scaled spin
+inserted on both sides, using $J/\sqrt m$ in the strict region and
+$J/m^{3/4}$ at equality.
+\end{plemma}
+\pf Use the nonnegative summands
+\[
+ R_J=\frac{p_I(J)p_M(J)}{p_m(J)},\qquad
+ R_J^F=\frac{p_I(J)p_h(J)}{p_m(J)}.
+\]
+For $\sum R_J$ take the largest term and extract a convergent spin ratio.
+There are only $n+1$ terms. C4 gives the upper log rate, including at
+either endpoint because the denominator has its full log equivalent.
+For the lower rate take even spins approaching any interior ratio.
+Continuity in $x$ extends the supremum to the closed interval. A negative
+quadratic coefficient implies a positive log rate by \eqref{eq:w4theta}.
+
+At closed limiting ratios, for every sufficiently small fixed $c_0>0$,
+both sums over $J\ge c_0m$ are $O(e^{-c m})$ for some $c>0$, also with
+any fixed polynomial factor. For otherwise a sequence of ratios and
+largest terms would contradict C5 or the flat comparison at a positive
+limiting ratio by C4. The assertion is uniform near compact sets of
+such limits. For $x\le c_0$ the estimates of C4 bound $R_J$ by
+\[
+ C' m^{-1/2}\exp[-m\Psi_m(x)],\qquad
+ \Psi_m(x)=I_M(x)+I_a(x)/2-I_1(x)
+ =\theta_m x^2+\mu_m x^4+O(x^6),
+\]
+where all the rates use actual $r_0,b,a$. For $R_J^F$ use the same
+formula with $I_b$ in place of $I_M$ and write $\mu_m^F$ for the
+quartic. Uniform remainder and continuity of the coefficients follow
+from the analytic inversion and entropy expansions in B.
+
+In the strict region $\theta_m$ is eventually bounded below by a
+positive constant. Reduce $c_0$ to obtain an envelope
+$C'm^{-1/2}e^{-c(J/\sqrt m)^2}$. For $v=J/\sqrt m$ in any compact
+subinterval of $(0,\infty)$ the summands at even spins, divided by
+the spacing $2/\sqrt m$, converge uniformly by C4 to
+\[
+ \frac BC\sqrt{\frac{2}{\pi A}}\,e^{-v^2/(2\sigma^2)},
+ \qquad \sigma^{-2}=1/A+2/C-2/B .
+\]
+Integration on $[0,\infty)$ gives $(B/C)\sigma/\sqrt A=\Lambda$.
+
+At equality, the two quartics tend to $\mu,\mu_F>0$. For $y=J/m^{3/4}$,
+both summands are bounded, after reducing $c_0$, by
+$C'm^{-1/2}\exp(-\sqrt m\,\theta_m y^2-\mu y^4/2)$.
+For bounded $y$, $m\,O(x^6)=O(m^{-1/2}y^6)$. Divide the summands by
+$m^{1/4}$ and by the spacing $2/m^{3/4}$ to get the two claimed
+integrands uniformly on compact subintervals of $(0,\infty)$. In each
+case the envelope bounds the contribution of $[0,d]$ by $O(d)$ plus
+one mesh width. The tail beyond a large constant is controlled by the
+corresponding integrable, eventually decreasing envelope, also after a
+fixed polynomial weight. This proves the two Riemann-sum assertions.
+The integrals at equality are positive and continuous on bounded
+$\ell$-intervals by the quartic bound, proving the last comparison by
+subsequences.\eop
+
+\paragraph*{Growing windows.}
+At a critical limit the same proof gives, while the actual ratios remain
+sufficiently close,
+\begin{equation}
+ \E L^2+\E L_0^2\le C' m^{1/4}
+      \exp\!\left(m(\theta_m)_-^2/\mu\right),
+ \qquad t_-=\max(-t,0).
+ \label{eq:w4growing}
+\end{equation}
+Indeed $\sqrt m\,(\theta_m)_-y^2-\mu y^4/2
+\le m(\theta_m)_-^2/\mu-\mu y^4/4$.
+Here and on compact critical sets one may replace $\mu$ in the bound
+by a positive lower bound for the critical quartic.
+\paragraph*{Implication for the closed part of the information law.}
+Here is a short consequence of the estimates, without any field
+hypotheses. With $U$ Haar and the clicks drawn from $P_U$,
+$m^{-1}\log(P_U(S)/\overline P(S))$ converges to zero in $L^1$ under
+\eqref{eq:closed}, even along \eqref{eq:strip}.
+Indeed at a fixed reference pair $(n,S)$ the conditional density on
+$U$ is $L$ and $\E_U L=1$. Jensen's inequality in this tilted law gives
+$\E_U L\log L\le\log\E_U L^2$.
+On the C1 windows the latter bound is $o(m)$ uniformly by the log-rate
+part of C6, since every subsequence has a further subsequence tending
+to a closed central triple. Outside, $L\le D_n(m)\le 2^{n+m}$, so
+$\E_U L\log L\le(n+m)\log 2$. C1 gives
+$\E_{\overline P}(n+m)^2=O(m^2)$ and vanishing probability of the
+complement. Cauchy--Schwarz makes its contribution $o(m)$.
+Summation over totals cannot increase this averaged divergence, since
+the marginal likelihood is the conditional reference average of $L$
+and $t\log t$ is convex. Finally $t(\log t)_-\le1/e$ controls the
+negative part in the tilted law. This proves the stated $L^1$ limit.
+% END B
+
+
+% BEGIN C
+\section{Harmonics in the clicked modes}\label{app:poly}
+\subsection{Exact projection and matching}
+Use the compact ranges of B for asymptotics. The finite identities below
+require $h\ge2$, $h\le n$, $0\le j\le n$. Set
+$\mathcal H_t=\Sym^t\C^h$, $D=D_n(h)$, $Y_J=J(J+1)$.
+Embed $\mathcal H_n$ in the ordinary tensor power and let
+$\mathcal R_l$ take the partial trace down to $l$ particles.
+The resulting operator is supported on $\mathcal H_l$ by symmetry.
+Its Hilbert--Schmidt adjoint $\mathcal R_l^*$ lifts observables. Define
+$M^{[j]}$ to be the Hilbert--Schmidt orthogonal projection of $M$ onto
+$\ran\mathcal R_j^*$, and set
+\[
+ B^{[j]}_J=\frac{p_{M^{[j]}}(J)}{p_h(J)},\qquad
+ L_j=T D\tr(M^{[j]}\Gamma(V)\zeta_W\Gamma(V)^\dagger).
+\]
+These observables are Hermitian because the ranges are closed under
+adjoints, and trace one because they contain the identity in their
+projection space. The case $j=0$ gives $M^{[0]}=F_h$, $L_0=T$.
+They need not be positive. Harmonically, degree $l$ means the orthogonal
+difference between the successive lift spaces at $l$ and $l-1$, starting
+with constants.
+
+\begin{plemma}{P0}{finite matching}\label{lem:P0}
+$B^{[j]}$ is the orthogonal projection of $B_J=p_M(J)/p_h(J)$
+onto degree $\le j$ polynomials in $Y_J$ in the weights $p_h$. Also
+\begin{equation}
+ \begin{split}
+ \E_V|L-L_j|^2&=T^2\sum_J p_W(J)(B_J-B^{[j]}_J),\\
+ \E_U|L-L_j|^2&=\sum_J R_J^F(B_J-B^{[j]}_J).
+ \end{split}\label{eq:P1}
+\end{equation}
+The summands in the differences can have either sign.
+\end{plemma}
+\pf Put $C_l=(\mathcal R_l^*\otimes\mathcal R_l^*)\mathrm{Swap}_l$
+for the swap on $\mathcal H_l^{\otimes2}$. Testing on simple tensors
+gives $\tr[(A'\otimes A'')C_l]=\tr(\mathcal R_l(A')\mathcal R_l(A''))$
+by the swap identity, obtained by summing matrix entries
+$\sum_{ij}A'_{ij}A''_{ji}$ in the reduced spaces.
+On unit coherent powers $x^{\otimes n},y^{\otimes n}$ the diagonal
+symbol is $|\langle x,y\rangle|^{2l}$. Such symbols determine operators. Scale away the unit constraints and compare coefficients in the vectors
+and their conjugates, which are independent polynomial coordinates after
+complexifying the real and imaginary parts.
+
+The $C_l$ commute with simultaneous spatial rotation. In the color
+matrix element between the same coherent products, choose $l$ transferred
+factors in each direction, leaving $2n-2l$ unchanged. This gives
+$\sum_l\binom nl^2 c_z^{2n-2l}s_z^{2l}|\langle x,y\rangle|^{2l}$.
+By symbol uniqueness, C2 and the spin scalar in B,
+\begin{equation}
+ P_J(1+2u)=\sum_{l=0}^n\binom nl^2 C_l(J)u^l(1+u)^{n-l},
+ \qquad u=\sinh^2(z/2),
+ \label{eq:lifts}
+\end{equation}
+where $C_l(J)$ denotes the eigenvalue on spin $J$. Rodrigues gives
+\[
+ [u^l]P_J(1+2u)=\binom Jl\binom{J+l}l
+  =\frac{\prod_{i=0}^{l-1}(Y_J-i(i+1))}{(l!)^2}.
+\]
+Equating successive coefficients proves that $C_l(J)$ has degree exactly
+$l$ and nonzero leading coefficient. The $n+1$ values of $Y_J$ are
+distinct, so these operators form a basis of the simultaneous commutant,
+of dimension $n+1$ by C2.
+
+By composition of partial traces the lift spaces are nested.
+Each lift is injective, since testing on coherent powers at total $n$
+recovers the symbol at the lower degree. Haar averaging
+$M^{[j]}\otimes M^{[j]}$ commutes with the two lifts by equivariance.
+The averaged operator downstairs at $j$ is spanned by the corresponding
+$j+1$ swaps by the proved basis property. Lifting them gives precisely
+$C_0,\ldots,C_j$. Its lifted eigenvalues, multiplied by $D^2$, are
+$B^{[j]}_J$ by the scalar trace formula of C2. Moreover
+$\mathcal R_l(M)=\mathcal R_l(M^{[j]})$ for $l\le j$ by orthogonality
+to $\ran\mathcal R_l^*$. Testing with $C_l$ gives identical moments
+against all polynomials through degree $j$. This proves the projection
+claim.
+
+For the cross term use the conjugation representation on
+$\operatorname{End}\mathcal H_n\simeq\mathcal H_n\otimes\mathcal H_n^*$.
+Its commutant is the invariant subspace of the tensor product of this
+representation with its dual. Reordering the two $\mathcal H_n$ and
+two dual factors identifies that subspace with the simultaneous
+commutant above, of dimension $n+1$.
+The lift spaces have strictly increasing dimensions $D_i(h)^2$ since
+$h\ge2$. The $n+1$ orthogonal projectors onto their successive
+differences are linearly independent intertwiners. They therefore span
+this commutant. Each $\mathcal R_l^*\mathcal R_l$ is an intertwiner and
+preserves each lift space. Hence
+\[
+ \tr[((M-M^{[j]})\otimes M^{[j]})C_l]
+ =\langle M-M^{[j]},\mathcal R_l^*\mathcal R_l(M^{[j]})\rangle=0
+\]
+even for $l>j$. The simultaneous average of that cross tensor is zero
+since we tested a basis, and the same conclusion holds after exchanging
+the two factors. Thus
+$p_{M-M^{[j]}}(J)=p_M(J)-p_{M^{[j]}}(J)$.
+Apply C2 at fixed $W$ and then \eqref{eq:plane} to obtain
+\eqref{eq:P1}.\eop
+
+
+\subsection{From matching to a relative coefficient estimate}
+\begin{plemma}{P1a}{uniform analytic approximation}\label{lem:P1a}
+For fixed $j\ge0$ there are constants $C_j$ depending only on $j$ and
+$\mathcal K$, and $d_0>0$ depending only on $\mathcal K$, with
+\begin{equation}
+ \begin{split}
+ B^{[j]}_J&=\sum_{l=0}^j a_l(Y_J/m^{3/2})^l,\quad |a_l|\le C_j,\\
+ |B_J-B^{[j]}_J|
+ &\le C_j\left(\frac{1+J/\sqrt m}{m^{1/4}}\right)^{2j+2}
+ \quad (J\le d_0m^{3/4}).
+ \end{split}\label{eq:harm}
+\end{equation}
+In particular this includes the range through $m^{3/4-\eta}$ for every
+fixed $0<\eta<1/4$, eventually. There are $c_0,C'>0$ depending only
+on $\mathcal K$ with $B_J\le C'e^{C'J^4/m^3}$ through $J\le c_0m$.
+\end{plemma}
+\pf The last estimate follows directly from C4 and
+$I_b(x)-I_M(x)=O(x^4)$ with exactly matching quadratic terms.
+Let $f=f_{F_h}$, $\mathcal D=\partial_z^2+\coth z\,\partial_z$.
+On $P_J(\cosh z)$ this operator has eigenvalue $Y_J$ by the Legendre
+equation. Apparent singularities on polynomials in $\cosh z$ are
+removable. Put $w=m^{1/4}z$. On every fixed $w$-disk and for fixed $l$,
+\begin{equation}
+ \frac{f_M}{f}=\exp(\gamma_m w^4)+O(m^{-1/2}),\qquad
+ \frac{(m^{-3/2}\mathcal D)^l f}{f}
+  =(C_m^2 w^2/4)^l+O_l(m^{-1/2}),
+ \quad \gamma_m=[z^4](g_M-g_{F_h}).
+ \label{eq:scaled}
+\end{equation}
+The constants may depend on the disk. For the first identity use C4a,
+evenness, $d_{T'}(0)=1$ and the Taylor bound $m\,O(|z|^6)=O(m^{-1/2})$.
+For the second write $H=f'/f=m C_m z/2+O(m|z|^3+|z|)$, with
+$H'=O(m)$ by C4a. Conjugation by $f$ gives
+\[
+ f^{-1}\mathcal D(fg)=\mathcal D g+2H g'
+       +(H^2+H'+\coth z\,H)g .
+\]
+For bounded even analytic $g$ in $w$ on a larger disk, $g'$ in $z$ is
+$O(m^{1/4}|w|)$ and $g''=O(m^{1/2})$ on a smaller disk by Cauchy's
+formula. Since $z\coth z$ is analytic near zero and bounded there, all
+terms except $H^2g$ are $O(m)$, and
+$m^{-3/2}H^2=C_m^2w^2/4+O(m^{-1/2})$.
+Iterate through $l$ nested disks. This proves \eqref{eq:scaled}.
+
+Matching the coefficients of $z^{2r}$ in $f_M$ simultaneously for
+$0\le r\le j$ by a spin measure is equivalent to matching all moments
+in $Y_J$ through degree $j$. Indeed \eqref{eq:lifts} and
+$u=z^2/4+O(z^4)$ give a triangular change of basis with nonzero diagonal.
+Dividing by $f$, which is zero-free there by C4a, and rescaling to $w$
+preserves these equations. Thus P0 determines $a_l$ by matching the
+left quotient in \eqref{eq:scaled} using the $j+1$ right quotients.
+Their coefficient matrix for $w^0,w^2,\ldots,w^{2j}$ is diagonal with
+entries $(C_m^2/4)^l$ up to $O_j(m^{-1/2})$ entrywise by Cauchy's formula.
+The inverse is bounded since $C_m$ is separated from zero (expand the
+inverse in a geometric series once the relative perturbation has norm
+below $1/2$). In fact, for $2i\le j$ and $2i+1\le j$ respectively,
+\begin{equation}
+ a_{2i}=\frac{(16\gamma_m/C_m^4)^i}{i!}+O_j(m^{-1/2}),
+ \qquad a_{2i+1}=O_j(m^{-1/2}).
+ \label{eq:w4coeff}
+\end{equation}
+For $F_*=f_M-\sum_l a_l(m^{-3/2}\mathcal D)^l f$, the quotient $F_*/f$
+is bounded on $|w|\le2$, even and zero through degree $2j$.
+The Taylor series with Cauchy bounds gives
+$|F_*|\le C_j |f|\,|w|^{2j+2}$ on $|w|\le1$.
+
+We give details of inversion because a Taylor estimate alone gives no
+relative error in a small spin probability. Put $d=2j+2$.
+For $\sqrt m\le J\le d_0m^{3/4}$ use \eqref{eq:legendreinv} for $F_*$
+with $\sigma=2J/(mC_m)$, choosing $d_0$ small enough that
+$\sigma\le m^{-1/4}/2$. Inside $|z|\le m^{-1/4}$, C4a gives
+$|f(z)|\le C'\exp[mC_m(\sigma^2-\theta^2)/4]$, since $m|z|^4\le1$.
+By \eqref{eq:w4kernel} the absolute contribution to
+$p_h(J)(B_J-B^{[j]}_J)/(2J+1)$ is at most
+\begin{equation}
+ C_j e^{-J^2/(m C_m)}
+ \frac{\sigma/\sqrt m+1/m}{\sqrt{(J+1)\sigma}}
+ \left(\frac{1+J/\sqrt m}{m^{1/4}}\right)^d .
+ \label{eq:w4inside}
+\end{equation}
+Indeed the exponential center is $mC_m\sigma^2/4-J\sigma$.
+With $u=\sqrt m\,\theta$, the remaining integral has measure
+$\dd u/\sqrt m$, numerator factor at most $C'(\sigma+|u|/\sqrt m)$
+from $\sinh z$, and
+$|w|^d\le C_j m^{-d/4}(1+J/\sqrt m)^d(1+|u|)^d$.
+The resulting Gaussian moments are bounded. The rational factor in
+\eqref{eq:w4inside} is $O(1/m)$ since $\sigma\asymp J/m$ and $J\ge\sqrt m$.
+
+
+Outside this disk $|\theta|\ge(\sqrt3/2)m^{-1/4}$. Apply
+\eqref{eq:decay} also to derivatives of $f$ of order $\le2j$ by
+Cauchy circles of radius $m^{-3}$. On these circles the change in
+$m g_{F_h}(\sigma)$ is $O(m^{-2})$, and the imaginary frequency is
+reduced modulo $2\pi$ into $[-\pi,\pi]$ since $f$ is a polynomial in
+$\cosh z$. Its absolute value changes by at most $m^{-3}$.
+All differentiations cost at most powers of $m$, including derivatives
+of $\coth z$ at distance at least $\sigma\gtrsim m^{-1/2}$ from its
+poles. For both $T'=F_h,M$, crucially,
+\[
+ m g_{T'}(\sigma)-J\sigma=-J^2/(m C_m)+O(m\sigma^4)
+                         =-J^2/(m C_m)+O(1).
+\]
+The remainder of the integral therefore costs at most
+$e^{-J^2/(m C_m)}m^{O(j+1)}e^{-c\sqrt m}$, absorbed in
+\eqref{eq:w4inside}.
+
+For $J<\sqrt m$, use real inversion on $z=i\theta$. The small-disk
+integral is bounded by
+$C_j\int_0^\infty \theta(m^{1/4}\theta)^d e^{-c m\theta^2}\dd\theta
+=O_j(m^{-1-d/4})$.
+Outside that disk the preceding derivative bounds apply at distance
+$\ge2m^{-2}$ from $i\pi$. On $|z-i\pi|=2m^{-2}$ the same estimates
+give $m^{O(j+1)} e^{-c m}$ after reducing frequencies. Since $F_*$
+is entire, the maximum modulus principle gives this bound throughout
+the circle as well. Finally C4 and
+$mI_b(x)=J^2/(mC_m)+O(J^4/m^3)$ give
+$p_h(J)\ge c(2J+1)e^{-J^2/(m C_m)}/m$ throughout the required range.
+Division proves \eqref{eq:harm}.\eop
+
+\subsection{The first nonconstant term}
+\begin{theorem}[C8 and P1, strict region, using C5]\label{thm:open}\label{lem:C8}\label{lem:P1}
+For ratios tending to $(\alpha,\rho,p)$ with $\alpha(3+\rho)>2$
+and fixed $j$,
+\[
+ \E_U|L-L_j|^2=O_j(m^{-\lceil(j+1)/2\rceil}),
+\]
+in particular $O_j(m^{-(j+1)/2})$. With $\sigma$ from C6 and
+$\kappa$ from \eqref{eq:w4flat},
+\begin{equation}
+ \E_U|L-L_0|^2
+ =\frac{\Lambda\kappa}{m}(3\sigma^4-4C\sigma^2+2C^2)+o(m^{-1}).
+ \label{eq:cconst}
+\end{equation}
+\end{theorem}
+\pf In \eqref{eq:P1}, for $J\le d_0m^{3/4}$ sum absolute values by
+P1a and C6 with polynomial moments. This gives $O_j(m^{-(j+1)/2})$.
+For the rest bound by $R_J+R_J^F |B^{[j]}_J|$. The latter polynomial
+factor is $O_j(1+m^{j/2})$ globally. The Gaussian and macroscopic
+bounds in C6 make this tail smaller than every inverse power.
+If $j$ is even, use P0 to write
+$B^{[j+1]}-B^{[j]}$ as the leading coefficient $a_{j+1}$ at degree
+$j+1$ times the monic orthogonal polynomial of degree $j+1$ in
+$Y_J/m^{3/2}$ for $p_h$. This coefficient is $O_j(m^{-1/2})$ by
+\eqref{eq:w4coeff}. The monic polynomial equals
+$m^{-(j+1)/2}q_{m,j+1}(Y_J/m)$ with $q_{m,j+1}$ monic and bounded in
+coefficients as proved next. Its contribution is thus
+$O_j(m^{-(j+2)/2})$ by C6, as is the remaining error at degree $j+1$.
+This proves the stronger rounding of the exponent.
+
+Under $p_h$, $y=Y_J/m$ tends in every fixed moment to an exponential
+variable of mean $C$. Indeed C4 gives limiting density
+$(2v/C)e^{-v^2/C}$ on $v=J/\sqrt m>0$ with mesh $1/\sqrt m$,
+a Gaussian times a linear polynomial as envelope near zero and up to a
+fixed small fraction of $m$, and exponential decay farther away since
+$I_b(x)>0$ there. In passing to $y=v^2+v/\sqrt m$ use the same envelopes.
+The Gram matrices of every fixed degree converge to positive definite
+matrices since no nonzero polynomial vanishes almost everywhere in the
+limiting density. Solving for lower coefficients of each monic
+orthogonal polynomial therefore gives bounded coefficients and their
+limits.
+
+For the sharp constant we now compute the degree-two projection
+exactly. For a uniform occupation law on $S$, put
+$b_2=\E\binom{x_1}2$, $b_{11}=\E x_1 x_2$. In the site expansion of
+$f_{T'}$ write $T_l$ for the coefficient multiplying
+$u^l(1+u)^{n-l}$, $u=\sinh^2(z/2)$. Independence of the two copies
+and separate counts of one double transfer or two single transfers give
+\[
+ T_0=1,\quad T_1=n^2/h,\quad
+ T_2=h b_2^2+\binom h2 b_{11}^2,\qquad
+ b_{11}=\frac{n(n-1)-2h b_2}{h(h-1)}.
+\]
+For a weak composition,
+$\E\binom{x_1}l=n^{\underline l}/(h)_l$ by extracting $[t^n]$
+in $t^l(1-t)^{-h-l}$ and dividing by $D_n(h)$, where
+$n^{\underline l}=\prod_{i=0}^{l-1}(n-i)$, equal to zero for integers
+$l>n\ge0$.
+For the positive law subtract one at every site, and use
+$\binom{x+1}2=\binom x2+x$. Hence
+\begin{align*}
+ (b_2,b_{11})_F &=\frac1{h(h+1)}(n(n-1),n(n-1)),\\
+ (b_2,b_{11})_M &=\frac1{h(h+1)}(n(n-h),n(n+1)),\\
+ \Delta T_2&=T_{2,M}-T_{2,F}
+   =\frac{n^2(h-1)}{h(h+1)} .
+\end{align*}
+The last line follows by subtracting the squares, or by using
+$\Delta b_{11}=-2\Delta b_2/(h-1)$.
+Since the coefficients of $u,u^2$ in $P_J(1+2u)$ are
+$Y_J,Y_J(Y_J-2)/4$, the spin measures have equal first moments and
+$\Delta\E Y_J^2=4\Delta T_2$.
+
+
+It follows that $B^{[1]}=1$, and for the monic quadratic $q_{m,2}$,
+\[
+ B^{[2]}_J-1=
+ \frac{4\Delta T_2}{m^2\E_{p_h} q_{m,2}(y)^2}\,q_{m,2}(y).
+\]
+Using exponential moments $d!C^d$ at orders zero through four gives
+$q_{m,2}(y)\to y^2-4Cy+2C^2$ coefficientwise and squared norm
+tending to $4C^4$. Thus the multiplier times $m$ tends to
+$\rho^2/(pC^4)=\kappa$. On bounded $J/\sqrt m$ this is a first correction
+to $B_J$ itself by \eqref{eq:harm} at $j=2$. Under the $R_J^F$ sum the
+total absolute remainder at degree two is $O(m^{-3/2})$ even using just
+the first bound of this proof. Applying C6 and the moments
+$\sigma^2,3\sigma^4$ of $v^2,v^4$ under the normalized half Gaussian
+gives \eqref{eq:cconst}. Its coefficient is positive because
+$3s^2-4Cs+2C^2=3(s-2C/3)^2+2C^2/3$. The leading equivalent has no
+assumed power-law rate of convergence of the ratios.\eop
+
+\paragraph*{Why absolute error is needed on the boundary.}
+The preceding coefficient calculation up to the projection identity
+uses no strict-region hypothesis. From the $z^4$ coefficient of
+$\log(f_M/f)$ we get $m\gamma_m+O(1)=\Delta T_2/16$.
+Indeed the constant and second coefficients of the two transforms
+agree, $[z^4]u^2=1/16$, and the analytic log prefactors have bounded
+fourth coefficients by C4a. At any central limit
+$16\gamma_m/C_m^4\to\kappa$. Consequently, when
+$\alpha(3+\rho)=2$ and $\sqrt m\,\theta_m\to\ell$, P0,
+\eqref{eq:w4coeff} and C6 give the additional limit for every fixed $j$,
+\begin{equation}
+ \begin{split}
+ m^{-1/4}\E|L-L_j|^2\ \longrightarrow\
+ \frac BC\sqrt{\frac{2}{\pi A}}
+ \int_0^\infty &e^{-\ell y^2-\mu_F y^4}\\[-2pt]
+ &{}\cdot\left(e^{\kappa y^4}
+    -\sum_{i=0}^{\lfloor j/2\rfloor}\frac{(\kappa y^4)^i}{i!}\right)\dd y>0 .
+ \end{split}\label{eq:w4criticalgap}
+\end{equation}
+Indeed $Y_J/m^{3/2}=y^2+y/m^{3/4}$ on this scale. In
+\eqref{eq:P1} the $B_J$ term is the full $R_J$ sum, while the polynomial
+term uses the flat sum with its own quartic, \eqref{eq:w4flat}.
+The integrand is positive for $y>0$ and integrable since $\mu_F>\kappa$.
+This explicitly separates the critical $L^2$ behavior from the $L^1$
+claim below.
+
+
+\subsection{Tilted planes and a finite test}
+\begin{plemma}{C9 and P2}{boundary and shrinking strip, using C5}\label{lem:C9}\label{lem:P2}
+Let the ratios approach a positive critical triple. Put
+\[
+ F(v)=\tfrac12\Ent(a,v)+\Ent(b,v)-\Ent(1,v),\qquad
+ \Delta=(F''(r_0))_+ .
+\]
+For fixed $j$ and $\Delta\le D_\Delta m^{-1/4-\xi_0}$,
+$\xi_0,D_\Delta>0$ fixed, there is an explicit finite upper bound on
+$\E|L-L_j|$ of order $O_j(m^{-\eta(j+1)})$ for each fixed
+$0<\eta<\min(\xi_0,1/12)$. Its constants may depend on
+$\mathcal K,j,\eta,\xi_0,D_\Delta$. The same order holds at any strict
+closed limit with constants allowed to depend on a strict margin.
+In particular $\E|L-L_0|\to0$ at a fixed physical critical point
+on every bounded standard-deviation window.
+\end{plemma}
+\pf At a strict limit take the square root of \eqref{eq:P1} and use P1.
+We give a finite bound valid even when the unconditional second moment
+is large. Its evaluation will use neither the unknown plane nor an
+asymptotic cutoff.
+
+\paragraph*{Restricting the plane under the right law.}
+For an integer $B_0>0$ let $M_0=m^{B_0}$. Call a plane good if
+$g_N>0$ and
+\[
+ g_i/g_N\le M_0 G_i/G_N\qquad(0\le i\le 2N).
+\]
+Under $T\,\dd\haar$ on planes the excluded mass is at most $(2N+1)/M_0$.
+This is a probability measure by C7. The set $g_N=0$ has zero mass
+there, and each failure is bounded by integrating
+$T(g_i/g_N)G_N/(M_0G_i)=g_i/(M_0G_i)$ and using C7.
+
+Order the squared singular values $\lambda_i$ of $D_S$ decreasingly and
+define $H_l=[z^l]\prod_{i\ {\rm odd}}(1-\lambda_i z)^{-1}$. Then
+\[
+ g_l\le H_l\le(2l+1)g_l .
+\]
+For the first inequality pad with zeros and raise each even entry to
+the preceding odd one. For the other, lower each even entry to the
+next odd one, using zero past the end. The resulting product has
+exponent $-1$ on every odd entry except the first, whose exponent is
+$-1/2$. The coefficient loss from the first is at most $2l+1$ by
+$4^{-i}\binom{2i}i\ge1/(2i+1)$ for $i\le l$. All changes are monotone
+coefficientwise. On a good plane every $H_l$ is positive since $g_N>0$ with $N\ge1$.
+The lower triangular Toeplitz matrix of a geometric sequence has
+nonnegative two-by-two minors because a nonzero off-diagonal product
+forces the diagonal product to be equal to it. This includes the
+identity at ratio zero. Products preserve the property by Cauchy--Binet
+on finite truncations. The matrix product represents the convolution
+giving $H_l$, so $H_l^2\ge H_{l-1}H_{l+1}$. For each $d\ge1$ the ratio
+$H_{s+d}/H_s$ decreases in $s$ by multiplying consecutive ratios.
+
+For $0\le l\le N$ partition $l$ into $q_l=\lceil l/D_0\rceil$ steps $d_i$
+of length $D_0=\lceil m^{2/3}\rceil$ with possibly a shorter final one.
+For $l=0$ the product is empty. Only the increasing side is split.
+We have
+\[
+ \frac{g_{N+l}}{g_N}\le(2N+1)\prod_i\frac{H_{N+d_i}}{H_N}
+ \le(2N+1)[(4N+1)M_0]^{q_l}\prod_i\frac{G_{N+d_i}}{G_N}.
+\]
+On the decreasing side use the good-plane condition directly. In
+particular
+\begin{equation}
+ \frac{g_{N+l}g_{N-l}}{g_N^2}\le U_l,\qquad
+ U_l=[(4N+1)M_0]^{q_l+2}
+ \frac{G_{N-l}}{G_N}\prod_i\frac{G_{N+d_i}}{G_N}.
+ \label{eq:Ul}
+\end{equation}
+
+\paragraph*{Conditional spin.}
+For every real $u>1$ and every good plane,
+\begin{equation}
+ \sum_{i\ge J}p_W(i)\le
+ (2n+1)u^{-J}\sum_{l=-N}^N u^{2l}U_{|l|}.
+ \label{eq:tail}
+\end{equation}
+Use a Takagi basis. In one color put
+$A_i=(\sum_s\sqrt{\lambda_s}\,x_s^2/2)^i/i!$, of squared norm $g_i$
+by C7. The two-copy input vector is $A_N\otimes A_N/g_N$.
+At $z=\log u$ the boost in B has nonnegative occupation matrix entries
+by expansion of nonnegative linear forms. The $A_i$ have nonnegative
+coordinates in this basis. Replacing $A_N\otimes A_N$ on both sides
+of the boost matrix element by
+$\sum_{l=-N}^N A_{N+l}\otimes A_{N-l}$ can therefore only increase it.
+This sum is a homogeneous component of the exponential of the sum of
+the two identical pair forms. It is invariant under real orthogonal
+color mixing. Diagonalize the boost by such a mixing. The color
+eigenvalues $u^{1/2},u^{-1/2}$ give $u^{2l}$ on the split
+$(2N+2l,2N-2l)$, and these splits are orthogonal. The enlarged element
+is thus $\sum_l u^{2l}g_{N+l}g_{N-l}$ before division by $g_N^2$.
+The original normalized element is
+$\sum_i p_W(i)P_i(\cosh(\log u))\ge u^J\sum_{i\ge J}p_W(i)/(2n+1)$
+by B, proving \eqref{eq:tail}.
+
+
+\paragraph*{Why a cubic tail survives.}
+By Stirling, uniformly for $0\le i\le2N$,
+$\log G_i=mF(2i/m)+O(\log m)$.
+In the half-dimensional factor
+$\Gamma(k/2+i)/[\Gamma(k/2)\Gamma(i+1)]$ the entropy is
+$\Ent(a,2i/m)/2$ by homogeneity, with value zero at $i=0$.
+The other two factors are dimensions as in C4. Directly
+\begin{equation}
+ F''(v)=-\frac{a}{2v(a+v)}+\frac{1-b}{(b+v)(1+v)},\qquad
+ F''(r_0)=-\theta_m .
+ \label{eq:w4curvature}
+\end{equation}
+Multiplying by the positive denominator $2v(a+v)(b+v)(1+v)$ gives
+$-a(b+v)(1+v)+2(1-b)v(a+v)$. At the critical limit its constant is
+$-\alpha p<0$, its leading coefficient is
+$2(1-p)-\alpha=4/[(1+\rho)(3+\rho)]>0$, and $\rho$ is a root by
+\eqref{eq:w4theta}. Thus that root is simple with positive derivative
+and $F''$ is negative below it. Uniformly near a compact set of
+positive critical triples there are $c,C,\delta_*>0$ with
+\[
+ F''(r_0-y)\le\Delta-c y\quad(0\le y<r_0),\qquad
+ F''(r_0+y)\le\Delta+C y\quad(0\le y\le\delta_*).
+\]
+For small $y$ use a positive lower bound and a finite upper bound on
+$F'''$ there. Off that interval on the left, use a uniform negative
+upper bound away from zero and the uniform divergence $-1/(2v)+O(1)$
+at zero. Decrease $c$ using $r_0\le R_*$.
+
+Integrate from $r_0$ twice with kernel $t-y$ for displacements $\pm t$.
+The upper remainders after the linear terms are
+$\Delta t^2/2-ct^3/6$ on the left and
+$\Delta t^2/2+Ct^3/6$ on the right. The left bound extends by continuity
+to $t=r_0$. In \eqref{eq:Ul}, take $t=2l/m$ on the left and $2d_i/m$
+on the right, eventually within $\delta_*$ for the latter.
+The linear terms cancel since $\sum_i d_i=l$. Using
+$\sum_i d_i^2\le l^2$, $\sum_i d_i^3\le lD_0^2$ and $q_l\le1+l/m^{2/3}$
+gives for some $C_{B_0},C_5,c_5>0$
+\begin{equation}
+ \log U_l\le C_{B_0}\log m\,(1+l/m^{2/3})
+        +C_5\Delta l^2/m-c_5 l^3/m^2 .
+ \label{eq:w4cubic}
+\end{equation}
+Here $lD_0^2/m^2=O(l/m^{2/3})$ is included in the first term.
+Splitting both sides would lose the negative cubic.
+
+Let $A_J$ be the minimum of 1 and the right side of \eqref{eq:tail}
+over $u=1+i/m^3$, $1\le i\le m^3$. Put
+$J_0=\lfloor m^{3/4-\eta}\rfloor$. We show uniformly for $J>J_0$ that
+\begin{equation}
+ A_J\le e^{-c_2J^3/m^2}\label{eq:w4AJ}
+\end{equation}
+for some $c_2>0$. Choose $c_3>0$ with
+$2c_3 R_*^2<\log2$, $64c_3<c_5/4$.
+For all these $J$ a grid point has
+$c_3(J/m)^2/2\le\log u\le2c_3(J/m)^2$ because the log mesh is
+at most $m^{-3}$. For $|l|\le J/4$,
+$(2l-J)\log u\le -c_3J^3/(4m^2)$.
+The positive terms of \eqref{eq:w4cubic} divided by $J^3/m^2$ are
+bounded up to constants by
+\[
+ (\log m)\frac{m^2}{J^3}+(\log m)\frac{m^{4/3}}{J^2}
+                  +\frac{m\Delta}{J}=o(1),
+\]
+since $\eta<1/12$ and $\eta<\xi_0$.
+For $|l|>J/4$ the same ratios with $|l|$ in place of $J$ tend uniformly
+to zero. Moreover $2|l|\log u\le64c_3|l|^3/m^2$. Thus a negative fixed
+multiple of $J^3/m^2$ remains in both cases. The logarithm of the
+number of terms and of $2n+1$ is $O(\log m)=o(J^3/m^2)$.
+This proves \eqref{eq:w4AJ}.
+
+\paragraph*{Finite absolute error.}
+Write $P_*=\max_{0\le J\le n}|B^{[j]}_J|$. For any integer cutoffs
+$0\le J_0\le J_1\le n$, an upper bound on $\E|L-L_j|$ is
+\begin{equation}
+ \begin{split}
+ e_{n,h}(j;J_0,J_1)={}&
+ (1+\sqrt{P_*})(2N+1)/M_0+
+       \left(\sum_{J>J_1}R_J\right)^{1/2}\\
+ &+\left(\max_{J\le J_0}|B_J-B^{[j]}_J|
+   +\sum_{J_0<J\le J_1} A_J B_J
+   +\sum_{J>J_0} A_J |B^{[j]}_J|\right)^{1/2}.
+ \end{split}\label{eq:finite}
+\end{equation}
+On excluded planes the true inner likelihood is nonnegative of mean
+one. The projected one has second moment $\sum_Jp_W(J)B^{[j]}_J\le P_*$
+by C2. Integrate the conditional absolute bound $1+\sqrt{P_*}$ in
+the tilted measure. On good planes first apply conditional
+Cauchy--Schwarz with \eqref{eq:P1}. The low spins cost at most the
+maximum inside the root, using $\sum p_W=1$. The middle true part
+and the entire upper projected part use $p_W(J)\le A_J$ and
+$B_J\ge0$. Split off the remaining true part
+$Z=\sum_{J>J_1}p_W(J)B_J$ by $\sqrt{s+t}\le\sqrt s+\sqrt t$ for
+nonnegative bounds. Its cost under ordinary Haar is
+$\E_W T\sqrt Z\le(\E_W T^2 Z)^{1/2}=(\sum_{J>J_1}R_J)^{1/2}$
+by C7. This proves the finite inequality.
+
+
+Use $B_0=2j+10$ and the minimum over both cutoffs and the square root
+of the second line of \eqref{eq:P1}. To prove the order use the preceding
+$J_0$ and $J_1=\lfloor c_4m\rfloor$ for
+$0<c_4<\min(\gamma,c_0,c_2/(2C'))$, with $C'$ from P1a.
+The middle sum is bounded by
+$C'n e^{-c_2 J_0^3/(2m^2)}$ by P1a and \eqref{eq:w4AJ}.
+The projected sum is at most $n P_*e^{-c_2 J_0^3/m^2}$, with
+$P_*=O_j(1+m^{j/2})$. The true sum past $J_1$ is exponentially small
+by the macroscopic estimate of C6. The first term of \eqref{eq:finite}
+is $O_j(m^{1+j/4-B_0})$, and the central maximum is
+$O_j(m^{-2\eta(j+1)})$ by P1a. This proves the stated order.
+On bounded standard-deviation windows at fixed critical parameters,
+\eqref{eq:w4theta} and \eqref{eq:w4curvature} give
+$\Delta=O(m^{-1/2})$ by bounded derivatives on a compact range, covering
+also bounded count rounding.\eop
+
+\paragraph*{A window bound without a power slack.}
+The same test gives, when $\Delta=o(m^{-1/4})$ near a critical limit,
+\[
+ \E|L-L_j|=O_j\!\left(
+       (m^{1/4}\Delta+m^{-1/12}\sqrt{\log m})^{j+1}\right).
+\]
+Indeed take $J_0=\lceil D_*(m\Delta+m^{2/3}\sqrt{\log m})\rceil$.
+The three ratios in the proof of \eqref{eq:w4AJ} are bounded for all
+$J\ge J_0/4$ by
+$64D_*^{-3}/\sqrt{\log m},16D_*^{-2},4D_*^{-1}$
+respectively. Choose $D_*$ large enough in terms of the constants in
+\eqref{eq:w4cubic} and $c_3,c_5$ to leave half the negative exponent
+in the two cases. The prefactors cost only $O(\log m)$ against at least
+a constant times $(\log m)^{3/2}$. Use P1a since
+$J_0=o(m^{3/4})$ and take the square root in \eqref{eq:finite}.
+This refinement does not give arbitrary inverse powers at a bare
+little-$o$ mismatch.
+
+\paragraph*{Direct rejection at criticality.}
+At fixed critical parameters on the C1 window with any fixed power
+$b_*$, $|\sqrt m\,\theta_m|\le D_{b_*}\sqrt{\log m}$ by
+\eqref{eq:w4theta}, compact derivative bounds and the window centers.
+By \eqref{eq:w4growing} both second moments are then
+$O_{b_*}(m^{1/4+D_{b_*}^2/\mu})$. Thus at these fixed parameters a
+polynomial cap larger by a factor $m^{s+1}$ than this power makes the
+second-moment clipping bound $O(m^{-s-1})$ on that window. The
+continuation below avoids this parameter dependence of the degree and
+also handles \eqref{eq:strip}.
+% END C
+
+
+% BEGIN D
+\section{Evaluation and finite sampling}\label{app:sampling}\label{sec:sampling}
+\subsection{Computing the score}\label{sec:evaluation}
+The diagonal of $D M^{[j]}$ is the orthogonal projection under the
+uniform weak composition law of
+\[
+ \frac{D}{\binom{n-1}{h-1}}\one_{\{x_i>0\ \forall i\}}
+\]
+onto polynomials of degree at most $j$ in the occupation $x$.
+Indeed the projection commutes with diagonal phases, whose occupation
+characters are distinct. A diagonal lift can be obtained from a diagonal
+lower observable by averaging its preimage over those phases. In an
+occupation $x$ the probability of a reduced occupation $\gamma$ with
+$|\gamma|=l$ is
+$\prod_i\binom{x_i}{\gamma_i}/\binom nl$, by choosing $l$ slots among
+$n$ without replacement in the symmetrized tensor. This gives the
+diagonal of the lifted matrix unit. The lower lift spaces are nested
+and products of binomials span degree $\le j$ by their leading
+monomials. Conversely all lifted diagonal units at $j$ are such
+polynomials.
+
+Eliminate $x_h$ using the total and put
+$P_\gamma(x)=\prod_i\binom{x_i}{\gamma_i}$ for
+$\gamma_h=0$, $|\gamma|\le j$. These are independent by evaluating on
+the integer simplex of first $h-1$ entries of sum $\le j$, completing
+each to total $n$. In order of increasing sum this gives a triangular
+matrix with diagonal one. Use the unique rational solution $c_\gamma$ of
+\[
+ \sum_\gamma \E_{\rm weak}(P_\delta P_\gamma)c_\gamma
+             =\E_{\rm positive} P_\delta .
+\]
+Each expectation is a coefficient of a product of $h$ one-site series
+through degree $n$, divided by the appropriate composition count. For
+example the Gram entries use factors
+$\sum_{t=0}^n z^t\binom{t}{\delta_i}\binom{t}{\gamma_i}$.
+
+Put $A=\diag(1+y_i)$. The evaluator is
+\begin{equation}
+ L_j=\frac1{G_N}\sum_\gamma c_\gamma [z^N y^\gamma]
+       \det(1-zD_S^\dagger A D_S A)^{-1/2}.
+ \label{eq:eval}
+\end{equation}
+To see this, scale each retained creation by $\sqrt{1+y_i}$ for real
+$y_i\ge0$. The squared coordinates pick up
+$\prod_i(1+y_i)^{x_i}$. Apply C7's series calculation to
+$A^{1/2}D_S A^{1/2}$ and cycle one $A^{1/2}$ inside the determinant.
+At every fixed $N$ both sides of the resulting generating identity are
+polynomials, hence the identity holds formally. Extracting $y^\gamma$
+inserts $P_\gamma$. Multiplication of the normalized inner expectation
+by $T$ cancels $g_N$ in the denominator, leaving only $G_N>0$.
+If $g_N=0$ all these amplitudes vanish. The only score needed at $h=1$
+is $T=L$. For $j=0$ the formula is one containment series.
+
+Use the formal exponential
+\[
+ \exp\left(\sum_{l=1}^N\frac{z^l}{2l}
+                 \tr[(D_S^\dagger A D_S A)^l]\right)
+ \pmod{z^{N+1},\ \deg_y>j}.
+\]
+This follows by differentiating the log determinant at zero and summing
+the geometric series for the inverse. There are
+$\binom{h+j}j$ monomials in $h$ markers of degree $\le j$.
+For $n\le m^2$ the full calculation costs $m^{O(j+1)}$ arithmetic
+operations by ordinary polynomial multiplication. For the optional
+symmetric implementation, permutation averaging of the projection makes
+its diagonal symmetric. Symmetric polynomials of degree at most $j$
+are spanned by products of power sums. In a product expand over all
+index tuples, then subtract tuples with coincidences, which give products
+with fewer distinct sites by induction. This produces all orbit sums.
+The power sum of degree one is constant on the simplex, so at most
+$\lfloor j/2\rfloor$ sites are needed in any expanded product after
+eliminating it. There are only $O_j(1)$ product types. Compute their Gram
+matrix using at most $2\lfloor j/2\rfloor$ distinct sites per pair,
+grouped by the equality partition of their indices and multiplied by
+the number of injections. Exchangeability makes one representative
+sufficient for each partition. Drop dependencies by Gram elimination.
+For evaluation expand the resulting single products explicitly, with
+markers only on their sites. This gives the optional arithmetic count
+$O_j(m^{\lfloor j/2\rfloor+O(1)})$. The bit proof uses the full basis.
+
+\paragraph*{Signs.}
+For $2\le h\le n$ and $j=2$ the diagonal of $DM^{[2]}$ is
+\begin{equation}
+ 1-\frac{(h+1)(h+2)(h+3)}{(n+h)(n-1)(n+h+1)}
+       \left(\sum_i\binom{x_i}2-\frac{n(n-1)}{h+1}\right).
+ \label{eq:w4degree2}
+\end{equation}
+Indeed the nonconstant symmetric direction is $W_2=\sum_i\binom{x_i}2$.
+The mean change from weak to positive is $-n(h-1)/(h+1)$ by C8.
+With $b_l=n^{\underline l}/(h)_l$, the weak second moment of $W_2$
+is $h(b_2+6b_3+(h+5)b_4)$, using
+$\binom x2^2=\binom x2+6\binom x3+6\binom x4$ and
+$\E\binom{x_1}2\binom{x_2}2=b_4$ by coefficient extraction.
+Subtracting its squared mean gives variance
+$n(h-1)(h+n)(n-1)(h+n+1)/[(h+1)^2(h+2)(h+3)]$, giving the formula.
+For $m=h=3$, $k=1$, $n=4$, $U=I_m$, it gives $L_2=-8/7$,
+since only $(4,0,0)$ occurs. This example is in the closed region at
+$\nu=9$. It is minimal in $m,n$ for this degree. For $h=2$ the minimum
+is attained with all $n$ photons at one site and is
+$1-10n/((n+2)(n+3))\ge0$ for even $n\ge2$. For $n=2$, $h\le2$.
+Thus signed scores require taking positive parts or clipping before
+normalization.
+
+
+\subsection{The local kernel and its use}
+\ifdefined\WFourEmbedded
+\input{w4_shared_gap}
+\else
+\paragraph*{Shared hypothesis S1 (Theorem on the local gap).}
+\label{thm:gap}\label{lem:S1}
+For a true click law $\pi$ at squeeze strengths at most $r$, define
+$K_\pi$ as follows. From $s$ make an auxiliary choice $t=s$ with
+probability $1/2$, otherwise flip one bit uniformly. From $t$ choose
+$t$ and its one-bit neighbors with weights $m\pi(t)$ and $\pi(s')$
+respectively. An empty fiber can have any fixed fallback. The shared
+optical result S1 used here is that on the support $K_\pi$ is reversible,
+positive semidefinite and has gap at least $1/(2G_rm)$. The bound may
+use $C_0'=8e^{2r}$, $C_1'=5C_0'+1$, $C_r=8(C_1')^2$,
+$G_r=e^{2r}(2C_r+1)$. A singleton support mixes immediately.
+No regularity or lower bound on nonzero individual probabilities is used.
+
+Equivalently the optical input sufficient for the gap is the S1
+neighborhood inequality for arbitrary real $f$ and scalars $x_t$,
+\begin{equation}
+ \Var_\pi f\le G_r\sum_t\left[m\pi(t)(f(t)-x_t)^2+
+           \sum_{s\sim t}\pi(s)(f(s)-x_t)^2\right],
+ \label{eq:nbhd}
+\end{equation}
+where $\sim$ denotes one bit of difference. Indeed in stationarity the
+second draw is the conditional law of the first mask given $t$. The joint
+construction is invariant under exchanging these two masks. Thus $K_\pi$
+is reversible and $\langle f,K_\pi f\rangle_\pi$ is the mean square of
+the conditional mean. The Dirichlet form is the mean conditional variance,
+which is $1/(2m)$ times the minimum of the sum in \eqref{eq:nbhd} over
+$x_t$. This proves the asserted kernel properties given the optical
+inequality.
+\fi
+
+\begin{plemma}{S3}{average kernel error}\label{lem:S3}
+For any nonnegative weights $w$ on masks use the same update $K_w$,
+with any fallback on a zero fiber. Write $\delta_w=\sum_s|w(s)-\pi(s)|$.
+Then
+\[
+ \sum_s\pi(s)\|K_w(s,\cdot)-K_\pi(s,\cdot)\|_{\TV}\le\delta_w .
+\]
+For $0\le\mu\le b'\pi$ a subprobability and $l\ge1$,
+\[
+ \|\mu K_\pi^l-\mu(1)\pi\|_1
+  \le b'(1-1/(2G_rm))^l,\qquad
+ \|\mu K_w^l-\mu K_\pi^l\|_{\TV}\le l b'\delta_w .
+\]
+\end{plemma}
+\pf For vectors $p,w\ge0$ with sums $s,t$ and arbitrary probability
+fallback on division by zero,
+\begin{equation}
+ s\|p/s-w/t\|_{\TV}\le \sum_i|p_i-w_i|.
+ \label{eq:w4fiber}
+\end{equation}
+If both sums are positive use
+$\|p-sw/t\|_1\le\|p-w\|_1+|s-t|$. If $t=0$ use TV at most one,
+and if $s=0$ the left side vanishes. Apply this to the joint masses
+$\pi(s)H(s,t)$ and $w(s)H(s,t)$ at fixed $t$ for the auxiliary kernel
+$H$. Normalizing in $s$ gives the stated second draws since $2mH$
+is $m$ at the center and one at each neighbor. Sum in $t$ and use
+convexity under the first draw to get the first claim.
+For the second, the density $\mu/\pi$ on the support has
+$L^2(\pi)$ norm at most $b'$. Removing its mean is an orthogonal
+projection. Apply S1 and reversibility to contract the resulting norm
+and bound $L^1(\pi)$ by $L^2(\pi)$. For the last estimate telescope
+from the left, with exact steps first. Every exact prefix remains
+dominated by $b'\pi$ by stationarity, and every suffix is TV-contracting.
+The same one-step bound in expectation holds for a fresh independent
+random table by conditioning on it, including a table generated as needed.
+\eop
+
+\subsection{Capped rejection}
+In this subsection $M$ when used as a scalar denotes the cap, distinct
+from the support state.
+\begin{plemma}{C10}{capped rejection}\label{lem:C10}
+Propose the pair $(n,S)$ from $\overline P$ of C1. With $M>0$ and
+$0\le f\le M$, accept independently with probability $f/M$ at that
+pair, repeating with fresh draws. For the given circuit define
+\[
+ Z=\E_{\overline P} f,\qquad e_U=\E_{\overline P}|L-f|.
+\]
+At $Z>0$ eventual acceptance has TV error at most $e_U$ and requires
+$M/Z$ trials on average, at most $M/(1-e_U)$ when $e_U<1$.
+For $M\ge1$, a deterministic cap of $R$ attempts and arbitrary timeout output,
+even at $Z=0$,
+\begin{equation}
+ \|Q_U-P_U\|_{\TV}
+ \le 2e_U+(1-1/(2M))^R .
+ \label{eq:w4timeout}
+\end{equation}
+\end{plemma}
+\pf On the reference support the ideal joint likelihood is $L$ because
+$b_N$ does not depend on the circuit. Thus $|1-Z|\le e_U$ and each
+trial accepts with probability $Z/M$. For $Z>0$ the accepted density
+is $f/Z$ with respect to $\overline P$, independently of the number of
+trials up to first success. Its distance is at most
+$(e_U+|1-Z|)/2$. For $e_U\le1/2$, $Z/M\ge1/(2M)$ and a timeout changes
+TV by at most $(1-Z/M)^R$. For $e_U>1/2$, $2e_U$ alone pays for any
+output. This proves \eqref{eq:w4timeout}. In particular
+$\Pr_U\{Z<1/2\}\le2\E_U e_U$. For $M\ge1$ retaining vacuum at score one gives
+$Z\ge b_0>0$, possibly exponentially small.\eop
+
+With $f=\min(T,M)$ and no number cutoff,
+\begin{equation}
+ \E_U e_U\le\E_{\overline P}\left[
+   \min\{2,\sqrt{\E_U(L-T)^2}\}
+      +\min\{1,\E_U T^2/(4M)\}\right].
+ \label{eq:openerror}
+\end{equation}
+Indeed $L,T\ge0$ have Haar mean one in each feasible sector, and
+$(t-M)_+\le t^2/(4M)$ follows from $(t-2M)^2\ge0$.
+The first minimum can also include \eqref{eq:finite} with $j=0$.
+At vacuum use zero error and at $h=1$ zero approximation error.
+In the strict region C8 and C1 with tail power two bound the first
+expectation by $O(m^{-1/2})$ and C6 gives a clipping cost
+$O(1/M+m^{-2})$ there. At equality C9 and C6 apply on each fixed
+standard-deviation window, where $M=m$ gives a clipping bound
+$O(m^{-3/4})$. Use the bounded minima and C1 tightness outside, first
+letting $m\to\infty$ at fixed window width and then increasing the width.
+Thus the two terms vanish also at equality.
+
+\paragraph*{One explicit rate for the determinant test at equality.}
+For fixed critical parameters, including bounded count rounding and a
+mean displacement bounded by a fixed multiple of $1/\sqrt m$, choose
+a small closed box about the critical triple in the positive ratio
+region of B. Let $H\ge1$ bound the absolute first partial derivatives
+of $\theta_m$ as a function of its three ratios on this box. Such a
+bound is obtained by differentiating \eqref{eq:w4curvature} and using
+the lower bounds on its denominators. Set
+\[
+ d=\frac{\sqrt{\mu}}{8H},\qquad
+ \chi=\min\{d^2/(4M_1),2d^2\}>0
+\]
+using the C1 constant on a compact interval about the physical mean.
+Use $u=d\sqrt{m\log m}$ in the combined tail estimate after
+\eqref{eq:w4hyper}. The complement of the window has probability
+$\le4m^{-\chi}$ eventually. Inside it the center shifts and the window
+give $\sqrt m\,|\theta_m|\le4Hd\sqrt{\log m}$ eventually, since
+$3Hd\sqrt{\log m}+O(1)$ suffices. Therefore
+\eqref{eq:w4growing} gives $\E_U T^2=O(m^{1/2})$ in the window,
+and the refinement after C9 gives
+$\E_U|L-T|=O(m^{-1/12}\sqrt{\log m})$ there. With $M=m$ the right
+side of \eqref{eq:openerror} including the extra minimum from C9 is
+\begin{equation}
+ O\big(m^{-1/12}\sqrt{\log m}+m^{-1/2}+m^{-\chi}\big).
+ \label{eq:w4caprate}
+\end{equation}
+This is a rate for the mean pre-normalization bound. To bound the
+output TV add the timeout and rounding charges as below. No uniform
+positive lower bound on $\chi$ over all critical parameters is required.
+
+For general projected scores $f=[L_j]_{[0,M]}$ the pointwise inequality
+\[
+ |L-f|\le|L-L_j|+(L-M)_+
+\]
+uses the Lipschitz property of projection onto an interval. One can
+therefore charge C9 plus $\min(1,\E_U L^2/(4M))$ per sector.
+Taking only the positive part needs just C9.
+
+
+\paragraph*{A small obstruction to an unconditional reciprocal bound.}
+Even without a number cutoff the error $e_U$ can exceed one.
+Take $m=2,k=1,U=I_2,\nu=24,M=m$ and $f=\min(T,m)$.
+For $n>0$, the reference has singleton masses $1/(n+1)$ each and
+remaining mass $(n-1)/(n+1)$ on the double click. The true support is
+always the first singleton. The three $T$ values are $n+1,0,1$.
+Thus $Z=1$ and
+\[
+ e_U=2\left(1+b_0-2\E[(2N+1)^{-1}]\right)
+    =2\left(1+\frac15-\frac25
+           \frac{\arcsin\sqrt{24/25}}{\sqrt{24/25}}\right)>1 .
+\]
+Integrate the generating function of C1 at argument $t^2$ over
+$0\le t\le1$ for the equality. For the inequality use
+$\sqrt{24/25}>24/25$ and $\pi<22/7$.
+With $m=1$ the untruncated determinant plan has zero error.
+For the full-filling illustration $U=I_m,k=m,\nu=1$, duplication of
+rising factorials in C7 gives
+$T=\prod_{i=0}^{N-1}(m+2i+1)/(h+2i+1)\ge1$.
+Each true bit is independently one with probability $1-1/\sqrt2$.
+A small fixed interval around this proportion excluding $1/2$
+has true mass tending to one and reference mass $O(m^{-3})$ by C1.
+The common mass with $f\overline P$ at cap $m$ is therefore $o(1)$.
+Even with cutoff $n\le m^2$, $Z\ge1-o(1)$ here and
+$e_U=1+Z-o(1)>1$ eventually. Neither example interferes with the
+timeout inequality.
+
+\subsection{Finite plans and their accuracy}\label{sec:finite}
+Fix a power of two $\epsilon\delta/512<\tau\le\epsilon\delta/256$.
+All tests use the exact dyadic internal mean $v=\widetilde\nu>0$ of
+the input interface below, independently of the circuit readings.
+No further rounding of $v$ is necessary. If an internal positive
+dyadic at distance $\le\tau^2/(m+1)^4$ is used instead, charge
+$\le\tau$ by the overlap bound below. This extra rounding alone shifts
+number centers by $o(1)$. The external readings can shift them by
+$O(\tau\sqrt m)$ and must be handled at that scale.
+
+In every plan except enumeration set estimates to zero for $n>m^2$
+and use the exact vacuum score one. For any mean $v'$ in the plan,
+unnormalized joint weights at a feasible positive total are
+\begin{equation}
+ \widehat P(n,S)=b_N(v')\frac{\binom{n-1}{h-1}}{D_n(m)}\, f(n,S).
+ \label{eq:w4weights}
+\end{equation}
+For a sector error bound average it with
+$b_N(v')\binom mh\binom{n-1}{h-1}/D_n(m)$ and add the number tail
+$1-\sum_{2N\le m^2}b_N(v')$ once. By permutation symmetry of the Haar
+law the sector bound is common to masks with the same $h$. This gives
+an upper bound on the Haar expectation of the $\ell^1$ error of the
+unnormalized joint table. At $h=1$ use the exact likelihood before
+clipping. At $j>n$ in a projected plan one may return zero and charge
+one in that conditional sector. In the projected plans one may also use
+zero at cost one if this improves the bound. Use the estimator associated
+with the chosen upper bound. If $m=1$ one may go directly to enumeration.
+
+\paragraph*{Plan 1.}
+Use $T$ through the cutoff, $M=m$ and the bounds in \eqref{eq:openerror}
+including C9. For $k=1$ use the input point mass of C3. Accept the plan
+if the computed upper bound on mean error is $\le\tau$. Use
+$R=\lfloor L_-\rfloor$, where
+\[
+ 2m\log(1/(32\tau))-1\le L_-\le2m\log(1/(32\tau)).
+\]
+The timeout term is at most $32e\,\tau$ since $R$ loses at most two
+trials. Also $32\tau>\epsilon\delta/16>\tau_0$ for every
+$0<\tau_0<\epsilon\delta/20$. Thus at most
+$\lceil2m\log(1/\tau_0)\rceil$ online series are used. Return the
+accepted pair, or vacuum on timeout. This costs at most
+$(2+32e)\tau$ in mean TV with exact circuit and exact draws.
+
+For fixed tolerances under \eqref{eq:closed}, the bound being tested
+tends to zero before numerical enclosures. Indeed at the internal mean
+the actual centers differ by at most $O(\sqrt m)$ from the physical
+limiting centers, including count rounding. Tightness holds about the
+actual centers by C1. On each bounded standard-deviation window at
+criticality $\sqrt m\,|\theta_m|$ is bounded by
+\eqref{eq:w4theta} and \eqref{eq:w4curvature} with bounded derivatives.
+Use the proof following \eqref{eq:openerror}, with the extra number
+cutoff mass $o(1)$ and the same order of limits. In the strict region
+the margin persists. Thus Plan 1 eventually passes even with the
+upward numerical allowance specified below. The argument also works
+for fixed tolerances on compact sets of actual closed pairs by
+subsequences. Near critical limits $\sqrt m\,(\theta_m)_-$ is bounded,
+which suffices in \eqref{eq:w4growing} and C9.
+
+
+\paragraph*{Plan 2.}
+If Plan 1 fails, try $j=0,1,\ldots,m$ in order. Put $a_0=k/m$,
+$J_*=m^2$, and for $0\le i\le J_*$ let
+\[
+ v_i=v+\frac{3}{a_0^2}(1-i/J_*).
+\]
+Here $i$ indexes the path and $J_*$ is a number of stages, independent
+of the spin index. The counts stay fixed. At $v_0$ use rejection with
+$M=\lceil m^2/\tau^2\rceil$ on the projected score clipped to $[0,M]$.
+Require the computed joint error bound to be $\le\tau$ there. Use
+$R=2M(1+\log_2(1/\tau))$ trials. The timeout term in
+\eqref{eq:w4timeout} is at most $\exp[-(1+\log_2(1/\tau))]\le\tau$.
+This costs $\le3\tau$. Keep the mask of the initial pair only.
+
+At $v_i$, $i\ge1$, use positive parts without upper clipping. Denote
+the ideal joint and click laws by $P_i,\pi_i$, and the sum of estimated
+joint weights over totals by $w_i$. Write $e_i$ for the mean joint
+$\ell^1$ error bound at this stage and put
+\[
+ B_i=\max\left(1,\max_{2N\le m^2}
+ \frac{b_N(v_{i-1})}{b_N(v_i)}\right),\quad
+ u_i=\Pr_{v_{i-1}}(n>m^2),\quad l=m^2 .
+\]
+Here $B_i$ is a path bound, distinct from the spin ratios of C.
+Take $G$ to be the rational S1 bound using
+$E_0=4(1+v_0)$ in place of $e^{2r}$, that is,
+$G=E_0(16(40E_0+1)^2+1)$. This works at all stages since
+$e^{2r}=(\sqrt{1+\nu}+\sqrt\nu)^2\le4(1+\nu)$.
+The second requirement is the computed upper bound
+\begin{equation}
+ e_{J_*}+\sum_{i=1}^{J_*}
+ \left[u_i+B_i(1-1/(2Gm))^l+l B_i e_i\right]\le\tau.
+ \label{eq:pathbudget}
+\end{equation}
+Use the first degree passing both tests. Starting from the previous mask,
+at each stage apply $l$ steps of $K_{w_i}$, evaluating the $m+1$ weights
+in the auxiliary fiber as needed. At the final mask sample the total
+from its normalized joint estimates. If a fiber has sum zero, use an
+arbitrary fixed draw. For a zero final conditional sum one may output
+the vacuum pair, treating this as failure on that fiber. If no degree
+passes, use the enumeration described below.
+
+\begin{plemma}{S4}{continuation and the final total}\label{lem:S4}
+With exact circuit and exact categorical draws, the mean joint TV error
+of a passing Plan 2 is at most $4\tau$. On the compact families in
+\eqref{eq:strip}, if needed a degree
+$O((1+a_{\rm tol})(1+1/\xi))$ passes eventually.
+\end{plemma}
+\pf First compare from the exact previous mask law at a fixed circuit.
+Deleting the previous contribution from $n>m^2$ leaves a subprobability
+$\mu\le B_i\pi_i$ since the conditional support law at a fixed total
+is independent of the mean. The deleted part of mass $u_i$ costs at most
+$u_i$ against $u_i\pi_i$. S3 bounds the other two costs by
+$B_i(1-1/(2Gm))^l+lB_i\sum_s|w_i(s)-\pi_i(s)|$.
+The sum is bounded by the joint $\ell^1$ error on that circuit.
+Errors from the previous stage carry forward by TV contraction.
+For the last draw compare from the true final mask law, applying
+\eqref{eq:w4fiber} on each mask fiber. Its weighted cost is bounded by
+the final joint $\ell^1$ error. When the estimated fiber sum is zero
+this bound pays its full true mass, even if the mask is also replaced.
+Now average over $U$, which may be common to every stage. No independence
+of the errors is needed. This proves the $3\tau+\tau$ assertion.
+
+For eventual passing let $a_0\ge a_*>0$ and
+$\nu_*\le\nu\le\nu^*$ on the fixed compact positive family.
+The external reading error is $O(\tau/\sqrt m)$ uniformly.
+Consequently all $v_i$ lie eventually in
+$[\nu_*/2,\nu^*+1+3/a_*^2]$. Use
+\[
+ \xi'=\min(\xi,1/8),\qquad
+ \eta=\min(\xi'/2,1/24),\qquad
+ b_*=2a_{\rm tol}+10,\qquad
+ j=\left\lceil(2a_{\rm tol}+9)/\eta\right\rceil .
+\]
+In particular $j$ is fixed before $m\to\infty$ and $j\le m$ eventually.
+For actual closed pairs or fixed \eqref{eq:closed} with bounded count
+rounding one can take $\xi'=1/8$ directly.
+By \eqref{eq:transition-intro},
+\[
+ (2-a_0(3+a_0v_i))_+
+ \le(2-a_0(3+a_0v))_+
+ \le C_0\frac{(1+\nu^*)^2}{\nu_*}m^{-1/4-\xi}
+       +O(m^{-1/2}).
+\]
+The first term can be replaced by zero on actual closed pairs or by
+$O(1/m)$ at fixed closed parameters with bounded count rounding.
+At the initial mean $a_0(3+a_0v_0)=a_0(3+a_0v)+3>3$.
+In each C1 window of power $b_*$ about the actual centers at $v_i$,
+the ratios lie in a common $\mathcal K$, since $r-r/(1+r)$ is separated
+from zero on the positive compact photon density range.
+They differ from
+$(a_0,a_0v_i,a_0v_i/(1+a_0v_i))$ by $O_{b_*}(\sqrt{\log m/m})$.
+By \eqref{eq:w4theta} and \eqref{eq:w4curvature},
+$\Delta=O(m^{-1/4-\xi'})$ uniformly there. The constants depend only
+on the compact bounds, strip constants, count rounding bound when
+used, and $b_*$. Every sequence of these window ratios has a further
+subsequence tending to a critical or strict closed triple. C9 and P1
+therefore give a uniform $O_j(m^{-\eta(j+1)})$ finite bound throughout. A sequence with unbounded scaled error would give such a subsequence
+in contradiction to one of the two bounds. The initial windows have
+uniformly bounded second moments by the strict margin and C6.
+
+
+From \eqref{eq:pairlaw},
+$\partial_v\log b_N(v)=-k/(2(1+v))+N/[v(1+v)]$.
+For $2N\le m^2$ and step $3/(a_0^2m^2)$ this bounds $B_i$ by a
+fixed constant. For instance with $v_{\min}=\nu_*/2$ one may take
+$\exp[3(1+1/v_{\min})/(2a_*^2)]$ eventually. The gap constant $G$ is
+bounded above by its polynomial at the upper mean bound. At $n>m^2$
+use the log generating function in C1 at $t_0$ to get
+$u_i\le\exp(-t_0m^2+O(m))$ uniformly, with $t_0$ chosen at that upper
+bound. Off each window return zero if necessary in the error comparison.
+Before numerical enclosures the bounds are therefore at most
+\[
+ \begin{array}{ll}
+ \text{initial}&
+ O(m^{-2a_{\rm tol}-9}+m^{-2a_{\rm tol}-10}+\tau^2/m^2),\\
+ \text{each later }e_i&
+ O(m^{-2a_{\rm tol}-9}+m^{-2a_{\rm tol}-10}),\\
+ \text{full path budget}&
+ O(m^{-2a_{\rm tol}-5}+m^2e^{-c m})
+ \end{array}
+\]
+for $c>0$ depending only on the compact bounds. The factor $m^4$ in
+the final error comes from $m^2$ stages of $m^2$ steps.
+Since
+$\tau>c_{\rm tol}^2(m+1)^{-2a_{\rm tol}}/512$,
+the initial and path tests are $o(\tau)$ and will pass with the upper
+rounding allowance. This holds uniformly in all allowed tolerances
+and mean readings. The power in $j$ gives the stated degree dependence.
+\eop
+
+\paragraph*{An independent option on the fixed closed branch.}
+For the sampling conclusion alone at fixed closed parameters one can
+dispense with the gap hypothesis, at a possible cost in the degree at
+criticality. After Plan 1 try direct projected rejection in order of
+increasing $d=1,\ldots,m$, testing all $0\le j\le d$ with $M=m^d$,
+the Plan 2 initial acceptance test and its trial limit at the target
+mean $v$. Fallback is unchanged. In the C1 windows of power
+$b_*=2a_{\rm tol}+10$, use the previous fixed $j$ with $\xi'=1/8$.
+The absolute error term is $O(m^{-2a_{\rm tol}-9})$. In the strict
+region the second moments are bounded. At equality they are
+$O(m^{K_*})$ by the bound following C9, with
+$K_*=1/4+D_{b_*}^2/\mu$ also valid at the rounded centers because
+the extra displacement is $O(\sqrt m)$. Thus some fixed integer
+$d\ge j$, $d>K_*+2a_{\rm tol}+1$ (use $K_*=0$ in the strict region)
+makes the remaining cap cost $o(\tau)$. The tests eventually pass,
+and the bit proof below applies with these trial limits and no path.
+This gives a second proof at every fixed closed point, conditional only
+on the shared input interface. We use S4 for the stated uniform degree
+and the full strip.
+
+\subsection{Bit implementation, rounding and fallback}\label{sec:bits}
+\paragraph*{Finite spin tables.}
+All four spin measures used in the tests are rational. C2 and C3
+give three of them. Here use $n>0$ and $m,h\ge2$, with the
+one-mode and vacuum conventions of D.4 elsewhere.
+For $p_M$ form the finite one-site array
+$\binom il\binom jl$ indexed by $1\le i,j\le n$ and
+$0\le l\le\min(i,j)$. Multiply $h$ copies by convolution, dropping
+any total index above $n$. The entries at totals $(n,n,l)$, divided
+by $\binom{n-1}{h-1}^2$, multiply $u^l(1+u)^{n-l}$ in
+$f_M$, since $s_z^2=u$, $c_z^2=1+u$.
+Recover $p_M$ by equating coefficients in the basis $P_J(1+2u)$ of
+\eqref{eq:lifts}. This triangular system has diagonal $\binom{2J}J$.
+The $p_h$-weighted Gram system in unscaled $Y_J$ is nonsingular for
+$j\le n$ by distinct nodes and positive weights for $h\ge2$.
+Compute \eqref{eq:P1} before taking its square root. In
+\eqref{eq:finite} $U_l$, $A_J$, $P_*$ and all radicands are rational.
+The grid in C9 and the two cutoff searches take polynomially many
+comparisons for $n\le m^2$. The integer $D_0$ can be found by cubing
+integers. No ratio of sampled plane coefficients is needed.
+
+\paragraph*{Exact rationals and tests with ties.}
+Read the encodings, multiply the dyadic tolerances exactly and use
+the leading binary place of their product to choose $\tau$.
+For fixed $v_i$ the total law has a common positive radical
+$(1+v_i)^{-k/2}$ times rational numbers. Compute each $B_i$ by maximizing
+its squared candidates first. Tail complements, sector estimates and the
+left side of \eqref{eq:pathbudget} are sums of products of rationals
+and a bounded number of square roots of nonnegative rationals per term.
+Use the minimum of the upper estimates for competing sector bounds
+and implement the corresponding estimator. In particular choosing zero
+at cost one needs no exact tie decision. One may apply these minima
+after multiplication by the common positive reference and path factors.
+Combine both appearances of the last-stage bound in
+\eqref{eq:pathbudget} into $(1+lB_{J_*})e_{J_*}$ first, so a single
+estimator is chosen for the final updates and the posterior draw.
+This distributes the test as a sum of minima of finitely many expressions
+of this type, and fixed tail terms. The maximum absolute change of the
+candidates bounds the change of a minimum.
+
+Here is a precision rule. Expand the terms of a complete test with at
+most five roots per product (in \eqref{eq:finite} there is at most one
+per summand, plus the count and path factors). Include all candidates
+and collect rational factors within each product. Take $H\ge20$ to
+exceed all numerator and denominator bit lengths of these factors and
+radicands, $\log_2(1/\tau)$, and the binary logarithm of the total
+number of summands, for example their summed lengths plus 20.
+Enclose each root to width $2^{-20H}$ by integer bisection and round
+outward. Factors have magnitude $\le2^{H+1}$ also at the endpoints
+of the enclosures. Telescoping products gives total width at most
+$2^H\cdot5\cdot 2^{5(H+1)}2^{-20H}<\tau/4$.
+Take the upper bound. Negative signs in complements use the lower
+root endpoint. For competing estimators choose the smallest upper
+endpoint, taking the first in fixed order on ties. This certifies the
+whole test, even with ties.
+The Plan 1 logarithm uses that $1/(32\tau)$ is a power of two.
+Truncate $\log2=2\sum_{i\ge0}3^{-2i-1}/(2i+1)$, obtained by integrating
+the geometric series for $(1-x^2)^{-1}$ through $1/3$. Bound its tail
+by $9/8$ of the first omitted term to find $L_-$.
+
+
+\paragraph*{Precision for the internal circuit.}
+The tests, degree and score choices are determined without inspecting
+the circuit. In the following comparison fix all such choices.
+Let $C_*$ be the maximum of 1 and all retained
+$(1+n)^j\sum_\gamma |c_\gamma|$, using 1 alone for determinant
+and singleton evaluations. This bounds the operator norm of each
+diagonal observable $DM^{[j]}$. Put $B_*=\max_i B_i$, or 1 if
+there is no path. Choose the first positive integer $b_U$ with
+\begin{equation}
+ 2m\,2^{-b_U}\le
+ \frac{\tau}{2^{m+m^2+10} C_*(1+m^2)^4(1+B_*)}.
+ \label{eq:w4internal}
+\end{equation}
+Squaring after isolating the radical permits this comparison exactly.
+In all branches require $b_U$-place entries of real and imaginary parts
+of magnitude at most two. On a malformed internal reading or a signaled
+preprocessing failure return vacuum. These guards do not affect any
+admissible reading of a unitary, since each component of a unitary has
+magnitude at most one. They bound the operand sizes even on exceptional
+preprocessing coins. Use the same guards with the corresponding
+precision in enumeration.
+A dyadic matrix at the stated internal accuracy has operator error
+$u\le2m\,2^{-b_U}$ by Frobenius norm, without requiring it to be unitary.
+In the ordinary tensor power, and therefore on its symmetric subspace,
+the error applying this matrix instead of $U$ to a unit sector vector
+is at most $nu(1+u)^{n-1}\le e n u$ when $nu\le1$, by replacing one
+factor at a time. The two vector norms are at most $e$.
+
+Equation \eqref{eq:eval} on any matrix computes the expectation of the
+same diagonal observable on the projected output of the normalized
+input, multiplied by $D_n(m)/D_n(h)$. The polynomial generating
+calculation used no unitarity and the normalization is \eqref{eq:L0}.
+The dimension ratio is $\le 2^{m+n}$. By subtracting the two quadratic
+forms the absolute score error before or after clipping is at most
+\[
+ \epsilon_*'=16 C_*2^{m+m^2}m^2u
+ \le\frac{\tau m^2}{64(1+m^2)^4(1+B_*)}.
+\]
+The same bound applies to each additional unnormalized joint $\ell^1$
+error because the reference masses sum to at most one.
+Use \eqref{eq:w4timeout} directly on the rounded scores and S3 for the
+rounded tables. Their additional budget is at most
+$(2+1+m^4B_*)\epsilon_*'<\tau$.
+These are absolute bounds even when a local denominator vanishes.
+They are uniform over every permissible internal circuit reading.
+
+\paragraph*{Operation counts and bit lengths.}
+We detail polynomial bounds since solving a finite problem with
+uncontrolled coefficient heights would not suffice.
+For $m\ge2$, $n\le m^2$, $0\le j\le m$, use
+$L=1+\log_2(1/\tau)$ in this paragraph, with means in a fixed
+positive bounded interval along the path. Integer parts add only a
+constant depending on the bounds.
+\begin{itemize}
+\item Counts, dimensions, all binomial factors and the rational products
+in C2, C3, C7 have bit lengths polynomial in $m$. The path means have
+length $O(L+\log m)$ because $v_i=v+3(m^2-i)/k^2$, and the number weights
+after extracting the common square root have length polynomial in $m,L$.
+In the spin convolution, products of $h$ entries are at most $2^{2nh}$
+and there are at most $(n+1)^{3h}$ terms before any truncation.
+Inverting the Legendre system of size $n+1$ and the spin Gram system
+of size at most $n+1$ uses rational entries of polynomial bit lengths
+(the powers of $Y_J$ have $O((j+1)\log(n+2))$ bits). The grid in C9 has
+$m^3$ points with powers of order $n$. The exponents and product
+lengths in \eqref{eq:Ul} are $O(n+j+1)$. Thus all the finite spin
+operations, including exact comparisons and the polynomially many
+roots and terms of the tests, cost a fixed polynomial in $m,L$.
+\item For the occupation Gram system the size is
+$\binom{h-1+j}j\le(m+j)^j$. The one-site coefficients are bounded
+by $(1+n)^{2j}$ and each coefficient of a product has at most
+$(n+1)^h$ summands. A common denominator is
+$D_n(h)\binom{n-1}{h-1}$.
+For any rational system here, clear denominators by their product if
+needed. For dimension $s$ and integer entries of at most $H'$ bits,
+every minor has at most $sH'+s\log_2(s+1)+2$ bits by the determinant
+expansion. Gaussian elimination with nonzero pivoting and reduction
+of fractions has trailing entries equal to ratios of bordered minors
+to pivot minors, by the determinant formula for a block with invertible
+leading block. Cramer's rule with elimination on the corresponding
+determinants also suffices. Thus computing the coefficients, $C_*$
+and \eqref{eq:w4internal} costs $m^{O(j+1)}\poly(L)$ bits of work,
+and $b_U$ is bounded by this quantity.
+\item In \eqref{eq:eval} every $D_S$ entry has denominator dividing
+$2^{2b_U}$. A trace at power $l$ has coefficient denominators
+dividing $2^{4b_Ul}$. In the truncated exponential through $N$ one may
+use the common denominator
+$2^{4b_U N+N}(N!)^2$. Indeed a term from $d$ log factors of positive
+sizes $l_i$ has scalar denominator $2^d d!\prod_i l_i$ dividing
+$2^N(N!)^2$, since $\prod_i l_i$ divides $\prod_i l_i!$, which divides
+$(\sum_i l_i)!$. Compute powers of the truncated log and divide
+by $d!$ before summing. In each coefficient at any stage, expanding
+trace products gives at most $(m+N+2)^{O(N+j+1)}$ monomials with
+multiplicity. Each matrix factor supplies a bounded number of indices and
+marker choices and there are at most $2^N$ ordered positive splits.
+Each monomial has a bounded constant to power $O(N)$ as a magnitude
+bound before denominators by the component guards. This gives
+polynomial numerator lengths in $m,N,j,b_U$.
+Reduction after each operation and multiplication by $c_\gamma/G_N$
+preserve $m^{O(j+1)}\poly(L)$ bit cost including sums over all markers.
+The real score can be evaluated with rational pairs for complex numbers.
+\end{itemize}
+Here and below the absolute constants in the exponents come from a
+fixed number of polynomial loops, matrix operations and integer
+arithmetic on the stated lengths. No tensor is enumerated on a
+growing number of marked sites other than the $m^{O(j+1)}$ calculation.
+
+
+\paragraph*{Deterministic draw caps.}
+Represent the reference through $2N\le m^2$ by a total table with one
+residual reject atom. For a nonzero retained total draw $h$ by C1 times
+$\binom mh$ and then a uniform $h$-subset by successive inclusion with
+probability equal to the remaining count divided by the remaining
+number of positions. Multiplying these probabilities for a fixed mask
+gives $h!(m-h)!/m!$. This uses at most $m+3$ categorical draws per
+trial including acceptance. The path adds at most $2m^4+1$ draws
+including the posterior total. In these plans one can take
+\[
+ N_{\rm draw}=(m+3)R+2m^4+1,\qquad D_{\max}=m^2+m+3
+\]
+as upper bounds for the number of draws and the alphabet size.
+All exact thresholds are rational or a partial sum with one common
+positive square root. In the total table put the residual atom last.
+In the posterior and update weights the common radical cancels.
+Check signs before squaring a comparison with a radical.
+
+For each draw use independent unbiased bits for a uniform dyadic in
+$[0,1)$ with mesh $\le\tau/(4D_{\max}N_{\rm draw})$, taking the least
+sufficient number of bits. Use left-closed, right-open probability
+intervals. Couple to the ideal uniform by rounding down. The draws can
+differ only in intervals of at most one mesh at a cumulative threshold.
+Even adaptively, condition on agreement so far and sum these conditional
+bounds. The cost is $<\tau$ in TV. This method also handles repeated
+thresholds, exact zeros and ties, with no unbounded coin loop.
+
+\paragraph*{Enumeration.}
+If needed, use $n_{\max}=\lceil kv/\tau\rceil+2$ and transfer
+$n>n_{\max}$ to vacuum, paying $\le\tau$ by Markov's inequality.
+Enumerate the coefficients of the sector polynomials through that
+cutoff, using the factorial monomial norms and the exact input norm
+$4^N N!(k/2)_N$. Sum squared amplitudes by support and total. For a
+rounded matrix require operator error $\le\tau/[32(1+n_{\max})]$.
+In each retained sector, writing $x,y$ for the two normalized-input
+output vectors before and after rounding, we have
+\[
+ \sum_i\left||x_i|^2-|y_i|^2\right|
+ \le(\|x\|+\|y\|)\|x-y\|\le 2e^2 n u <\tau
+\]
+by the tensor bound. The same $\ell^1$ error holds after averaging
+over totals and coarsening. Normalize using \eqref{eq:w4fiber} and
+apply the finite draw rule, now with one draw and alphabet size at most
+$2^m(1+\lfloor n_{\max}/2\rfloor)$. Including the vacuum transfer,
+a cumulative threshold is a ratio of two expressions of the form
+$r+s\sqrt t$, $r,s,t$ rational, using one common $t>0$.
+The denominator is positive by the vacuum atom. Cross multiply and
+use signs and squaring. This fallback costs at most $3\tau$ in TV at
+the internal mean. It is finite for every input in the promise.
+
+\paragraph*{Worst-case resources.}
+There is a deterministic cap independent of the input circuit and coins
+at every size. All error tests precede circuit evaluation. At every
+sufficiently large size the degree search stops by the fixed degree of
+S4, or Plan 1 already passes. All lower trial degrees are covered by
+the same exponent. A path update may sum over all retained totals at
+each neighbor, a further polynomial factor. Path initialization uses
+$O(m^2\tau^{-2}(1+\log(1/\tau)))$ trials,
+$\tau^{-2}\le(512/c_{\rm tol}^2)^2(m+1)^{4a_{\rm tol}}$,
+and the path uses at most $m^4$ updates. At fixed accuracy under
+\eqref{eq:closed}, Plan 1 uses $O(m)$ trials with one series per
+nontrivial proposal and all test work has absolute polynomial degree.
+The finite exceptions have bounded $m,v,\tau^{-1}$ over the specified
+families, so even enumerating all occupations has a finite common
+cost there, apart from reading and handling potentially long tolerance
+encodings. Only the dyadic $\tau$ need be retained after those encodings
+are processed. Thus the constants, including the threshold for eventual
+passing, may depend on the fixed bounds but the bit degrees have the
+orders in Proposition~\ref{prop:degree}. Input and output are written
+in ordinary binary with the stated component precisions and no arbitrary
+padding of integer parts. Generating a timeout output, writing a mask
+and writing a capped total have deterministic polynomial cost.
+
+
+\subsection{From internal precision to the promised strings}
+\label{sec:w4interface}
+\paragraph*{The mean.}
+For two strengths $r,r'$ the input overlap is
+$\cosh(r-r')^{-k/2}$ by summing the one-mode pair series with product
+of the two pair amplitudes. The trace distance of the pure states is
+$\sqrt{1-\cosh(r-r')^{-k}}$ by diagonalizing on their span.
+This bounds measurement TV, since summing positive probability
+differences is the expectation difference of one projector, bounded
+by the positive trace of the difference. Use
+$1-e^{-t}\le t$ and $\log\cosh t\le t^2/2$ to get
+\[
+ \|P_{U,\nu}-P_{U,v}\|_{\TV}
+ \le\sqrt{k/2}\,|r-r'|
+ \le\sqrt{k|\nu-v|}.
+\]
+The last inequality uses the Lipschitz property of $\operatorname{arsinh}$
+and $|\sqrt x-\sqrt y|\le\sqrt{|x-y|}$.
+With a rational lower bound $0<\nu_-\le\nu$, take the first
+$b_\nu\ge1$ with $4\cdot2^{-b_\nu}\le\nu_-$ and
+$m2^{-2b_\nu}\le\tau^2\nu_-/2$. Every reading $v$ so obtained has
+$v>2^{1-b_\nu}$ and $m2^{-2b_\nu}\le\tau^2(v-2^{-b_\nu})$.
+By the derivative of $\operatorname{arsinh}\sqrt t$ the preceding
+bound is at most
+$\sqrt{k/2}\,2^{-b_\nu}/(2\sqrt{v-2^{-b_\nu}})\le\tau$.
+The precision has the asserted mean order, and on compact positive
+ranges $|v-\nu|=O(\tau/\sqrt m)$.
+
+\paragraph*{Shared circuit hypothesis of Appendix P.}
+We state the precise dependency on Proposition~\ref{prop:access}'s
+circuit preprocessing, separately from its application to this sampler.
+Let $\nu_+\ge\nu$ be a fixed rational bound and use the first
+$b_{\rm in}\ge1$ with
+\[
+ 2m\,2^{-b_{\rm in}}
+ \le\frac{\tau^2}{64(2+\nu_+)(m+1)}.
+\]
+This implies the circuit-input inequality of Appendix P
+(\texttt{eq:circuitinput}) since $1+v\le2+\nu_+$.
+For any internal precision $B$ prescribed without circuit data, the
+shared result used is a capped procedure with cost a fixed polynomial
+in $m,B,\log(1/\tau)$ and no score evaluations. For every allowed
+rounding it admits a coupling to a marginally Haar $U'$ such that
+\begin{itemize}
+\item the resulting internal readings are admissible for $U'$ at $B$
+fractional places per component except on a set of probability at most
+$3\tau$, with preprocessing coins separate from the sampler coins,
+\item $\E\|P_{U',v}-P_{U,v}\|_{\TV}\le\tau$.
+\end{itemize}
+Here $U'$ is the polar unitary of the ideal input plus an isotropic
+circular Gaussian matrix at entry scale
+$\tau/[64(1+v)(m+1)]$. The hypothesis concerns the coupling before
+rounding that polar unitary. There is no claim that the discrete
+readings themselves have Haar law. Use $B=b_U$ from
+\eqref{eq:w4internal} or the corresponding enumeration precision.
+
+On a coupling failure substitute an arbitrary admissible reading of $U'$
+for comparison, at cost at most $3\tau$. All the internal estimates
+were uniform over readings, since the ideal mean-error bounds were
+augmented by pointwise absolute errors, and the choice of plan did not
+use the circuit. Therefore random admissible readings conditional on
+$U'$ are covered. Convexity in the preprocessing randomness at the
+original $U$ and the triangle inequality now give the following budget
+in units of $\tau$.
+\[
+\begin{array}{lr}
+ \text{One of Plan 1, Plan 2, enumeration}
+       &\max(2+32e,4,3)\\
+ \text{Internal circuit and draws for the plans}& 2\\
+ \text{Optional internal mean rounding}&1\\
+ \text{External mean reading}&1\\
+ \text{Circuit coupling exceptions and change of ideal law}&3+1
+\end{array}
+\]
+The internal cost is in particular $\le110\tau$, and including external
+costs the total is $\le115\tau<\epsilon\delta$. Thus
+\eqref{eq:main} follows by Markov's inequality, with the joint mask
+and even total as claimed. The fixed polynomial cost of this interface
+preserves all degree orders. The data provider, if charged separately
+at $O((m+b+1)^s)$ per $b$-place reading, needs $2m^2$ component
+requests and at most $b_\nu$ scalar requests even under successive
+mean tests. This gives the stated additional cost with a common
+exponent for common $s$.
+
+\subsection{Which constants can be used by the program?}
+\label{sec:w4constants}
+No analytic modulus of convergence is an input to the tests. All test
+quantities above are effective from the finite string, including the
+gap bound at $v_0$, every fitted polynomial, the cutoff search, coin
+budgets and the circuit precision. The strip and accuracy exponents
+are used to prove the eventual bound on degree, without being queried.
+Rational compact bounds for the input lengths can be chosen once for
+the family. The algorithms require no hardwired sequence of real
+digits.
+
+For clarity, the asymptotic constants have the following interpretation.
+\begin{itemize}
+\item In C1 they use the stated physical bounds and the chosen power.
+In C4a, C4 and P1a use $\gamma,R_*$ and the indicated tilt, endpoint,
+degree and disk bounds. Bounds obtained by compactness for analytic
+coefficients can, on rational buffered ranges, be replaced by effective
+majorants. For example bracket the real log-radius equation by strict
+opposite signs, checking the pole margin at the upper bracket.
+The functions are rational in the radii and $e^{z/2}$ there. Derivatives
+are bounded on smaller complex neighborhoods by keeping denominators
+away from zero. For the implicit continuation at a center use the map
+$s\mapsto s-\partial_s\Phi(s,z)/d$ with rational $d$ near the positive
+central second derivative. Certify derivative modulus $<1/2$ on a disk
+and center displacement $<1/2$ its radius. Iteration stays in the disk,
+converges uniformly and gives the analytic solution. The same construction
+applies to $g_M'$ near zero. Positive covariance eigenvalue bounds
+follow by checking positive principal minors after subtracting a small
+rational multiple of identity on real boxes. The phase gaps follow
+from the compact cube off an open ball with the proved strict inequalities.
+Rational interval subdivision with successively tighter elementary
+function enclosures and smaller balls terminates for these strict tests
+by continuity and compactness. Taylor remainders and Gaussian integrals
+in the proof then bound the errors. This gives one way to obtain
+effective bounds when rational ranges and slack are supplied.
+\item C5 uses only exact integers after analytic reduction. In C6,
+C8 and C9 the additional constants concern a strict margin or a compact
+critical set, and in C9 also $D_\Delta,\xi_0,\eta,j$. For a macroscopic
+cutoff $c_0>0$ a strict gap follows using finitely many rational tilts
+and radii. At any $x\ge c_0$, choose a finite trial $z\ge0$ in the
+supremum for $I_M$ and a radius in the minimum for $g_M$ making the
+resulting lower bound on $\Psi$ positive, by C5 and continuity.
+The untilted minimum uses the explicit positive geometric radius.
+The trial values remain valid in an open box, including at the upper
+endpoint where $\Ent$ is continuous. One may work in $x/r_0$ on the
+fixed interval $[0,1]$, using continuity of $v\log v$ at zero.
+Finite subcovers give a positive gap on a neighborhood. For effective
+bounds on central sets in given rational ranges, enumerate such boxes
+and strict rational margins, using also the explicit flat inequality.
+Coverage of the central parameter ranges with the closed or critical
+condition can be checked by interval subdivision with overlap, discarding
+boxes strictly outside the required ranges. The negative-left and
+positive-derivative tests in C9 are rational inequalities after clearing
+denominators and treating zero by its displayed pole. This describes
+effective searches with slack, without a practical cost guarantee.
+\item Statements of convergence along arbitrary sequences, thresholds
+involving unspecified compact neighborhoods or real margins, and the
+eventual size and prefactor in the polynomial cost proof may all be
+read existentially. No computable rate is asserted for entry into a
+neighborhood from mere convergence. The algorithm has an effective
+choice at each size even in that interpretation. The common polynomial
+for the compact strip uses the fixed compact bounds, $C_0,\xi$ and
+$a_{\rm tol},c_{\rm tol}$. For bounded count rounding the constant in
+that rounding is also allowed. The existence of these uniform bounds
+does not assert a single degree polynomial in the inverse tolerances.
+\end{itemize}
+% END D
+\ifdefined\WFourEmbedded
+\else
+
+\clearpage
+\section*{Supplement. Leading constants at every fixed degree}\label{sec:w4high}
+\addcontentsline{toc}{section}{Supplement. Leading constants at every fixed degree}
+This refinement checks the high-order scaling independently of the
+algorithm's degree choice. It is unnecessary for the sampling theorem.
+Assume the strict central limit of C8. Write $d=\lfloor j/2\rfloor+1$.
+Let $Q_l$ here denote monic polynomials orthogonal under the exponential
+law of mean $C$, distinct from the spin projectors in A. Put
+$H_l=\E Q_l(V^2)$ for $V\sim N(0,\sigma^2)$ with the C6 variance.
+Then
+\begin{equation}
+ \lim_{m\to\infty}m^d\E|L-L_j|^2
+ =\Lambda\left[
+ \frac{\kappa^d}{d!}H_{2d}
+ +\one_{\{j=2d-2,\ d\ge2\}}
+       \frac{\kappa^{d-1}}{\rho^2(d-2)!}H_{2d-1}
+ \right] .
+ \label{eq:w4high}
+\end{equation}
+Omit the second term entirely when $d=1$. In particular the rounding
+of the power in C8 is sharp. We give details since the projection in
+P0 involves an error of the same order from two adjacent degrees.
+
+\paragraph*{One more analytic order.}
+Use $\varepsilon=m^{-1/2}$, $w=m^{1/4}z$ as in C, and set
+\[
+ D_m=C_m^2/4,\qquad f_{4,m}=[z^4]g_{F_h},\qquad
+ E_m'=4C_m f_{4,m},\qquad
+ \delta_m=[z^6](g_M-g_{F_h}),\qquad f=f_{F_h}.
+\]
+The parameter $\gamma_m$ is as in \eqref{eq:scaled}. On fixed $w$-disks
+the exact analytic prefactor ratio $d_M(z)/d_{F_h}(z)=1+O(z^4)$,
+since the $z^2$ coefficients in the two exact transforms agree by
+$T_1$ and the two exponents also agree to this order. Thus
+\[
+ f_M/f=e^{\gamma_m w^4}\left(1+\varepsilon\delta_m w^6\right)
+              +O(\varepsilon^2).
+\]
+For even analytic $g(w)$ bounded on a larger disk,
+\begin{equation*}
+ m^{-3/2}f^{-1}\mathcal D(fg)
+ =D_m w^2g+\varepsilon
+   \{E_m'w^4g+C_m(g+w\partial_w g)\}+O(\varepsilon^2).
+\end{equation*}
+In the conjugation in P1a,
+$f'/f=m^{3/4}(C_m w/2+4\varepsilon f_{4,m}w^3+O(\varepsilon^2))$.
+Its squared term gives $E_m'w^4$ at first order. Its derivative and
+its product with $\coth z$ each give $C_m/2$ at that order, while
+the first derivative acting on $g$ gives $C_m w\partial_w g$.
+The pure differential operator on $g$ costs $O(\varepsilon^2)$ after
+scaling. The Cauchy estimates on nested disks justify iterating the
+expansion with bounded remainders. For $l\ge1$ fixed this yields
+\begin{align*}
+ \frac{(m^{-3/2}\mathcal D)^l f}{f}
+ =D_m^l w^{2l}
+  +\varepsilon D_m^{l-1}
+     (l^2 C_m w^{2l-2}+l E_m'w^{2l+2})+O_l(\varepsilon^2).
+\end{align*}
+Indeed place the single first-order insertion after $i$ leading
+multiplications, $0\le i<l$. Their coefficients $1+2i$ sum to $l^2$
+and the other $l$ insertions have equal coefficients.
+
+Denote by $a_l^{(l)}$ the highest coefficient in the projection at
+degree $l$. Put $l=2d-1$ with $d\ge2$. In the matching equation for
+$[w^{2l}]$ the first-order correction from lower quotients comes only
+from degree $l-1$. Its leading coefficient in this system is
+$(\gamma_m/D_m^2)^{d-1}/(d-1)!$ by \eqref{eq:w4coeff}.
+On the target side the coefficient is
+$\varepsilon\delta_m\gamma_m^{d-2}/(d-2)!+O_d(\varepsilon^2)$.
+Consequently
+\begin{equation*}
+ \frac{a_{2d-1}^{(2d-1)}}{\varepsilon}
+ =\frac{(\gamma_m/D_m^2)^{d-2}}{(d-2)!}
+      \frac{\delta_m-2E_m'\gamma_m/D_m}{D_m^3}
+      +O_d(\varepsilon).
+\end{equation*}
+At degree one the highest coefficient is exactly zero.
+
+\paragraph*{Transfer calculation of the limits.}
+For the weak law
+$T_l^F=(n^{\underline l})^2/(l!(h)_l)$. In fact for a transfer
+vector of sum $l$ the binomial product expectation is
+$n^{\underline l}/(h)_l$ by the same series as in C8, and there
+are $(h)_l/l!$ such vectors. For the positive law at total transfer
+three, the expectations for types $(3),(2,1),(1,1,1)$ respectively
+are
+\[
+ \frac{n(n-h)(n-h-1)}{(h)_3},\quad
+ \frac{n(n+1)(n-h)}{(h)_3},\quad \frac{(n)_3}{(h)_3}.
+\]
+Indeed each of the $q$ nonzero transfers contributes
+$t^l/(1-t)^{l+1}$ for its own order $l$ after summing over positive
+occupations, while a zero transfer contributes $t/(1-t)$.
+Thus the common formula at order three is
+$\binom{n+q-1}{h+2}/\binom{n-1}{h-1}$. Sum their squares with
+multipliers $h,h(h-1),\binom h3$, subtract the weak $T_3^F$, and use
+the C8 value of $\Delta T_2$ to get
+\[
+ \frac{\Delta T_3}{\Delta T_2}
+ =\frac{h^2+h n^2-2hn+2h-4n}{(h+1)(h+2)} .
+\]
+In the variable $u=\sinh^2(z/2)$ the coefficients of $u,u^2$ in
+$\log f$ are
+\[
+ n+n^2/h,\qquad
+ \binom n2+(n-1)n^2/h+T_2^F-\tfrac12(n+n^2/h)^2,
+\]
+while those of $u^2,u^3$ in $\log(f_M/f)$ are
+$\Delta T_2,\Delta T_3-(2+n^2/h)\Delta T_2$.
+Substitute $u=z^2/4+z^4/48+O(z^6)$, divide by $m$ and use the bounded
+analytic log prefactors of C4a. With $v=\rho/p$, the limits are
+\begin{align*}
+ \gamma_m&\longrightarrow \rho^2/(16p),&
+ f_{4,m}&\longrightarrow -C(1+3v+3v^2)/96,\\
+ \delta_m&\longrightarrow-\rho^2(1/3+2v+3v^2)/(64p).
+\end{align*}
+For the last expression,
+$\Delta T_3/\Delta T_2-n^2/h\to1-2v-3v^2$, and
+$[z^6]u^2=1/96$. With $C=\rho(1+v)$ direct substitution gives
+\[
+ \gamma_m/D_m^2\to\kappa,\qquad
+ (\delta_m-2E'_m\gamma_m/D_m)/D_m^3\to1/(p C^4)=\kappa/\rho^2 .
+\]
+
+
+\paragraph*{Summation.}
+In the variance identity the degree $l$ increment of the projected
+spin ratio is exactly
+$a_l^{(l)} m^{-l/2} q_{m,l}(Y_J/m)$ by monicity and P0.
+The monic polynomials converge to $Q_l$ as in C8.
+Subtract the projected sums at degrees $j$ and $2d$, then use P1a
+and C6 to discard the remaining signed error at cost
+$O_d(m^{-d-1/2})$. The only increments are at $2d$ and, if $j=2d-2$,
+also $2d-1$. Their coefficients are given by \eqref{eq:w4coeff}
+and the preceding first-order calculation. The limiting even moments
+of the C6 half Gaussian are those of $V$. This gives \eqref{eq:w4high}.
+
+For positivity use the generating function
+\[
+ \sum_{l\ge0} Q_l(y) z^l/l!=(1+Cz)^{-1}\exp(yz/(1+Cz)).
+\]
+Indeed the coefficients have leading terms $y^l/l!$, and integration
+against $y^s$ times the exponential density gives
+$s!C^s(1+Cz)^s$, so each degree $l>s$ is orthogonal to $y^s$.
+Averaging instead at $y=V^2$ gives
+\[
+ \sum_{l=0}^\infty H_l z^l/l!
+ =\left(1-2(\sigma^2-C)z-C(2\sigma^2-C)z^2\right)^{-1/2}.
+\]
+Both integrations are absolutely dominated for sufficiently small
+complex $z$. Since $A\ge B$ and $C>B$, $0<\sigma^{-2}<1/C$ in the
+strict region. The binomial series therefore gives $H_l>0$.
+For $k=n=m$, $h=m/2$, the three limits at $j=0,2,4$ are, respectively,
+$8\sqrt3/9$, $2120\sqrt3/81$ and $176960\sqrt3/243$.
+
+\paragraph*{Limits for two whole-law upper bounds.}
+Fix a strictly closed point, $k=\alpha m+O(1)$, and the true mean $\nu$.
+Write $K_j$ for the right side of \eqref{eq:w4high} and
+$V_j(n,h)=\E_U|L-L_j|^2$. Let $\overline{\E}_*$ denote summation with
+reference weights at $0<n\le m^2$, without renormalization.
+For $h=1$ take $V_j=0$. With $t_m=\Pr(n>m^2)$ put
+\begin{align*}
+ E_0(m)&=t_m+\overline{\E}_*\left[
+    \min(2,\sqrt{V_0})+\min(1,\E_U T^2/(4m))\right],\\
+ E_2(m)&=t_m+\overline{\E}_*\min\left\{1,
+      \sqrt{V_2}+\min(1,\E_U L^2/(4m))\right\}.
+\end{align*}
+By D.3 these bound the mean joint $\ell^1$ error before normalization
+for clipping to $[0,m]$ at the indicated degrees. For $E_2$ the outer
+minimum uses the option of setting that sector to zero at cost one.
+Then
+\begin{equation}
+ \sqrt m\,E_0(m)\longrightarrow\sqrt{K_0},
+ \qquad m E_2(m)\longrightarrow\sqrt{K_2}+\Lambda/4 .
+ \label{eq:w4whole}
+\end{equation}
+Indeed in the C1 window of power three, $0<n\le m^2$ and $h\ge2$
+eventually. Every sequence of sectors there has ratios tending to
+$(\alpha,\rho,p)$. Thus $mV_0\to K_0$, $m^2V_2\to K_2$ and both
+second moments tend to $\Lambda$ uniformly there by the sequence
+criterion for uniform convergence. In particular the minima eventually
+take their small arguments on the window. Its mass tends to one. The
+bounded charges on the complement, including $t_m$, are $O(m^{-3})$
+by C1. This proves both limits. Dropping the clip term in $E_2$
+gives limit $\sqrt{K_2}$ after multiplication by $m$.
+At full filling and $\nu=1$ we have $\Lambda=2/\sqrt3$, giving the
+respective limits in \eqref{eq:w4whole} of approximately $1.2408065$
+and $7.0216305$. These are limits of exact upper-bound expressions.
+They do not specify the asymptotic TV constant of the sampler.
+
+\end{document}
+\fi
+

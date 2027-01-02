@@ -1,0 +1,5 @@
+'LocalTags.boundary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LocalTags.absorb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LocalTags.goRight' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LocalTags.goLeft' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LocalTags.all_tags' depends on axioms: [propext, Classical.choice, Quot.sound]

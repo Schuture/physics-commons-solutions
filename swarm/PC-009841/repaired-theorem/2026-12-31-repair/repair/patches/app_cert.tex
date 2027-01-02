@@ -1,0 +1,295 @@
+
+\section{Certificate for W8}\label{app:cert}\label{sec:cert}
+This section proves membership in \eqref{eq:spin} by a computer-assisted argument. The trial, cancellation identities and scale split are adapted from the public PC-009841 calculation (commit \texttt{275b912}). All estimates used are given below. Our enclosures use a new interval implementation. File \texttt{code/certify.cpp} is part of the proof. The separate replay of the older code is a numerical comparison only.
+
+\subsection{Trial and exact site trace}\label{sec:trial}
+Use $a,t,u,q,\ell$ of F8 and local notation
+\[
+ e=1-q,\quad p=1-te,\quad X=1-z,\quad x=uX,\quad
+ P=\frac{x}{1+x},\quad k_0=\frac{x}{p+x},\quad w=\frac{x}{\alpha+x}.
+\]
+In this section $e$ denotes a scalar and exponentials denote natural exponentials. With $v=y/x\in(0,1]$ take
+\begin{equation}
+ s_\pm=\exp(\Delta\pm\sigma/2)=
+       \frac{\sqrt{(1\pm v)(1\pm wv)}}{1\pm Pv}.
+ \label{eq:trial}
+\end{equation}
+Here $P\le w<1$, so $s_+\ge1\ge s_-$, and the checks below include $g_+=u(s_+-1)<1$ or equivalently $a s_+<1$. Interpret $s_-=0$ at $v=1$ by continuity, justified below.
+
+Write $f(r)=(1+r)\log(1+r)-r$ and $b_c(r)=f(r)-f(cr)/c$. By expanding the entropies,
+$I_b(y)=x\sum_\pm b_{x/(x+b)}(\pm v)$. Replacing $F_c$ by $F$ in \eqref{eq:spin} gives an upper bound, by convexity of $F$ after $x_*$. The part before $G$ becomes $I_1(y)-I_\alpha(y)/2$. A second upper bound results by using instead the tangent at $x$ on the plus side, by concavity of $F_c$. This replaces $b_P(v)-b_w(v)/2$ by $b_{k_0}(v)$ there. Combining with $-x\sum_\pm(1\pm v)\log s_\pm$ therefore gives the two sufficient bounds
+\begin{equation}
+ G-\log D+\frac\alpha2\log(1-w^2v^2),\qquad
+ \text{same}+x[b_{k_0}(v)-b_P(v)+b_w(v)/2],\qquad D=1-P^2v^2.
+ \label{eq:alternatives}
+\end{equation}
+We seek strict negativity of at least one, multiplying throughout by $D/(a t^2 e v^2)>0$.
+
+In $G$ the maximum is attained at phase zero. In the coherent kernel of the two-by-two matrix with equal diagonal $b=(s_++s_-)/2$ and off-diagonal modulus $d'=(s_+-s_-)/2$, expand the two cross exponentials. The coefficient at $d'^{\,i+j}\exp(i\varphi(i-j))/(i!j!)$ at a given site is
+$|\tr\varpi(a^\dagger)^i b^{N_1} a^j|^2$,
+using annihilation notation here. Indeed the product of the two traces pairs an entry with its conjugate. By Cauchy--Schwarz this is at most the product of the two diagonal coefficients before squaring, so absolute convergence follows from the binomial theorem and the exponential moment at $b+d'$. This proves the assertion site by site.
+
+Put $T=t|A_i|^2$ of mean $\ell$,
+$E=\exp(-T),\ R_0=tE,\ I=1-R_0,\ r=R_0/I$,
+$g_\pm=u(s_\pm-1),\ h=1-g_+,\ l=1-g_-,\ \mathcal U=(h+l)/2,\ j=hl/\mathcal U$. With
+\[
+ S=2Tr^2g_+/h,\quad
+ L=T[1-j(1-rg_+/h)^2],\qquad K'=2T[1-h(1-rg_+/h)^2]
+\]
+the trace on a click and the log average are
+\begin{equation}
+ \frac{\exp S}{hl}f_0,\qquad f_0=\frac{1-2R_0j\exp L+R_0^2hl\exp K'}{I^2},
+ \qquad G=-p\log(hl)+\E[I(\log f_0+S)] .
+ \label{eq:clicktrace}
+\end{equation}
+For the continuous part of \eqref{eq:nui} the coherent amplitude after a common phase choice is Gaussian of mean $-r\sqrt{uT}$ and complex variance $u$. The subtracted atom is at $-(1+r)\sqrt{uT}$. In the plus and minus coordinates the kernel for normalized coherent projectors multiplies by the exponential of the two squared amplitudes times $g_\pm/u$. Completing squares gives factor $\exp(S)/(hl)$, new variances $u/h,u/l$, marginal variance $u/j$ and marginal mean $-r\sqrt{uT}/h$. Thus replacing one or both coordinates by the atom incurs density ratios $j\exp L$ or $hl\exp K'$ at the point. Inclusion and exclusion gives the display. On dark the trace is one.
+
+For the endpoint $s_-=0$ projection to vacuum in the minus color still gives positive trace. At $T>0$ already the vacuum diagonal of \eqref{eq:nui} is positive. Indeed equality in the rank-one subtraction bound would require the vacuum to be proportional to the displaced inverse thermal applied to $|\mu_0\rangle$, a coherent vector up to scalar with amplitude $\mu+(\mu_0-\mu)/a\ne0$. At $T=0$ the positive $|1,1\rangle$ diagonal of the then diagonal product state contributes in the plus color. At infinity the trace tends to the positive thermal trace by \eqref{eq:clicktrace} or the exponential margin in W1's representation. Thus on a compact trial neighborhood including this endpoint the log stays bounded, by continuity on bounded $T$ and the same uniform limit at infinity. The coefficient of $\log s_-$ vanishes. Strictness consequently gives a finite admissible trial at $v=1$.
+
+\subsection{Identities for the verifier}\label{sec:cancel}
+Use brackets for integration against $\exp(-Y)dY$ on $[0,\infty)$. For every integrable row with one extracted factor $E$, changing $T=qY$ gives $\E[E B(T)]=e\langle B(qY)\rangle$. Write $m_0=a/I,\ \zeta=T/I$. In both charts $\chi=\max(a,q),\ H=a/\chi,\ K=q/\chi$. The preliminary integrals and scalars are
+\begin{align*}
+ M&=\langle\chi Y/I\rangle,\quad M_2=\langle\chi YE/I\rangle,\quad
+ Z=KM,\quad z=t e Z,\quad B=1-a z,\quad F=1-(1+a)z/2,\\
+ H_0&=\frac{M(H+tK)}{1+Ht e^2 M},\qquad
+ H_1=\frac{H_0-1}t=\frac{M_2-(e+a e^2)M}{\chi(1+Ht e^2 M)},\\
+ W&=2H_0 F/B^2,\qquad R=W/2-Z/B,\qquad P_0=X/B.
+\end{align*}
+Here $z=\E[T R_0/I]$ by F8, $M=\chi+tM_2$, and $F$ in these local formulas denotes a scalar. One has $P=aP_0=1-t/B$.
+Equation \eqref{eq:xz} gives $w=P_0^2/(1+\alpha/\rho)$, so $1-w=(1-P_0^2)/(1-x/\rho)=t^2 e W$ using $1-x/\rho=(q+ae z)/p$. Rationalizing the two square roots in \eqref{eq:trial} gives
+\begin{align*}
+ c_\pm&=\frac{t^2 e W^2}{2(\sqrt{1\pm v}+\sqrt{1\pm wv})^2},\\
+ h(1+Pv)&=1+a t e v(R+vc_+)=H_+,\quad
+ l(1-Pv)=1-a t e v(R-vc_-),\\
+ G_t&=1/B-te(W/2+vc_+),\quad G_m=1/B-te(W/2-vc_-),\\
+ g&=G_t/(1+Pv),\quad g_+=av g,\quad g_-=-av G_m/(1-Pv),\quad E_p=G_t/H_+,\\
+ U_1&=c_++c_--a t e(R+vc_+)(R-vc_-),\quad N=Dhl=1+a t e v^2 U_1,\\
+ C_0&=((1-Pv)c_++(1+Pv)c_-)/2,\quad Y_c=D\mathcal U=1+a t e v^2(C_0-PR),\\
+ j&=N/Y_c,\qquad J=(C_0-PR-U_1)/Y_c,\qquad 1-j=a t e v^2 J .
+\end{align*}
+For example $\sqrt{(1+v)(1+wv)}=1+(1+w)v/2-t^2 e v^2 c_+$. Also $0\le c_-\le W/(2v)$ from $1-wv\ge(1-w)v$, useful at a box touching the singular corner. The code uses $y=\sqrt{1-v}$ as a variable outside the derivative test.
+
+Define $\phi_i(b)=\sum_{n\ge0}b^n/(n+i)!$ and $L_i(b)=\int_0^1 r^{i-1}/(1-rb)\,dr$ for the latter with $b<1$. The two logarithmic functions are $-\log(1-b)/b$ and $(-\log(1-b)-b)/b^2$, with removable values understood. Use
+\begin{align*}
+ L_d&=(G_t(1-Pv)+G_m(1+Pv))/2,\\
+ Z_h&=v(aP_0^2+te U_1)-N g,\quad X_j=D(1+j)t e v J,\\
+ t_j&=2DeJ,\quad t_1=2 L_d^2/Y_c-G_t G_m,\quad b=R_0m_0v E_p,\\
+ L_b&=T e v J+j\zeta E E_p(2-b),\qquad K_b=2g(T+\zeta R_0(2-b)),\\
+ A_1&=E\{t_1+2\zeta E_p[
+  2X_j+(1+R_0)Z_h+E_p(R_0D-R_0m_0v(X_j+R_0 Z_h))]\}\\
+ &\hspace{1cm}-2t jD L_b^2\phi_2(L)+E N K_b^2\phi_2(K'),\\
+ A&= t_j(1-j\zeta)+m_0 A_1,\qquad C=v A/D-2\zeta E E_p,\qquad b_0=m_0 v t^2 E C .
+\end{align*}
+These are regular forms of the following exact identities
+\begin{align}
+ &L=avtL_b,\quad K'=av K_b,\quad
+ A=\frac{D I}{a t^2 E v^2}(f_0-1+S),\quad b_0=f_0-1,\notag\\
+ &\frac{D\E[I(\log f_0+S)]}{a t^2 e v^2}
+   =\left\langle A-m_0 D t^2 E C^2 L_2(-b_0)\right\rangle . \label{eq:row}
+\end{align}
+Indeed $b=rg_+/h$, giving both exponents. Expand $\exp u=1+u+u^2\phi_2(u)$ in \eqref{eq:clicktrace}. The constant terms reduce using
+$hl-1=-2(1-j)+(g_+-g_-)^2/(2\mathcal U)+g_+g_-$
+to $t_j+m_0 E t_1$ in $A$. The linear terms together with $S$ give $-t_j j\zeta$ plus $2m_0\zeta E E_p$ times
+\[
+ \frac{-2D(j^2-1)+(Nh-D)(1+R_0)+b(Dj^2-R_0Nh)}{av}.
+\]
+Using $D(j^2-1)=-avX_j$, $Nh-D=avZ_h$ gives the square bracket in $A_1$. The quadratic remainders give the two $\phi_2$ terms directly. Finally use $\log(1+b_0)=b_0-b_0^2 L_2(-b_0)$ and change variables. The last term in \eqref{eq:row} is always nonpositive and may be dropped separately on any integration intervals.
+
+
+\paragraph{Terms outside the integral.}
+For $A_0=P^2v^2,\ A_w=w^2v^2$ the first alternative contributes, besides \eqref{eq:row},
+$-p\log N-te\log D+(\alpha/2)\log(1-A_w)$ before scaling. After scaling and using $\alpha=x(1-w)/w$ this becomes
+\begin{equation}
+ -p\,\frac{DU_1}{t}L_1(-atev^2 U_1)
+ +\frac{D}{t}\left[aP_0^2L_1(A_0)-\frac{XWw}2 L_1(A_w)\right].
+ \label{eq:maincert}
+\end{equation}
+For the prefactor $DU_1/t$ only, one may omit the nonnegative summands from $c_++c_-$. In the last, negative term one may lower $wv$ to any certified nonnegative lower bound. Alternatively the second part of \eqref{eq:maincert} equals
+\begin{equation}
+ \frac X{B^2}[-1+z/2+F(teW-H_1 w)] D L_1(A_0)
+ -\tfrac12 XWw(w+P)(1/B-te W)v^2 D L_1[A_0,A_w] ,
+ \label{eq:smallt}
+\end{equation}
+where the last brackets denote divided difference. Indeed $aX-F=t(-1+z/2)$ and $w-P=t(1/B-teW)\ge0$. From their integrals $(1-b)L_1(b)$ decreases from one to zero and $H_*(b)=(1-b)L_1'(b)=L_1(b)-L_2(b)$ increases from $1/2$ to one for $0\le b<1$. Integrating the derivative on the segment gives
+$D L_1[A_0,A_w]\ge H_*(A_0)L_1((A_w-A_0)/D)\ge H_*(A_0)$.
+These monotone bounds justify \texttt{logcval} and \texttt{logdval} even if a box enclosure reaches one or $D$ has nonpositive lower bound.
+
+For the scaled difference of the second alternative from the first, let
+$h_f(b)=f(b)/b^2=L_1(-b)-L_2(-b)$. The difference is exactly
+\[
+ \mathcal T=\frac{DX}{t^3 e}
+ \left[P h_f(Pv)-k_0 h_f(k_0 v)+\tfrac12(h_f(v)-w h_f(wv))\right].
+\]
+Set
+\begin{align*}
+ B_0&=HX+t(H+tK),\quad l_p=(H+tK)/B_0,\quad k_0=HX/B_0,\\
+ \Lambda&=HX/(B B_0)=(k_0-P)/(t^2 e),\qquad
+ C_c=(W/2-\Lambda)/t=(1-z/2+F H_1-HXt e/B_0)/B^2,\\
+ c_1&=1/B+l_p-teW,\qquad c_2=k_0/B+l_p-teW .
+\end{align*}
+In particular $t^3 e C_c=-xF_{\rm plane}''(x)>0$ by W7, using $F_{\rm plane}$ for the entropy function of that lemma. For $\mathcal B=(1,w,P,k_0)$ one has
+\[
+ \frac{\mathcal T}{DX}=
+ \int_0^1(1-r)
+ \left[\frac{C_c}{(1+vr)(1+wvr)}
+ -\frac{\Lambda v r(c_1+c_2 v r)}{\prod_{b\in\mathcal B}(1+bvr)}\right]\,dr.
+\]
+Use the integral of $h_f$ and $(1+vr)(1+wvr)-(1+Pvr)(1+k_0vr)=tvr(c_1+c_2vr)$. For any $0\le c_*\le c_1+\min(0,c_2v)$ the reciprocal product is log-convex, hence convex, so Jensen under density $6r(1-r)$ gives
+\begin{equation}
+ \mathcal T\le DX\left(\frac{C_c}2-\frac{\Lambda v c_*}{6\prod_{b\in\mathcal B}(1+bv/2)}\right).
+ \label{eq:certtangent}
+\end{equation}
+The derivative test below uses $c_*=7c_1/8$ after both endpoint checks and increases the denominator product to $(1+v/2)^4$.
+
+\paragraph{One-sided separation of scales.}
+If $K=1$ and $J<0$ use
+\[
+ 1-j\zeta=m_0-\zeta[T\phi_2(-T)+a\phi_1(-T)-ate v^2 J].
+\]
+This follows from $1-\exp(-T)=T\phi_1(-T)$ and $1-\phi_1(-T)=T\phi_2(-T)$. Also
+\[
+ \zeta\le \frac T{1-\exp(-T)}\le1+T/2+T^2/12,\quad
+ \langle\zeta\rangle\le1+q/2+q^2/6\le2,\quad
+ \langle\zeta T\phi_2(-T)\rangle\le q/2+q^2/6 .
+\]
+Indeed the coefficients through degree two in $(1-T/2+T^2/12)(\exp T-1)-T$ vanish, and those of higher degree $n$ equal $(n-3)(n-4)/(12n!)$. The last inequality uses $\zeta T\phi_2(-T)\le T/(1-\exp(-T))-1$. Since $t_j<0$ the first alternative after scaling is bounded by
+\begin{align}
+ &q C_q+\langle m_0 C_m\rangle,\notag\\
+ C_q&=-(H+t)\frac{DU_1}{t}L_1(-atev^2U_1)
+       +\frac{H P_0^2}{t}D L_1(A_0)
+       -t_j(1/2+q/6+2H(1-J)),\notag\\
+ C_m&=t_j+A_1-Dt^2 E C^2 L_2(-b_0). \label{eq:certscaled}
+\end{align}
+Here the last, nonpositive term of \eqref{eq:maincert} has also been omitted. It may be restored unchanged. For a negative upper bound on $C_q$ one may multiply by any nonnegative lower bound on $q$.
+
+\subsection{Analytic end of the second chart}\label{sec:verythin}
+We prove the test for $0<H=a/q\le 2^{-68}$ without numerical quadrature. Put $L_H=2+\log(1/H)$ so $H L_H<2\cdot10^{-19}$ by monotonicity and $\log2<0.7$. Since $I\le a+T$ we have $\zeta\ge Y/(H+Y)$. Integrate the deficit from one by splitting at $H,1$. Together with the upper bound above and $X=1-teM$ this yields
+\[
+ 1-H L_H\le M=\langle\zeta\rangle\le1+q/2+q^2/6,\qquad
+ q/2\le X\le2q+H L_H .
+\]
+Also $w\le (X/B)^2$. We give explicit loose constants for all $v$ including one.
+\begin{align*}
+ .99<W<3.4,\quad |R|<4,\quad &0\le c_\pm\le W/2,\qquad
+ 0\le G_t,G_m\le1/B<1.01,\quad 0\le g_+<2a,\\
+ .12e<U_1<4,\quad &|N-1|+|Y_c-1|\le40a,\qquad |j-1|\le50a,\\
+ &|J|\le3,\qquad |2J+U_1|\le300a(e+U_1).
+\end{align*}
+In fact $t/2\le F\le1$, $M\le5/3$, $H+t=1+He$ and $1-a\le B\le1$. The squared root sums are each at least $1-w$, and at most eight and four respectively. Thus $c_++c_-\ge3t^2 e W^2/16$, while $|a t e(R+vc_+)(R-vc_-)|\le36a e$. Signs for $G_t,G_m$ follow from the trial, and $vc_-\le W/2$. For the last estimate use $2C_0=c_++c_-+Pv(c_--c_+)$ and $P\le2a$. The formula $R=(H_0 F-MB)/B^2$, $|H_0-M|\le5H e$, $1-F,1-B\le2e$ give $|R|\le 13e$. In particular in
+$Y_c(2J+U_1)=2C_0-U_1-2PR+(Y_c-1)U_1$
+the first two terms together cost at most $2a(U_1+36ae)+36ae$. These bounds imply $J<0$ and $|t_j+eU_1|\le 2000a$.
+
+Using $|L_1(-atev^2U_1)-1|\le10a$ and $0\le DL_1(A_0)\le1$ now gives
+$C_q\le-U_1/3+10^4 H$ from \eqref{eq:certscaled} since $1/2+q/6\le2/3$. For $q\le .99$ this is at most $-0.00039$ and for $q\le10^{-4}$ at most $-0.03$. For $q>.99$ restore the last term of \eqref{eq:maincert}, which is at most $-0.2$ by $w>.96,\ X\ge q/2$.
+
+For all rows we use
+\begin{equation}
+ |t_j+A_1|\le10^6(1+T)^2\exp(T/10),\qquad
+ \langle m_0(1+T)^2\exp(T/10)\rangle\le100 H L_H .
+ \label{eq:rough}
+\end{equation}
+Indeed $\zeta\le1+T,\ \zeta E\le1,\ m_0\le1$, $|E_p|\le2$, $|L_d|<2$, $|Z_h|,|X_j|,|t_1|\le20$, $|L_b|,|K_b|\le30(1+T)$. Apply $\phi_2(b)\le\exp(\max(0,b))/2$ and $a\le2^{-68}$. For the integral split at $H$ and one, with $m_0\le\min(1,H(1+T)/Y)$. The part above one is at most $H\int_1^\infty(1+Y)^3\exp(-.9Y)dY<40H$. This proves strictness for $q\ge10^{-4}$, since the error $10^8 H L_H<2\cdot10^{-11}$.
+
+\paragraph{A negative one-site term.}
+For $q<10^{-4}$ use
+$\log(1+b)\le b-b^2/2+b^3/3$ on $b>-1$, by integrating the derivative of the difference from zero. Thus
+\[
+ C_m\le\widehat C=t_j+A_1-Dt^2 E C^2(1/2-b_0/3).
+\]
+Take reference values at the same $v,m_0=n\in[0,1]$ by setting $q=a=T=w=P=0,\ t=e=B=W=D=E=1,\ \zeta=1-n$. In particular $G_t=1/2-vc_+,\ G_m=1/2+vc_-,\ j=N=Y_c=1,\ J=-(c_++c_-)/2$. With $b=\sqrt{1+v}-1$ and
+\[
+ f=n^2+2n(1+b)(1-n)(1-bn)^2+(1-n)^2(1-bn)^4
+\]
+the reference polynomial obeys
+\[
+ \widehat C_0=
+ \frac{f-1+2bn(1-n)-(f-1)^2/2+(f-1)^3/3}{n^2v^2}
+ \le -0.06n(1-n).
+\]
+To check the equality, $vG_t=b,\ vG_m=1-\sqrt{1-v}$ and
+$v^2(c_++c_-)=2-\sqrt{1+v}-\sqrt{1-v}$. Substitute in $b_0=n v(vA-2(1-n)G_t)$ with $A=n(t_j+A_1)$ and $\phi_2(0)=1/2$. Expansion gives
+$f-1=-bn(1-n)A_*$, where
+\[
+ A_*=2+2bn(2n-1)(1-bn)-b^3n^3(1-n)\ge2(1-bn)
+\]
+since $2b^2n^2\ge b^3n^3(1-n)$. Drop the nonpositive cubic and use this lower bound in the square. Then
+\[
+ 2-A_*-\tfrac12bn(1-n)A_*^2
+ \le -bn^2[2(1-bn)(1-b(1-n))-b^2 n(1-n)]\le-0.4bn^2
+\]
+by $0\le b\le1/2$. Since $b/v\ge0.4$, this proves the estimate, including removable endpoints.
+
+
+For $T\le1$, put $\theta=q+T+w$. We claim
+\[
+ C_m\le-0.06m_0(1-m_0)+10^{12}\theta .
+\]
+When $\theta\ge10^{-7}$ use $|t_j+A_1|\le10^4$ by direct substitution of the bounds for \eqref{eq:rough} with $\zeta\le2$, $|L_b|,|K_b|\le15$ (use $|E_p|\le1.02$ and $g\le1.01$). Otherwise compare at fixed $m_0,v$ and denote by $[U]$ an upper bound for the absolute change divided by $\theta$. Here $a<10^{-19}\theta$, $[E],[e]\le1$, $[\zeta]\le3$ from $\zeta=(1-m_0)/(t\phi_1(-T))$, and $[W]\le5$ from $W=(1-w)/(t^2 e)$. We detail a bound to control uniformity at $v=1$. In products use
+$[AB]\le [A]\max |B|+[B]\max |A|$
+over the two values. In $c_\pm$ the root sum is at least $\sqrt{1-w}$ and changes by at most $w$. Hence $[c_\pm]\le20$ and $[U_1]\le50$. By the bound on $2J+U_1$ we have $[J]\le30$. The changes in $P,1/B,N,Y_c,j,D,H_+$ divided by $\theta$ are each below $10^{-15}$, by the formulas and $a<10^{-19}\theta$. It follows that
+\[
+ [G_t],[G_m],[g],[E_p],[L_d]\le60,\qquad
+ [t_j],[t_1],[Z_h],[X_j]\le2000 .
+\]
+For $Z_h$ note that $aP_0^2$ itself is at most $2a$ and disappears at reference. For $t_1$ use that both $|L_d|$ and $|G_t|,|G_m|$ are below $1.02$. Now $[b]\le65$ for the row variable $R_0 m_0 v E_p$ and $[L_b],[K_b]\le3000$ from the two products, using $|T|\le\theta$. The square changes are at most $9\cdot10^4\theta$ and $|\phi_2(L)-1/2|,|\phi_2(K')-1/2|\le15a$. The bracket following $2\zeta E_p$ has change at most $2\cdot10^4\theta$ by the bounds for $X_j,Z_h$, using $|X_j|\le7,\ |Z_h|\le6$ and $|E_p|\le1.02$. Thus $[A_1],[A]\le10^6$ and $[C],[b_0]\le3\cdot10^6$. The reference $C$ has modulus at most three by $C=(f-1)/(nv)$ there. Consequently $|C|,|b_0|\le4$ in this comparison and $[\widehat C]\le10^{12}$, proving the claim.
+
+Since $w\le8q^2+6(H L_H)^2$, the positive error after multiplying by $m_0$ and integrating on $T\le1$ is at most $10^{14} H L_H(3q+6(H L_H)^2)$ by \eqref{eq:rough} and $m_0Y\le H(1+T)$. For $T>1$ use $m_0\le H q(1+T)$ and \eqref{eq:rough}'s integrand bound for an upper cost below $10^9 H q$. On $H\le Y\le2H$ the measure is at least $0.99H$, $T\le1$ and $1/3\le m_0\le0.51$ by $I=a+t(1-E)$. This supplies a negative contribution of at least $0.003H$ in magnitude. Therefore \eqref{eq:certscaled} is at most
+\[
+ -.03 q-.003H+10^{14} H L_H(3q+6(H L_H)^2)+10^9 H q<0,
+\]
+using $H^2 L_H^3\le 2^{-136}(2+68\cdot0.7)^3$ by monotonicity. This finishes the unbounded-ratio case.
+
+\subsection{Coverage and one-sided choices}\label{sec:cover}
+Chart zero uses $a,q/a$ and chart one uses $q,a/q$. The ordinary boxes use third coordinate $\sqrt{1-v}$. On chart zero group 0 covers the first unit square times the unit interval except for $q/a\le1/64,\ \sqrt{1-v}\ge63/64$. On chart one group 1 covers ratios from $1/64$ to one, and group 2 uses dyadic ratio bands down to $2^{-68}$. The other coordinates are initially partitioned into sixteenths, with the indicated cuts in group 0. Every recursive step splits a closed box into both children, with common stored boundary. The depth cap is a failure condition. Each accepting ordinary leaf proves an upper bound strictly below zero. The tests also require $g_+<3/4$ and $1/2<j<3$. They need only apply to physical points, even in boxes crossing nonphysical faces.
+
+In \texttt{calc}, \texttt{orig} uses \eqref{eq:maincert} or \eqref{eq:smallt}, \texttt{extra} is zero or a certified upper bound on $\mathcal T$, and \texttt{meas} uses \eqref{eq:row}. In the branch \texttt{scaled} one has $K=1$, checks $J<0,C_q<0$ and uses \eqref{eq:certscaled} instead. Both forms permit omitting the nonpositive log remainder on selected full integration intervals. The variable \texttt{UDs} uses the exact $DU_1/t$, its cancelled form, or drops the two nonnegative terms there as permitted above. All choices made using approximate centers or widths select among upper bounds or equivalent expressions, or affect the partition. The proof of the comparison for a box uses the bound selected throughout that box.
+
+\paragraph{Critical derivative test.}
+Write $h'=q/a$. The omitted corner of group 0 has $0\le h'\le1/64$, $0\le v\le1/32$. Define a smooth majorant by adding the first term of \eqref{eq:maincert}, the first term of \eqref{eq:smallt}, the upper bound in \eqref{eq:certtangent} with the derivative-test choices and $\langle A\rangle$. This is an upper bound at physical points. Only the resulting function is differentiated. The identities extend by the cancelled formulas with $H=1,K=h'$ and
+$m_0=(1+t h'Y\phi_1(-T))^{-1},\ \zeta=h'Ym_0$.
+For $h'=v=0$ one has $M=M_2=1,\ z=0,\ W=2/(1+t)$,
+$H_1=-1/(1+t),\ k_0=1/(1+t),\ C_c=0$. In particular $U_1=t(2t-1)/(1+t)^2,\ C_0=t^2/(2(1+t)^2),\ J=C_0-a/(1+t)-U_1$ and $A=2J+1/(1+t)^2$. The sum
+\[
+ -a(2t-1)/(1+t)^2-1+2t/(1+t)+w/(1+t)+A
+\]
+vanishes identically using $w=1-2t^2/(1+t)$.
+The program \texttt{critical} checks $c_1>0,\ c_1/8+c_2v>0$ and both partial derivatives of this smooth function strictly negative on a $64\times4\times2$ subdivision of $[0,1]\times[0,1/64]\times[0,1/32]$. Hence the value is strictly negative as soon as $h'+v>0$. Here $g_+\le10/32$ by a checked bound on $g$. The calculation does not require physicality along the path of differentiation. The positive denominators on finite integration ranges and the tail estimates below give regularity through the faces, with one-sided derivatives.
+
+\subsection{Arithmetic proof for \texttt{certify.cpp}}\label{sec:arith}
+Use the build and run in \texttt{code/README.md}, IEEE binary64 round to nearest, gradual underflow, no contraction, excess precision or reassociation. Only basic operations and correctly rounded square root are used, with exact binary scaling or decomposition, on the specified x86-64 platform. Binary endpoint comparisons are exact. Each worker checks the rounding mode and that flushing and denormals-as-zero are off. The driver rejects invalid, divide-by-zero and overflow flags and requires a finite negative upper bound. In \texttt{up}, for magnitude below the stored $10^{-125}$ the returned positive threshold is an upper bound, otherwise the next higher binary64 number is obtained by adding one to positive bit patterns or subtracting one from negative ones. Negation gives lower rounding. Thus a rounded operation widened with these functions encloses its real result even under underflow. The positive threshold also avoids repeated subnormal arithmetic. All products for a coefficient interval take endpoint extrema before widening, legitimate by monotonicity of rounding. Division uses an interval reciprocal avoiding zero. Constants in algebraic formulas are exact integers and binary fractions, with $1/6$ formed by interval division. Decimal tail allowances have slack as quantified below.
+
+\paragraph{Taylor models.}
+Type \texttt{T} encloses a polynomial of total degree two in four variables in $[-1,1]$, with interval coefficients and a symmetric error of radius $r$. The first three coordinates represent the parameter box and the fourth one integration segment, with midpoint and half-length enclosed by interval arithmetic. Write $c,L,Q$ for the constant, linear and quadratic parts, $f,h$ for upper sums of absolute coefficients of $L,Q$. For products with primed data store all terms through degree two, enclosing the discarded radius by
+\[
+ r(|c'|+f'+h'+r')+r'(|c|+f+h)+h(f'+h')+fh'.
+\]
+For functions use interval coefficients $x,y,z$ of degrees zero to two at $c$, store $x+yL+yQ+zL^2$, and with $g=h+r$ use radius
+$|y|r+|z|g(2f+g)+w(f+g)^3$ for Taylor remainder factor $w$. All positive bounds are summed and multiplied outward. For reciprocal take $w=1/(c^3\inf T)$ by geometric expansion. For square root take $3/(8c^{5/2})$ since the absolute sum of the binomial coefficients after degree two is $3/8$ by evaluating at $-1$. Both operations require a positive lower bound on the whole model. Integration averages in the fourth variable, discarding odd terms and replacing its square by $1/3$ while retaining the full error radius, then includes the interval length. This applies to the entire weighted row, with its half-length sometimes already included and the final factor two in \texttt{integ}. The coefficients before integration can be chosen jointly for the whole fourth-variable segment, by the polynomial rules. In particular the preliminary integrals no longer depend on the fourth variable. The partition uses each stored right endpoint as the next left endpoint and stops exactly at the cutoff. No accuracy of the step selection formula is required.
+
+\paragraph{Elementary functions.}
+At interval centers \texttt{iexp} halves to magnitude $\le1/8$, uses the degree-16 polynomial with absolute error below $10^{-28}$ by $2/(8^{17}17!)$, adds a symmetric $10^{-27}$ and squares back. The model exponential uses the exponential of the upper endpoint divided by six for $w$. For log at a positive endpoint write it as an exact power of two times $1\le y<2$. Use $z=(y-1)/(y+1)$ and $2\sum_{i=1,3,\ldots,43}z^i/i$ for $\log y$ and also $y=2$ for $\log 2$. The tail is below $2\cdot3^{-45}/(45(1-1/9))<10^{-22}$, covered by $10^{-21}$. Monotonicity gives an interval log.
+
+For $|c|\le1/2$, \texttt{special} differentiates Horner evaluation twice (ordinary Taylor coefficients). Use powers through 54 of $L_i$, $i=1,2$, and factorials through $18!$ of $\phi_i$, $i=1,2,3$. The log tail for each coefficient is bounded by
+$\sum_{k\ge55} k(k-1)2^{2-k}/(2(k+i))<10^{-14}$, the exponential tail by
+$\sum_{k\ge19-i} k(k-1)2^{2-k}/(2(k+i)!)<10^{-14}$,
+by the geometric and differentiated geometric sums. Each receives $10^{-13}$. At other centers subtract the successive constants and divide by $c$ using the already enclosed $-\log(1-c)$ or $\exp c$ and first two Taylor coefficients. For a numerator with coefficients $(y,z,w)$, division by the variable gives $u=y/c,\ v=(z-u)/c,\ (w-v)/c$. A division encountering zero fails this enclosure. For the cubic remainder of $L_i$ take the absolute second coefficient upper bound divided by $1-\sup T$ for $\sup T<1$. The integral geometric identity gives the additional factor $r/(1-r b)\le1/(1-\sup T)$ for $0\le r\le1,\ b\le\sup T$. For $\phi_i$ the integral of $\exp(rb)(1-r)^{i-1}/(i-1)!$ gives bound $\max(1,\exp(\sup T))/(3+i)!$, allowing the $i=2$ estimate also at $i=3$. Dual models \texttt{V} propagate one of the two first derivatives by the product and chain rules, using $L_1'=1/(1-b)-L_2$ and $\phi_i'=\phi_i-i\phi_{i+1}$. Integration is of the differentiated integrand on a fixed domain.
+
+
+\paragraph{Infinite tails.}
+The preliminary integrands without weight are bounded by $1+Y$ on both charts by $I\ge a$ or $\zeta\le1+T$. A cutoff at 160 costs below $10^{-60}$, covered by $10^{-30}$. In the derivative case the preliminary functions and derivatives are bounded by $4(1+Y)^3$ since $|\partial m_0|\le Y$ by differentiating $h'\phi_1(-ah'Y)$ and $|\partial E|\le Y$. The cutoff there is 224 and the same allowance suffices.
+
+Only an upper bound for the final ordinary tail is used. Discard the nonpositive log term and term containing $\phi_2(L)$. By $g_+\le3/4,\ b\ge0,\ \zeta R_0\le1$, $K'\le1.5T+3$, hence
+$\exp(-Y)E\phi_2(K')\le\exp(3-Y/2)/2$.
+The code checks
+\[
+ |J|<4,\quad |E_p|,|g|,|N|,|j|<3,\quad |Z_h|<8,\quad
+ |X_j|<12,\quad |t_1|<30 .
+\]
+With $\zeta\le1+Y$, $|K_b|\le6(Y+5)$ these bound the remaining weighted row above by $10^6(1+Y)^2\exp(-Y/2)$. This holds also for the upper bound on $t_j+A_1$ in \eqref{eq:certscaled}, where one further multiplies by $m_0\le2H$ for $Y\ge160$. Integrated errors are below $10^{-20}$ or $10^{-20}H$ respectively, covered by $10^{-12}$ or $10^{-12}$ times an upper bound on $H$. The one-sided estimate is used only in the final sum.
+
+In the critical case the checked list $t_j,j,t_1,E_p,G_t,G_m,J,Z_h,X_j,N,g$ is bounded in magnitude by 10, with first derivatives bounded by 100. Also $\zeta=h'Ym_0$, $|\partial\zeta|\le Y+Y^2$, $av\le1/32,\ T\le Y/64,\ |b|\le10/32,\ \zeta E\le1$. Thus $|L|,|K'|\le 8+Y/64$ from their factorizations. Both $\phi_2$ and its derivative are bounded by $\exp(8+Y/64)$. In detail, $R_0,m_0,\zeta,b$ and their derivatives are bounded by $200(1+Y)^2$. The values of $L_b,K_b$ are at most $300(1+Y)$ in modulus and their derivatives at most $10^6(1+Y)^3$ by $|\partial T|\le Y$. The product rule then gives
+$10^{22}(1+Y)^8\exp(8+Y/64)$ for the unweighted row and both derivatives. Its integral with weight from 224 is below $10^{-20}$, covered by $10^{-12}$. These elementary tail comparisons follow for example by $(1+Y)^j\le(1+B')^j\exp(j(Y-B')/(1+B'))$ for $Y\ge B'$ and $\exp(1)>2.7$. They justify differentiation of the integrals as well.
+
+\paragraph{Computer-assisted outcome.}
+In \texttt{code/certify.txt} the 512 derivative boxes have largest certified upper derivatives below $-0.035,-0.025$ respectively. Groups 0, 1, 2 have $36803,46524,41068$ accepting leaves and zero failures. Their largest signed upper bounds are below $-2^{-21},-2^{-20},-2^{-81}$ respectively. No positive margin uniform in physical parameters is inferred from these values. The two charts, critical test and Section~\ref{sec:verythin} together prove \eqref{eq:spin} at every fixed $\beta>1$, completing W8.\eop
+
