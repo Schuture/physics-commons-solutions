@@ -601,11 +601,11 @@ def main():
 
     print("\n--- WP4 H2SO4 NOMINAL SWEEP ---")
     for r in wp4_rows:
-        print(f"  {r['tag']:24s} Tc={r['T_core_max_K']:5.0f}K ne={r['ne_core_max_cm3']:.2e} Nph={r['N_photons']:.2e} FWHM={r['fwhm_vis_ps']:5.0f}ps(clip={r['fwhm_clipped']}) tau4={r['tau_400nm_pk']:.3f} f=(ei:{r['f_ei_ff']:.2f}, en:{r['f_en_ff']:.2f}, fb:{r['f_fb_tot']:.2f}, bb:{r['f_bb']:.2f}) LCR=(ArI:{r['LCR_ArI_nir']:.2f}, 430-495:{r['LCR_430_495']:.2e}, ArII_pure:{r['LCR_ArII_pure']:.2e})")
+        print(f"  {r['tag']:24s} Tc={r['T_core_max_K']:5.0f}K ne={r['ne_core_max_cm3']:.2e} Nph={r['N_photons']:.2e} FWHM={r['fwhm_vis_ps']:5.0f}ps(clip={r['fwhm_clipped']}) tau4={r['tau_400nm_pk']:.3f} f=(ei:{r['f_ei_ff']:.2f}, en:{r['f_en_ff']:.2f}, fb:{r['f_fb_tot']:.2f}, bb:{r['f_bb']:.2f}) LCR=(763:{r['LCR_ArI_763']:.3f}, 811:{r['LCR_ArI_811']:.3f}, XeI:{r['LCR_XeI_nir']:.2f}, 430-495:{r['LCR_430_495']:.2e}, ArII_pure:{r['LCR_ArII_pure']:.2e})")
 
     print("\n--- WP4 H2SO4 MIE- & RADIANCE-MATCHED EXPERIMENTS (FLANNIGAN PRL 2005/2006 / HOPKINS PRL 2005) ---")
     for r in wp4_matched:
-        print(f"  {r['tag']:30s} Rm/R0={r['R_max_over_R0']:.2f} Rc={r['R_min_um']:.2f}um Tc={r['T_core_max_K']:5.0f}K Pmax={r['p_max_GPa']*1e4:5.0f}bar FWHM={r['fwhm_vis_ps']:5.0f}ps(clip={r['fwhm_clipped']}) P450={r['P_450nm_W_nm']:.2e} P763={r['P_763_peak_W_nm']:.2e} w763={r['fwhm_ArI_763_pk_nm']:.2f}nm LCR=(ArI:{r['LCR_ArI_nir']:.2f}, XeI:{r['LCR_XeI_nir']:.2f}, ArII_pure:{r['LCR_ArII_pure']:.2e})")
+        print(f"  {r['tag']:30s} Rm/R0={r['R_max_over_R0']:.2f} Rc={r['R_min_um']:.2f}um Tc={r['T_core_max_K']:5.0f}K Pmax={r['p_max_GPa']*1e4:5.0f}bar FWHM={r['fwhm_vis_ps']:5.0f}ps(clip={r['fwhm_clipped']}) P450={r['P_450nm_W_nm']:.2e} P763={r['P_763_peak_W_nm']:.2e} P811={r['P_811_peak_W_nm']:.2e} w763={r['fwhm_ArI_763_pk_nm']:.2f}nm LCR=(763:{r['LCR_ArI_763']:.2f}, 811:{r['LCR_ArI_811']:.2f}, XeI:{r['LCR_XeI_nir']:.2f}, ArII_pure:{r['LCR_ArII_pure']:.2e})")
 
     print("\n--- WP4 LTE Ar II SCAN (n_Ar = 1e20 cm^-3) ---")
     for r in lte_scan:

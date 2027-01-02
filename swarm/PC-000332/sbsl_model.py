@@ -1364,14 +1364,20 @@ def simulate_sbsl_cycle(
     tau_400 = float(tau_t[it_pk, int(np.argmin(np.abs(lam_nm - 400.0)))])
     tau_700 = float(tau_t[it_pk, int(np.argmin(np.abs(lam_nm - 700.0)))])
 
-    # Time-averaged spectral radiance [W/nm] at representative wavelengths
+    # Time-averaged spectral radiance [W/nm] at representative wavelengths & NIR Ar I lines
     P_lam_W_nm = E_lam_tot * freq * 1e-9
     P_300 = float(P_lam_W_nm[int(np.argmin(np.abs(lam_nm - 300.0)))])
     P_400 = float(P_lam_W_nm[int(np.argmin(np.abs(lam_nm - 400.0)))])
     P_450 = float(P_lam_W_nm[int(np.argmin(np.abs(lam_nm - 450.0)))])
     P_600 = float(P_lam_W_nm[int(np.argmin(np.abs(lam_nm - 600.0)))])
+    has_763 = (lam_nm[0] <= 763.511 <= lam_nm[-1])
+    has_811 = (lam_nm[0] <= 811.531 <= lam_nm[-1])
+    idx_763 = int(np.argmin(np.abs(lam_nm - 763.511))) if has_763 else None
+    idx_811 = int(np.argmin(np.abs(lam_nm - 811.531))) if has_811 else None
+    P_763_pk = float(P_lam_W_nm[idx_763]) if has_763 else 0.0
+    P_811_pk = float(P_lam_W_nm[idx_811]) if has_811 else 0.0
     nir_mask = (lam_nm >= 745.0) & (lam_nm <= 820.0)
-    P_763_pk = float(np.max(P_lam_W_nm[nir_mask])) if np.any(nir_mask) else 0.0
+    P_nir_pk = float(np.max(P_lam_W_nm[nir_mask])) if np.any(nir_mask) else 0.0
 
     E_cont = E_lam_ei + E_lam_en + E_lam_fb + E_lam_att
     def line_contrast(E_line, lo, hi):
@@ -1379,6 +1385,8 @@ def simulate_sbsl_cycle(
         if not np.any(m) or np.max(E_cont[m]) <= 1e-300:
             return 0.0
         return float(np.max(E_line[m] / np.maximum(E_cont[m], 1e-300)))
+    LCR_763 = float(E_lam_bb[idx_763] / max(E_cont[idx_763], 1e-300)) if (has_763 and E_cont[idx_763] > 1e-300) else 0.0
+    LCR_811 = float(E_lam_bb[idx_811] / max(E_cont[idx_811], 1e-300)) if (has_811 and E_cont[idx_811] > 1e-300) else 0.0
 
     return {
         "params": {
@@ -1425,6 +1433,8 @@ def simulate_sbsl_cycle(
             "tau_700nm_pk": tau_700,
             "P_300nm_W_nm": P_300, "P_400nm_W_nm": P_400, "P_450nm_W_nm": P_450,
             "P_600nm_W_nm": P_600, "P_763_peak_W_nm": P_763_pk,
+            "P_811_peak_W_nm": P_811_pk, "P_nir_peak_W_nm": P_nir_pk,
+            "LCR_ArI_763": LCR_763, "LCR_ArI_811": LCR_811,
             "LCR_ArI_nir": line_contrast(E_lam_bb, 745.0, 820.0),
             "LCR_XeI_nir": line_contrast(E_lam_bb, 780.0, 860.0),
             "LCR_430_495": line_contrast(E_lam_bb, 430.0, 495.0),
