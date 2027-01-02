@@ -980,19 +980,46 @@ def blastwave_stall_radius_pc(E51, M_h, z, f_rad_esc=0.30):
     return float(R_stall), float(M_dil), bool(escaped), float(E_bind_51)
 
 
-def sample_pop3_sn_properties(rng, imf_mode, M_star_pop3, mono_E51=None):
-    """Stochastically sample Pop III SN energy E51, metal yield M_Z, [C/O], and dust depletion f_dep."""
+def sample_pop3_sn_properties(rng, imf_mode, M_star_pop3, mono_E51=None, pop3_mass_mode="sampled_stop_after"):
+    """
+    Stochastically sample Pop III SN energy E51, metal yield M_Z, [C/O], dust depletion f_dep,
+    and consistent burst stellar mass accounting.
+
+    pop3_mass_mode controls how sampled stellar mass is reconciled with SFRD_III:
+      - "sampled_stop_after"  (default, consistent): draw i.i.d. IMF stars while M_acc < M_target
+                              and credit exact M_acc to both SN yields and SFRD_III; for mono_E51,
+                              use progenitor-mass-consistent N_sn = max(1, round(M_target / max(60, m_sn)))
+                              and credit M_burst = max(M_target, N_sn * m_sn).
+      - "sampled_zt_poisson"  (consistent): draw N ~ Poisson(M_target/<m>) | N >= 1 i.i.d. IMF stars
+                              and credit exact M_acc to both SN yields and SFRD_III.
+      - "sampled_stop_nearest"(consistent, Haas & Anders 2010): draw while M_acc < M_target, keeping
+                              at least 1 star and accepting subsequent draws only if closer to M_target,
+                              crediting exact M_acc to both SN yields and SFRD_III.
+      - "target_legacy"       (legacy comparison): stop-after SN sampling (or fixed 1 SN / 60 M_sun for
+                              mono_E51) while crediting nominal M_target to SFRD_III.
+
+    Returns (E_tot, MZ_tot, CO_dex, f_dep, M_star_sfrd, M_acc, m_last, m_max).
+    """
     if mono_E51 is not None:
         if mono_E51 <= 0.5:
-            yZ, CO_dex, f_dep = 0.25, +0.7, 0.08
+            yZ, CO_dex, f_dep, m_sn = 0.25, +0.7, 0.08, 25.0
         elif mono_E51 <= 2.0:
-            yZ, CO_dex, f_dep = 1.5, -0.3, 0.15
+            yZ, CO_dex, f_dep, m_sn = 1.5, -0.3, 0.15, 15.0
         elif mono_E51 <= 15.0:
-            yZ, CO_dex, f_dep = 3.5, -0.4, 0.12
+            yZ, CO_dex, f_dep, m_sn = 3.5, -0.4, 0.12, 25.0
         else:
             yZ, CO_dex, f_dep = 60.0 * (mono_E51 / 100.0) ** 0.7, -0.5, 0.20
-        N_sn = max(1, int(np.round(M_star_pop3 / 60.0)))
-        return N_sn * mono_E51, N_sn * yZ, CO_dex, f_dep
+            m_sn = 140.0 + 120.0 * min(1.0, (mono_E51 - 10.0) / 90.0)
+        if pop3_mass_mode == "target_legacy":
+            N_sn = max(1, int(np.round(M_star_pop3 / 60.0)))
+            M_acc = float(max(M_star_pop3, N_sn * m_sn))
+            M_sfrd = float(M_star_pop3)
+        else:
+            m_per_sn = max(60.0, m_sn)
+            N_sn = max(1, int(np.round(M_star_pop3 / m_per_sn)))
+            M_acc = float(max(M_star_pop3, N_sn * m_sn))
+            M_sfrd = M_acc
+        return float(N_sn * mono_E51), float(N_sn * yZ), CO_dex, f_dep, M_sfrd, M_acc, float(m_sn), float(m_sn)
 
     imf_specs = {
         "Meziani26_alpha1.9_noPISN": (1.9, 1.0, 100.0, False),
@@ -1001,15 +1028,27 @@ def sample_pop3_sn_properties(rng, imf_mode, M_star_pop3, mono_E51=None):
         "Flat_alpha1.0_PISN":        (1.0, 10.0, 300.0, True),
     }
     alpha, m_lo, m_hi, allow_pisn = imf_specs[imf_mode]
-    E_tot, MZ_tot, MC_tot, MO_tot, Mdust_tot, M_acc = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
-    while M_acc < M_star_pop3:
+    if abs(alpha - 1.0) < 1e-6:
+        m_mean = (m_hi - m_lo) / np.log(m_hi / m_lo)
+    else:
+        p1, p2 = 1.0 - alpha, 2.0 - alpha
+        m_mean = ((m_hi ** p2 - m_lo ** p2) / p2) / ((m_hi ** p1 - m_lo ** p1) / p1)
+
+    E_tot, MZ_tot, MC_tot, MO_tot, Mdust_tot, M_acc, m_last, m_max = 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+
+    def _draw_one_star():
         u = rng.random()
         if abs(alpha - 1.0) < 1e-6:
-            m = m_lo * (m_hi / m_lo) ** u
-        else:
-            p = 1.0 - alpha
-            m = (m_lo ** p + u * (m_hi ** p - m_lo ** p)) ** (1.0 / p)
+            return m_lo * (m_hi / m_lo) ** u
+        p = 1.0 - alpha
+        return (m_lo ** p + u * (m_hi ** p - m_lo ** p)) ** (1.0 / p)
+
+    def _accumulate_star(m):
+        nonlocal E_tot, MZ_tot, MC_tot, MO_tot, Mdust_tot, M_acc, m_last, m_max
         M_acc += m
+        m_last = m
+        if m > m_max:
+            m_max = m
         if 10.0 <= m < 25.0:
             E_tot += 1.0
             yZ = 0.10 * m
@@ -1040,11 +1079,41 @@ def sample_pop3_sn_properties(rng, imf_mode, M_star_pop3, mono_E51=None):
             MO_tot += 0.55 * yZ
             Mdust_tot += 0.20 * yZ
 
+    if pop3_mass_mode in ("sampled_stop_after", "target_legacy"):
+        while M_acc < M_star_pop3:
+            _accumulate_star(_draw_one_star())
+    elif pop3_mass_mode == "sampled_stop_nearest":
+        while M_acc < M_star_pop3:
+            m = _draw_one_star()
+            if M_acc > 0.0 and abs((M_acc + m) - M_star_pop3) >= abs(M_acc - M_star_pop3):
+                break
+            _accumulate_star(m)
+    elif pop3_mass_mode == "sampled_zt_poisson":
+        lam = M_star_pop3 / m_mean
+        if lam < 20.0:
+            p0 = np.exp(-lam)
+            u_p = rng.uniform(p0, 1.0)
+            k_p, cdf_p, pk = 1, p0, p0
+            while True:
+                pk *= lam / k_p
+                cdf_p += pk
+                if u_p <= cdf_p or k_p > 5000:
+                    break
+                k_p += 1
+            N_stars = k_p
+        else:
+            N_stars = max(1, int(rng.poisson(lam)))
+        for _ in range(N_stars):
+            _accumulate_star(_draw_one_star())
+    else:
+        raise ValueError(f"Unknown pop3_mass_mode: {pop3_mass_mode}")
+
+    M_sfrd = float(M_star_pop3) if pop3_mass_mode == "target_legacy" else float(M_acc)
     if MZ_tot <= 0.0:
-        return 0.0, 0.0, 0.0, 0.0
+        return 0.0, 0.0, 0.0, 0.0, M_sfrd, float(M_acc), float(m_last), float(m_max)
     CO_dex = float(np.log10((MC_tot / max(MO_tot, 1e-12)) / (A_C_SUN * 12.0 / (A_O_SUN * 16.0))))
     f_dep = float(Mdust_tot / MZ_tot)
-    return float(E_tot), float(MZ_tot), CO_dex, f_dep
+    return float(E_tot), float(MZ_tot), CO_dex, f_dep, M_sfrd, float(M_acc), float(m_last), float(m_max)
 
 
 def run_cosmological_enrichment(
@@ -1062,6 +1131,7 @@ def run_cosmological_enrichment(
     self_gas_mode="Mret",
     rec_gate_frac=0.5,
     f_ret_aeos=1.0,
+    pop3_mass_mode="sampled_stop_after",
     seed=42,
     eps_pop3=1.0e-3,
     eps_pop2=0.02,
@@ -1078,6 +1148,12 @@ def run_cosmological_enrichment(
       - "0.5Mret":     max(0.25 * M_dil, f_b * max(M_h, 0.5*M_ret,met)) [min permitted recovery mass]
       - "Mh_SN":       max(0.25 * M_dil, f_b * M_h)                   [SN-epoch host halo mass]
       - "Mdil_full":   max(M_dil, f_b * M_h)                          [full snowplow dilution mass]
+
+    pop3_mass_mode controls Pop III stellar-mass reconciliation between SN yields and SFRD_III:
+      - "sampled_stop_after"   [default, consistent]: credit actual sampled mass M_acc to SFRD_III
+      - "sampled_zt_poisson"   [consistent]: zero-truncated Poisson N>=1 draw, credit actual M_acc
+      - "sampled_stop_nearest" [consistent]: Haas & Anders (2010) stop-nearest, credit actual M_acc
+      - "target_legacy"        [legacy check]: credit nominal M_target while using stop-after SN draws
     """
     z_fwd, M_arr, w_arr, parent_id, merge_k, n_roots = forest
     rng = np.random.default_rng(seed)
@@ -1141,6 +1217,13 @@ def run_cosmological_enrichment(
     n_dust_only_merger, n_fs_merger = 0.0, 0.0
     n_dust_only_ext, n_fs_ext = 0.0, 0.0
     M_trans_list = []
+    # Pop III burst mass-accounting diagnostics
+    sum_w_Mt_all, sum_w_Ms_all, sum_w_Macc_all = 0.0, 0.0, 0.0
+    sum_w_Mt_hi, sum_w_Ms_hi, sum_w_Macc_hi = 0.0, 0.0, 0.0
+    sum_w_MZ_all, sum_w_E51_all = 0.0, 0.0
+    sum_w_burst_all, sum_w_last_gt_Mt_all = 0.0, 0.0
+    sum_w_burst_hi, sum_w_last_gt_Mt_hi = 0.0, 0.0
+    max_star_over_Msfrd, max_MZ_over_Msfrd, max_eps3_eff = 0.0, 0.0, 0.0
 
     z_tab_A = np.array(partA_fits["z_grid"])
     wO_tab_A = np.array(partA_fits["wO_eff"])
@@ -1336,9 +1419,31 @@ def run_cosmological_enrichment(
                     continue
 
             # Otherwise forms Pop III star(s)!
-            M_star_3 = max(10.0, eps_pop3 * F_BARYON * Mh)
+            M_star_target = max(10.0, eps_pop3 * F_BARYON * Mh)
+            E51, MZ, CO_dex, f_dep, M_star_3, M_acc_3, m_last_3, m_max_3 = sample_pop3_sn_properties(
+                rng, imf_mode, M_star_target, mono_E51=mono_E51, pop3_mass_mode=pop3_mass_mode
+            )
             sfrd_pop3[k] += w_arr[idx] * M_star_3 / (dt_Myr * 1e6)
-            E51, MZ, CO_dex, f_dep = sample_pop3_sn_properties(rng, imf_mode, M_star_3, mono_E51=mono_E51)
+            wi = w_arr[idx]
+            sum_w_Mt_all += wi * M_star_target
+            sum_w_Ms_all += wi * M_star_3
+            sum_w_Macc_all += wi * M_acc_3
+            sum_w_MZ_all += wi * MZ
+            sum_w_E51_all += wi * E51
+            sum_w_burst_all += wi
+            if m_last_3 > M_star_target:
+                sum_w_last_gt_Mt_all += wi
+            if z >= 20.0:
+                sum_w_Mt_hi += wi * M_star_target
+                sum_w_Ms_hi += wi * M_star_3
+                sum_w_Macc_hi += wi * M_acc_3
+                sum_w_burst_hi += wi
+                if m_last_3 > M_star_target:
+                    sum_w_last_gt_Mt_hi += wi
+            if M_star_3 > 0.0:
+                max_star_over_Msfrd = max(max_star_over_Msfrd, m_max_3 / M_star_3)
+                max_MZ_over_Msfrd = max(max_MZ_over_Msfrd, MZ / M_star_3)
+            max_eps3_eff = max(max_eps3_eff, M_star_3 / (F_BARYON * Mh))
 
             if MZ <= 0.0 or E51 <= 0.0:
                 t_dyn_bh = 15.0 * ((1.0 + z) / 16.0) ** (-1.5)
@@ -1548,6 +1653,19 @@ def run_cosmological_enrichment(
         "f_dust_only_given_ext": float(n_dust_only_ext / n_ext) if n_ext > 0 else 0.0,
         "M_trans_median_Msun": M_trans_med,
         "Mrec_over_Mret_p10_p50_p90": rec_p10_50_90,
+        "pop3_mass_mode": pop3_mass_mode,
+        "mean_Msfrd_over_Mtarget_all": float(sum_w_Ms_all / sum_w_Mt_all) if sum_w_Mt_all > 0.0 else 1.0,
+        "mean_Msfrd_over_Mtarget_zge20": float(sum_w_Ms_hi / sum_w_Mt_hi) if sum_w_Mt_hi > 0.0 else 1.0,
+        "mean_Macc_over_Mtarget_all": float(sum_w_Macc_all / sum_w_Mt_all) if sum_w_Mt_all > 0.0 else 1.0,
+        "mean_Macc_over_Mtarget_zge20": float(sum_w_Macc_hi / sum_w_Mt_hi) if sum_w_Mt_hi > 0.0 else 1.0,
+        "global_Msfrd_over_Macc": float(sum_w_Ms_all / sum_w_Macc_all) if sum_w_Macc_all > 0.0 else 1.0,
+        "global_yZ_over_Msfrd": float(sum_w_MZ_all / sum_w_Ms_all) if sum_w_Ms_all > 0.0 else 0.0,
+        "global_E51_over_Msfrd": float(sum_w_E51_all / sum_w_Ms_all) if sum_w_Ms_all > 0.0 else 0.0,
+        "frac_last_gt_Mtarget_all": float(sum_w_last_gt_Mt_all / sum_w_burst_all) if sum_w_burst_all > 0.0 else 0.0,
+        "frac_last_gt_Mtarget_zge20": float(sum_w_last_gt_Mt_hi / sum_w_burst_hi) if sum_w_burst_hi > 0.0 else 0.0,
+        "max_star_over_Msfrd": float(max_star_over_Msfrd),
+        "max_MZ_over_Msfrd": float(max_MZ_over_Msfrd),
+        "max_eps3_eff": float(max_eps3_eff),
         "Q_Z_unbiased_z5": Q_unb_z5 if z_end_f < 4.9 else Q_end_tot,
         "Q_Z_unbiased_zend": Q_end_tot,
         "Q_Z_unbiased_z10": Q_unb_z10,
@@ -1802,9 +1920,9 @@ def main():
             hmf_val.append({"z": zv, "M_min": Mth, "n_tree_cMpc3": n_tree, "n_ST_cMpc3": n_st, "ratio": n_tree / max(n_st, 1e-30)})
     print("  [HMF Benchmark M>1e6,1e7]:", [(x["z"], x["M_min"], round(x["ratio"], 2)) for x in hmf_val if x["M_min"] <= 1e7])
 
-    # B1. Mono-energetic SN energy sweep (E51 = 0.3, 1, 3, 10, 30, 100) under Dust vs Fine-Structure thresholds!
+    # B1. Mono-energetic SN energy sweep (E51 = 0.3, 1, 3, 10, 30, 70, 100) under Dust vs Fine-Structure thresholds!
     sn_energy_sweep = []
-    for E51_v in [0.3, 1.0, 3.0, 10.0, 30.0, 100.0]:
+    for E51_v in [0.3, 1.0, 3.0, 10.0, 30.0, 70.0, 100.0]:
         r_du = run_cosmological_enrichment(forest_op, partA_fits, mono_E51=E51_v, cooling_mode="dust", aeos_retention=True, seed=100)
         r_fs = run_cosmological_enrichment(forest_op, partA_fits, mono_E51=E51_v, cooling_mode="fine_structure", aeos_retention=True, seed=100)
         sn_energy_sweep.append({
@@ -1816,12 +1934,26 @@ def main():
             "dust_f_dust_self": r_du["f_dust_only_given_self"],
             "dust_f_dust_ext": r_du["f_dust_only_given_ext"],
             "dust_coex_Myr": r_du["coexistence_Myr"], "dust_M_trans_med": r_du["M_trans_median_Msun"],
+            "dust_mean_Ms_over_Mt_all": r_du["mean_Msfrd_over_Mtarget_all"],
+            "dust_mean_Ms_over_Mt_zge20": r_du["mean_Msfrd_over_Mtarget_zge20"],
+            "dust_max_MZ_over_Msfrd": r_du["max_MZ_over_Msfrd"],
             "fs_z_cross": r_fs["z_cross"], "fs_f_self": r_fs["f_self_direct"],
             "fs_f_merger": r_fs["f_merger"], "fs_f_ext": r_fs["f_ext"], "fs_coex_Myr": r_fs["coexistence_Myr"],
         })
         print(f"  [SN E51={E51_v:5.1f}] Dust: z_x={r_du['z_cross']:5.2f}, self/mrg/ext={r_du['f_self_direct']:.2f}/{r_du['f_merger']:.2f}/{r_du['f_ext']:.2f} "
               f"(ext3/2={r_du['f_ext_from_pop3']:.2f}/{r_du['f_ext_from_pop2']:.2f}), f_duOnly(all/S/E)={r_du['f_dust_only_all']:.2f}/{r_du['f_dust_only_given_self']:.2f}/{r_du['f_dust_only_given_ext']:.2f} | "
               f"FS: z_x={r_fs['z_cross']:5.2f}, f_ext={r_fs['f_ext']:.2f}")
+
+    # Legacy fixed-rate (1 SN / 60 M_sun) comparison at PISN energies E51=30, 100
+    sn_energy_legacy_check = []
+    for E51_v in [30.0, 100.0]:
+        r_leg = run_cosmological_enrichment(forest_op, partA_fits, mono_E51=E51_v, cooling_mode="dust",
+                                            aeos_retention=True, pop3_mass_mode="target_legacy", seed=100)
+        sn_energy_legacy_check.append({
+            "E51": E51_v, "dust_z_cross": r_leg["z_cross"], "dust_f_self": r_leg["f_self_direct"],
+            "dust_f_merger": r_leg["f_merger"], "dust_f_ext": r_leg["f_ext"],
+            "dust_f_dust_only": r_leg["f_dust_only_all"], "max_MZ_over_Msfrd": r_leg["max_MZ_over_Msfrd"],
+        })
 
     # B2. IMF comparison (Meziani+ 2026 alpha=1.9 no-PISN vs Aeos20 vs TopHeavy alpha=1.3 PISN vs Flat alpha=1.0 PISN)
     imf_comparison = {}
@@ -1962,7 +2094,7 @@ def main():
 
     # B4b. Mono-energetic SN crossover & Part B dust-threshold offset robustness checks
     sn_dil_check = []
-    for E51_v in [1.0, 10.0, 30.0, 100.0]:
+    for E51_v in [1.0, 10.0, 30.0, 70.0, 100.0]:
         row_sd = {"E51": E51_v}
         for mode in ["Mrec_actual", "Mh_SN"]:
             rd = run_cosmological_enrichment(forest_op, partA_fits, mono_E51=E51_v, cooling_mode="dust",
@@ -1974,6 +2106,105 @@ def main():
                 "dust_f_dust_only": rd["f_dust_only_all"], "fs_z_cross": rf["z_cross"], "fs_f_ext": rf["f_ext"],
             }
         sn_dil_check.append(row_sd)
+
+    # B5. Pop III Mass-Accounting & Stochastic Stopping-Rule Sensitivity across all 4 IMFs (including Flat)
+    print("\n=== PART B5: Pop III Mass-Accounting & Stopping-Rule Sensitivity (all 4 IMFs) ===")
+    mass_acct_sens = {"z_end_5": {}, "z_end_4": {}}
+    mass_modes_check = ["sampled_stop_after", "sampled_zt_poisson", "sampled_stop_nearest", "target_legacy"]
+    def _trim_mass(d_in):
+        keys = [
+            "z_first_pop2_1e6", "z_cross", "z_peak_pop3", "sfrd3_peak",
+            "f_self_direct", "f_merger", "f_ext", "f_ext_from_pop3", "f_ext_from_pop2",
+            "f_dust_only_all", "Q_Z_unbiased_z10", "Q_Z_unbiased_z5",
+            "coex_post_cross_Myr", "coex_full_1e6_Myr", "z_last_pop3_1e6",
+            "mean_Msfrd_over_Mtarget_all", "mean_Msfrd_over_Mtarget_zge20",
+            "mean_Macc_over_Mtarget_all", "mean_Macc_over_Mtarget_zge20",
+            "global_Msfrd_over_Macc", "global_yZ_over_Msfrd", "global_E51_over_Msfrd",
+            "frac_last_gt_Mtarget_all", "frac_last_gt_Mtarget_zge20",
+            "max_star_over_Msfrd", "max_MZ_over_Msfrd", "max_eps3_eff",
+        ]
+        return {k: d_in[k] for k in keys}
+
+    for imf_name, eps3 in [
+        ("Meziani26_alpha1.9_noPISN", 6.8e-4),
+        ("Aeos20_noPISN", 1.0e-3),
+        ("TopHeavy_alpha1.3_PISN", 1.0e-3),
+        ("Flat_alpha1.0_PISN", 1.0e-3),
+    ]:
+        mass_acct_sens["z_end_5"][imf_name] = {}
+        mass_acct_sens["z_end_4"][imf_name] = {}
+        for mm in mass_modes_check:
+            if mm == "sampled_stop_after":
+                rm = imf_comparison[imf_name]["dust_AeosRet"]
+                rm4 = coex_reion_z4[imf_name]["uniform_zre8.5"]
+            else:
+                rm = run_cosmological_enrichment(forest_op, partA_fits, imf_mode=imf_name, cooling_mode="dust",
+                                                 aeos_retention=True, pop3_mass_mode=mm, seed=200, eps_pop3=eps3)
+                rm4 = run_cosmological_enrichment(forest_z4, partA_fits, imf_mode=imf_name, cooling_mode="dust",
+                                                  aeos_retention=True, z_re_mid=8.5, pop3_mass_mode=mm,
+                                                  seed=200, eps_pop3=eps3)
+            mass_acct_sens["z_end_5"][imf_name][mm] = _trim_mass(rm)
+            mass_acct_sens["z_end_4"][imf_name][mm] = _trim_mass(rm4)
+        s_a = mass_acct_sens["z_end_5"][imf_name]["sampled_stop_after"]
+        s_p = mass_acct_sens["z_end_5"][imf_name]["sampled_zt_poisson"]
+        s_n = mass_acct_sens["z_end_5"][imf_name]["sampled_stop_nearest"]
+        s_l = mass_acct_sens["z_end_5"][imf_name]["target_legacy"]
+        print(f"  [MassAcct {imf_name:25s}] z_x: stop_after={s_a['z_cross']:.2f} (<Ms/Mt>={s_a['mean_Msfrd_over_Mtarget_all']:.2f}/{s_a['mean_Msfrd_over_Mtarget_zge20']:.2f}), "
+              f"zt_pois={s_p['z_cross']:.2f}, stop_near={s_n['z_cross']:.2f}, legacy={s_l['z_cross']:.2f} "
+              f"| max_m/Ms={s_a['max_star_over_Msfrd']:.2f} vs leg {s_l['max_star_over_Msfrd']:.2f}")
+
+    # B5b. Analytic Wald-identity IMF yield & energy conservation audit (M_target = 50, 100 M_sun; 30k draws each)
+    imf_cons_audit = {}
+    rng_aud = np.random.default_rng(777)
+    imf_aud_specs = {
+        "Meziani26_alpha1.9_noPISN": (1.9, 1.0, 100.0, False),
+        "Aeos20_noPISN":             (2.3, 10.0, 100.0, False),
+        "TopHeavy_alpha1.3_PISN":    (1.3, 10.0, 300.0, True),
+        "Flat_alpha1.0_PISN":        (1.0, 10.0, 300.0, True),
+    }
+    for imf_name, (alpha_a, mlo_a, mhi_a, pisn_a) in imf_aud_specs.items():
+        def _yZ_m(m):
+            if 10.0 <= m < 25.0: return 0.10 * m
+            if 25.0 <= m < 40.0: return 0.5 * (0.015 * m + 0.15 * m)
+            if pisn_a and 140.0 <= m <= 260.0: return 0.45 * m
+            return 0.0
+        def _E51_m(m):
+            if 10.0 <= m < 25.0: return 1.0
+            if 25.0 <= m < 40.0: return 0.5 * (0.3 + 10.0)
+            if pisn_a and 140.0 <= m <= 260.0: return 10.0 + 90.0 * (m - 140.0) / 120.0
+            return 0.0
+        norm_a, _ = quad(lambda m: m ** (-alpha_a), mlo_a, mhi_a)
+        m_mean_a, _ = quad(lambda m: m * (m ** (-alpha_a)) / norm_a, mlo_a, mhi_a)
+        segs_a = [(mlo_a, 10.0), (10.0, 25.0), (25.0, 40.0), (40.0, min(140.0, mhi_a)),
+                  (min(140.0, mhi_a), min(260.0, mhi_a)), (min(260.0, mhi_a), mhi_a)]
+        yZ_mean_a = sum(quad(lambda m: _yZ_m(m) * (m ** (-alpha_a)) / norm_a, a, b)[0] for a, b in segs_a if b > a)
+        E_mean_a = sum(quad(lambda m: _E51_m(m) * (m ** (-alpha_a)) / norm_a, a, b)[0] for a, b in segs_a if b > a)
+        yZ_per_M_a = float(yZ_mean_a / m_mean_a)
+        E_per_M_a = float(E_mean_a / m_mean_a)
+        imf_cons_audit[imf_name] = {
+            "analytic_m_mean": float(m_mean_a),
+            "analytic_yZ_per_Msun": yZ_per_M_a,
+            "analytic_E51_per_Msun": E_per_M_a,
+            "cosmo_yZ_over_analytic_z5": {
+                mm: float(mass_acct_sens["z_end_5"][imf_name][mm]["global_yZ_over_Msfrd"] / yZ_per_M_a)
+                for mm in mass_modes_check
+            },
+            "mc_30k": {},
+        }
+        for Mt_a in [50.0, 100.0]:
+            k_mt = f"Mt_{int(Mt_a)}"
+            imf_cons_audit[imf_name]["mc_30k"][k_mt] = {}
+            for mm in mass_modes_check:
+                tE, tMZ, tMs, tMa = 0.0, 0.0, 0.0, 0.0
+                for _ in range(30000):
+                    Ea, MZa, _, _, Msa, Maa, _, _ = sample_pop3_sn_properties(rng_aud, imf_name, Mt_a, pop3_mass_mode=mm)
+                    tE += Ea; tMZ += MZa; tMs += Msa; tMa += Maa
+                imf_cons_audit[imf_name]["mc_30k"][k_mt][mm] = {
+                    "Msfrd_over_Macc": float(tMs / tMa),
+                    "yZ_per_Msfrd_over_analytic": float((tMZ / tMs) / yZ_per_M_a),
+                    "E51_per_Msfrd_over_analytic": float((tE / tMs) / E_per_M_a),
+                }
+    mass_acct_sens["imf_conservation_audit"] = imf_cons_audit
 
     dust_offset_check = {}
     for shift_lbl, d_shift in [("S12_eq17_m0p181dex", -0.181), ("nhi_1e13_p0p124dex", +0.124)]:
@@ -1992,11 +2223,13 @@ def main():
         "hmf_validation": hmf_val,
         "hmf_validation_z4": hmf_val_z4,
         "sn_energy_sweep": sn_energy_sweep,
+        "sn_energy_legacy_check": sn_energy_legacy_check,
         "sn_energy_dilution_check": sn_dil_check,
         "dust_threshold_offset_check": dust_offset_check,
         "imf_comparison": imf_comparison,
         "coexistence_reionization_z4": coex_reion_z4,
         "self_enrichment_dilution_sensitivity": dilution_sens,
+        "pop3_mass_accounting_sensitivity": mass_acct_sens,
     }
 
     # =========================================================================
@@ -2049,20 +2282,74 @@ def main():
         })
 
     # C5. Multi-seed Monte Carlo variance check (5 independent forests+seeds at operating scale=1.0)
-    # Also checks 5-seed MC stability of Point 3 dilution closures (TopHeavy) and Point 2 z_end=4.0 patchy/uniform coexistence!
-    seed_fext, seed_zx, seed_fdu = [], [], []
+    # Checks 5-seed MC stability of baseline, Point 3 dilution closures (TopHeavy), AND all 4 IMFs x 4 mass-accounting modes!
+    mc5_seeds = [101, 202, 303, 404, 505]
+    mc5_forests = [(s, generate_cosmological_tree_forest(scale_factor=1.0, dz=0.25, seed=s)) for s in mc5_seeds]
+    seed_fext, seed_zx, seed_fdu, seed_pk, seed_q10 = [], [], [], [], []
     seed_dil_th = {"Mrec_actual": [], "0.5Mret": [], "Mh_SN": []}
-    for s in [101, 202, 303, 404, 505]:
-        fr_s = generate_cosmological_tree_forest(scale_factor=1.0, dz=0.25, seed=s)
+    for s, fr_s in mc5_forests:
         rc = run_cosmological_enrichment(fr_s, partA_fits, imf_mode="TopHeavy_alpha1.3_PISN",
                                          cooling_mode="dust", aeos_retention=True, seed=s)
         seed_fext.append(rc["f_ext"])
         seed_zx.append(rc["z_cross"])
         seed_fdu.append(rc["f_dust_only_all"])
+        seed_pk.append(rc["sfrd3_peak"])
+        seed_q10.append(rc["Q_Z_unbiased_z10"])
         for dm in seed_dil_th:
             rc_d = run_cosmological_enrichment(fr_s, partA_fits, imf_mode="TopHeavy_alpha1.3_PISN",
                                                cooling_mode="dust", aeos_retention=True, self_gas_mode=dm, seed=s)
             seed_dil_th[dm].append(rc_d["f_dust_only_all"])
+
+    mass_mc_5seeds = {}
+    for imf_name, eps3 in [
+        ("Meziani26_alpha1.9_noPISN", 6.8e-4),
+        ("Aeos20_noPISN", 1.0e-3),
+        ("TopHeavy_alpha1.3_PISN", 1.0e-3),
+        ("Flat_alpha1.0_PISN", 1.0e-3),
+    ]:
+        mass_mc_5seeds[imf_name] = {}
+        for mm in mass_modes_check:
+            if imf_name == "TopHeavy_alpha1.3_PISN" and mm == "sampled_stop_after":
+                mass_mc_5seeds[imf_name][mm] = {
+                    "z_cross_mean_std": [float(np.mean(seed_zx)), float(np.std(seed_zx))],
+                    "f_ext_mean_std": [float(np.mean(seed_fext)), float(np.std(seed_fext))],
+                    "f_dust_only_mean_std": [float(np.mean(seed_fdu)), float(np.std(seed_fdu))],
+                    "sfrd3_peak_mean_std": [float(np.mean(seed_pk)), float(np.std(seed_pk))],
+                    "Q_Z_z10_mean_std": [float(np.mean(seed_q10)), float(np.std(seed_q10))],
+                }
+                continue
+            zxs_m, fexts_m, fdus_m, pks_m, q10s_m = [], [], [], [], []
+            for s, fr_s in mc5_forests:
+                rm_s = run_cosmological_enrichment(fr_s, partA_fits, imf_mode=imf_name, cooling_mode="dust",
+                                                   aeos_retention=True, pop3_mass_mode=mm, seed=s, eps_pop3=eps3)
+                zxs_m.append(rm_s["z_cross"])
+                fexts_m.append(rm_s["f_ext"])
+                fdus_m.append(rm_s["f_dust_only_all"])
+                pks_m.append(rm_s["sfrd3_peak"])
+                q10s_m.append(rm_s["Q_Z_unbiased_z10"])
+            mass_mc_5seeds[imf_name][mm] = {
+                "z_cross_mean_std": [float(np.mean(zxs_m)), float(np.std(zxs_m))],
+                "f_ext_mean_std": [float(np.mean(fexts_m)), float(np.std(fexts_m))],
+                "f_dust_only_mean_std": [float(np.mean(fdus_m)), float(np.std(fdus_m))],
+                "sfrd3_peak_mean_std": [float(np.mean(pks_m)), float(np.std(pks_m))],
+                "Q_Z_z10_mean_std": [float(np.mean(q10s_m)), float(np.std(q10s_m))],
+            }
+
+    sn_cross_5seeds = {}
+    for E51_c in [30.0, 70.0, 100.0]:
+        fs_c, fe_c, zx_c = [], [], []
+        for s, fr_s in mc5_forests:
+            rc_e = run_cosmological_enrichment(fr_s, partA_fits, mono_E51=E51_c, cooling_mode="dust",
+                                               aeos_retention=True, seed=s)
+            fs_c.append(rc_e["f_self_direct"])
+            fe_c.append(rc_e["f_ext"])
+            zx_c.append(rc_e["z_cross"])
+        sn_cross_5seeds[f"E51_{int(E51_c)}"] = {
+            "f_self_mean_std": [float(np.mean(fs_c)), float(np.std(fs_c))],
+            "f_ext_mean_std": [float(np.mean(fe_c)), float(np.std(fe_c))],
+            "z_cross_mean_std": [float(np.mean(zx_c)), float(np.std(zx_c))],
+        }
+
     conv["eps_mc_scatter_5seeds"] = {
         "f_ext_mean": float(np.mean(seed_fext)), "f_ext_std": float(np.std(seed_fext)),
         "z_cross_mean": float(np.mean(seed_zx)), "z_cross_std": float(np.std(seed_zx)),
@@ -2073,6 +2360,8 @@ def main():
             "0.5Mret": [float(np.mean(seed_dil_th["0.5Mret"])), float(np.std(seed_dil_th["0.5Mret"]))],
             "Mh_SN": [float(np.mean(seed_dil_th["Mh_SN"])), float(np.std(seed_dil_th["Mh_SN"]))],
         },
+        "pop3_mass_accounting_5seeds": mass_mc_5seeds,
+        "sn_energy_crossover_5seeds": sn_cross_5seeds,
     }
 
     # C6. Multi-seed z_end=4.0 patchy & uniform coexistence stability (5 seeds, Meziani26 & TopHeavy)
