@@ -2,9 +2,9 @@
 """End-to-end experiment launcher for PC-016009 (cGENIE worbe2, 36x36x8).
 
 Encodes the complete restart chain for both the original submission runs and
-the review-revision runs (extended dt/2 convergence & mechanism diagnostics,
+the review-revision runs (extended dt/2 sensitivity & freshwater-compensation diagnostics,
 multi-millennial 278 ppm ON control, gradual SRM phase-out, and slow-ramp /
-equilibrium 2xCO2 runs started from the tuned scl_fwf=0.65 278 ppm state).
+constant 2xCO2 runs started from the drifting scl_fwf=0.65 278 ppm control).
 
 Usage:
     python3 run_experiments.py --runs-dir /path/to/runs --group core
@@ -131,7 +131,7 @@ EXPERIMENTS = {
         group="original_extra", parent="fwf_0p65_4x", years=1000, co2_ppm=1112.0, scl_fwf=0.65, itstp_yr=10,
     ),
 
-    # --- Stage 2: SRM-masked 4xCO2 equilibrium & matched CO2 step (from fwf_0p65_on yr 600) ---
+    # --- Stage 2: SRM-masked 4xCO2 control & matched CO2 step (from fwf_0p65_on yr 600) ---
     "srm_0p65_4x_eq": dict(
         # yr-400 restart goldstein/rst.1 md5: ade5bb1257c69ab0659569bb680e941b
         group="core", parent="fwf_0p65_on", years=400, co2_ppm=1112.0, scl_fwf=0.65,
@@ -176,7 +176,7 @@ EXPERIMENTS = {
         forcings_rows=const_forcings(600, 1112.0, 1368.0), itstp_yr=10, nyear=192,
     ),
 
-    # --- Stage 4: Multi-millennial 278 ppm ON control & slow-ramp / eq 2xCO2 (Request 2) ---
+    # --- Stage 4: Multi-millennial 278 ppm ON control & slow-ramp / constant 2xCO2 ---
     "ctrl_0p65_on_ext_3400": dict(
         group="revision", parent="fwf_0p65_on", years=3400, co2_ppm=278.0, scl_fwf=0.65, itstp_yr=20,
     ),

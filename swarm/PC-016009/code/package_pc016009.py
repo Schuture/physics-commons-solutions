@@ -245,12 +245,14 @@ def main():
     ax = axes[0]
     on070_key = "fwf0p7_on_long" if "fwf0p7_on_long" in D else "fwf0p7_on"
     on065_key = "fwf0p65_on_long" if "fwf0p65_on_long" in D else "fwf0p65_on"
+    lbl070 = f"scl_fwf=0.70 ON ({int(D[on070_key][-1,0]):,} yr)" if on070_key in D else "scl_fwf=0.70 ON"
+    lbl065 = f"scl_fwf=0.65 ON ({int(D[on065_key][-1,0]):,} yr)" if on065_key in D else "scl_fwf=0.65 ON"
     for key, lbl, col, ls in [
         ("spin_pi", "scl_fwf=1.00 ON", "#1f77b4", "-"),
         ("spin_off", "scl_fwf=1.00 hosed→recovers", "#1f77b4", "--"),
-        (on070_key, f"scl_fwf=0.70 ON ({int(D[on070_key][-1,0]):,} yr)", "#2ca02c", "-"),
+        (on070_key, lbl070, "#2ca02c", "-"),
         ("fwf0p7_off", "scl_fwf=0.70 OFF (1,500 yr)", "#2ca02c", "--"),
-        (on065_key, f"scl_fwf=0.65 ON ({int(D[on065_key][-1,0]):,} yr)", "#d62728", "-"),
+        (on065_key, lbl065, "#d62728", "-"),
         ("fwf0p65_off", "scl_fwf=0.65 OFF (1,200 yr)", "#d62728", "--"),
         ("fwf0p4_on", "scl_fwf=0.40 ON (unstable)", "#9467bd", "-"),
         ("fwf0p4_off", "scl_fwf=0.40 OFF", "#9467bd", "--"),
@@ -264,18 +266,19 @@ def main():
     ax.legend(fontsize=7.4, loc="lower right", framealpha=0.92)
 
     ax = axes[1]
-    fwf_vals = [0.40, 0.65, 0.70, 1.00]
-    on_end = [D["fwf0p4_on"][-1, 4], D[on065_key][-1, 4],
-              D[on070_key][-1, 4], D["spin_pi"][-1, 4]]
-    off_end = [D["fwf0p4_off"][-1, 4], D["fwf0p65_off"][-1, 4],
-               D["fwf0p7_off"][-1, 4], D["spin_off"][-1, 4]]
+    on_pts = [(v, D[k][-1, 4]) for v, k in [(0.40, "fwf0p4_on"), (0.65, on065_key), (0.70, on070_key), (1.00, "spin_pi")] if k in D]
+    off_pts = [(v, D[k][-1, 4]) for v, k in [(0.40, "fwf0p4_off"), (0.65, "fwf0p65_off"), (0.70, "fwf0p7_off"), (1.00, "spin_off")] if k in D]
     ax.axvspan(0.62, 0.75, color="#ffebcc", alpha=0.7, label="Tested bistable / slow-drift band")
-    ax.plot(fwf_vals, on_end, "o-", color="#1f77b4", lw=2, ms=7, label="Strong (ON) branch end state")
-    ax.plot(fwf_vals, off_end, "s--", color="#d62728", lw=2, ms=7, label="Post-hosing (OFF) end state")
-    ax.annotate("unstable ON\n(drifting down)", xy=(0.40, on_end[0]), xytext=(0.43, 8.8),
-                arrowprops=dict(arrowstyle="->", lw=1), fontsize=8)
-    ax.annotate("monostable\n(recovers in ~1,200 yr)", xy=(1.00, off_end[-1]), xytext=(0.74, 12.2),
-                arrowprops=dict(arrowstyle="->", lw=1), fontsize=8)
+    if on_pts:
+        ax.plot([p[0] for p in on_pts], [p[1] for p in on_pts], "o-", color="#1f77b4", lw=2, ms=7, label="Unforced ON-start end state")
+    if off_pts:
+        ax.plot([p[0] for p in off_pts], [p[1] for p in off_pts], "s--", color="#d62728", lw=2, ms=7, label="Post-hosing (OFF) end state")
+    if "fwf0p4_on" in D:
+        ax.annotate("unstable ON\n(drifting down)", xy=(0.40, D["fwf0p4_on"][-1, 4]), xytext=(0.43, 8.8),
+                    arrowprops=dict(arrowstyle="->", lw=1), fontsize=8)
+    if "spin_off" in D:
+        ax.annotate("monostable\n(recovers in ~1,200 yr)", xy=(1.00, D["spin_off"][-1, 4]), xytext=(0.74, 12.2),
+                    arrowprops=dict(arrowstyle="->", lw=1), fontsize=8)
     ax.set_xlabel("Freshwater-adjustment scale scl_fwf")
     ax.set_ylabel("AMOC max [Sv]")
     ax.set_title("B. Bistability regime in cGENIE worbe2 (278 ppm)")
@@ -286,16 +289,16 @@ def main():
     fig.savefig(os.path.join(fig_out, "fig1_bistability_fwf.png"), bbox_inches="tight")
     plt.close(fig)
 
-    # FIG 2: CO2 forcing response (including slow ramp & eq from tuned 278 ppm ON) + SRM balance
+    # FIG 2: CO2 forcing response (including slow ramp & constant 2xCO2 from drifting 278 ppm control) + SRM balance
     fig, axes = plt.subplots(1, 2, figsize=(11.6, 4.6))
     ax = axes[0]
     for key, lbl, col, ls in [
-        ("fwf0p65_on", "0.65 | 1×CO2 (278 ppm) ON", "#1f77b4", "-"),
+        ("fwf0p65_on", "0.65 | 1×CO2 (278 ppm) ON (drifting)", "#1f77b4", "-"),
         ("fwf0p65_off", "0.65 | 1×CO2 (278 ppm) OFF", "#1f77b4", ":"),
         ("srm_0p65_4x_eq", "0.65 | 4×CO2 + SRM (S=1322.3)", "#2ca02c", "-"),
         ("fwf0p65_2x", "0.65 | 2×CO2 step (from spin_pi)", "#ff7f0e", ":"),
-        ("eq_0p65_2x_from_on", "0.65 | 2×CO2 eq (from tuned yr-4000 ON)", "#ff7f0e", "-"),
-        ("ramp_0p65_co2_slow_2x", "0.65 | Slow CO2 ramp 1×→2× (800 yr + hold)", "#e377c2", "-"),
+        ("eq_0p65_2x_from_on", "0.65 | 2×CO2 const. (from drifting yr-4000 ON)", "#ff7f0e", "-"),
+        ("ramp_0p65_co2_slow_2x", "0.65 | Slow CO2 ramp 1×→2× (from drifting ON)", "#e377c2", "-"),
         ("fwf0p65_4x_from_spinpi", "0.65 | 4×CO2 step (from spin_pi)", "#7f0000", "--"),
         ("fwf1_co2_4x", "1.00 | 4×CO2 (monostable)", "#7f7f7f", "--"),
     ]:
@@ -303,17 +306,17 @@ def main():
             ax.plot(D[key][:, 0], D[key][:, 4], color=col, ls=ls, lw=1.9, label=lbl)
     ax.set_xlabel("Model year (from run start)")
     ax.set_ylabel("AMOC max [Sv]")
-    ax.set_title("A. CO2 steps, slow ramp & equilibria (scl_fwf=0.65 vs 1.00)")
+    ax.set_title("A. Tested CO2 step, ramp & constant paths (scl_fwf=0.65 vs 1.00)")
     ax.set_xlim(0, 1850)
     ax.set_ylim(1.5, 16.5)
     ax.legend(fontsize=7.0, loc="upper right", framealpha=0.92)
 
     ax = axes[1]
     for key, lbl, col, ls in [
-        ("fwf0p65_on", "0.65 | 1×CO2 (278 ppm) ON", "#1f77b4", "-"),
+        ("fwf0p65_on", "0.65 | 1×CO2 (278 ppm) ON (drifting)", "#1f77b4", "-"),
         ("srm_0p65_4x_eq", "0.65 | 4×CO2 + SRM (S=1322.3)", "#2ca02c", "-"),
-        ("eq_0p65_2x_from_on", "0.65 | 2×CO2 eq (from tuned ON)", "#ff7f0e", "-"),
-        ("ramp_0p65_co2_slow_2x", "0.65 | Slow CO2 ramp 1×→2×", "#e377c2", "-"),
+        ("eq_0p65_2x_from_on", "0.65 | 2×CO2 const. (from drifting ON)", "#ff7f0e", "-"),
+        ("ramp_0p65_co2_slow_2x", "0.65 | Slow CO2 ramp 1×→2× (from drifting ON)", "#e377c2", "-"),
         ("fwf0p65_4x_from_spinpi", "0.65 | 4×CO2 (1112 ppm)", "#7f0000", "-"),
         ("fwf1_co2_4x_srm", "1.00 | 4×CO2 + SRM (S=1322.3)", "#17becf", "--"),
     ]:
@@ -323,7 +326,7 @@ def main():
     ax.set_ylabel("Mean air temperature 0.5*(T_NH + T_SH) [°C]")
     ax.set_title("B. Radiative balance & SRM cancellation (ΔF_CO2=8.0 W/m²)")
     ax.set_xlim(0, 1850)
-    ax.legend(fontsize=7.3, loc="center right", framealpha=0.92)
+    ax.legend(fontsize=7.2, loc="lower right", framealpha=0.92)
     fig.tight_layout()
     fig.savefig(os.path.join(fig_out, "fig2_co2_collapse_and_srm_eq.png"), bbox_inches="tight")
     plt.close(fig)
@@ -393,7 +396,7 @@ def main():
     fig.savefig(os.path.join(fig_out, "fig4_deep_reversal_and_seesaw.png"), bbox_inches="tight")
     plt.close(fig)
 
-    # FIG 5: Timestep convergence (2,600 yr) & surflux.F:723 freshwater-flux mechanism
+    # FIG 5: Timestep sensitivity (2,600 yr) & freshwater-flux shift diagnostics
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 4.4))
     dt_curves = [
         ("pc09_0p65_4x_tau0", "Base: nyear=96, ndta=5, scl_fwf=0.65", "#d62728", "-"),
@@ -409,13 +412,13 @@ def main():
         axes[1].plot(arr[:, 0], arr[:, 13], color=col, ls=ls, lw=2.0, label=lbl)
     axes[0].set_xlabel("Years after abrupt SRM termination")
     axes[0].set_ylabel("AMOC max [Sv]")
-    axes[0].set_title("A. Timestep convergence & FWF-compensation check")
+    axes[0].set_title("A. Half-timestep trajectory & FWF-compensation check")
     axes[0].set_ylim(2.0, 11.5)
     axes[0].legend(fontsize=7.3, loc="upper right", framealpha=0.92)
 
     axes[1].set_xlabel("Years after abrupt SRM termination")
     axes[1].set_ylabel("Atlantic net freshwater flux fw_atl [Sv]")
-    axes[1].set_title("B. Hydrologic shift from surflux.F:723 rainout cadence")
+    axes[1].set_title("B. Atlantic freshwater-flux shift under nyear=192 vs 96")
     axes[1].legend(fontsize=7.3, loc="lower right", framealpha=0.92)
     fig.tight_layout()
     fig.savefig(os.path.join(fig_out, "fig5_dt2_convergence_and_mechanism.png"), bbox_inches="tight")
