@@ -920,27 +920,83 @@ def run_dns_matched_edqnm():
             Ms = 1e-3 * EVh * Ms / np.sum(Ms * ed.dk)  # exact same 1e-3 seed as DNS!
             t_ev = np.linspace(10.0, 45.0, 351)
             sm = ed.integrate_bdf(Eh, Ms, (10.0, 45.0), nu, eta, Fk, t_eval=t_ev, rtol=1e-6, atol=1e-13)
-            EM_t = np.sum(np.maximum(0.0, sm.y[ed.N:, :]) * ed.dk[:, None], axis=0)
-            EV_t = np.sum(np.maximum(0.0, sm.y[:ed.N, :]) * ed.dk[:, None], axis=0)
-            Ef = np.maximum(0.0, sm.y[:ed.N, -1])
-            Mf = np.maximum(0.0, sm.y[ed.N:, -1])
+            E_all = np.maximum(0.0, sm.y[:ed.N, :])
+            M_all = np.maximum(0.0, sm.y[ed.N:, :])
+            EM_t = np.sum(M_all * ed.dk[:, None], axis=0)
+            EV_t = np.sum(E_all * ed.dk[:, None], axis=0)
+            chi_t = EM_t / np.maximum(EV_t, 1e-30)
+            Ef = E_all[:, -1]
+            Mf = M_all[:, -1]
             dg_f = ed.diagnostics(Ef, Mf, nu, eta, Fk, 45.0)
             EM_sat = dg_f["EM"]
-            nl = (EM_t >= 0.08 * EM_sat) & (EM_t <= 0.55 * EM_sat)
-            zeta_l = float(np.polyfit(t_ev[nl], EM_t[nl], 1)[0]) if np.sum(nl) >= 4 else np.nan
+
+            def _window_stats(lo_frac, hi_frac):
+                mask = (EM_t >= lo_frac * EM_sat) & (EM_t <= hi_frac * EM_sat)
+                idxs = np.where(mask)[0]
+                if len(idxs) < 4:
+                    return {}
+                t_m, y_m = t_ev[mask], EM_t[mask]
+                coef = np.polyfit(t_m, y_m, 1)
+                y_hat = np.polyval(coef, t_m)
+                r2 = float(1.0 - np.sum((y_m - y_hat) ** 2) / (np.sum((y_m - np.mean(y_m)) ** 2) + 1e-30))
+                ks_nat_l, ks_int_l, kM_l = [], [], []
+                r_nat_l, r_int_l, r_kd21_l, r_kd32_l = [], [], [], []
+                fle4_l, fle6_l = [], []
+                for ii in idxs:
+                    dgi = ed.diagnostics(E_all[:, ii], M_all[:, ii], nu, eta, Fk, float(t_ev[ii]))
+                    si21 = ed.integer_shell_stretching(dgi["ch_MtoV"], M_all[:, ii], kdeal=21)
+                    si32 = ed.integer_shell_stretching(dgi["ch_MtoV"], M_all[:, ii], kdeal=32)
+                    ks_nat_l.append(dgi["k_stretch"])
+                    ks_int_l.append(si21["k_stretch_int"])
+                    kM_l.append(dgi["k_M"])
+                    r_nat_l.append(dgi["k_stretch"] / dgi["k_M"])
+                    r_int_l.append(si21["k_str_over_k_M_int"])
+                    r_kd21_l.append(si21["k_str_over_k_M_int_kdeal"])
+                    r_kd32_l.append(si32["k_str_over_k_M_int_kdeal"])
+                    fle4_l.append(si21["frac_extract_k_le_4"])
+                    fle6_l.append(si21["frac_extract_k_le_6"])
+                return {
+                    "n": int(len(idxs)),
+                    "zeta_lin": round(float(coef[0]), 5),
+                    "zeta_r2": round(r2, 5),
+                    "k_stretch_nat": round(float(np.mean(ks_nat_l)), 3),
+                    "k_stretch_int": round(float(np.mean(ks_int_l)), 3),
+                    "k_M": round(float(np.mean(kM_l)), 3),
+                    "k_str_over_k_M_nat": round(float(np.mean(r_nat_l)), 4),
+                    "k_str_over_k_M_int": round(float(np.mean(r_int_l)), 4),
+                    "k_str_over_k_M_int_kd21": round(float(np.mean(r_kd21_l)), 4),
+                    "k_str_over_k_M_int_kd32": round(float(np.mean(r_kd32_l)), 4),
+                    "frac_extract_k_le_4": round(float(np.mean(fle4_l)), 4),
+                    "frac_extract_k_le_6": round(float(np.mean(fle6_l)), 4),
+                }
+
+            w_10_70 = _window_stats(0.10, 0.70)
+            w_08_55 = _window_stats(0.08, 0.55)
             zeta_pk = float(np.max(np.gradient(EM_t, t_ev)))
             i25 = int(np.argmin(np.abs(EM_t - 0.25 * EM_sat)))
-            dg_m = ed.diagnostics(np.maximum(0.0, sm.y[:ed.N, i25]), np.maximum(0.0, sm.y[ed.N:, i25]), nu, eta, Fk, float(t_ev[i25]))
+            dg_m = ed.diagnostics(E_all[:, i25], M_all[:, i25], nu, eta, Fk, float(t_ev[i25]))
+            si_m = ed.integer_shell_stretching(dg_m["ch_MtoV"], M_all[:, i25], kdeal=21)
+            i_c15 = int(np.argmin(np.abs(chi_t - 0.15)))
+            dg_c15 = ed.diagnostics(E_all[:, i_c15], M_all[:, i_c15], nu, eta, Fk, float(t_ev[i_c15]))
+            si_c15 = ed.integer_shell_stretching(dg_c15["ch_MtoV"], M_all[:, i_c15], kdeal=21)
+
             row = {
                 "tag": f"{tag}_{ktag}", "kmin": kmin_v, "nu": nu, "eta": eta, "Pm": nu / eta,
                 "EV_hyd": round(EVh, 4), "Re_sat": round(dg_f["Re"], 2), "Rm_sat": round(dg_f["Rm"], 2),
                 "chi_sat": round(dg_f["chi"], 5), "kM_over_kV_sat": round(dg_f["k_M_over_k_V"], 4),
                 "eps_M_frac_sat": round(dg_f["eps_M"] / max(dg_f["eps_tot"], 1e-30), 5),
-                "zeta_lin": round(zeta_l, 5) if np.isfinite(zeta_l) else None,
+                "zeta_lin": w_10_70.get("zeta_lin"),
+                "zeta_lin_10_70": w_10_70.get("zeta_lin"),
+                "zeta_lin_08_55": w_08_55.get("zeta_lin"),
                 "zeta_peak": round(zeta_pk, 5),
                 "f_nonloc4_mid": round(dg_m["f_nonloc4"], 4),
                 "k_stretch_mid": round(dg_m["k_stretch"], 3),
+                "k_stretch_int_mid": round(si_m["k_stretch_int"], 3),
                 "k_M_mid": round(dg_m["k_M"], 3),
+                "k_str_over_k_M_int_mid": round(si_m["k_str_over_k_M_int"], 4),
+                "frac_extract_k_le_4_chi015": round(si_c15["frac_extract_k_le_4"], 4),
+                "window_10_70": w_10_70,
+                "window_08_55": w_08_55,
             }
             rows.append(row)
             if kmin_v == 1.0:
@@ -956,8 +1012,133 @@ def run_dns_matched_edqnm():
                 }
             print("  Matched EDQNM:", row)
 
+    # Sensitivity audit at Table 6 (nu, eta) parameters (kmin=1.0, F=12):
+    #   shell forcing k in [1.5, 2.5], species-split damping, shell+split combined, and Cs in {0.20, 0.36}
+    sens_audit = []
+    sens_cfgs = [
+        ("DNS_match_Pm1_nu6e3", 0.006, 0.006),
+        ("DNS_match_Pm2",       0.010, 0.005),
+        ("DNS_match_Pm4",       0.016, 0.004),
+        ("DNS_match_Pm8",       0.024, 0.003),
+    ]
+    sens_variants = [
+        ("shell_forcing_Cs026",    False, 0.26, True),
+        ("split_damping_Cs026",    True,  0.26, False),
+        ("shell_plus_split_Cs026", True,  0.26, True),
+        ("smooth_Cs020",           False, 0.20, False),
+        ("smooth_Cs036",           False, 0.36, False),
+    ]
+    ed_cache = {}
+    for vname, sp_flag, cs_v, use_shell in sens_variants:
+        ckey = (sp_flag, cs_v)
+        if ckey not in ed_cache:
+            ed_cache[ckey] = MHD_EDQNM(kmin=1.0, kmax=256.0, F=12, Cs=cs_v, split_damping=sp_flag, include_subshell=True)
+        ed_s = ed_cache[ckey]
+        if use_shell:
+            raw_s = np.where((ed_s.k >= 1.5) & (ed_s.k <= 2.5), 1.0, 0.0)
+            Fk_s = raw_s / np.sum(raw_s * ed_s.dk)
+        else:
+            Fk_s = ed_s.make_forcing(F0=1.0, kf=2.0)
+        for tag, nu, eta in sens_cfgs:
+            E0_s = 1e-2 * Fk_s / np.sum(Fk_s * ed_s.dk)
+            sh_s = ed_s.integrate_bdf(E0_s, np.zeros_like(E0_s), (0.0, 10.0), nu, eta, Fk_s, rtol=1e-6, atol=1e-12)
+            Eh_s = np.maximum(0.0, sh_s.y[:ed_s.N, -1])
+            EVh_s = float(np.sum(Eh_s * ed_s.dk))
+            Ms_s = (ed_s.k ** 4) * np.exp(-2.0 * (ed_s.k / 2.0) ** 2)
+            Ms_s = 1e-3 * EVh_s * Ms_s / np.sum(Ms_s * ed_s.dk)
+            t_ev_s = np.linspace(10.0, 45.0, 351)
+            sm_s = ed_s.integrate_bdf(Eh_s, Ms_s, (10.0, 45.0), nu, eta, Fk_s, t_eval=t_ev_s, rtol=1e-6, atol=1e-13)
+            Ea_s = np.maximum(0.0, sm_s.y[:ed_s.N, :])
+            Ma_s = np.maximum(0.0, sm_s.y[ed_s.N:, :])
+            EMt_s = np.sum(Ma_s * ed_s.dk[:, None], axis=0)
+            EMsat_s = float(EMt_s[-1])
+            dgf_s = ed_s.diagnostics(Ea_s[:, -1], Ma_s[:, -1], nu, eta, Fk_s, 45.0)
+            s_out = {
+                "variant": vname, "base_tag": tag, "nu": nu, "eta": eta, "Pm": nu / eta,
+                "Cs": cs_v, "split_damping": sp_flag, "shell_forcing": use_shell,
+                "Re_sat": round(dgf_s["Re"], 2), "Rm_sat": round(dgf_s["Rm"], 2),
+                "chi_sat": round(dgf_s["chi"], 5),
+            }
+            for wkey, lo_f, hi_f in [("10_70", 0.10, 0.70), ("08_55", 0.08, 0.55)]:
+                ms = (EMt_s >= lo_f * EMsat_s) & (EMt_s <= hi_f * EMsat_s)
+                ixs = np.where(ms)[0]
+                zf = float(np.polyfit(t_ev_s[ms], EMt_s[ms], 1)[0]) if len(ixs) >= 4 else np.nan
+                rs_i, f4_i = [], []
+                for ii in ixs:
+                    dgi = ed_s.diagnostics(Ea_s[:, ii], Ma_s[:, ii], nu, eta, Fk_s, float(t_ev_s[ii]))
+                    si = ed_s.integer_shell_stretching(dgi["ch_MtoV"], Ma_s[:, ii])
+                    rs_i.append(si["k_str_over_k_M_int"])
+                    f4_i.append(si["frac_extract_k_le_4"])
+                s_out[f"zeta_{wkey}"] = round(zf, 5) if np.isfinite(zf) else None
+                s_out[f"kstr_over_kM_int_{wkey}"] = round(float(np.mean(rs_i)), 4) if rs_i else None
+                s_out[f"frac_extract_k_le_4_{wkey}"] = round(float(np.mean(f4_i)), 4) if f4_i else None
+            sens_audit.append(s_out)
+            print("  Sensitivity:", s_out)
+
+    # Also match (Re_sat, Rm_sat) directly to the 3D DNS late-time values at fixed Pm (Cs=0.26, kmin=1.0)
+    re_targets = [
+        ("DNS_match_Pm1_nu6e3", 0.006, 0.006, 113.6),
+        ("DNS_match_Pm2",       0.010, 0.005,  68.3),
+        ("DNS_match_Pm4",       0.016, 0.004,  42.5),
+        ("DNS_match_Pm8",       0.024, 0.003,  26.3),
+    ]
+    ed_re = ed_cache[(False, 0.26)]
+    Fk_re = ed_re.make_forcing(F0=1.0, kf=2.0)
+    for tag, nu0, eta0, Re_tgt in re_targets:
+        scale = 1.16 if (nu0 / eta0) <= 4.0 else 1.27
+        for _ in range(3):
+            nu_e, eta_e = nu0 * scale, eta0 * scale
+            E0_s = 1e-2 * Fk_re / np.sum(Fk_re * ed_re.dk)
+            sh_s = ed_re.integrate_bdf(E0_s, np.zeros_like(E0_s), (0.0, 10.0), nu_e, eta_e, Fk_re, rtol=1e-6, atol=1e-12)
+            Eh_s = np.maximum(0.0, sh_s.y[:ed_re.N, -1])
+            EVh_s = float(np.sum(Eh_s * ed_re.dk))
+            Ms_s = (ed_re.k ** 4) * np.exp(-2.0 * (ed_re.k / 2.0) ** 2)
+            Ms_s = 1e-3 * EVh_s * Ms_s / np.sum(Ms_s * ed_re.dk)
+            t_ev_s = np.linspace(10.0, 45.0, 351)
+            sm_s = ed_re.integrate_bdf(Eh_s, Ms_s, (10.0, 45.0), nu_e, eta_e, Fk_re, t_eval=t_ev_s, rtol=1e-6, atol=1e-13)
+            Ea_s = np.maximum(0.0, sm_s.y[:ed_re.N, :])
+            Ma_s = np.maximum(0.0, sm_s.y[ed_re.N:, :])
+            dgf_s = ed_re.diagnostics(Ea_s[:, -1], Ma_s[:, -1], nu_e, eta_e, Fk_re, 45.0)
+            scale *= (dgf_s["Re"] / Re_tgt)
+        nu_e, eta_e = nu0 * scale, eta0 * scale
+        E0_s = 1e-2 * Fk_re / np.sum(Fk_re * ed_re.dk)
+        sh_s = ed_re.integrate_bdf(E0_s, np.zeros_like(E0_s), (0.0, 10.0), nu_e, eta_e, Fk_re, rtol=1e-6, atol=1e-12)
+        Eh_s = np.maximum(0.0, sh_s.y[:ed_re.N, -1])
+        EVh_s = float(np.sum(Eh_s * ed_re.dk))
+        Ms_s = (ed_re.k ** 4) * np.exp(-2.0 * (ed_re.k / 2.0) ** 2)
+        Ms_s = 1e-3 * EVh_s * Ms_s / np.sum(Ms_s * ed_re.dk)
+        t_ev_s = np.linspace(10.0, 45.0, 351)
+        sm_s = ed_re.integrate_bdf(Eh_s, Ms_s, (10.0, 45.0), nu_e, eta_e, Fk_re, t_eval=t_ev_s, rtol=1e-6, atol=1e-13)
+        Ea_s = np.maximum(0.0, sm_s.y[:ed_re.N, :])
+        Ma_s = np.maximum(0.0, sm_s.y[ed_re.N:, :])
+        EMt_s = np.sum(Ma_s * ed_re.dk[:, None], axis=0)
+        EMsat_s = float(EMt_s[-1])
+        dgf_s = ed_re.diagnostics(Ea_s[:, -1], Ma_s[:, -1], nu_e, eta_e, Fk_re, 45.0)
+        s_out = {
+            "variant": "ReRm_matched_Cs026", "base_tag": tag, "nu": nu0, "eta": eta0,
+            "nu_edqnm": round(nu_e, 6), "eta_edqnm": round(eta_e, 6), "Pm": nu0 / eta0,
+            "Cs": 0.26, "split_damping": False, "shell_forcing": False,
+            "Re_sat": round(dgf_s["Re"], 2), "Rm_sat": round(dgf_s["Rm"], 2),
+            "chi_sat": round(dgf_s["chi"], 5),
+        }
+        for wkey, lo_f, hi_f in [("10_70", 0.10, 0.70), ("08_55", 0.08, 0.55)]:
+            ms = (EMt_s >= lo_f * EMsat_s) & (EMt_s <= hi_f * EMsat_s)
+            ixs = np.where(ms)[0]
+            zf = float(np.polyfit(t_ev_s[ms], EMt_s[ms], 1)[0]) if len(ixs) >= 4 else np.nan
+            rs_i, f4_i = [], []
+            for ii in ixs:
+                dgi = ed_re.diagnostics(Ea_s[:, ii], Ma_s[:, ii], nu_e, eta_e, Fk_re, float(t_ev_s[ii]))
+                si = ed_re.integer_shell_stretching(dgi["ch_MtoV"], Ma_s[:, ii])
+                rs_i.append(si["k_str_over_k_M_int"])
+                f4_i.append(si["frac_extract_k_le_4"])
+            s_out[f"zeta_{wkey}"] = round(zf, 5) if np.isfinite(zf) else None
+            s_out[f"kstr_over_kM_int_{wkey}"] = round(float(np.mean(rs_i)), 4) if rs_i else None
+            s_out[f"frac_extract_k_le_4_{wkey}"] = round(float(np.mean(f4_i)), 4) if f4_i else None
+        sens_audit.append(s_out)
+        print("  Sensitivity:", s_out)
+
     with open(os.path.join(SUB_DIR, "edqnm_dns_matched.json"), "w") as f:
-        json.dump({"runs": rows, "spectra": spectra}, f, indent=2)
+        json.dump({"runs": rows, "sensitivity_audit": sens_audit, "spectra": spectra}, f, indent=2)
     print(f"Saved {SUB_DIR}/edqnm_dns_matched.json")
 
 

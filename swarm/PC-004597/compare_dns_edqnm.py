@@ -20,7 +20,9 @@ import numpy as np
 import pandas as pd
 
 SUB_DIR = os.path.dirname(os.path.abspath(__file__))
-TMP_DIR = os.environ.get("DNS_TMP_DIR", ".tmp/PC-004597")
+_ENV_TMP = os.environ.get("DNS_TMP_DIR", ".tmp/PC-004597")
+_BUNDLED_DNS = os.path.join(SUB_DIR, "dns_data")
+TMP_DIR = _ENV_TMP if glob.glob(os.path.join(_ENV_TMP, "dns_*_ts.csv")) else _BUNDLED_DNS
 
 # Exact run metadata fallback for early-time convergence runs that do not write a final spectra JSON
 FALLBACK_META = {
@@ -66,14 +68,48 @@ def analyze_dns_run(name, ts_path, spec_path):
     kM_kV_late = float(np.mean((df["k_M"] / df["k_V"]).to_numpy()[-n_tail:]))
     epsM_frac_late = float(np.mean((eps_M / (eps_V + eps_M))[-n_tail:]))
 
-    # Nonlinear growth phase: EM in [0.08, 0.70] * EM_max (or chi in [0.02, 0.22])
-    # Report BOTH linear OLS slope of EM(t) and mean instantaneous zeta = (T_ub - eps_M)/eps_in!
+    # Nonlinear growth phase on common windows matched identically to EDQNM:
+    #   Primary:   EM in [0.10, 0.70] * EM_max (rising segment up to i_peak)
+    #   Secondary: EM in [0.08, 0.55] * EM_max (matching original EDQNM window)
+    # Plus EM_late-referenced variants for robustness against saturation fluctuations.
+    i_peak = int(np.argmax(EM))
+    rising = np.arange(len(EM)) <= i_peak
+
+    def _dns_window_stats(lo_frac, hi_frac, EM_ref):
+        mask = (EM >= lo_frac * EM_ref) & (EM <= hi_frac * EM_ref) & rising
+        if np.sum(mask) < 4:
+            return {}
+        coef = np.polyfit(t_rel[mask], EM[mask], 1)
+        y_hat = np.polyval(coef, t_rel[mask])
+        r2 = float(1.0 - np.sum((EM[mask] - y_hat) ** 2) / (np.sum((EM[mask] - np.mean(EM[mask])) ** 2) + 1e-30))
+        sub_all = df[mask]
+        sub_g = sub_all.dropna(subset=["fold_ratio"])
+        out_w = {
+            "n_all": int(len(sub_all)),
+            "n_geom": int(len(sub_g)),
+            "t_rel_start": round(float(t_rel[mask][0]), 2),
+            "t_rel_end": round(float(t_rel[mask][-1]), 2),
+            "zeta_lin": round(float(coef[0]), 5),
+            "zeta_r2": round(r2, 4),
+            "zeta_mean_nl": round(float(np.mean(zeta[mask])), 5),
+            "k_stretch_all": round(float(sub_all["k_stretch"].mean()), 3),
+            "k_M_all": round(float(sub_all["k_M"].mean()), 3),
+            "k_str_over_k_M_all": round(float((sub_all["k_stretch"] / sub_all["k_M"]).mean()), 4),
+        }
+        if len(sub_g) > 0:
+            out_w.update({
+                "k_stretch_geom": round(float(sub_g["k_stretch"].mean()), 3),
+                "k_M_geom": round(float(sub_g["k_M"].mean()), 3),
+                "k_str_over_k_M_geom": round(float((sub_g["k_stretch"] / sub_g["k_M"]).mean()), 4),
+                "k_par_over_k_str": round(float((sub_g["k_par"] / sub_g["k_stretch"]).mean()), 4),
+                "fold_ratio": round(float(sub_g["fold_ratio"].mean()), 4),
+                "kurt_B": round(float(sub_g["kurt_B"].mean()), 3),
+            })
+        return out_w
+
     nl_lo = max(0.02, 0.10 * EM_max)
     nl_hi = min(0.75 * EM_max, max(nl_lo * 2.5, 0.70 * EM_max))
-    nl = (EM >= nl_lo) & (EM <= nl_hi)
-    # Keep only the rising segment up to peak EM
-    i_peak = int(np.argmax(EM))
-    nl = nl & (np.arange(len(EM)) <= i_peak)
+    nl = (EM >= nl_lo) & (EM <= nl_hi) & rising
     if np.sum(nl) >= 4:
         coef = np.polyfit(t_rel[nl], EM[nl], 1)
         zeta_lin = float(coef[0])
@@ -83,6 +119,11 @@ def analyze_dns_run(name, ts_path, spec_path):
         zeta_peak = float(np.max(zeta[:i_peak + 1]))
     else:
         zeta_lin = r2_lin = zeta_mean_nl = zeta_peak = np.nan
+
+    win_10_70 = _dns_window_stats(0.10, 0.70, EM_max)
+    win_08_55 = _dns_window_stats(0.08, 0.55, EM_max)
+    win_10_70_late = _dns_window_stats(0.10, 0.70, EM_late)
+    win_08_55_late = _dns_window_stats(0.08, 0.55, EM_late)
 
     # Also measure fixed-window [t_rel in 4..12] EM(10) and slope for exact grid/dt convergence!
     em_t10 = float(np.interp(10.0, t_rel, EM)) if t_rel[-1] >= 10.0 else np.nan
@@ -171,6 +212,10 @@ def analyze_dns_run(name, ts_path, spec_path):
         "max_H_K_rel": round(float(df["H_K_rel"].max()), 5),
         "max_cfl": round(float(df["cfl"].max()), 3),
         "wall_s": spec.get("wall_s"),
+        "window_10_70": win_10_70,
+        "window_08_55": win_08_55,
+        "window_10_70_emlate": win_10_70_late,
+        "window_08_55_emlate": win_08_55_late,
         "geom_kin": g_kin, "geom_nl": g_nl, "geom_late": g_late,
         "flux_mid": flux_info,
     }
@@ -200,12 +245,24 @@ def main():
         "EM_t10", "EM_t14", "chi_t14", "max_H_K_rel", "max_cfl", "wall_s",
     ]
     with open(os.path.join(SUB_DIR, "dns_summary.csv"), "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=csv_cols + ["fold_nl", "kurt_nl", "k_par_nl", "k_BxJ_nl", "k_stretch_nl", "k_M_nl", "slope_kB_nl"])
+        w = csv.DictWriter(
+            f,
+            fieldnames=csv_cols + [
+                "zeta_lin_08_55", "zeta_r2_08_55", "kstr_kM_10_70_all", "kstr_kM_08_55_all",
+                "fold_nl", "kurt_nl", "k_par_nl", "k_BxJ_nl", "k_stretch_nl", "k_M_nl", "slope_kB_nl",
+            ],
+        )
         w.writeheader()
         for r in dns_runs:
             row = {c: r.get(c, "") for c in csv_cols}
             gn = r.get("geom_nl", {})
+            w10 = r.get("window_10_70", {})
+            w08 = r.get("window_08_55", {})
             row.update({
+                "zeta_lin_08_55": w08.get("zeta_lin", ""),
+                "zeta_r2_08_55": w08.get("zeta_r2", ""),
+                "kstr_kM_10_70_all": w10.get("k_str_over_k_M_all", ""),
+                "kstr_kM_08_55_all": w08.get("k_str_over_k_M_all", ""),
                 "fold_nl": gn.get("fold_ratio", ""),
                 "kurt_nl": gn.get("kurt_B", ""),
                 "k_par_nl": gn.get("k_par", ""),
@@ -218,7 +275,9 @@ def main():
 
     # Direct matched-parameter DNS vs EDQNM confrontation table (full nonlinear+saturation runs)
     ed_path = os.path.join(SUB_DIR, "edqnm_dns_matched.json")
-    ed_matched = json.load(open(ed_path))["runs"] if os.path.exists(ed_path) else []
+    ed_blob = json.load(open(ed_path)) if os.path.exists(ed_path) else {}
+    ed_matched = ed_blob.get("runs", [])
+    ed_sens = ed_blob.get("sensitivity_audit", [])
     confrontation = []
     for dr in dns_runs:
         if dr["t_mhd_end"] < 10.0:
@@ -229,23 +288,69 @@ def main():
         if m10:
             e10 = m10[0]
             e025 = m025[0] if m025 else {}
-            z_dns = dr["zeta_lin"]
-            z_ed10 = e10["zeta_lin"]
-            z_ed025 = e025.get("zeta_lin")
+            w10_d = dr.get("window_10_70", {})
+            w08_d = dr.get("window_08_55", {})
+            w10_e = e10.get("window_10_70", {})
+            w08_e = e10.get("window_08_55", {})
+            w10_e025 = e025.get("window_10_70", {})
+            w08_e025 = e025.get("window_08_55", {})
+            kd_key = "k_str_over_k_M_int_kd32" if dr["kdeal"] >= 32 else "k_str_over_k_M_int_kd21"
+
+            z_d10 = w10_d.get("zeta_lin")
+            z_e10 = w10_e.get("zeta_lin")
+            z_d08 = w08_d.get("zeta_lin")
+            z_e08 = w08_e.get("zeta_lin")
+
+            ks_d10 = w10_d.get("k_str_over_k_M_all")
+            ks_e10 = w10_e.get("k_str_over_k_M_int")
+            ks_e10_kd = w10_e.get(kd_key)
+            ks_d08 = w08_d.get("k_str_over_k_M_all")
+            ks_e08 = w08_e.get("k_str_over_k_M_int")
+            ks_e08_kd = w08_e.get(kd_key)
+
             confrontation.append({
-                "dns_run": dr["run"], "N": dr["N"], "Pm": dr["Pm"], "nu": dr["nu"], "eta": dr["eta"],
+                "dns_run": dr["run"], "N": dr["N"], "kdeal": dr["kdeal"], "Pm": dr["Pm"],
+                "nu": dr["nu"], "eta": dr["eta"],
                 "Re_dns": dr["Re_late"], "Rm_dns": dr["Rm_late"],
-                "zeta_dns": z_dns, "zeta_edqnm_kmin1": z_ed10, "zeta_edqnm_kmin025": z_ed025,
-                "zeta_ratio_dns_over_edqnm1": round(z_dns / z_ed10, 4) if (z_dns and z_ed10) else None,
+                "Re_edqnm_kmin1": e10["Re_sat"], "Rm_edqnm_kmin1": e10["Rm_sat"],
+                # Common window [0.10, 0.70] * EM_max (EM_sat in EDQNM)
+                "fit_window_primary": "[0.10, 0.70] * EM_max",
+                "zeta_dns_10_70": z_d10,
+                "zeta_edqnm_kmin1_10_70": z_e10,
+                "zeta_edqnm_kmin025_10_70": w10_e025.get("zeta_lin"),
+                "zeta_ratio_10_70": round(z_d10 / z_e10, 4) if (z_d10 and z_e10) else None,
+                # Common window [0.08, 0.55] * EM_max (EM_sat in EDQNM)
+                "fit_window_secondary": "[0.08, 0.55] * EM_max",
+                "zeta_dns_08_55": z_d08,
+                "zeta_edqnm_kmin1_08_55": z_e08,
+                "zeta_edqnm_kmin025_08_55": w08_e025.get("zeta_lin"),
+                "zeta_ratio_08_55": round(z_d08 / z_e08, 4) if (z_d08 and z_e08) else None,
+                # Saturated energy ratio
                 "chi_dns": dr["chi_late"], "chi_edqnm_kmin1": e10["chi_sat"],
-                "kstr_over_kM_dns": dr["geom_nl"].get("k_str_over_k_M"),
-                "kstr_over_kM_edqnm1": round(e10["k_stretch_mid"] / e10["k_M_mid"], 4) if e10.get("k_M_mid") else None,
+                # Apples-to-apples net integer-shell phase-averaged k_stretch / k_M on [0.10, 0.70]
+                "kstr_over_kM_dns_10_70": ks_d10,
+                "kstr_over_kM_dns_10_70_geom": w10_d.get("k_str_over_k_M_geom"),
+                "kstr_over_kM_edqnm1_int_10_70": ks_e10,
+                "kstr_over_kM_edqnm1_int_kdeal_10_70": ks_e10_kd,
+                "kstr_over_kM_edqnm1_nat_10_70": w10_e.get("k_str_over_k_M_nat"),
+                "kstr_over_kM_diff_pct_10_70": round(100.0 * (ks_d10 - ks_e10) / ks_e10, 2) if (ks_d10 and ks_e10) else None,
+                "kstr_over_kM_diff_pct_kdeal_10_70": round(100.0 * (ks_d10 - ks_e10_kd) / ks_e10_kd, 2) if (ks_d10 and ks_e10_kd) else None,
+                # Apples-to-apples net integer-shell phase-averaged k_stretch / k_M on [0.08, 0.55]
+                "kstr_over_kM_dns_08_55": ks_d08,
+                "kstr_over_kM_edqnm1_int_08_55": ks_e08,
+                "kstr_over_kM_edqnm1_int_kdeal_08_55": ks_e08_kd,
+                "kstr_over_kM_diff_pct_08_55": round(100.0 * (ks_d08 - ks_e08) / ks_e08, 2) if (ks_d08 and ks_e08) else None,
+                "kstr_over_kM_diff_pct_kdeal_08_55": round(100.0 * (ks_d08 - ks_e08_kd) / ks_e08_kd, 2) if (ks_d08 and ks_e08_kd) else None,
+                # Folded-field geometry & large-scale extraction
                 "kpar_over_kstr_dns": dr["geom_nl"].get("k_par_over_k_str"),
                 "fold_ratio_nl_dns": dr["geom_nl"].get("fold_ratio"),
                 "fold_ratio_late_dns": dr["geom_late"].get("fold_ratio"),
                 "fold_excess_over_sqrt2": round(dr["geom_nl"]["fold_ratio"] / np.sqrt(2.0), 4) if dr["geom_nl"].get("fold_ratio") else None,
                 "kurt_B_nl_dns": dr["geom_nl"].get("kurt_B"),
-                "frac_extract_k_le_4": dr["flux_mid"].get("frac_extract_k_le_4"),
+                "frac_extract_k_le_4_dns_mid": dr["flux_mid"].get("frac_extract_k_le_4"),
+                "frac_extract_k_le_4_edqnm1_chi015": e10.get("frac_extract_k_le_4_chi015"),
+                "frac_extract_k_le_4_edqnm1_10_70": w10_e.get("frac_extract_k_le_4"),
+                "frac_extract_k_le_4_edqnm1_08_55": w08_e.get("frac_extract_k_le_4"),
             })
 
     # Matched-time early-growth spatial & temporal grid convergence at Pm=4 (t = 3.0, 4.0, 4.5, 5.0)
@@ -286,9 +391,34 @@ def main():
                 rec_e["snapshots"][f"t={t_target:.1f}"] = snap
         pm4_early.append(rec_e)
 
+    # Matched-parameter sensitivity comparison (shell forcing, species-split damping, Cs in {0.20, 0.36})
+    sens_comp = []
+    for srow in ed_sens:
+        matched_dns = [r for r in dns_runs if r["t_mhd_end"] >= 10.0 and abs(r["nu"] - srow["nu"]) < 1e-9 and abs(r["eta"] - srow["eta"]) < 1e-9]
+        for dr in matched_dns:
+            if dr["run"] == "dns_64_pm4_dt2":
+                continue
+            w10_d = dr.get("window_10_70", {})
+            w08_d = dr.get("window_08_55", {})
+            zd10, ze10 = w10_d.get("zeta_lin"), srow.get("zeta_10_70")
+            zd08, ze08 = w08_d.get("zeta_lin"), srow.get("zeta_08_55")
+            kd10, ke10 = w10_d.get("k_str_over_k_M_all"), srow.get("kstr_over_kM_int_10_70")
+            kd08, ke08 = w08_d.get("k_str_over_k_M_all"), srow.get("kstr_over_kM_int_08_55")
+            sens_comp.append({
+                "variant": srow["variant"], "dns_run": dr["run"], "N": dr["N"], "Pm": dr["Pm"],
+                "zeta_ratio_10_70": round(zd10 / ze10, 4) if (zd10 and ze10) else None,
+                "zeta_ratio_08_55": round(zd08 / ze08, 4) if (zd08 and ze08) else None,
+                "kstr_over_kM_ed_10_70": ke10,
+                "kstr_over_kM_diff_pct_10_70": round(100.0 * (kd10 - ke10) / ke10, 2) if (kd10 and ke10) else None,
+                "kstr_over_kM_ed_08_55": ke08,
+                "kstr_over_kM_diff_pct_08_55": round(100.0 * (kd08 - ke08) / ke08, 2) if (kd08 and ke08) else None,
+                "frac_extract_k_le_4_ed_10_70": srow.get("frac_extract_k_le_4_10_70"),
+            })
+
     out = {
         "dns_runs": dns_runs,
         "dns_vs_edqnm_confrontation": confrontation,
+        "edqnm_sensitivity_comparison": sens_comp,
         "pm4_early_grid_convergence": pm4_early,
     }
     with open(os.path.join(SUB_DIR, "dns_edqnm_comparison.json"), "w") as f:

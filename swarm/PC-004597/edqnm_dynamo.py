@@ -321,8 +321,6 @@ def _eval_transfers(
     ub_local = 0.0
     ub_nonloc4 = 0.0
     ub_nonloc10 = 0.0
-    k_stretch_num = 0.0
-    k_stretch_den = 0.0
 
     for idx in range(nT):
         i = ti[idx]
@@ -368,9 +366,6 @@ def _eval_transfers(
                 ub_nonloc4 += net_v2m
             else:
                 ub_local += net_v2m
-            if f_vm > 0.0:
-                k_stretch_num += ki * f_vm
-                k_stretch_den += f_vm
         else:
             f_vv = th_vv * w_vv[idx] * (ki * ki * Ej - kj * kj * Ei) * El
             dEV[i] += f_vv
@@ -416,12 +411,6 @@ def _eval_transfers(
                 ub_nonloc4 += net_v2m_pair
             else:
                 ub_local += net_v2m_pair
-            if f_vm_kp > 0.0:
-                k_stretch_num += kj * f_vm_kp
-                k_stretch_den += f_vm_kp
-            if f_vm_pk > 0.0:
-                k_stretch_num += ki * f_vm_pk
-                k_stretch_den += f_vm_pk
 
     # Optional exact flux-conservative sub-shell Kazantsev diffusion operator for q_hi[l] <= dk[i]/2:
     # In T^M_(2)_VM, sub-shell triads (q < dk[i]/2) have ZERO off-diagonal box overlap, yet yield
@@ -481,6 +470,16 @@ def _eval_transfers(
             dEM[i + 1] -= flux
             ch_M2[i] += flux
             ch_M2[i + 1] -= flux
+
+    # Net velocity-to-magnetic energy extraction per shell (-ch_MtoV = -(T^V_MM + T^V_VM) dk),
+    # summed over all triads in each velocity shell BEFORE taking positive extraction:
+    k_stretch_num = 0.0
+    k_stretch_den = 0.0
+    for i in range(N):
+        ext_i = -ch_MtoV[i]
+        if ext_i > 0.0:
+            k_stretch_num += k[i] * ext_i
+            k_stretch_den += ext_i
 
     return (
         dEV / dk, dEM / dk,
@@ -827,8 +826,63 @@ class MHD_EDQNM:
             "f_nonloc10": float(ub_nl10 / tot_ub) if abs(tot_ub) > 1e-30 else np.nan,
             "k_stretch": float(k_str),
             "Pi_K": Pi_K, "Pi_M": Pi_M, "Pi_tot": Pi_tot,
-            "ch_VtoM": ch_VtoM,
+            "ch_VtoM": ch_VtoM, "ch_MtoV": ch_MtoV,
         }
+
+    def integer_shell_stretching(self, ch_MtoV, M, kdeal=None):
+        """Bin net velocity-to-magnetic transfer (-ch_MtoV) into unit-width integer shells
+        n = 1, 2, ... ([n - 0.5, n + 0.5], matching 3D DNS shell floor(|k| + 0.5)) by exact
+        interval-overlap conservation BEFORE taking positive extraction max(0, ext_n).
+        Returns k_stretch_int, k_M, frac_extract_k_le_4, frac_extract_k_le_6 (and optional k <= kdeal)."""
+        k, k_lo, k_hi, dk = self.k, self.k_lo, self.k_hi, self.dk
+        n_max = int(np.floor(k_hi[-1] + 0.5)) + 1
+        ext_int = np.zeros(n_max + 1, dtype=np.float64)
+        ext_native = -ch_MtoV
+        for i in range(self.N):
+            a, b = float(k_lo[i]), float(k_hi[i])
+            w = b - a
+            if w <= 0.0:
+                continue
+            n0 = max(1, int(np.floor(a + 0.5)))
+            n1 = min(n_max, int(np.floor(b + 0.5)))
+            for n in range(n0, n1 + 1):
+                ov = min(b, n + 0.5) - max(a, n - 0.5)
+                if ov > 0.0:
+                    ext_int[n] += ext_native[i] * (ov / w)
+
+        ks_int = np.arange(n_max + 1, dtype=np.float64)
+        pos_int = np.maximum(0.0, ext_int)
+        pos_int[0] = 0.0
+        den = float(np.sum(pos_int))
+        k_str_int = float(np.sum(ks_int * pos_int) / max(den, 1e-30))
+        f_le4 = float(np.sum(pos_int[1:5]) / max(den, 1e-30))
+        f_le6 = float(np.sum(pos_int[1:7]) / max(den, 1e-30))
+
+        EM = float(np.sum(M * dk))
+        k_M = EM / max(float(np.sum((M / k) * dk)), 1e-30) if EM > 0.0 else np.nan
+
+        out = {
+            "k_stretch_int": k_str_int,
+            "k_M": float(k_M),
+            "k_str_over_k_M_int": float(k_str_int / k_M) if np.isfinite(k_M) and k_M > 0.0 else np.nan,
+            "frac_extract_k_le_4": f_le4,
+            "frac_extract_k_le_6": f_le6,
+        }
+        if kdeal is not None:
+            kd = min(int(kdeal), n_max)
+            p_kd = pos_int[:kd + 1]
+            den_kd = float(np.sum(p_kd))
+            k_str_kd = float(np.sum(ks_int[:kd + 1] * p_kd) / max(den_kd, 1e-30))
+            m_kd = k <= (kdeal + 0.5)
+            EM_kd = float(np.sum(M[m_kd] * dk[m_kd]))
+            k_M_kd = EM_kd / max(float(np.sum((M[m_kd] / k[m_kd]) * dk[m_kd])), 1e-30) if EM_kd > 0.0 else np.nan
+            out.update({
+                "k_stretch_int_kdeal": k_str_kd,
+                "k_M_kdeal": float(k_M_kd),
+                "k_str_over_k_M_int_kdeal": float(k_str_kd / k_M_kd) if np.isfinite(k_M_kd) and k_M_kd > 0.0 else np.nan,
+                "frac_extract_k_le_4_kdeal": float(np.sum(p_kd[1:5]) / max(den_kd, 1e-30)),
+            })
+        return out
 
 
 def run_validation_suite():

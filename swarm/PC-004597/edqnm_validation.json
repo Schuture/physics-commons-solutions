@@ -96,7 +96,7 @@
       "kM_over_kV_sat": 2.53034,
       "zeta_lin": 0.07313,
       "R_ber_ratio": 4.6569,
-      "wall_s": 2.71
+      "wall_s": 2.68
     },
     {
       "F": 8,
@@ -106,7 +106,7 @@
       "kM_over_kV_sat": 2.50321,
       "zeta_lin": 0.07536,
       "R_ber_ratio": 4.7831,
-      "wall_s": 2.11
+      "wall_s": 1.94
     },
     {
       "F": 10,
@@ -116,7 +116,7 @@
       "kM_over_kV_sat": 2.48872,
       "zeta_lin": 0.07653,
       "R_ber_ratio": 4.4555,
-      "wall_s": 3.76
+      "wall_s": 3.33
     },
     {
       "F": 12,
@@ -126,7 +126,7 @@
       "kM_over_kV_sat": 2.47971,
       "zeta_lin": 0.07731,
       "R_ber_ratio": 4.6107,
-      "wall_s": 6.26
+      "wall_s": 4.64
     },
     {
       "F": 16,
@@ -136,7 +136,7 @@
       "kM_over_kV_sat": 2.46908,
       "zeta_lin": 0.07808,
       "R_ber_ratio": 4.3152,
-      "wall_s": 13.76
+      "wall_s": 7.66
     }
   ],
   "F_convergence_Pm1_nu1e6": [
@@ -151,7 +151,7 @@
       "dEM_band_mid": 0.06943,
       "dEK_band_mid": -0.02451,
       "f_band_diss": 0.0204,
-      "wall_s": 4.85
+      "wall_s": 2.77
     },
     {
       "F": 10,
@@ -164,7 +164,7 @@
       "dEM_band_mid": 0.06952,
       "dEK_band_mid": -0.02484,
       "f_band_diss": 0.0198,
-      "wall_s": 8.92
+      "wall_s": 4.73
     },
     {
       "F": 12,
@@ -177,7 +177,7 @@
       "dEM_band_mid": 0.07062,
       "dEK_band_mid": -0.02511,
       "f_band_diss": 0.0206,
-      "wall_s": 14.07
+      "wall_s": 7.86
     },
     {
       "F": 16,
@@ -190,7 +190,7 @@
       "dEM_band_mid": 0.07261,
       "dEK_band_mid": -0.02574,
       "f_band_diss": 0.019,
-      "wall_s": 29.65
+      "wall_s": 16.4
     }
   ],
   "rtol_convergence_F8": [
