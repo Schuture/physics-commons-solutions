@@ -2177,6 +2177,499 @@ def run_pillar4(lus, bis, pp):
     return out
 
 
+def apply_bisogni_eddington_cut(df, om_cut=0.30, k_delta=0.6, gamma_lr16=0.642, beta_lr16=6.965, H0=70.0):
+    """Apply Bisogni et al. (2021, Sec. 3.4) Eddington-bias selection using Lusso & Risaliti (2016) relation."""
+    l4d = COSMO.log4piDL2(df["z"].values, om_cut, H0)
+    fx_exp = gamma_lr16 * (df["logF2500A"].values + l4d) + beta_lr16 - l4d
+    return df[(fx_exp - df["logF2keVlim"].values) > k_delta].reset_index(drop=True)
+
+
+def run_bisogni_eddington_audit(bis, lus, sac, pp):
+    """Full audit of Bisogni et al. (2021, Sec. 3.4) Eddington-bias selection and its Omega_m_cut dependence."""
+    print("\n=== BISOGNI+2021 SEC. 3.4 EDDINGTON-BIAS SELECTION AUDIT ===", flush=True)
+    t_ed = time.time()
+    out = {}
+    bc_allz = bis[(bis["Gamma"] >= 1.7) & (bis["Gamma"] <= 2.8)].reset_index(drop=True)
+    bc = bc_allz[bc_allz["z"] >= 0.7].reset_index(drop=True)
+    sub03_allz = apply_bisogni_eddington_cut(bc_allz, 0.30, 0.6)
+    sub03 = apply_bisogni_eddington_cut(bc, 0.30, 0.6)
+    gl_w_c = np.ascontiguousarray(COSMO.w)
+    z_sn, mu_sn, emu_sn = pp["zHD"].values, pp["MU_SH0ES"].values, pp["MU_SH0ES_ERR_DIAG"].values
+
+    def nll_sn_only(t):
+        return float(0.5 * np.sum(((mu_sn - (5.0 * np.log10(COSMO.dL_Mpc(z_sn, t[0], 70.0)) + 25.0 + t[1])) / emu_sn) ** 2))
+    r_sn = opt_bounded(nll_sn_only, [0.33, -0.09], [(0.01, 2.0), (-2.0, 2.0)])
+
+    # 1. Sample summary, Lusso Group 6 overlap & retention by redshift bin
+    l6 = lus[(lus["Group"] == 6) & (lus["z"] >= 0.7)].reset_index(drop=True)
+    in_2220, in_1231 = 0, 0
+    for _, r in l6.iterrows():
+        d2_all = ((bc["RA_deg"] - r["RAJ2000"]) * np.cos(np.deg2rad(r["DEJ2000"]))) ** 2 + (bc["Dec_deg"] - r["DEJ2000"]) ** 2
+        if np.sqrt(d2_all.min()) * 3600.0 < 3.0:
+            in_2220 += 1
+        d2_edd = ((sub03["RA_deg"] - r["RAJ2000"]) * np.cos(np.deg2rad(r["DEJ2000"]))) ** 2 + (sub03["Dec_deg"] - r["DEJ2000"]) ** 2
+        if np.sqrt(d2_edd.min()) * 3600.0 < 3.0:
+            in_1231 += 1
+    ret_bins = []
+    for z1, z2 in [(0.48, 0.7), (0.7, 1.0), (1.0, 1.5), (1.5, 2.0), (2.0, 2.5), (2.5, 3.5), (3.5, 6.0)]:
+        s0 = bc_allz[(bc_allz["z"] >= z1) & (bc_allz["z"] < z2)]
+        row_r = {"z_bin": f"[{z1:.2f},{z2:.2f})", "N_pre": int(len(s0))}
+        for omc in [0.30, 1.00, 2.50]:
+            sc = apply_bisogni_eddington_cut(s0, omc, 0.6)
+            row_r[f"N_Om{omc:.1f}"] = int(len(sc))
+            row_r[f"pct_Om{omc:.1f}"] = round(100.0 * len(sc) / max(len(s0), 1), 1)
+        ret_bins.append(row_r)
+    out["sample_summary"] = {
+        "lr16_relation": {"gamma": 0.642, "beta": 6.965, "k_delta_obs": 0.6, "H0": 70.0},
+        "all_z_pre_N": int(len(bc_allz)), "all_z_pre_unique": int(bc_allz["Name"].nunique()),
+        "all_z_edd_Om03_N": int(len(sub03_allz)), "all_z_edd_Om03_unique": int(sub03_allz["Name"].nunique()),
+        "zge07_pre_N": int(len(bc)), "zge07_pre_unique": int(bc["Name"].nunique()),
+        "zge07_edd_Om03_N": int(len(sub03)), "zge07_edd_Om03_unique": int(sub03["Name"].nunique()),
+        "zge07_edd_Om03_z_med": round(float(sub03["z"].median()), 3),
+        "zge07_edd_Om03_z_max": round(float(sub03["z"].max()), 3),
+        "zge07_edd_Om03_mean_Gamma": round(float(sub03["Gamma"].mean()), 4),
+        "zge07_edd_Om03_med_Gamma": round(float(sub03["Gamma"].median()), 4),
+        "lusso_grp6_zge07_N": int(len(l6)),
+        "lusso_grp6_in_pre_2220": int(in_2220), "lusso_grp6_in_edd_1231": int(in_1231),
+        "retention_by_zbin": ret_bins,
+    }
+
+    # 2. Pillar 1 & 2 diagnostics on the Bisogni-selected N=1,231 sample (Om_cut=0.30)
+    X_cl = np.column_stack([np.ones(len(sub03)), sub03["logF2500A"], np.log10(1.0 + sub03["z"]), sub03["logF2keVlim"]])
+    b_cl, se_cl, _ = ols_fit(X_cl, sub03["logF2keV"].values)
+    X_az = np.column_stack([np.ones(len(sub03)), sub03["logLUV_03"] - 30.5, np.log10(1.0 + sub03["z"])])
+    b_az, se_az, _ = ols_fit(X_az, sub03["logLX_03"].values)
+    l1z03 = np.log10(1.0 + sub03["z"].values)
+    dg03 = sub03["Gamma"].values - 1.90
+    X_pv = np.column_stack([np.ones(len(sub03)), sub03["logLUV_03"] - 30.5, l1z03, dg03, dg03 * l1z03])
+    b_pv, se_pv, _ = ols_fit(X_pv, sub03["logLX_03"].values)
+    disj_edd = {}
+    for cut_ks in [40, 60]:
+        slo, shi = sub03[sub03["ExpTime"] < cut_ks * 1000.0], sub03[sub03["ExpTime"] >= cut_ks * 1000.0]
+        b1, se1, _ = ols_fit(np.column_stack([np.ones(len(slo)), slo["logLUV_03"] - 30.5, np.log10(1.0 + slo["z"])]), slo["logLX_03"].values)
+        b2, se2, _ = ols_fit(np.column_stack([np.ones(len(shi)), shi["logLUV_03"] - 30.5, np.log10(1.0 + shi["z"])]), shi["logLX_03"].values)
+        d = float(b1[2] - b2[2])
+        sd = float(np.hypot(se1[2], se2[2]))
+        disj_edd[f"cut_{cut_ks}ks"] = {
+            "N_shallow": int(len(slo)), "a_z_shallow": round(float(b1[2]), 4), "se_shallow": round(float(se1[2]), 4),
+            "N_deep": int(len(shi)), "a_z_deep": round(float(b2[2]), 4), "se_deep": round(float(se2[2]), 4),
+            "delta_az": round(d, 4), "se_delta": round(sd, 4), "sigma_diff": round(d / sd, 2),
+        }
+    vc_ed = sub03["Name"].value_counts()
+    mn_ed = vc_ed[vc_ed >= 2].index
+    ep_ed = []
+    for nm in mn_ed:
+        gs = sub03[sub03["Name"] == nm].sort_values("ExpTime", ascending=False)
+        dp = gs.iloc[0]
+        for ki in range(1, len(gs)):
+            sh = gs.iloc[ki]
+            ep_ed.append(float(sh["Gamma"] - dp["Gamma"]))
+    ep_ed = np.array(ep_ed)
+    bs_ed = []
+    for _, br in sub03.iterrows():
+        d2 = ((sac["RAJ2000"] - br["RA_deg"]) * np.cos(np.deg2rad(br["Dec_deg"]))) ** 2 + (sac["DEJ2000"] - br["Dec_deg"]) ** 2
+        j = int(d2.idxmin())
+        if np.isfinite(d2.loc[j]) and np.sqrt(d2.loc[j]) * 3600.0 < 5.0:
+            bs_ed.append((br["Name"], float(br["Gamma"] - sac.loc[j, "Gx"])))
+    bs_ed_df = pd.DataFrame(bs_ed, columns=["Name", "dG"])
+    bs_ed_u = bs_ed_df.groupby("Name").mean(numeric_only=True).reset_index()
+    se_eg10 = sub03[sub03["e_Gam"] < 0.10]
+    se_ex60 = sub03[sub03["ExpTime"] >= 60000.0]
+    out["pillar1_and_2_on_edd_N1231"] = {
+        "flux_space_c_lim": {"c_lim": round(float(b_cl[3]), 4), "se": round(float(se_cl[3]), 4), "sigma": round(float(b_cl[3] / se_cl[3]), 2)},
+        "overall_a_z_Om03": {"a_z": round(float(b_az[2]), 4), "se": round(float(se_az[2]), 4), "sigma": round(float(b_az[2] / se_az[2]), 2), "gamma_ols": round(float(b_az[1]), 4)},
+        "disjoint_exptime_splits": disj_edd,
+        "pivot_ols": {"c0": round(float(b_pv[3]), 4), "c0_se": round(float(se_pv[3]), 4), "c1": round(float(b_pv[4]), 4), "c1_se": round(float(se_pv[4]), 4), "c1_sigma": round(float(b_pv[4] / se_pv[4]), 2), "a_z_gref190": round(float(b_pv[2]), 4)},
+        "exptime_ordered_multiepoch_pairs": {"n_quasars": int(len(mn_ed)), "n_pairs": int(len(ep_ed)), "dGam_mean": round(float(ep_ed.mean()), 4), "dGam_se": round(float(ep_ed.std() / np.sqrt(len(ep_ed))), 4), "dGam_sigma": round(float(ep_ed.mean() / (ep_ed.std() / np.sqrt(len(ep_ed)))), 2)},
+        "bisogni_edd_vs_sacchi": {
+            "per_obs_N": int(len(bs_ed_df)), "per_obs_dGam": round(float(bs_ed_df["dG"].mean()), 4), "per_obs_se": round(float(bs_ed_df["dG"].std() / np.sqrt(len(bs_ed_df))), 4), "per_obs_sigma": round(float(bs_ed_df["dG"].mean() / (bs_ed_df["dG"].std() / np.sqrt(len(bs_ed_df)))), 2),
+            "uniq_N": int(len(bs_ed_u)), "uniq_dGam": round(float(bs_ed_u["dG"].mean()), 4), "uniq_se": round(float(bs_ed_u["dG"].std() / np.sqrt(len(bs_ed_u))), 4), "uniq_sigma": round(float(bs_ed_u["dG"].mean() / (bs_ed_u["dG"].std() / np.sqrt(len(bs_ed_u)))), 2),
+            "implied_Gamma_ref_uniq": round(float(sub03["Gamma"].mean() - bs_ed_u["dG"].mean()), 4),
+        },
+        "independent_Gamma_eGam_lt010": {"N": int(len(se_eg10)), "mean": round(float(se_eg10["Gamma"].mean()), 4), "se": round(float(se_eg10["Gamma"].std() / np.sqrt(len(se_eg10))), 4)},
+        "independent_Gamma_ExpTime_ge60ks": {"N": int(len(se_ex60)), "mean": round(float(se_ex60["Gamma"].mean()), 4), "se": round(float(se_ex60["Gamma"].std() / np.sqrt(len(se_ex60))), 4)},
+    }
+
+    # 3. Nested M1-M4 on Bisogni-selected N=1,231 (Om_cut=0.30, Gamma_ref=1.90)
+    z03, fuv03, efuv03, fx03, efx03, flim03, gam03 = (
+        sub03["z"].values, sub03["logF2500A"].values, sub03["e_FUV"].values,
+        sub03["logF2keV"].values, sub03["e_FX"].values, sub03["logF2keVlim"].values, sub03["Gamma"].values,
+    )
+    zp1_3_03, pref_z_03 = precompute_gl_arrays(z03)
+    efx2_03, efuv2_03 = np.ascontiguousarray(efx03 ** 2), np.ascontiguousarray(efuv03 ** 2)
+    fuvc_03, fxc_03, flimc_03, gamc_03, l1zc_03 = map(np.ascontiguousarray, (fuv03, fx03, flim03, gam03, l1z03))
+    bf4, bx4 = bounds_for_model(True, True, False), bounds_for_model(True, True, True)
+
+    nested_edd = []
+    bic_m1_edd = None
+    for mname, use_sel, use_piv, npar in [
+        ("M1_Gaussian_Baseline", False, False, 4),
+        ("M2_Gaussian_plus_Pivot", False, True, 6),
+        ("M3_SoftSel_Hierarchical", True, False, 6),
+        ("M4_SoftSel_plus_Pivot", True, True, 8),
+    ]:
+        if use_sel:
+            def _nm(th, fix_Om=None):
+                k = 0
+                Om = fix_Om if fix_Om is not None else th[0]
+                if fix_Om is None:
+                    k = 1
+                b0, g, lsig = th[k], th[k + 1], th[k + 2]
+                c0, c1, de, lse = (th[k + 3], th[k + 4], th[k + 5], th[k + 6]) if use_piv else (0.0, 0.0, th[k + 3], th[k + 4])
+                v = _m4_ll_fast(Om, b0, g, math.exp(lsig), c0, c1, de, math.exp(lse), 1.90, 0.0, 0.0,
+                                fuvc_03, efuv2_03, fxc_03, efx2_03, flimc_03, gamc_03, l1zc_03, zp1_3_03, pref_z_03, gl_w_c)
+                return -float(v) if np.isfinite(v) else 1e12
+        else:
+            llo = make_hier_loglike(z03, fuv03, efuv03, fx03, efx03, flim03, gam03, use_sel=False, use_pivot=use_piv)
+            def _nm(th, fix_Om=None):
+                return -llo(th, fix_Om=fix_Om)
+        x0 = [0.5, 26.55, 0.58, np.log(0.25)] + ([-0.8, 1.5] if use_piv else []) + ([0.17, np.log(0.32)] if use_sel else [])
+        bf_m, bx_m = bounds_for_model(use_sel, use_piv, False), bounds_for_model(use_sel, use_piv, True)
+        rf = opt_bounded(_nm, x0, bf_m)
+        r03 = opt_bounded(lambda t: _nm(t, 0.30), rf.x[1:], bx_m)
+        r25 = opt_bounded(lambda t: _nm(t, 2.50), rf.x[1:], bx_m)
+        dc03, dc25 = max(0.0, 2.0 * (r03.fun - rf.fun)), max(0.0, 2.0 * (r25.fun - rf.fun))
+        ci = profile_om_ci68(lambda ov: opt_bounded(lambda t: _nm(t, ov), rf.x[1:], bx_m).fun, rf.x[0], rf.fun)
+        rj = opt_bounded(lambda t: float(nll_sn_only(t[:2]) + _nm(np.concatenate([[t[0]], t[2:]]))),
+                         np.concatenate([[0.35, -0.09], rf.x[1:]]), [(0.01, 2.5), (-2.0, 2.0)] + bx_m)
+        qdm = max(0.0, 2.0 * (rj.fun - r_sn.fun - rf.fun))
+        bic_v = float(2.0 * rf.fun + npar * np.log(len(z03)))
+        if mname == "M1_Gaussian_Baseline":
+            bic_m1_edd = bic_v
+        rec = {
+            "Model": mname, "n_params": npar, "N": int(len(z03)),
+            "NLL_free": round(float(rf.fun), 2), "BIC": round(bic_v, 1), "dBIC_vs_M1": round(bic_v - bic_m1_edd, 1),
+            "Om_fit": round(float(rf.x[0]), 4), "Om_ci68": ci, "gamma": round(float(rf.x[2]), 4),
+            "sig_int": round(float(np.exp(rf.x[3])), 4),
+            "dchi2_vs_03": round(float(dc03), 2), "sigma_vs_03": round(float(np.sqrt(dc03)), 2),
+            "dchi2_vs_25": round(float(dc25), 2),
+            "Joint_Om": round(float(rj.x[0]), 4), "Joint_QDM": round(float(qdm), 2), "Joint_sigma": round(float(np.sqrt(qdm)), 2),
+        }
+        if use_piv:
+            rec["c0"] = round(float(rf.x[4]), 3)
+            rec["c1"] = round(float(rf.x[5]), 3)
+        if use_sel:
+            off = 6 if use_piv else 4
+            rec["Delta_eff"] = round(float(rf.x[off]), 3)
+            rec["s_eff"] = round(float(np.exp(rf.x[off + 1])), 3)
+        nested_edd.append(rec)
+    out["nested_models_edd_N1231"] = nested_edd
+
+    # 4. Omega_m_cut dependence grid across [0.10, 0.30, 0.50, 0.70, 1.00, 1.50, 2.50] + No_Edd_cut
+    om_cut_rows = []
+    for tag_c, omc in [("0.10", 0.10), ("0.30", 0.30), ("0.50", 0.50), ("0.70", 0.70), ("1.00", 1.00), ("1.50", 1.50), ("2.50", 2.50), ("No_Edd_cut", None)]:
+        s = bc if omc is None else apply_bisogni_eddington_cut(bc, omc, 0.6)
+        zs, fuvs, efuvs, fxs, efxs, flims, gams = (
+            s["z"].values, s["logF2500A"].values, s["e_FUV"].values,
+            s["logF2keV"].values, s["e_FX"].values, s["logF2keVlim"].values, s["Gamma"].values,
+        )
+        Ns = len(zs)
+        l1zs = np.ascontiguousarray(np.log10(1.0 + zs))
+        zp1_3s, pref_zs = precompute_gl_arrays(zs)
+        efx2s, efuv2s = np.ascontiguousarray(efxs ** 2), np.ascontiguousarray(efuvs ** 2)
+        fuvcs, fxcs, flimcs, gamcs = map(np.ascontiguousarray, (fuvs, fxs, flims, gams))
+        b_fs, se_fs, _ = ols_fit(np.column_stack([np.ones(Ns), fuvs, l1zs, flims]), fxs)
+        # M1 + Joint Pantheon+
+        ll1 = make_hier_loglike(zs, fuvs, efuvs, fxs, efxs, flims, gams, False, False)
+        r1 = opt_bounded(lambda t: -ll1(t), [0.8, 26.55, 0.58, np.log(0.25)], bounds_for_model(False, False, False))
+        r1_03 = opt_bounded(lambda t: -ll1(t, 0.30), r1.x[1:], bounds_for_model(False, False, True))
+        ci1 = profile_om_ci68(lambda ov: opt_bounded(lambda t: -ll1(t, ov), r1.x[1:], bounds_for_model(False, False, True)).fun, r1.x[0], r1.fun)
+        rj1 = opt_bounded(lambda t: float(nll_sn_only(t[:2]) - ll1(np.concatenate([[t[0]], t[2:]]))),
+                          [0.35, -0.09, 26.55, 0.58, np.log(0.25)], [(0.01, 2.5), (-2.0, 2.0)] + bounds_for_model(False, False, True))
+        bic1 = 2.0 * r1.fun + 4 * np.log(Ns)
+        dc1 = max(0.0, 2.0 * (r1_03.fun - r1.fun))
+        qdm1 = max(0.0, 2.0 * (rj1.fun - r_sn.fun - r1.fun))
+        # M2 (1.90)
+        ll2 = make_hier_loglike(zs, fuvs, efuvs, fxs, efxs, flims, gams, False, True)
+        r2 = opt_bounded(lambda t: -ll2(t), [0.3, 26.55, 0.58, np.log(0.25), -0.8, 1.5], bounds_for_model(False, True, False))
+        r2_03 = opt_bounded(lambda t: -ll2(t, 0.30), r2.x[1:], bounds_for_model(False, True, True))
+        bic2 = 2.0 * r2.fun + 6 * np.log(Ns)
+        # M3
+        def _n3s(th, fix_Om=None):
+            k = 0
+            Om = fix_Om if fix_Om is not None else th[0]
+            if fix_Om is None:
+                k = 1
+            b0, g, lsig, de, lse = th[k:k + 5]
+            return -float(_m4_ll_fast(Om, b0, g, math.exp(lsig), 0.0, 0.0, de, math.exp(lse), 1.90, 0.0, 0.0,
+                                      fuvcs, efuv2s, fxcs, efx2s, flimcs, gamcs, l1zs, zp1_3s, pref_zs, gl_w_c))
+        r3 = opt_bounded(_n3s, [0.6, 26.55, 0.58, np.log(0.25), 0.2, np.log(0.28)], bounds_for_model(True, False, False))
+        r3_03 = opt_bounded(lambda t: _n3s(t, 0.30), r3.x[1:], bounds_for_model(True, False, True))
+        bic3 = 2.0 * r3.fun + 6 * np.log(Ns)
+        # M4 across gref
+        m4_g = {}
+        ci4_190, bic4_190, q4_190 = None, None, None
+        for gr in [1.90, 1.95, 2.00, 2.06, 2.112]:
+            def _n4s(th, fix_Om=None):
+                k = 0
+                Om = fix_Om if fix_Om is not None else th[0]
+                if fix_Om is None:
+                    k = 1
+                b0, g, lsig, c0, c1, de, lse = th[k:k + 7]
+                return -float(_m4_ll_fast(Om, b0, g, math.exp(lsig), c0, c1, de, math.exp(lse), gr, 0.0, 0.0,
+                                          fuvcs, efuv2s, fxcs, efx2s, flimcs, gamcs, l1zs, zp1_3s, pref_zs, gl_w_c))
+            r4 = opt_bounded(_n4s, [0.3, 26.55, 0.58, np.log(0.25), -0.8, 1.5, 0.2, np.log(0.28)], bf4)
+            r4_03 = opt_bounded(lambda t: _n4s(t, 0.30), r4.x[1:], bx4)
+            s4 = float(np.sqrt(max(0.0, 2.0 * (r4_03.fun - r4.fun))))
+            m4_g[f"gref_{gr}"] = {"Om_fit": round(float(r4.x[0]), 4), "sigma_vs_03": round(s4, 2)}
+            if gr == 1.90:
+                ci4_190 = profile_om_ci68(lambda ov: opt_bounded(lambda t: _n4s(t, ov), r4.x[1:], bx4).fun, r4.x[0], r4.fun)
+                bic4_190 = 2.0 * r4.fun + 8 * np.log(Ns)
+                rj4 = opt_bounded(lambda t: float(nll_sn_only(t[:2]) + _n4s(np.concatenate([[t[0]], t[2:]]))),
+                                  np.concatenate([[0.35, -0.09], r4.x[1:]]), [(0.01, 2.5), (-2.0, 2.0)] + bx4)
+                q4_190 = float(np.sqrt(max(0.0, 2.0 * (rj4.fun - r_sn.fun - r4.fun))))
+        # M4 composite prior N(1.95, 0.05^2)
+        def _n4pr_s(th, fix_Om=None):
+            k = 0
+            Om = fix_Om if fix_Om is not None else th[0]
+            if fix_Om is None:
+                k = 1
+            b0, g, lsig, c0, c1, de, lse, gr = th[k:k + 8]
+            ll = _m4_ll_fast(Om, b0, g, math.exp(lsig), c0, c1, de, math.exp(lse), gr, 0.0, 0.0,
+                             fuvcs, efuv2s, fxcs, efx2s, flimcs, gamcs, l1zs, zp1_3s, pref_zs, gl_w_c)
+            return -float(ll - 0.5 * ((gr - 1.95) / 0.05) ** 2)
+        rpr = opt_bounded(_n4pr_s, [0.3, 26.55, 0.58, np.log(0.25), -0.8, 1.5, 0.2, np.log(0.28), 1.95], bf4 + [(1.5, 2.5)])
+        rpr03 = opt_bounded(lambda t: _n4pr_s(t, 0.30), rpr.x[1:], bx4 + [(1.5, 2.5)])
+        rjpr = opt_bounded(lambda t: float(nll_sn_only(t[:2]) + _n4pr_s(np.concatenate([[t[0]], t[2:]]))),
+                           np.concatenate([[0.35, -0.09], rpr.x[1:]]), [(0.01, 2.5), (-2.0, 2.0)] + bx4 + [(1.5, 2.5)])
+        om_cut_rows.append({
+            "Om_cut": tag_c, "N": int(Ns), "N_unique": int(s["Name"].nunique()),
+            "mean_Gamma": round(float(gams.mean()), 4),
+            "c_lim": round(float(b_fs[3]), 4), "c_lim_sigma": round(float(b_fs[3] / se_fs[3]), 2),
+            "M1_Om": round(float(r1.x[0]), 4), "M1_ci68": ci1, "M1_dchi2_03": round(float(dc1), 2),
+            "M1_sigma_03": round(float(np.sqrt(dc1)), 2), "M1_Joint_sigma": round(float(np.sqrt(qdm1)), 2),
+            "M2_190_Om": round(float(r2.x[0]), 4), "M2_190_sigma_03": round(float(np.sqrt(max(0.0, 2.0 * (r2_03.fun - r2.fun)))), 2),
+            "dBIC_M2_M1": round(float(bic2 - bic1), 1),
+            "M3_Om": round(float(r3.x[0]), 4), "M3_sigma_03": round(float(np.sqrt(max(0.0, 2.0 * (r3_03.fun - r3.fun)))), 2),
+            "dBIC_M3_M1": round(float(bic3 - bic1), 1),
+            "M4_190_ci68": ci4_190, "M4_190_Joint_sigma": round(q4_190, 2), "dBIC_M4_M1": round(float(bic4_190 - bic1), 1),
+            "M4_by_gref": m4_g,
+            "M4_prior_N195_005_Om": round(float(rpr.x[0]), 4),
+            "M4_prior_N195_005_sigma_03": round(float(np.sqrt(max(0.0, 2.0 * (rpr03.fun - rpr.fun)))), 2),
+            "M4_prior_N195_005_Joint_sigma": round(float(np.sqrt(max(0.0, 2.0 * (rjpr.fun - r_sn.fun - rpr.fun)))), 2),
+        })
+    out["om_cut_dependence_grid"] = om_cut_rows
+
+    # Recalibrated low-z (z<=1.2) check at k*delta=0.6 & LR16 Table 1 (0.638, 7.074) check
+    recal_rows = []
+    for omc in [0.10, 0.30, 0.70, 1.00, 1.50, 2.50]:
+        l4d_r = COSMO.log4piDL2(bc["z"].values, omc, 70.0)
+        luv_r, lx_r = bc["logF2500A"].values + l4d_r, bc["logF2keV"].values + l4d_r
+        c_lo = np.polyfit(luv_r[bc["z"].values <= 1.2], lx_r[bc["z"].values <= 1.2], 1)
+        sr = bc[((c_lo[0] * luv_r + c_lo[1] - l4d_r) - bc["logF2keVlim"].values) > 0.6].reset_index(drop=True)
+        m1r = fit_simple_om(sr["z"].values, sr["logF2500A"].values, sr["e_FUV"].values, sr["logF2keV"].values, sr["e_FX"].values)
+        recal_rows.append({"Om_cut": omc, "N": int(len(sr)), "M1_Om": m1r["Om_fit"], "M1_sigma_03": m1r["sigma_vs_03"]})
+    lr16_t1_rows = []
+    for omc in [0.30, 1.00, 2.50]:
+        st1 = apply_bisogni_eddington_cut(bc, omc, 0.6, gamma_lr16=0.638, beta_lr16=7.074)
+        m1t = fit_simple_om(st1["z"].values, st1["logF2500A"].values, st1["e_FUV"].values, st1["logF2keV"].values, st1["e_FX"].values)
+        ll4t = make_hier_loglike(st1["z"].values, st1["logF2500A"].values, st1["e_FUV"].values, st1["logF2keV"].values, st1["e_FX"].values, st1["logF2keVlim"].values, st1["Gamma"].values, True, True)
+        r4t = opt_bounded(lambda t: -ll4t(t), [0.2, 26.55, 0.58, np.log(0.25), -0.8, 1.5, 0.17, np.log(0.32)], bf4)
+        r4t03 = opt_bounded(lambda t: -ll4t(t, 0.30), r4t.x[1:], bx4)
+        lr16_t1_rows.append({"Om_cut": omc, "N": int(len(st1)), "M1_Om": m1t["Om_fit"], "M1_sigma_03": m1t["sigma_vs_03"], "M4_190_Om": round(float(r4t.x[0]), 4), "M4_190_sigma_03": round(float(np.sqrt(max(0.0, 2.0 * (r4t03.fun - r4t.fun)))), 2)})
+    out["recalibrated_lowz_k06_check"] = recal_rows
+    out["lr16_table1_0638_7074_check"] = lr16_t1_rows
+
+    # 5. Full Gamma_ref sensitivity (M4 & M2), prior propagation, free-beta1 & fixed-Kcorr on N=1,231
+    gref_edd_rows = []
+    for gref in [1.85, 1.90, 1.92, 1.95, 1.98, 2.00, 2.041, 2.06, 2.112]:
+        def _n4e(th, fix_Om=None, free_ev=False):
+            k = 0
+            Om = fix_Om if fix_Om is not None else th[0]
+            if fix_Om is None:
+                k = 1
+            b0, g, lsig, c0, c1, de, lse = th[k:k + 7]
+            b1, g1 = (th[k + 7], th[k + 8]) if free_ev else (0.0, 0.0)
+            v = _m4_ll_fast(Om, b0, g, math.exp(lsig), c0, c1, de, math.exp(lse), gref, b1, g1,
+                            fuvc_03, efuv2_03, fxc_03, efx2_03, flimc_03, gamc_03, l1zc_03, zp1_3_03, pref_z_03, gl_w_c)
+            return -float(v) if np.isfinite(v) else 1e12
+        rf = opt_bounded(_n4e, [0.3, 26.55, 0.58, np.log(0.25), -0.8, 1.5, 0.17, np.log(0.32)], bf4)
+        r03 = opt_bounded(lambda t: _n4e(t, 0.30), rf.x[1:], bx4)
+        dc03 = max(0.0, 2.0 * (r03.fun - rf.fun))
+        ci = profile_om_ci68(lambda ov: opt_bounded(lambda t: _n4e(t, ov), rf.x[1:], bx4).fun, rf.x[0], rf.fun)
+        rj = opt_bounded(lambda t: float(nll_sn_only(t[:2]) + _n4e(np.concatenate([[t[0]], t[2:]]))),
+                         np.concatenate([[0.35, -0.09], rf.x[1:]]), [(0.01, 2.5), (-2.0, 2.0)] + bx4)
+        qdm = max(0.0, 2.0 * (rj.fun - r_sn.fun - rf.fun))
+        rev = opt_bounded(lambda t: _n4e(t, 0.30, True), list(r03.x) + [0.0, 0.0], bx4 + [(-2.0, 2.0), (-2.0, 2.0)])
+        dcev = max(0.0, 2.0 * (r03.fun - rev.fun))
+        ll2e = make_hier_loglike(z03, fuv03, efuv03, fx03, efx03, flim03, gam03 - (gref - 1.90), False, True)
+        r2e = opt_bounded(lambda t: -ll2e(t), [0.3, 26.55, 0.58, np.log(0.25), -0.8, 1.5], bounds_for_model(False, True, False))
+        r2e03 = opt_bounded(lambda t: -ll2e(t, 0.30), r2e.x[1:], bounds_for_model(False, True, True))
+        gref_edd_rows.append({
+            "Gamma_ref": gref, "M4_NLL": round(float(rf.fun), 2), "M4_Om": round(float(rf.x[0]), 4),
+            "M4_ci68": ci, "M4_dchi2_03": round(float(dc03), 2), "M4_sigma_03": round(float(np.sqrt(dc03)), 2),
+            "M4_Joint_Om": round(float(rj.x[0]), 4), "M4_Joint_QDM": round(float(qdm), 2), "M4_Joint_sigma": round(float(np.sqrt(qdm)), 2),
+            "M4_evol_b1": round(float(rev.x[7]), 4), "M4_evol_g1": round(float(rev.x[8]), 4),
+            "M4_evol_p_value": float(f"{chi2.sf(dcev, 2):.4g}"),
+            "M2_NLL": round(float(r2e.fun), 2), "M2_Om": round(float(r2e.x[0]), 4),
+            "M2_sigma_03": round(float(np.sqrt(max(0.0, 2.0 * (r2e03.fun - r2e.fun)))), 2),
+        })
+    out["m4_and_m2_gref_sensitivity_edd_N1231"] = gref_edd_rows
+
+    pr_edd_rows = []
+    for mu_g, sig_g in [(1.92, 0.05), (1.95, 0.05), (1.98, 0.05), (2.00, 0.05)]:
+        def _n4pr_e(th, fix_Om=None):
+            k = 0
+            Om = fix_Om if fix_Om is not None else th[0]
+            if fix_Om is None:
+                k = 1
+            b0, g, lsig, c0, c1, de, lse, gr = th[k:k + 8]
+            ll = _m4_ll_fast(Om, b0, g, math.exp(lsig), c0, c1, de, math.exp(lse), gr, 0.0, 0.0,
+                             fuvc_03, efuv2_03, fxc_03, efx2_03, flimc_03, gamc_03, l1zc_03, zp1_3_03, pref_z_03, gl_w_c)
+            return -float(ll - 0.5 * ((gr - mu_g) / sig_g) ** 2)
+        rf = opt_bounded(_n4pr_e, [0.3, 26.55, 0.58, np.log(0.25), -0.8, 1.5, 0.17, np.log(0.32), mu_g], bf4 + [(1.5, 2.5)])
+        r03 = opt_bounded(lambda t: _n4pr_e(t, 0.30), rf.x[1:], bx4 + [(1.5, 2.5)])
+        ci = profile_om_ci68(lambda ov: opt_bounded(lambda t: _n4pr_e(t, ov), rf.x[1:], bx4 + [(1.5, 2.5)]).fun, rf.x[0], rf.fun)
+        rj = opt_bounded(lambda t: float(nll_sn_only(t[:2]) + _n4pr_e(np.concatenate([[t[0]], t[2:]]))),
+                         np.concatenate([[0.35, -0.09], rf.x[1:]]), [(0.01, 2.5), (-2.0, 2.0)] + bx4 + [(1.5, 2.5)])
+        dc03 = max(0.0, 2.0 * (r03.fun - rf.fun))
+        qdm = max(0.0, 2.0 * (rj.fun - r_sn.fun - rf.fun))
+        pr_edd_rows.append({
+            "prior": f"N({mu_g:.2f}, {sig_g:.2f}^2)", "Om_fit": round(float(rf.x[0]), 4),
+            "Gamma_ref_hat": round(float(rf.x[8]), 4), "Om_ci68": ci,
+            "dchi2_03": round(float(dc03), 2), "sigma_03": round(float(np.sqrt(dc03)), 2),
+            "Joint_QDM": round(float(qdm), 2), "Joint_sigma": round(float(np.sqrt(qdm)), 2),
+        })
+    out["prior_propagation_edd_N1231"] = pr_edd_rows
+
+    # Free-beta1 degeneracy check on N=1,231
+    fb_inv = []
+    rfb_ref = None
+    for gref in [1.90, 2.00, 2.112]:
+        def _nfbe(th, fix_Om=None):
+            k = 0
+            Om = fix_Om if fix_Om is not None else th[0]
+            if fix_Om is None:
+                k = 1
+            b0, g, lsig, c0, c1, de, lse, b1 = th[k:k + 8]
+            return -float(_m4_ll_fast(Om, b0, g, math.exp(lsig), c0, c1, de, math.exp(lse), gref, b1, 0.0,
+                                      fuvc_03, efuv2_03, fxc_03, efx2_03, flimc_03, gamc_03, l1zc_03, zp1_3_03, pref_z_03, gl_w_c))
+        rfb = opt_bounded(_nfbe, [0.1, 26.55, 0.58, np.log(0.25), -0.8, 1.5, 0.17, np.log(0.32), 0.0], bf4 + [(-2.0, 2.0)])
+        if gref == 1.90:
+            rfb_ref = rfb
+        fb_inv.append({"Gamma_ref": gref, "NLL_min": round(float(rfb.fun), 6), "Om_hat": round(float(rfb.x[0]), 4), "b1_hat": round(float(rfb.x[8]), 5), "c1_hat": round(float(rfb.x[5]), 5)})
+    def _nfbe190(th, ov):
+        b0, g, lsig, c0, c1, de, lse, b1 = th
+        return -float(_m4_ll_fast(ov, b0, g, math.exp(lsig), c0, c1, de, math.exp(lse), 1.90, b1, 0.0,
+                                  fuvc_03, efuv2_03, fxc_03, efx2_03, flimc_03, gamc_03, l1zc_03, zp1_3_03, pref_z_03, gl_w_c))
+    rfb01 = opt_bounded(lambda t: _nfbe190(t, 0.10), rfb_ref.x[1:], bx4 + [(-2.0, 2.0)])
+    rfb25 = opt_bounded(lambda t: _nfbe190(t, 2.50), rfb_ref.x[1:], bx4 + [(-2.0, 2.0)])
+    out["free_beta1_degeneracy_edd_N1231"] = {
+        "invariance": fb_inv,
+        "delta_minus2lnL_Om01_to_Om25": round(float(2.0 * (rfb25.fun - rfb01.fun)), 3),
+        "delta_minus2lnL_Om25_vs_min": round(float(2.0 * (rfb25.fun - rfb_ref.fun)), 3),
+    }
+
+    # Fixed pure K-correction on N=1,231
+    fk_edd = {}
+    for kname, c0f, c1f in [("count_rate_rS_rH", -0.193, 0.943), ("same_quasar_pairs", -0.101, 0.892)]:
+        krows = []
+        for gr in [1.90, 1.95, 2.00, 2.041, 2.06, 2.112]:
+            def _nke(th, fix_Om=None):
+                k = 0
+                Om = fix_Om if fix_Om is not None else th[0]
+                if fix_Om is None:
+                    k = 1
+                b0, g, lsig, de, lse = th[k:k + 5]
+                return -float(_m4_ll_fast(Om, b0, g, math.exp(lsig), c0f, c1f, de, math.exp(lse), gr, 0.0, 0.0,
+                                          fuvc_03, efuv2_03, fxc_03, efx2_03, flimc_03, gamc_03, l1zc_03, zp1_3_03, pref_z_03, gl_w_c))
+            rk = opt_bounded(_nke, [0.4, 26.55, 0.58, np.log(0.25), 0.1, np.log(0.3)], bounds_for_model(True, False, False))
+            rk03 = opt_bounded(lambda t: _nke(t, 0.30), rk.x[1:], bounds_for_model(True, False, True))
+            krows.append({"Gamma_ref": gr, "Om_fit": round(float(rk.x[0]), 4), "sigma_03": round(float(np.sqrt(max(0.0, 2.0 * (rk03.fun - rk.fun)))), 2)})
+        fk_edd[kname] = krows
+    out["fixed_kcorr_edd_N1231"] = fk_edd
+
+    # 6. Unique-quasar (deepest & Bisogni arithmetic mean, N=866) & all-z (z>0.48, N=1,395) checks
+    sub03_deep = sub03.sort_values("ExpTime", ascending=False).drop_duplicates("Name").reset_index(drop=True)
+    agg_rows = []
+    for nm, grp in sub03.groupby("Name"):
+        n_g = len(grp)
+        agg_rows.append({
+            "Name": nm, "z": grp["z"].iloc[0], "logF2500A": grp["logF2500A"].iloc[0], "e_FUV": grp["e_FUV"].iloc[0],
+            "logF2keV": grp["logF2keV"].mean(), "e_FX": np.sqrt(np.sum(grp["e_FX"].values ** 2)) / n_g,
+            "logF2keVlim": grp["logF2keVlim"].min(), "Gamma": grp["Gamma"].mean(),
+        })
+    sub03_mean = pd.DataFrame(agg_rows)
+    sub_var = {}
+    for vtag, sdf in [("UniqueDeep_N866", sub03_deep), ("UniqueMean_N866", sub03_mean), ("AllZ_zgt048_N1395", sub03_allz)]:
+        zs, fuvs, efuvs, fxs, efxs, flims, gams = (
+            sdf["z"].values, sdf["logF2500A"].values, sdf["e_FUV"].values,
+            sdf["logF2keV"].values, sdf["e_FX"].values, sdf["logF2keVlim"].values, sdf["Gamma"].values,
+        )
+        m1v = fit_simple_om(zs, fuvs, efuvs, fxs, efxs)
+        zp1_3v, pref_zv = precompute_gl_arrays(zs)
+        l1zv = np.ascontiguousarray(np.log10(1.0 + zs))
+        efx2v, efuv2v = np.ascontiguousarray(efxs ** 2), np.ascontiguousarray(efuvs ** 2)
+        fuvcv, fxcv, flimcv, gamcv = map(np.ascontiguousarray, (fuvs, fxs, flims, gams))
+        m4v = {}
+        for gr in [1.90, 1.95, 2.00, 2.06]:
+            def _n4v(th, fix_Om=None):
+                k = 0
+                Om = fix_Om if fix_Om is not None else th[0]
+                if fix_Om is None:
+                    k = 1
+                b0, g, lsig, c0, c1, de, lse = th[k:k + 7]
+                return -float(_m4_ll_fast(Om, b0, g, math.exp(lsig), c0, c1, de, math.exp(lse), gr, 0.0, 0.0,
+                                          fuvcv, efuv2v, fxcv, efx2v, flimcv, gamcv, l1zv, zp1_3v, pref_zv, gl_w_c))
+            r4v = opt_bounded(_n4v, [0.3, 26.55, 0.58, np.log(0.25), -0.8, 1.5, 0.17, np.log(0.32)], bf4)
+            r4v03 = opt_bounded(lambda t: _n4v(t, 0.30), r4v.x[1:], bx4)
+            m4v[f"gref_{gr}"] = {"Om_fit": round(float(r4v.x[0]), 4), "sigma_03": round(float(np.sqrt(max(0.0, 2.0 * (r4v03.fun - r4v.fun)))), 2)}
+        sub_var[vtag] = {"N": int(len(sdf)), "M1_Om": m1v["Om_fit"], "M1_sigma_03": m1v["sigma_vs_03"], "M4_by_gref": m4v}
+    out["subsample_variants_edd"] = sub_var
+
+    # 7. Joint Pantheon+ + Bisogni(N=1,231) cosmographic (a2, a3) audit
+    cosmo_edd = []
+    for clab, use_m4, gref in [("M1_edd", False, 1.90), ("M4_edd_1.90", True, 1.90), ("M4_edd_1.95", True, 1.95), ("M4_edd_2.00", True, 2.00), ("M4_edd_2.041", True, 2.041), ("M4_edd_2.112", True, 2.112)]:
+        def _npe(th):
+            a2, a3, dm, b0, g, lsig = th[:6]
+            sig = math.exp(lsig)
+            dl_s, dl_q = dL_logpoly(z_sn, a2, a3, 70.0), dL_logpoly(z03, a2, a3, 70.0)
+            if np.any(dl_s <= 0) or np.any(dl_q <= 0):
+                return 1e12
+            cs = 0.5 * np.sum(((mu_sn - (5.0 * np.log10(dl_s) + 25.0 + dm)) / emu_sn) ** 2)
+            l4d_q = np.log10(4.0 * np.pi * (dl_q * MPC_CM) ** 2) + 0.4 * dm
+            mu_q = b0 + g * (fuv03 + l4d_q - 30.5) - l4d_q
+            if use_m4:
+                c0, c1, de, lse = th[6:10]
+                se = math.exp(lse)
+                mu_q = mu_q + (c0 + c1 * l1z03) * (gam03 - gref)
+            var = sig ** 2 + efx03 ** 2 + (g * efuv03) ** 2
+            ll = -0.5 * np.log(2.0 * np.pi * var) - 0.5 * (fx03 - mu_q) ** 2 / var
+            if use_m4:
+                y0 = flim03 + de
+                ll = ll + log_ndtr((fx03 - y0) / se) - log_ndtr((mu_q - y0) / np.sqrt(var + se ** 2))
+            return float(cs - np.sum(ll))
+        def _nle(th):
+            Om, dm, b0, g, lsig = th[:5]
+            sig = math.exp(lsig)
+            dl_s, dl_q = COSMO.dL_Mpc(z_sn, Om, 70.0), COSMO.dL_Mpc(z03, Om, 70.0)
+            cs = 0.5 * np.sum(((mu_sn - (5.0 * np.log10(dl_s) + 25.0 + dm)) / emu_sn) ** 2)
+            l4d_q = np.log10(4.0 * np.pi * (dl_q * MPC_CM) ** 2) + 0.4 * dm
+            mu_q = b0 + g * (fuv03 + l4d_q - 30.5) - l4d_q
+            if use_m4:
+                c0, c1, de, lse = th[5:9]
+                se = math.exp(lse)
+                mu_q = mu_q + (c0 + c1 * l1z03) * (gam03 - gref)
+            var = sig ** 2 + efx03 ** 2 + (g * efuv03) ** 2
+            ll = -0.5 * np.log(2.0 * np.pi * var) - 0.5 * (fx03 - mu_q) ** 2 / var
+            if use_m4:
+                y0 = flim03 + de
+                ll = ll + log_ndtr((fx03 - y0) / se) - log_ndtr((mu_q - y0) / np.sqrt(var + se ** 2))
+            return float(cs - np.sum(ll))
+        ex_x = [-0.8, 1.5, 0.17, np.log(0.32)] if use_m4 else []
+        ex_b = [(-3.0, 3.0), (-3.0, 5.0), (-2.0, 2.0), (np.log(0.02), np.log(1.8))] if use_m4 else []
+        rp_e = opt_bounded(_npe, [2.8, 3.5, -0.09, 26.55, 0.58, np.log(0.25)] + ex_x,
+                           [(0.5, 6.0), (-3.0, 10.0), (-2.0, 2.0), (24.0, 29.0), (0.2, 1.0), (np.log(0.03), np.log(0.9))] + ex_b)
+        rl_e = opt_bounded(_nle, [0.35, -0.09, 26.55, 0.58, np.log(0.25)] + ex_x,
+                           [(0.02, 2.0), (-2.0, 2.0), (24.0, 29.0), (0.2, 1.0), (np.log(0.03), np.log(0.9))] + ex_b)
+        dc = max(0.0, 2.0 * (rl_e.fun - rp_e.fun))
+        cosmo_edd.append({"Model": clab, "a2": round(float(rp_e.x[0]), 3), "a3": round(float(rp_e.x[1]), 3), "Om_lcdm": round(float(rl_e.x[0]), 4), "dchi2_poly_vs_lcdm": round(float(dc), 2), "sigma_poly_vs_lcdm": round(float(np.sqrt(dc)), 2)})
+    out["pantheon_bisogni_cosmographic_edd_N1231"] = cosmo_edd
+    out["runtime_s"] = round(time.time() - t_ed, 1)
+    print(f"  Bisogni Eddington audit done ({out['runtime_s']}s): Om_cut=0.30 N={len(sub03)} M1={nested_edd[0]['sigma_vs_03']}s, M4(1.90)={nested_edd[3]['sigma_vs_03']}s | Om_cut=1.0 M1={om_cut_rows[4]['M1_sigma_03']}s | Om_cut=2.5 M1={om_cut_rows[6]['M1_sigma_03']}s", flush=True)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(HERE, "results_pc002783.json"))
@@ -2192,6 +2685,7 @@ def main():
         "pillar2": run_pillar2(lus, bis, sac),
         "pillar3": run_pillar3(bis, pp),
         "pillar4": run_pillar4(lus, bis, pp),
+        "bisogni_eddington_cut_audit": run_bisogni_eddington_audit(bis, lus, sac, pp),
         "total_runtime_s": round(time.time() - t0, 1),
     }
     with open(args.out, "w") as f:
