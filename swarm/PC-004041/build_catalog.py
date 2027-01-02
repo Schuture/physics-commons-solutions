@@ -18,7 +18,7 @@ Primary sources (all directly opened and verified):
 - Nguyen et al. (2022, MNRAS 509:2920, arXiv:2110.08476; NGC 3593 ALMA)
 - Pechetti et al. (2022, ApJ 924:48, arXiv:2111.08720; B023-G078 stripped nucleus)
 - Thater et al. (2023, A&A 674:A194, arXiv:2304.13310; FCC 47 / NGC 1336 Table 1 sigma_e)
-- Ashok et al. (2023, ApJ 958:100, arXiv:2308.03913; Tables 1 & 3: NGC 3368, NGC 3412, NGC 4501, NGC 4699)
+- Ashok et al. (2023, ApJ 958:100, arXiv:2308.03913; Tables 1 & 3: NGC 3368, NGC 4501, NGC 4699; NGC 3412 excluded — see §1.1)
 """
 
 import csv
@@ -64,11 +64,15 @@ ROWS = [
     ("NGC1336/FCC47",   2, 10.00, 7.64, 0.17, 0, 8.85, 0.09, 0,  7.85,  "det", 0, "Thater23(2304.13310);Fahrion19"),
     # NGC 3593: Nguyen+2022 (2110.08476): M*=1.5e10 (10.18), M_NSC=1.67+-0.48e7 (7.22+-0.13), M_BH=2.40^{+1.87}_{-1.05}e6 (3sig -> 1sig~0.09 dex)
     ("NGC3593",         2, 10.18, 6.38, 0.09, 0, 7.22, 0.13, 0, np.nan, "det", 0, "Nguyen22(2110.08476);Bertola96"),
-    # Ashok+2023 (2308.03913, Tables 1 & 3, Sec V.3) + Saglia+2016 dynamical BH masses
-    ("NGC3368",         1, 11.01, 6.88, 0.15, 0, 7.69, 0.23, 0, np.nan, "det", 0, "Ashok23(2308.03913);Saglia16"),
-    ("NGC3412",         2, 10.53, 6.85, 0.15, 0, 7.56, 0.19, 0, np.nan, "det", 0, "Ashok23(2308.03913);Saglia16"),
-    ("NGC4501",         1, 10.86, 7.30, 0.15, 0, 8.72, 0.06, 0, np.nan, "det", 0, "Ashok23(2308.03913);Saglia16"),
-    ("NGC4699",         1, 11.29, 8.24, 0.15, 0, 8.80, 0.07, 0, np.nan, "det", 0, "Ashok23(2308.03913);Saglia16"),
+    # Ashok+2023 (2308.03913, Tables 1 & 3, Sec V.3) paired with exact Saglia+2016 (1601.00974, Table 1)
+    # dynamical BH masses & 1sigma errors (6.875+-0.076, 7.301+-0.080, 8.246+-0.052) and Ashok+2023 Table 3
+    # NSC masses & symmetrized 1sigma errors (7.69+0.21/-0.25, 8.72+0.07/-0.03, 8.80+0.09/-0.03).
+    # NGC 3412 is EXCLUDED: Ashok+2023 Table 1 & Sec V.3 list log(M_BH)=6.85 attributed to Saglia+2016,
+    # but NGC 3412 does not appear in Saglia+2016 (nor in KH13, vdB16, or GSH20), whereas Saglia+2016 Table 1
+    # gives 6.845+-0.074 for the barred lenticular NGC 4371 (absent from Ashok+2023 Table 1).
+    ("NGC3368",         1, 11.01, 6.88, 0.08, 0, 7.69, 0.23, 0, np.nan, "det", 0, "Ashok23(2308.03913);Saglia16(Table1)"),
+    ("NGC4501",         1, 10.86, 7.30, 0.08, 0, 8.72, 0.05, 0, np.nan, "det", 0, "Ashok23(2308.03913);Saglia16(Table1)"),
+    ("NGC4699",         1, 11.29, 8.25, 0.05, 0, 8.80, 0.06, 0, np.nan, "det", 0, "Ashok23(2308.03913);Saglia16(Table1)"),
 
     # --- BH dynamical upper limits inside confirmed NSCs (intact galaxies) ---
     # Deduplicated NGC4474/VCC1242: kept tighter Krajnovic+18 limit (6.18), dropped redundant Pechetti+17 entry (7.68)
@@ -128,16 +132,17 @@ HEADER = [
     "log_q", "log_mbh_alt", "ul_type", "in_nsb20", "sources"
 ]
 
-# Audited like-for-like HOST galaxy velocity-dispersion table (N=38 catalog galaxies: 6 LTGs + 32 ETGs).
+# Audited like-for-like HOST galaxy velocity-dispersion table (N=37 catalog galaxies: 6 LTGs + 31 ETGs).
 # Explicitly EXCLUDES all 12 nuclear star cluster (NSC) velocity dispersions previously mixed in:
 #   - 9 bulgeless spirals from Neumayer & Walcher (2012, Table 1: NGC 300, 428, 1042, 1493, 2139, 3423, 7418, 7424, 7793)
 #   - NGC 3621 (43 km/s is NSC sigma; Barth+2009 arXiv:0809.1066)
 #   - NGC 4244 (28 km/s is NSC sigma; De Lorenzi+2013 arXiv:1208.2161; GSH20 Table 4 "cluster or galaxy")
 #   - IC 342 (33 km/s is NSC sigma; Boker+1999; GSH20 Table 4 "cluster or galaxy")
 # Also excludes NGC 5102 (42.3 km/s) and NGC 5206 (35.4 km/s) whose Nguyen+2018 dispersions were
-# co-added inside a central 1.5" FOV over the NSC (~23-25 pc) rather than 1 Re (checked in sensitivity).
+# co-added inside a central 1.5" FOV over the NSC (~23-25 pc) rather than 1 Re, and NGC 3412 (excluded
+# from the dynamical BH catalog above).
 # Adds verified host sigma_* for the 3 Ashok+2023/Saglia+2016 spirals (NGC 3368, 4501, 4699) and
-# 9 ATLAS3D/GSH20 ETGs (NGC 3412, 4458, 4474, 4551, 4379, 4387, 4612, 4623, 2778), and uses
+# 8 ATLAS3D/GSH20 ETGs (NGC 4458, 4474, 4551, 4379, 4387, 4612, 4623, 2778), and uses
 # FCC 47 sigma_e = 95.0 km/s (Thater+2023 Table 1) for aperture consistency.
 # Format: object, galtype (1=LTG, 2=ETG), log_mstar, sigma_star_kms, sigma_kind, sigma_source
 SIGMA_ROWS = [
@@ -148,7 +153,7 @@ SIGMA_ROWS = [
     ("NGC3368",         1, 11.01, 125.0, "host_bulge", "GSH20(1911.09678_Table8);KH13"),
     ("NGC4501",         1, 10.86, 157.4, "host_bulge", "GSH20(1911.09678_Table6);Saglia16"),
     ("NGC4699",         1, 11.29, 181.1, "host_bulge", "GSH20(1911.09678_Table6);Saglia16"),
-    # --- 32 Early-Type Galaxies with genuine host/spheroid sigma_* ---
+    # --- 31 Early-Type Galaxies with genuine host/spheroid sigma_* ---
     ("NGC205",          2,  9.03,  40.0, "host_dE",    "GSH20(1911.09678_Table2);Geha06;DeRijcke06"),
     ("M32",             2,  9.03,  77.0, "host_e",     "GSH20(1911.09678_Table7);KH13"),
     ("NGC404",          2,  8.86,  40.0, "host_bulge", "GSH20(1911.09678_Table4);Barth02;Nguyen17"),
@@ -161,7 +166,6 @@ SIGMA_ROWS = [
     ("NGC4387/VCC828",  2, 10.18,  99.5, "host_e",     "Cappellari13(1208.3522_Table1_log1.998)"),
     ("NGC4612/VCC1883", 2, 10.27,  86.1, "host_e",     "Cappellari13(1208.3522_Table1_log1.935)"),
     ("NGC4623/VCC1913", 2, 10.17,  76.6, "host_e",     "Cappellari13(1208.3522_Table1_log1.884)"),
-    ("NGC3412",         2, 10.53,  92.7, "host_e",     "Cappellari13(1208.3522_Table1_log1.967)"),
     ("NGC2778",         2, 10.50, 175.0, "host_e",     "GSH20(1911.09678_Table7);KH13"),
     ("NGC4578",         2, 10.48, 107.0, "host_e",     "GSH20(1911.09678_Table6);Cappellari13"),
     ("NGC1023",         2, 10.63, 205.0, "host_e",     "GSH20(1911.09678_Table8)"),
@@ -368,15 +372,17 @@ def main():
         med_u = np.median([r[3]-r[6] for r in sb]) if sb else np.nan
         print(f"  logM* in [{lo:.1f}, {hi:.1f}]: N={len(sub):2d} | det={len(sd):2d} (LTG={ltg_d},ETG={etg_d}) med_q={med_d:+.3f} (10^med={10**med_d if sd else np.nan:.4f}) | BH_UL={len(sb):2d} (LTG={ltg_u},ETG={etg_u}) med_ul={med_u:+.3f} | NSC_UL={len(sn):2d}")
 
-    # Write audited like-for-like host velocity dispersion catalog (N=38: 6 LTGs + 32 ETGs)
+    # Write audited like-for-like host velocity dispersion catalog (N=37: 6 LTGs + 31 ETGs)
     with open(SIGMA_CSV, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(SIGMA_HEADER)
         for obj, gt, lm, sig, kind, src in SIGMA_ROWS:
             w.writerow([obj, gt, f"{lm:.2f}", f"{sig:.1f}", kind, src])
     b_cat, se_cat, rms_cat = ols_common_slope([(r[2], r[3], 1.0 if r[1] == 1 else 0.0) for r in SIGMA_ROWS])
+    n_etg_cat = sum(1 for r in SIGMA_ROWS if r[1] == 2)
+    n_ltg_cat = sum(1 for r in SIGMA_ROWS if r[1] == 1)
     print(f"\nWrote {len(SIGMA_ROWS)} audited like-for-like host velocity dispersions to {SIGMA_CSV}")
-    print(f"  Catalog host-only common-slope OLS (ETG=32, LTG=6): "
+    print(f"  Catalog host-only common-slope OLS (ETG={n_etg_cat}, LTG={n_ltg_cat}): "
           f"sig10_ETG={10**b_cat[0]:.2f} km/s, sig10_LTG={10**(b_cat[0]+b_cat[1]):.2f} km/s, "
           f"Delta_log_sig={b_cat[1]:+.4f}+-{se_cat[1]:.4f} dex (4*Delta={4*b_cat[1]:+.2f}+-{4*se_cat[1]:.2f} dex), "
           f"slope={b_cat[2]:.4f}+-{se_cat[2]:.4f}, rms={rms_cat:.4f} dex")

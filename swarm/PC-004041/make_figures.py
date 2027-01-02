@@ -68,9 +68,9 @@ def make_fig1(rows, demo):
 
     mu_etg = a_etg + beta * (xg - 10.0)
     mu_ltg = a_etg + d_ltg + beta * (xg - 10.0)
-    ax1.plot(xg, mu_etg, "-", color="#c0392b", lw=2.2, label=r"Censored E4: ETG ($\beta=1.23$)")
+    ax1.plot(xg, mu_etg, "-", color="#c0392b", lw=2.2, label=rf"Censored E4: ETG ($\beta={beta:.2f}$)")
     ax1.fill_between(xg, mu_etg - sig, mu_etg + sig, color="#c0392b", alpha=0.10)
-    ax1.plot(xg, mu_ltg, "-", color="#1f6fb2", lw=2.2, label=r"Censored E4: LTG ($\Delta_{\rm LTG}=-1.53$)")
+    ax1.plot(xg, mu_ltg, "-", color="#1f6fb2", lw=2.2, label=rf"Censored E4: LTG ($\Delta_{{\rm LTG}}={d_ltg:.2f}$)")
     ax1.fill_between(xg, mu_ltg - sig, mu_ltg + sig, color="#1f6fb2", alpha=0.10)
 
     # GSH20 Table 9 - NSB20 Eq 1 reference lines (dotted)
@@ -87,41 +87,51 @@ def make_fig1(rows, demo):
     ax1.axhline(0.0, color="k", ls="-", lw=0.7, alpha=0.35)
     ax1.axvspan(9.0, 10.0, color="gold", alpha=0.10, zorder=0)
     ax1.set_xlim(8.7, 11.9)
-    ax1.set_ylim(-4.0, 4.3)
+    ax1.set_ylim(-4.0, 5.8)
     ax1.set_xlabel(r"$\log_{10}(M_\star / M_\odot)$", fontsize=11)
     ax1.set_ylabel(r"$\log_{10}(M_{\rm BH} / M_{\rm NSC})$", fontsize=11)
-    ax1.set_title("Local Dynamical BH+NSC Census & Censored Scaling (N=55)", fontsize=11)
-    ax1.legend(fontsize=7.1, ncol=2, loc="upper left", framealpha=0.92)
+    ax1.set_title(f"Local Dynamical BH+NSC Census & Censored Scaling (N={len(intact)})", fontsize=11)
+    ax1.legend(fontsize=6.9, ncol=2, loc="upper left", framealpha=0.92)
     ax1.grid(alpha=0.22)
 
     # Panel 2: Morphology-stratified 2D identifiability frontier in low-mass bins
-    # (Replaces confounded pooled ETG+LTG heatmap with separate ETG and LTG posteriors)
+    # (Replaces confounded pooled ETG+LTG heatmap with separate ETG and LTG posteriors;
+    #  contours use exact 2D HPD credible-mass levels enclosing 68% and 95% of posterior probability)
+    def hpd_levels(P_raw, masses=(0.95, 0.68)):
+        p = np.asarray(P_raw, dtype=float)
+        p = p / np.sum(p)
+        order = np.argsort(p.ravel())[::-1]
+        cdf = np.cumsum(p.ravel()[order])
+        lvls = []
+        for m in masses:
+            idx = min(int(np.searchsorted(cdf, m)), len(order) - 1)
+            lvls.append(float(p.ravel()[order[idx]]))
+        return p, lvls
+
     def plot_posterior_2d(ax, gk, cmap, edge_col, lw=1.8, fill=True, ls="-", label=None):
         f_g = np.array(gk["f_grid"])
         mu_g = np.array(gk["mu_grid"])
-        P = np.array(gk["post_2d_coarse"])
-        P = P / np.max(P)
+        P, (lvl95, lvl68) = hpd_levels(gk["post_2d_coarse"], masses=(0.95, 0.68))
         F, MU = np.meshgrid(f_g, mu_g, indexing="ij")
         if fill:
-            ax.contourf(MU, F, P, levels=[0.14, 0.61, 1.0], cmap=cmap, alpha=0.45)
-        ax.contour(MU, F, P, levels=[0.14, 0.61], colors=[edge_col, edge_col],
+            ax.contourf(MU, F, P, levels=[lvl95, lvl68, float(np.max(P)) * 1.01], cmap=cmap, alpha=0.45)
+        ax.contour(MU, F, P, levels=[lvl95, lvl68], colors=[edge_col, edge_col],
                    linewidths=[lw * 0.7, lw], linestyles=[":", ls])
         if label:
             ax.plot([], [], ls, color=edge_col, lw=lw, label=label)
 
     plot_posterior_2d(ax2, demo["identifiability"]["bin_9p0_10p0_ETG"],
                       "Reds", "#b02a20", lw=2.0, fill=True, ls="-",
-                      label=r"ETG $9.0$–$10.0$ (N=6: 5 det, 1 UL; 68/95%)")
+                      label=r"ETG $9.0$–$10.0$ (N=6: 5 det, 1 UL; 68/95% HPD)")
     plot_posterior_2d(ax2, demo["identifiability"]["bin_8p8_10p0_LTG"],
                       "Blues", "#1f6fb2", lw=2.0, fill=True, ls="-",
-                      label=r"LTG $8.8$–$10.0$ (N=9: 1 det, 8 UL; 68/95%)")
-    # Also show 9.0-10.0 LTG (0 det, 8 UL) 68% contour as dashed navy
+                      label=r"LTG $8.8$–$10.0$ (N=9: 1 det, 8 UL; 68/95% HPD)")
+    # Also show 9.0-10.0 LTG (0 det, 8 UL) exact 68% HPD contour as dashed navy
     gk_ltg9 = demo["identifiability"]["bin_9p0_10p0_LTG"]
-    P9 = np.array(gk_ltg9["post_2d_coarse"])
-    P9 = P9 / np.max(P9)
+    P9, (lvl95_9, lvl68_9) = hpd_levels(gk_ltg9["post_2d_coarse"], masses=(0.95, 0.68))
     F9, MU9 = np.meshgrid(np.array(gk_ltg9["f_grid"]), np.array(gk_ltg9["mu_grid"]), indexing="ij")
-    ax2.contour(MU9, F9, P9, levels=[0.61], colors=["#0b3c5d"], linewidths=[1.8], linestyles=["--"])
-    ax2.plot([], [], "--", color="#0b3c5d", lw=1.8, label=r"LTG $9.0$–$10.0$ (N=8: 0 det, 8 UL; 68%)")
+    ax2.contour(MU9, F9, P9, levels=[lvl68_9], colors=["#0b3c5d"], linewidths=[1.8], linestyles=["--"])
+    ax2.plot([], [], "--", color="#0b3c5d", lw=1.8, label=r"LTG $9.0$–$10.0$ (N=8: 0 det, 8 UL; 68% HPD)")
 
     ax2.axvline(-0.60, color="0.40", ls=":", lw=1.4, label=r"GSH20 global det med ($0.25$)")
     ax2.axvline(-1.38, color="#8b1a1a", ls="-.", lw=1.3, label=r"ETG $9.0$–$10.0$ KM/det med ($0.042$)")
@@ -200,33 +210,35 @@ def make_fig2(rows, coev):
     ax.legend(fontsize=7.6, loc="upper left")
     ax.grid(alpha=0.22)
 
-    # Panel 3: Mutual-feedback ablation penalties (ordered by Scope II penalty, like-for-like host sigma_*)
+    # Panel 3: Fixed-parameter process switch-off effects (at full coupled_Torque_Light fitted parameters)
     ax = axes[2]
-    ab = coev["ablation_study"]
-    base44 = ab["full_coupled"]["ll_scope1_44"]
-    base55 = ab["full_coupled"]["ll_scope2_55"]
+    ab = coev["fixed_param_switchoff"]
+    base43 = ab["full_coupled"]["ll_scope1_43"]
+    base54 = ab["full_coupled"]["ll_scope2_54"]
+    n_nuc = sum(1 for r in rows if r["galtype"] in (1, 2) and r["nsc_ul"] == 0)
+    n_all = sum(1 for r in rows if r["galtype"] in (1, 2))
     items = [
         ("No Binary\nScouring",     "no_binary_scour"),
         ("No GW\nRecoil",           "no_gw_recoil"),
-        ("No BH Tidal\nDisr. GCs",  "no_bh_tidal_disr"),
         ("No AGN\nMom. Cap",        "no_agn_mom_cap"),
+        ("No BH Tidal\nDisr. GCs",  "no_bh_tidal_disr"),
         ("No NSC\nSN Floor",        "no_nsc_sn_boost"),
     ]
     labels = [it[0] for it in items]
-    d44 = [-(ab[it[1]]["ll_scope1_44"] - base44) for it in items]
-    d55 = [-(ab[it[1]]["ll_scope2_55"] - base55) for it in items]
+    d43 = [-(ab[it[1]]["ll_scope1_43"] - base43) for it in items]
+    d54 = [-(ab[it[1]]["ll_scope2_54"] - base54) for it in items]
     y_pos = np.arange(len(labels))
     h = 0.36
-    ax.barh(y_pos - h / 2, d44, height=h, color="#2980b9", label="Scope I (N=44 nucleated)")
-    ax.barh(y_pos + h / 2, d55, height=h, color="#c0392b", label="Scope II (N=55 all intact)")
+    ax.barh(y_pos - h / 2, d43, height=h, color="#2980b9", label=f"Scope I (N={n_nuc} nucleated)")
+    ax.barh(y_pos + h / 2, d54, height=h, color="#c0392b", label=f"Scope II (N={n_all} all intact)")
     ax.axvline(0.0, color="k", lw=0.8, alpha=0.6)
     ax.set_xscale("symlog", linthresh=1.0)
-    ax.set_xlim(-2.0, 400.0)
+    ax.set_xlim(-0.5, 400.0)
     ax.set_yticks(y_pos)
     ax.set_yticklabels(labels, fontsize=8.5)
     ax.invert_yaxis()
-    ax.set_xlabel(r"Log-Likelihood Penalty $-\Delta \ln \mathcal{L}$ When Removed", fontsize=9.5)
-    ax.set_title("Mutual-Feedback Ablation Penalties", fontsize=10.5)
+    ax.set_xlabel(r"Fixed-Param $-\Delta \ln \mathcal{L}$ When Switched Off", fontsize=9.5)
+    ax.set_title("Fixed-Parameter Process Switch-Off Effects", fontsize=10.2)
     ax.legend(fontsize=7.8, loc="lower right")
     ax.grid(alpha=0.22, axis="x")
 

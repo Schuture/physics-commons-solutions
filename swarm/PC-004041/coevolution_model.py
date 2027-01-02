@@ -5,14 +5,14 @@ for PC-004041: Joint Assembly of Central Black Holes and Nuclear Star Clusters.
 
 Part A: Exact Analytical Verification of Propositions 1-3:
   1. In-situ coeval Bernoulli ODE bifurcation (3D Bondi nu=2 vs 2D Torque nu=1/6)
-     verified against RK45 integration to < 1e-10 relative error.
-  2. Exact AGN momentum-cap & GC tidal-disruption transition mass scaling (ETG vs LTG).
+     verified against DOP853 integration to < 1e-10 relative error.
+  2. Like-for-like host-dispersion King momentum-cap bound & GC tidal-disruption cutoff.
   3. Exact continuous-time GW-recoil merger master equation f(tau) = f0 e^tau / (1 + (1+p_ej) f0 (e^tau - 1))
-     verified against Monte Carlo merger ensembles of N=20,000 galaxies.
+     verified against Monte Carlo merger ensembles of N=40,000 galaxies.
 
 Part B: Converged Coupled 3-Channel Population Synthesis across log(M_star/Msun) in [8.8, 11.8]
   for both LTG and ETG assembly tracks, testing 8 isolated and coupled physical models directly
-  on the EXACT censored dynamical likelihood (23 det + 21 BH UL + 11 NSC UL = 55 intact galaxies).
+  on the EXACT censored dynamical likelihood (22 det + 21 BH UL + 11 NSC UL = 54 intact galaxies).
   Includes explicit convergence tables in (N_pop, N_steps) and posterior predictive checks.
 """
 
@@ -38,8 +38,8 @@ def fit_sigma_mstar_relation(csv_path=SIGMA_CSV, s0_clean=False):
     """
     Deterministic joint common-slope OLS fit of like-for-like host velocity dispersions:
       log10(sigma_*/km s^-1) = a_ETG + delta_LTG * 1_LTG + slope * (log10(M_*/Msun) - 10)
-    from archived host-only dispersion catalogs (sigma_star_catalog.csv: N=38 catalog hosts,
-    32 ETGs + 6 bulge-bearing LTGs; or gsh20_host_sigma_catalog.csv: N=111 GSH20 Tables 6-8).
+    from archived host-only dispersion catalogs (sigma_star_catalog.csv: N=37 catalog hosts,
+    31 ETGs + 6 bulge-bearing LTGs; or gsh20_host_sigma_catalog.csv: N=111 GSH20 Tables 6-8).
     """
     global _SIGMA_FIT_CACHE
     if _SIGMA_FIT_CACHE is not None and csv_path == SIGMA_CSV and not s0_clean:
@@ -218,7 +218,7 @@ def verify_analytical_propositions():
     p2_sami["etg_bulge_vs_ltg_bulge_se_dex"] = float(4.0 * sig_sami["bulge_vs_bulge_se"])
 
     out["proposition_2_scaling"] = {
-        "catalog_host_only_N38": {"fit": sig_cat, "king_prediction": p2_cat},
+        "catalog_host_only_N37": {"fit": sig_cat, "king_prediction": p2_cat},
         "gsh20_tables6to8_N111": {"fit": sig_gsh, "king_prediction": p2_gsh},
         "gsh20_tables6to8_s0cleaned_N111": {"fit": sig_gsh_clean, "king_prediction": p2_gsh_clean},
         "sami_oh2020_whole_galaxy": {"fit": sig_sami, "king_prediction": p2_sami},
@@ -256,7 +256,7 @@ def verify_analytical_propositions():
     print("=== PART A: ANALYTICAL PROPOSITION VERIFICATION ===")
     for k, v in prop1_errors.items():
         print(f"  Prop 1 [{k:15s}]: max rel err = {v['max_rel_err_vs_DOP853']:.2e}")
-    print(f"  Prop 2 [Catalog host N=38]:   4*dlogsig = {p2_cat['king_4x_delta_log_q_dex']:+.2f}+-{p2_cat['se_king_4x_delta_log_q_dex']:.2f} dex, beta_eq={p2_cat['king_equilibrium_beta_q']:.2f}")
+    print(f"  Prop 2 [Catalog host N={sig_cat['N_total']}]:   4*dlogsig = {p2_cat['king_4x_delta_log_q_dex']:+.2f}+-{p2_cat['se_king_4x_delta_log_q_dex']:.2f} dex, beta_eq={p2_cat['king_equilibrium_beta_q']:.2f}")
     print(f"  Prop 2 [GSH20 T6-8 N=111]:    4*dlogsig = {p2_gsh['king_4x_delta_log_q_dex']:+.2f}+-{p2_gsh['se_king_4x_delta_log_q_dex']:.2f} dex, beta_eq={p2_gsh['king_equilibrium_beta_q']:.2f}")
     print(f"  Prop 2 [SAMI Oh+2020 whole]:  4*dlogsig = {p2_sami['king_4x_delta_log_q_dex']:+.2f}+-{p2_sami['se_king_4x_delta_log_q_dex']:.2f} dex, beta_eq={p2_sami['king_equilibrium_beta_q']:.2f} (bulge-vs-disk: {p2_sami['etg_bulge_vs_ltg_disk_4x_dex']:+.2f} dex)")
     print(f"  Prop 2 [GC tidal cutoff]:     q_tid = {q_tid:.2f}")
@@ -592,7 +592,7 @@ def simulate_galaxy_population(
 
                     M_bh[gi, idx_m] = m_bh_new
                     M_nsc[gi, idx_m] = m_nsc_new
-                    # NSC destroyed if scoured below observational contrast floor (< 5e4 Msun or < 5e-4 * M_BH)
+                    # NSC destroyed if scoured below observational contrast floor (< 5e4 Msun or < 3e-4 * M_BH)
                     nsc_alive[gi, idx_m] = (m_nsc_new > 5.0e4) & (m_nsc_new > 3.0e-4 * np.maximum(m_bh_new, 1.0))
 
     # Set dead NSCs strictly to 0
@@ -603,7 +603,7 @@ def simulate_galaxy_population(
 def score_model_censored_likelihood(M_bh_ltg, M_nsc_ltg, M_bh_etg, M_nsc_etg, log_mstar_grid, catalog_rows):
     """
     Evaluate EXACT censored log-likelihood of a physical population synthesis model directly
-    against all N=55 intact galaxies (Scope II) AND N=44 nucleated galaxies (Scope I)
+    against all N=54 intact galaxies (Scope II) AND N=43 nucleated galaxies (Scope I)
     without assuming Gaussianity!
     Uses kernel density estimation on log10(M_BH / M_NSC) among coexisting simulated galaxies
     at each galaxy's (log_mstar, galtype) bin, combined with simulated occupation fractions
@@ -722,6 +722,8 @@ def main():
     results["analytical_propositions"] = verify_analytical_propositions()
 
     catalog = load_intact_catalog()
+    n_scope1 = sum(1 for r in catalog if r["nsc_ulimit"] == 0)
+    n_scope2 = len(catalog)
     # Mass grid spanning the entire intact catalog at 0.15 dex resolution (21 bins: 8.8 .. 11.8)
     log_mstar_grid = np.linspace(8.8, 11.8, 21)
 
@@ -764,18 +766,18 @@ def main():
         # Key summary at log M* = 9.4 (index 4) and 10.6 (index 12)
         uncal[mode] = {
             "description": desc,
-            "ll_scope1_44": ll1, "ll_scope2_55": ll2,
+            "ll_scope1_43": ll1, "ll_scope2_54": ll2,
             "ltg_9p4": sum_l[4], "etg_9p4": sum_e[4],
             "ltg_10p6": sum_l[12], "etg_10p6": sum_e[12],
             "ltg_profile": sum_l, "etg_profile": sum_e,
         }
-        print(f"  {mode:24s} | lnL(44)={ll1:7.2f} | lnL(55)={ll2:7.2f} | ETG@9.4: f={sum_e[4]['f_bh_given_nsc']:.2f}, q50={sum_e[4]['log_q_50']:+.2f} | LTG@9.4: f={sum_l[4]['f_bh_given_nsc']:.2f}, q50={sum_l[4]['log_q_50']:+.2f} | ETG@11.5 f_nsc={sum_e[18]['f_nsc']:.2f}")
+        print(f"  {mode:24s} | lnL({n_scope1})={ll1:7.2f} | lnL({n_scope2})={ll2:7.2f} | ETG@9.4: f={sum_e[4]['f_bh_given_nsc']:.2f}, q50={sum_e[4]['log_q_50']:+.2f} | LTG@9.4: f={sum_l[4]['f_bh_given_nsc']:.2f}, q50={sum_l[4]['log_q_50']:+.2f} | ETG@11.5 f_nsc={sum_e[18]['f_nsc']:.2f}")
     results["uncalibrated_models"] = uncal
 
     # 2. Calibrated comparison: optimize 3 physical coupling parameters per coupled/isolated model
     #    (using fixed common random numbers so objective is smooth!) to test whether ANY single-channel
     #    model can match the full coupled model even after fair parameter calibration!
-    print("\n=== PART C: FAIRLY CALIBRATED MODEL COMPARISON (3 PHYSICAL COUPLING PARAMETERS, BIC ON N=55) ===")
+    print(f"\n=== PART C: FAIRLY CALIBRATED MODEL COMPARISON (3 PHYSICAL COUPLING PARAMETERS, BIC ON N={n_scope2}) ===")
     calibrated = {}
 
     def calibrate_mode(mode, param_specs):
@@ -816,16 +818,16 @@ def main():
         mb_e, mn_e = simulate_galaxy_population(log_mstar_grid, 2, p_best, mode=mode, n_pop=8000, n_steps=100, seed=2026)
         ll1, ll2 = score_model_censored_likelihood(mb_l, mn_l, mb_e, mn_e, log_mstar_grid, catalog)
         k_free = len(param_specs)
-        bic_44 = k_free * math.log(44) - 2.0 * ll1
-        bic_55 = k_free * math.log(55) - 2.0 * ll2
+        bic_43 = k_free * math.log(n_scope1) - 2.0 * ll1
+        bic_54 = k_free * math.log(n_scope2) - 2.0 * ll2
         sum_l = summarize_population(mb_l, mn_l, log_mstar_grid)
         sum_e = summarize_population(mb_e, mn_e, log_mstar_grid)
         fitted_p = {nm: p_best[nm] for nm, _, _, _, _ in param_specs}
-        print(f"  [Cal {mode:22s}] k={k_free} | lnL(44)={ll1:7.2f} (BIC={bic_44:6.1f}) | lnL(55)={ll2:7.2f} (BIC={bic_55:6.1f}) | params={ {k: round(v,4) for k,v in fitted_p.items()} }")
+        print(f"  [Cal {mode:22s}] k={k_free} | lnL({n_scope1})={ll1:7.2f} (BIC={bic_43:6.1f}) | lnL({n_scope2})={ll2:7.2f} (BIC={bic_54:6.1f}) | params={ {k: round(v,4) for k,v in fitted_p.items()} }")
         return {
             "k_free": k_free, "fitted_params": fitted_p,
-            "ll_scope1_44": ll1, "ll_scope2_55": ll2,
-            "BIC_44": bic_44, "BIC_55": bic_55,
+            "ll_scope1_43": ll1, "ll_scope2_54": ll2,
+            "BIC_43": bic_43, "BIC_54": bic_54,
             "ltg_profile": sum_l, "etg_profile": sum_e,
         }
 
@@ -843,10 +845,10 @@ def main():
     # Also include uncoupled_seeds (0 free params, literature KH13+NSB20)
     calibrated["uncoupled_seeds"] = {
         "k_free": 0, "fitted_params": {},
-        "ll_scope1_44": uncal["uncoupled_seeds"]["ll_scope1_44"],
-        "ll_scope2_55": uncal["uncoupled_seeds"]["ll_scope2_55"],
-        "BIC_44": -2.0 * uncal["uncoupled_seeds"]["ll_scope1_44"],
-        "BIC_55": -2.0 * uncal["uncoupled_seeds"]["ll_scope2_55"],
+        "ll_scope1_43": uncal["uncoupled_seeds"]["ll_scope1_43"],
+        "ll_scope2_54": uncal["uncoupled_seeds"]["ll_scope2_54"],
+        "BIC_43": -2.0 * uncal["uncoupled_seeds"]["ll_scope1_43"],
+        "BIC_54": -2.0 * uncal["uncoupled_seeds"]["ll_scope2_54"],
         "ltg_profile": uncal["uncoupled_seeds"]["ltg_profile"],
         "etg_profile": uncal["uncoupled_seeds"]["etg_profile"],
     }
@@ -856,7 +858,7 @@ def main():
     print("\n=== PART D: CONVERGENCE TABLE (N_pop & N_steps) ON BEST COUPLED MODEL ===")
     best_mode = max(
         ["coupled_Bondi_Light", "coupled_Bondi_Heavy", "coupled_Torque_Light", "coupled_Collisional"],
-        key=lambda m: calibrated[m]["ll_scope2_55"]
+        key=lambda m: calibrated[m]["ll_scope2_54"]
     )
     p_conv = dict(base_params)
     p_conv.update(calibrated[best_mode]["fitted_params"])
@@ -869,19 +871,26 @@ def main():
         se = summarize_population(mb_e, mn_e, log_mstar_grid)
         rec = {
             "mode": best_mode, "n_pop": npop, "n_steps": nst,
-            "ll_scope1_44": ll1, "ll_scope2_55": ll2,
+            "ll_scope1_43": ll1, "ll_scope2_54": ll2,
             "etg_9p4_q50": se[4]["log_q_50"], "etg_9p4_f": se[4]["f_bh_given_nsc"],
             "ltg_9p4_q50": sl[4]["log_q_50"], "ltg_9p4_f": sl[4]["f_bh_given_nsc"],
             "etg_11p5_fnsc": se[18]["f_nsc"],
         }
         conv_table.append(rec)
-        print(f"  [{best_mode}] N_pop={npop:5d}, N_steps={nst:3d} | lnL(44)={ll1:7.3f}, lnL(55)={ll2:7.3f} | ETG9.4 q50={rec['etg_9p4_q50']:+.3f} f={rec['etg_9p4_f']:.3f} | LTG9.4 q50={rec['ltg_9p4_q50']:+.3f} f={rec['ltg_9p4_f']:.3f}")
+        print(f"  [{best_mode}] N_pop={npop:5d}, N_steps={nst:3d} | lnL({n_scope1})={ll1:7.3f}, lnL({n_scope2})={ll2:7.3f} | ETG9.4 q50={rec['etg_9p4_q50']:+.3f} f={rec['etg_9p4_f']:.3f} | LTG9.4 q50={rec['ltg_9p4_q50']:+.3f} f={rec['ltg_9p4_f']:.3f}")
     results["convergence_table"] = conv_table
     results["best_physical_mode"] = best_mode
 
-    # 4. Mutual-Feedback Ablation Study on best coupled model (quantifying each coupling link!)
-    print("\n=== PART E: MUTUAL-FEEDBACK ABLATION STUDY ON BEST COUPLED MODEL ===")
-    ablation = {}
+    # 4. Fixed-parameter process switch-off sensitivity at the full model's fitted parameters
+    #    (Evaluated on the N=54 selected catalog without refitting alternative models or modeling target selection)
+    print("\n=== PART E: FIXED-PARAMETER PROCESS SWITCH-OFF SENSITIVITY (AT FULL MODEL'S FITTED PARAMETERS) ===")
+    ablation = {
+        "note": (
+            "Likelihood shifts obtained by switching individual physical processes off one at a time "
+            "at the full coupled_Torque_Light model's fixed fitted parameters on this selected N=54 sample "
+            "(without refitting the remaining parameters or modeling target selection)."
+        )
+    }
     for ab_name, overrides in [
         ("full_coupled",      {}),
         ("no_binary_scour",   {"use_scouring": False}),
@@ -898,14 +907,14 @@ def main():
         sl = summarize_population(mb_l, mn_l, log_mstar_grid)
         se = summarize_population(mb_e, mn_e, log_mstar_grid)
         ablation[ab_name] = {
-            "ll_scope1_44": ll1, "ll_scope2_55": ll2,
+            "ll_scope1_43": ll1, "ll_scope2_54": ll2,
             "etg_9p4_q50": se[4]["log_q_50"], "etg_9p4_f": se[4]["f_bh_given_nsc"],
             "ltg_9p4_q50": sl[4]["log_q_50"], "ltg_9p4_f": sl[4]["f_bh_given_nsc"],
             "etg_10p6_q50": se[12]["log_q_50"], "ltg_10p6_q50": sl[12]["log_q_50"],
             "etg_11p5_fnsc": se[18]["f_nsc"], "ltg_11p5_fnsc": sl[18]["f_nsc"],
         }
-        print(f"  [Ablation {ab_name:18s}] lnL(44)={ll1:7.2f} | lnL(55)={ll2:7.2f} | ETG9.4={se[4]['log_q_50']:+.2f} LTG9.4={sl[4]['log_q_50']:+.2f} | ETG10.6={se[12]['log_q_50']:+.2f} LTG10.6={sl[12]['log_q_50']:+.2f} | ETG11.5 f_nsc={se[18]['f_nsc']:.2f}")
-    results["ablation_study"] = ablation
+        print(f"  [SwitchOff {ab_name:17s}] lnL({n_scope1})={ll1:7.2f} | lnL({n_scope2})={ll2:7.2f} | ETG9.4={se[4]['log_q_50']:+.2f} LTG9.4={sl[4]['log_q_50']:+.2f} | ETG10.6={se[12]['log_q_50']:+.2f} LTG10.6={sl[12]['log_q_50']:+.2f} | ETG11.5 f_nsc={se[18]['f_nsc']:.2f}")
+    results["fixed_param_switchoff"] = ablation
 
     # 5. Host-Dispersion Prescription Sensitivity Check (SAMI Oh+2020 whole-galaxy, extreme bulge-vs-disk, & GSH20 Tables 6-8)
     print("\n=== PART F: HOST-DISPERSION PRESCRIPTION SENSITIVITY CHECK (SAMI OH+2020 & GSH20 T6-8) ===")
@@ -936,12 +945,12 @@ def main():
             sl = summarize_population(mb_l, mn_l, log_mstar_grid)
             se = summarize_population(mb_e, mn_e, log_mstar_grid)
             h_out[ab_name] = {
-                "ll_scope1_44": ll1, "ll_scope2_55": ll2,
+                "ll_scope1_43": ll1, "ll_scope2_54": ll2,
                 "etg_9p4_q50": se[4]["log_q_50"], "ltg_9p4_q50": sl[4]["log_q_50"],
                 "etg_10p6_q50": se[12]["log_q_50"], "ltg_10p6_q50": sl[12]["log_q_50"],
                 "etg_11p5_fnsc": se[18]["f_nsc"],
             }
-            print(f"  [{hname:18s} | {ab_name:15s}] lnL44={ll1:7.2f} lnL55={ll2:7.2f} | ETG9.4={se[4]['log_q_50']:+.2f} LTG9.4={sl[4]['log_q_50']:+.2f} | ETG10.6={se[12]['log_q_50']:+.2f} LTG10.6={sl[12]['log_q_50']:+.2f}")
+            print(f"  [{hname:18s} | {ab_name:15s}] lnL{n_scope1}={ll1:7.2f} lnL{n_scope2}={ll2:7.2f} | ETG9.4={se[4]['log_q_50']:+.2f} LTG9.4={sl[4]['log_q_50']:+.2f} | ETG10.6={se[12]['log_q_50']:+.2f} LTG10.6={sl[12]['log_q_50']:+.2f}")
         host_sens[hname] = h_out
     results["host_sigma_sensitivity"] = host_sens
 

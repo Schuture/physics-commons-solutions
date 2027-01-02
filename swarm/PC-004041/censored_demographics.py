@@ -9,15 +9,15 @@ Computes:
 3. Exact 2D grid-marginalized identifiability frontier p(f_BH|NSC, mu | data) in 10^9-10^10 Msun
    (and 10^8.8-10^10.3 Msun), with explicit quadrature convergence checks (N_grid = 80, 160, 320).
 4. Multi-chain Adaptive Metropolis MCMC + Importance-Sampled Bayesian Evidence (ln Z) + BIC/WAIC
-   across models E0..E5 on Scope I (N=44 nucleated intact galaxies) and Scope II (N=55 all intact
+   across models E0..E5 on Scope I (N=43 nucleated intact galaxies) and Scope II (N=54 all intact
    galaxies including 11 NSC upper limits).
 5. Full systematic sensitivity matrix:
    - Neumayer & Walcher (2012) M_BH^max vs M_BH^best upper limits
    - Sharp Tobit vs soft finite-CL likelihood (k_CL = 3, 2, 1; Gauss-Hermite N_GH = 32, 64, 128)
-   - NGC 5102/5206 total (NSC1+2) vs core-only (NSC1, Greene+2020 Table 1)
+   - NGC 5102/5206 total (NSC1+2) vs core-only (NSC1, Greene+2020 Supplemental Table 2)
    - Excluding marginal NGC 205; FCC 47 free-IMF vs MW-IMF; NGC 4395 dynamical vs RM low mass
    - Broad vs weakly informative priors
-   - Intact galaxies vs including stripped-nucleus UCDs (N=64)
+   - Intact galaxies vs including stripped-nucleus UCDs (N=63)
 """
 
 import csv
@@ -190,7 +190,7 @@ def log_lik_nucleated(mu, sigma, f_occ, y, s_det, s_ul, is_ul, k_cl=None, gh_x=N
 
 def log_lik_full_intact(mu, sigma, f_bh, f_nsc, y, s_det, s_ul, bh_ul, nsc_ul, k_cl=None, gh_x=None, gh_w=None):
     """
-    Exact left- AND right-censored likelihood for all N=55 intact galaxies (Scope II):
+    Exact left- AND right-censored likelihood for all N=54 intact galaxies (Scope II):
       - BH+NSC det (bh_ul=0, nsc_ul=0): f_bh * f_nsc * N(y; mu, sigma^2+s_det^2)
         (conditioned on observation class: for nucleated sample -> f_bh; for BH-selected -> f_nsc;
          here we treat the joint 3-outcome probability cleanly:
@@ -554,7 +554,7 @@ def run_adaptive_mcmc(log_post_fn, theta_init, bounds, n_chains=4, n_steps=30000
 
 def fit_global_models(rows, scope="nucleated", k_cl=None, n_gh=64, n_steps=30000, burn=10000, prior_scale="baseline", subset=None):
     """
-    Fit competing global models E0..E5 on Scope I (N=44 nucleated intact) or Scope II (N=55 all intact).
+    Fit competing global models E0..E5 on Scope I (N=43 nucleated intact) or Scope II (N=54 all intact).
     """
     if scope == "nucleated":
         sub = [r for r in rows if r["galtype"] in (1, 2) and r["nsc_ulimit"] == 0]
@@ -669,14 +669,14 @@ def fit_global_models(rows, scope="nucleated", k_cl=None, n_gh=64, n_steps=30000
         models["E5b_sharedmu_morphfocc"] = (f5b, [-0.6, 1.3, 0.7, 0.95, 0.35], b5b, ["alpha", "beta", "sigma", "f_ETG", "f_LTG"])
 
     else:
-        # Scope II: All 55 intact galaxies (incl. 11 NSC upper limits)
+        # Scope II: All 54 intact galaxies (incl. 11 NSC upper limits)
         # S1: continuous censored power-law (f_bh=1, f_nsc=1)
         bs1 = [(-3.0, 2.0), (-0.5, 3.5), (0.15, 2.5)]
         lps1 = uniform_lp(bs1)
         def fs1(th):
             a, b, s = th
             return lps1 + float(np.sum(eval_ll(a + b * x, s, np.ones(n_obs), np.ones(n_obs))))
-        models["S1_powlaw_all55"] = (fs1, [-0.8, 1.5, 0.8], bs1, ["alpha", "beta", "sigma"])
+        models["S1_powlaw_all54"] = (fs1, [-0.8, 1.5, 0.8], bs1, ["alpha", "beta", "sigma"])
 
         # S2: morphology-split power-law (f_bh=1, f_nsc=1)
         bs2 = [(-3.0, 2.0), (-3.5, 1.5), (-0.5, 3.5), (0.15, 2.5)]
@@ -684,18 +684,18 @@ def fit_global_models(rows, scope="nucleated", k_cl=None, n_gh=64, n_steps=30000
         def fs2(th):
             a_etg, d_ltg, b, s = th
             return lps2 + float(np.sum(eval_ll(a_etg + d_ltg * is_ltg + b * x, s, np.ones(n_obs), np.ones(n_obs))))
-        models["S2_morph_all55"] = (fs2, [-0.5, -1.4, 1.5, 0.7], bs2, ["alpha_ETG", "delta_LTG", "beta", "sigma"])
+        models["S2_morph_all54"] = (fs2, [-0.5, -1.4, 1.5, 0.7], bs2, ["alpha_ETG", "delta_LTG", "beta", "sigma"])
 
-        # S3: morphology-split + NSC survival destruction f_NSC|BH(x) = sigmoid(-k_n*(x - x_n))
+        # S3: morphology-split + logistic f_NSC(x) = sigmoid(-k_n*(x - x_n)) for this selected sample
         bs3 = [(-3.0, 2.0), (-3.5, 1.5), (-0.5, 3.5), (0.15, 2.5), (0.0, 2.0), (0.5, 10.0)]
         lps3 = uniform_lp(bs3)
         def fs3(th):
             a_etg, d_ltg, b, s, xn, kn = th
             f_nsc = sigmoid(-kn * (x - xn))
             return lps3 + float(np.sum(eval_ll(a_etg + d_ltg * is_ltg + b * x, s, np.ones(n_obs), f_nsc)))
-        models["S3_morph_nscsurv_all55"] = (fs3, [-0.5, -1.3, 1.4, 0.65, 0.9, 3.5], bs3, ["alpha_ETG", "delta_LTG", "beta", "sigma", "x_nsc_dest", "k_nsc"])
+        models["S3_morph_nscsurv_all54"] = (fs3, [-0.5, -1.3, 1.4, 0.65, 0.9, 3.5], bs3, ["alpha_ETG", "delta_LTG", "beta", "sigma", "x_nsc_mid", "k_nsc"])
 
-        # S4: morphology-split + BOTH BH occupation f_BH|NSC(x) AND NSC survival f_NSC|BH(x)
+        # S4: morphology-split + BOTH logistic f_BH(x) AND f_NSC(x) for this selected sample
         bs4 = [(-3.0, 2.0), (-3.5, 1.5), (-0.5, 3.5), (0.15, 2.5), (-1.5, 1.0), (0.0, 2.0)]
         lps4 = uniform_lp(bs4)
         def fs4(th):
@@ -703,7 +703,7 @@ def fit_global_models(rows, scope="nucleated", k_cl=None, n_gh=64, n_steps=30000
             f_bh = sigmoid(3.0 * (x - xf))
             f_nsc = sigmoid(-3.0 * (x - xn))
             return lps4 + float(np.sum(eval_ll(a_etg + d_ltg * is_ltg + b * x, s, f_bh, f_nsc)))
-        models["S4_morph_twoocc_all55"] = (fs4, [-0.5, -1.0, 1.4, 0.65, -0.5, 0.9], bs4, ["alpha_ETG", "delta_LTG", "beta", "sigma", "x_bh_occ", "x_nsc_dest"])
+        models["S4_morph_twoocc_all54"] = (fs4, [-0.5, -1.0, 1.4, 0.65, -0.5, 0.9], bs4, ["alpha_ETG", "delta_LTG", "beta", "sigma", "x_bh_occ", "x_nsc_mid"])
 
     out = {}
     for name, (fn, init, bounds, pnames) in models.items():
@@ -738,13 +738,13 @@ def fit_global_models(rows, scope="nucleated", k_cl=None, n_gh=64, n_steps=30000
                 ll_mat[ti] = eval_ll(th[0] + th[1] * is_ltg + th[2] * x, th[3], th[4] * (1.0 - is_ltg) + th[5] * is_ltg)
             elif name == "E5b_sharedmu_morphfocc":
                 ll_mat[ti] = eval_ll(th[0] + th[1] * x, th[2], th[3] * (1.0 - is_ltg) + th[4] * is_ltg)
-            elif name == "S1_powlaw_all55":
+            elif name == "S1_powlaw_all54":
                 ll_mat[ti] = eval_ll(th[0] + th[1] * x, th[2], np.ones(n_obs), np.ones(n_obs))
-            elif name == "S2_morph_all55":
+            elif name == "S2_morph_all54":
                 ll_mat[ti] = eval_ll(th[0] + th[1] * is_ltg + th[2] * x, th[3], np.ones(n_obs), np.ones(n_obs))
-            elif name == "S3_morph_nscsurv_all55":
+            elif name == "S3_morph_nscsurv_all54":
                 ll_mat[ti] = eval_ll(th[0] + th[1] * is_ltg + th[2] * x, th[3], np.ones(n_obs), sigmoid(-th[5] * (x - th[4])))
-            elif name == "S4_morph_twoocc_all55":
+            elif name == "S4_morph_twoocc_all54":
                 ll_mat[ti] = eval_ll(th[0] + th[1] * is_ltg + th[2] * x, th[3], sigmoid(3.0 * (x - th[4])), sigmoid(-3.0 * (x - th[5])))
 
         lppd = float(np.sum(logsumexp(ll_mat, axis=0) - math.log(len(thin_idx))))
@@ -772,10 +772,15 @@ def fit_global_models(rows, scope="nucleated", k_cl=None, n_gh=64, n_steps=30000
 
 def reverse_gehan_peto_test(y, is_ul, group, n_perm=20000, seed=42):
     """
-    Distribution-free two-sample tests for LEFT-censored data (mapping Z = -Y to right-censored).
-    Computes exact Gehan-Wilcoxon U-statistic and reverse Peto-Prentice generalized Wilcoxon score
-    statistic with exact permutation two-sided p-values (zero parametric/log-normal assumptions).
-    group: 1 = LTG, 0 = ETG. Negative Z => LTG systematically lower than ETG in Y.
+    Exploratory Monte Carlo label-permutation comparisons for LEFT-censored data
+    (mapping Z = -Y to right-censored) using Gehan-Wilcoxon and reverse Peto-Prentice scores.
+    NOTE: These are exploratory Monte Carlo comparisons, NOT calibrated distribution-free
+    hypothesis tests: label permutation assumes equal censoring distributions across groups
+    (violated here because all 9 Neumayer & Walcher 2012 upper limits are late types and
+    censoring fractions differ between ETGs and LTGs), fixed-slope detrending does not account
+    for uncertainty in the fitted mass trend or mass-distribution mismatch, and a difference
+    in BH occupation alone can also shift these scores.
+    group: 1 = LTG, 0 = ETG. Negative Z => LTG ranks lower than ETG in Y.
     """
     y = np.asarray(y, dtype=float)
     ul = np.asarray(is_ul, dtype=int)
@@ -840,8 +845,8 @@ def reverse_gehan_peto_test(y, is_ul, group, n_perm=20000, seed=42):
 
     return {
         "n_total": int(n), "n_etg": int(n - n1), "n_ltg": int(n1),
-        "gehan_z": perm_z(scores_g, obs_g), "gehan_p_two_sided": float((cnt_g + 1) / (n_perm + 1)),
-        "peto_prentice_z": perm_z(scores_pp, obs_pp), "peto_prentice_p_two_sided": float((cnt_pp + 1) / (n_perm + 1)),
+        "gehan_z": perm_z(scores_g, obs_g), "gehan_mc_two_sided": float((cnt_g + 1) / (n_perm + 1)),
+        "peto_prentice_z": perm_z(scores_pp, obs_pp), "peto_prentice_mc_two_sided": float((cnt_pp + 1) / (n_perm + 1)),
     }
 
 
@@ -855,8 +860,8 @@ def compare_with_gsh20_nsb20(rows_base):
     - Neumayer, Seth & Boker (2020, arXiv:2001.03626, Eq. 1):
       log M_NSC = 6.51 + 0.48 * log(M*/1e9) = 6.99 + 0.48 * log(M*/1e10), scatter ~ 0.60 dex.
     Also fits M_BH(M*, type) (censored Bayesian) and M_NSC(M*, type) (OLS) directly on the
-    EXACT same N=44 nucleated dynamical sample, tests within-galaxy residual correlation on
-    the N=23 coexisting detections, and compares pre-2020 (in_nsb20==1) vs post-2020 updated samples.
+    EXACT same N=43 nucleated dynamical sample, tests within-galaxy residual correlation on
+    the N=22 coexisting detections, and compares pre-2020 (in_nsb20==1) vs post-2020 updated samples.
     """
     from scipy.stats import pearsonr, spearmanr
 
@@ -880,7 +885,7 @@ def compare_with_gsh20_nsb20(rows_base):
     pred_slope_etg = etg_b - nsc_b
     pred_slope_ltg = ltg_b - nsc_b
 
-    # 2. Direct M_NSC(M*, type) OLS and censored Bayesian M_BH(M*, type) on the SAME N=44 nucleated sample
+    # 2. Direct M_NSC(M*, type) OLS and censored Bayesian M_BH(M*, type) on the SAME N=43 nucleated sample
     sub = [r for r in rows_base if r["galtype"] in (1, 2) and r["nsc_ulimit"] == 0]
     x = np.array([r["log_mstar"] - 10.0 for r in sub], dtype=float)
     is_ltg = np.array([1.0 if r["galtype"] == 1 else 0.0 for r in sub], dtype=float)
@@ -890,7 +895,7 @@ def compare_with_gsh20_nsb20(rows_base):
     bh_ul = np.array([r["bh_ulimit"] for r in sub], dtype=int)
     n_obs = len(sub)
 
-    # OLS M_NSC(M*, type) on N=44
+    # OLS M_NSC(M*, type) on N=43
     X = np.vstack([np.ones(n_obs), is_ltg, x]).T
     b_nsc, *_ = np.linalg.lstsq(X, y_nsc, rcond=None)
     res_nsc = y_nsc - X @ b_nsc
@@ -903,7 +908,7 @@ def compare_with_gsh20_nsb20(rows_base):
         "rms_dex": float(np.std(res_nsc)),
     }
 
-    # Censored Bayesian M_BH(M*, type) on the SAME N=44 nucleated sample
+    # Censored Bayesian M_BH(M*, type) on the SAME N=43 nucleated sample
     def ll_mbh(mu, sigma):
         ll = np.empty(n_obs)
         det_m = (bh_ul == 0)
@@ -937,7 +942,7 @@ def compare_with_gsh20_nsb20(rows_base):
         "E4_rhat_max": r_mbh_e4["rhat_max"],
     }
 
-    # 3. Full censored partial regression log(M_BH) ~ (M*, type, log M_NSC) on ALL N=44 nucleated galaxies
+    # 3. Full censored partial regression log(M_BH) ~ (M*, type, log M_NSC) on ALL N=43 nucleated galaxies
     #    Tests directly on the SAME observable log(M_BH) whether normalizing by M_NSC (beta_NSC=1)
     #    outperforms M_BH(M*, type) alone (beta_NSC=0) and measures partial elasticity beta_NSC.
     m_nsc_c = y_nsc - 7.0
@@ -991,7 +996,7 @@ def compare_with_gsh20_nsb20(rows_base):
         }
         print(f"  [Partial M_BH~M_NSC ({err_mode:10s})] b_NSC={r_pf['quantiles'][3][2]:+.2f} [{r_pf['quantiles'][3][1]:+.2f},{r_pf['quantiles'][3][3]:+.2f}], P(>0)={p_pos:.4f}, 2dlnL={2*(mllf-mll0):.2f} | lnB(b=1 vs b=0)={r_p1['log_Z']-r_p0['log_Z']:+.2f}")
 
-    # 4. Within-galaxy residual correlation between delta log(M_BH) and delta log(M_NSC) on N=23 detections
+    # 4. Within-galaxy residual correlation between delta log(M_BH) and delta log(M_NSC) on N=22 detections
     det = [r for r in sub if r["bh_ulimit"] == 0]
     xd = np.array([r["log_mstar"] - 10.0 for r in det], dtype=float)
     ld = np.array([1.0 if r["galtype"] == 1 else 0.0 for r in det], dtype=float)
@@ -1003,7 +1008,7 @@ def compare_with_gsh20_nsb20(rows_base):
     rp, pp = pearsonr(rbh, rnsc)
     rs, ps = spearmanr(rbh, rnsc)
 
-    # 5. Pre-2020 NSB20-only nucleated subset (N=37, in_nsb20==1) vs full updated N=44
+    # 5. Pre-2020 NSB20-only nucleated subset (N=37, in_nsb20==1) vs full updated N=43
     pre20_rows = [r for r in rows_base if r["in_nsb20"] == 1]
     pre20_fit = fit_global_models(
         pre20_rows, scope="nucleated", n_steps=20000, burn=7000,
@@ -1011,9 +1016,9 @@ def compare_with_gsh20_nsb20(rows_base):
     )
 
     print(f"  [GSH20 T9 - NSB20 Eq1] Delta_LTG(3e10)={delta_3e10:+.2f}+-{edelta_3e10:.2f}, Delta_LTG(1e10)={delta_1e10:+.2f}+-{edelta_1e10:.2f} dex; pred log q(1e10): ETG={pred_q_etg_1e10:+.2f}, LTG={pred_q_ltg_1e10:+.2f}")
-    print(f"  [Same N=44 M_NSC OLS]  alpha_ETG={b_nsc[0]:.2f}+-{se_nsc[0]:.2f}, Delta_LTG={b_nsc[1]:+.2f}+-{se_nsc[1]:.2f}, beta={b_nsc[2]:.2f}+-{se_nsc[2]:.2f}")
-    print(f"  [Same N=44 M_BH MCMC]  alpha_ETG={r_mbh_e4['quantiles'][0][2]:.2f}, Delta_LTG={r_mbh_e4['quantiles'][1][2]:+.2f}, beta={r_mbh_e4['quantiles'][2][2]:.2f}, lnB(E4/E1)={r_mbh_e4['log_Z']-r_mbh_e1['log_Z']:+.2f}")
-    print(f"  [Det N=23 residuals]   Pearson r={rp:+.3f} (p={pp:.3f}), Spearman rho={rs:+.3f} (p={ps:.3f})")
+    print(f"  [Same N={n_obs} M_NSC OLS]  alpha_ETG={b_nsc[0]:.2f}+-{se_nsc[0]:.2f}, Delta_LTG={b_nsc[1]:+.2f}+-{se_nsc[1]:.2f}, beta={b_nsc[2]:.2f}+-{se_nsc[2]:.2f}")
+    print(f"  [Same N={n_obs} M_BH MCMC]  alpha_ETG={r_mbh_e4['quantiles'][0][2]:.2f}, Delta_LTG={r_mbh_e4['quantiles'][1][2]:+.2f}, beta={r_mbh_e4['quantiles'][2][2]:.2f}, lnB(E4/E1)={r_mbh_e4['log_Z']-r_mbh_e1['log_Z']:+.2f}")
+    print(f"  [Det N={len(det)} residuals]   Pearson r={rp:+.3f} (p={pp:.3f}), Spearman rho={rs:+.3f} (p={ps:.3f})")
     print(f"  [Pre-2020 N=37 E4]     Delta_LTG={pre20_fit['E4_morph_f1']['params']['delta_LTG']['q05_16_50_84_95'][2]:+.2f}, lnB(E4/E1)={pre20_fit['E4_morph_f1']['log_Z']-pre20_fit['E1_powlaw_f1']['log_Z']:+.2f}, lnB(E4/E3)={pre20_fit['E4_morph_f1']['log_Z']-pre20_fit['E3_broken_f1']['log_Z']:+.2f}")
 
     return {
@@ -1028,10 +1033,10 @@ def compare_with_gsh20_nsb20(rows_base):
             "implied_slope_etg": pred_slope_etg,
             "implied_slope_ltg": pred_slope_ltg,
         },
-        "same_N44_mnsc_ols": nsc_fit,
-        "same_N44_mbh_censored_mcmc": mbh_fit,
-        "same_N44_partial_mnsc_regression": partial_reg,
-        "det_N23_residual_correlation": {
+        "same_N43_mnsc_ols": nsc_fit,
+        "same_N43_mbh_censored_mcmc": mbh_fit,
+        "same_N43_partial_mnsc_regression": partial_reg,
+        "det_N22_residual_correlation": {
             "n_det": len(det), "pearson_r": float(rp), "pearson_p": float(pp),
             "spearman_rho": float(rs), "spearman_p": float(ps),
             "std_resid_mbh": float(np.std(rbh)), "std_resid_mnsc": float(np.std(rnsc)),
@@ -1056,7 +1061,7 @@ def main():
         ("low_8p8_10p3_all",   lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0 and 8.8 <= r["log_mstar"] <= 10.3),
         ("low_8p8_10p0_ETG",   lambda r: r["galtype"]==2 and r["nsc_ulimit"]==0 and 8.8 <= r["log_mstar"] <= 10.0),
         ("low_8p8_10p0_LTG",   lambda r: r["galtype"]==1 and r["nsc_ulimit"]==0 and 8.8 <= r["log_mstar"] <= 10.0),
-        ("all_nucleated_44",   lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0),
+        ("all_nucleated_43",   lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0),
         ("all_nucleated_ETG",  lambda r: r["galtype"]==2 and r["nsc_ulimit"]==0),
         ("all_nucleated_LTG",  lambda r: r["galtype"]==1 and r["nsc_ulimit"]==0),
         ("ucds_9",             lambda r: r["galtype"]==0),
@@ -1084,26 +1089,6 @@ def main():
     results["kaplan_meier"] = km_res
     results["kaplan_meier_nw12_best"] = km_res_best
 
-    # 1b. Distribution-free two-sample censored permutation tests (ETG vs LTG; zero parametric assumptions)
-    print("\n=== 1b. DISTRIBUTION-FREE CENSORED TWO-SAMPLE PERMUTATION TESTS (ETG vs LTG) ===")
-    np_tests = {}
-    for vname, rw_use in [("baseline", rows_base), ("nw12_best", rows_best)]:
-        for lbl, filt, detrend in [
-            ("9p0_10p0_raw",       lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0 and 9.0<=r["log_mstar"]<=10.0, 0.0),
-            ("8p8_10p0_raw",       lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0 and 8.8<=r["log_mstar"]<=10.0, 0.0),
-            ("all44_raw",          lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0, 0.0),
-            ("all44_detrend_1p23", lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0, 1.23),
-            ("all44_detrend_1p16", lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0, 1.16),
-        ]:
-            sub_t = [r for r in rw_use if filt(r)]
-            yt = np.array([r["log_q"] - detrend * (r["log_mstar"] - 10.0) for r in sub_t])
-            ut = np.array([r["bh_ulimit"] for r in sub_t])
-            gt = np.array([1 if r["galtype"] == 1 else 0 for r in sub_t])
-            tres = reverse_gehan_peto_test(yt, ut, gt, n_perm=20000, seed=42)
-            np_tests[f"{vname}_{lbl}"] = tres
-            print(f"  [{vname:9s} | {lbl:18s}] Gehan Z={tres['gehan_z']:+.2f} (p={tres['gehan_p_two_sided']:.4f}) | Peto-Prentice Z={tres['peto_prentice_z']:+.2f} (p={tres['peto_prentice_p_two_sided']:.4f})")
-    results["nonparametric_two_sample_tests"] = np_tests
-
     # 2. Exact 2D Identifiability Frontier + Quadrature Convergence Table
     print("\n=== 2. EXACT 2D IDENTIFIABILITY FRONTIER IN 10^9-10^10 Msun (+ CONVERGENCE) ===")
     id_res = {}
@@ -1130,12 +1115,44 @@ def main():
         print(f"  {label:26s} (N={g['n_total']:2d},d={g['n_det']},u={g['n_ul']}): f=[{g['f_quantiles_5_16_50_84_95'][1]:.2f},{g['f_quantiles_5_16_50_84_95'][2]:.2f},{g['f_quantiles_5_16_50_84_95'][3]:.2f}] | mu(f=1)=[{g['cond_mu_at_f']['f=1.0'][1]:.2f},{g['cond_mu_at_f']['f=1.0'][2]:.2f},{g['cond_mu_at_f']['f=1.0'][3]:.2f}] | f(mu=-1.35)=[{g['cond_f_at_mu']['mu=-1.35'][1]:.2f},{g['cond_f_at_mu']['mu=-1.35'][2]:.2f},{g['cond_f_at_mu']['mu=-1.35'][3]:.2f}]")
     results["identifiability"] = id_res
 
-    # 3. Global Hierarchical Bayesian Models (Scope I: N=44 nucleated; Scope II: N=55 all intact)
-    print("\n=== 3. GLOBAL CENSORED HIERARCHICAL BAYESIAN MODELS (SCOPE I: N=44 NUCLEATED) ===")
+    # 3. Global Hierarchical Bayesian Models (Scope I: N=43 nucleated; Scope II: N=54 all intact)
+    print("\n=== 3. GLOBAL CENSORED HIERARCHICAL BAYESIAN MODELS (SCOPE I: N=43 NUCLEATED) ===")
     results["scope1_nucleated"] = fit_global_models(rows_base, scope="nucleated", n_steps=30000, burn=10000)
 
-    print("\n=== 4. GLOBAL CENSORED HIERARCHICAL BAYESIAN MODELS (SCOPE II: N=55 ALL INTACT) ===")
+    print("\n=== 4. GLOBAL CENSORED HIERARCHICAL BAYESIAN MODELS (SCOPE II: N=54 ALL INTACT) ===")
     results["scope2_all_intact"] = fit_global_models(rows_base, scope="all_intact", n_steps=30000, burn=10000)
+
+    # 3b. Exploratory Monte Carlo censored rank comparisons (ETG vs LTG; NOT calibrated null tests)
+    print("\n=== 4b. EXPLORATORY MONTE CARLO CENSORED RANK COMPARISONS (ETG vs LTG) ===")
+    beta_e4 = round(results["scope1_nucleated"]["E4_morph_f1"]["params"]["beta"]["q05_16_50_84_95"][2], 2)
+    beta_e1 = round(results["scope1_nucleated"]["E1_powlaw_f1"]["params"]["beta"]["q05_16_50_84_95"][2], 2)
+    mc_tests = {
+        "note": (
+            "Exploratory Monte Carlo label-permutation comparisons only (not calibrated distribution-free "
+            "hypothesis tests): label permutation does not preserve morphology-specific censoring (all 9 "
+            "Neumayer & Walcher 2012 upper limits are late types), fixed-slope detrending does not account "
+            "for uncertainty in the fitted mass trend or ETG/LTG mass differences, and a difference in BH "
+            "occupation fraction alone can also shift these rank scores."
+        ),
+        "detrend_beta_E4": beta_e4,
+        "detrend_beta_E1": beta_e1,
+    }
+    for vname, rw_use in [("baseline", rows_base), ("nw12_best", rows_best)]:
+        for lbl, filt, detrend in [
+            ("9p0_10p0_raw",    lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0 and 9.0<=r["log_mstar"]<=10.0, 0.0),
+            ("8p8_10p0_raw",    lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0 and 8.8<=r["log_mstar"]<=10.0, 0.0),
+            ("all43_raw",       lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0, 0.0),
+            ("all43_detrend_E4", lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0, beta_e4),
+            ("all43_detrend_E1", lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0, beta_e1),
+        ]:
+            sub_t = [r for r in rw_use if filt(r)]
+            yt = np.array([r["log_q"] - detrend * (r["log_mstar"] - 10.0) for r in sub_t])
+            ut = np.array([r["bh_ulimit"] for r in sub_t])
+            gt = np.array([1 if r["galtype"] == 1 else 0 for r in sub_t])
+            tres = reverse_gehan_peto_test(yt, ut, gt, n_perm=20000, seed=42)
+            mc_tests[f"{vname}_{lbl}"] = tres
+            print(f"  [{vname:9s} | {lbl:16s}] Gehan Z={tres['gehan_z']:+.2f} (mc_frac={tres['gehan_mc_two_sided']:.4f}) | Peto-Prentice Z={tres['peto_prentice_z']:+.2f} (mc_frac={tres['peto_prentice_mc_two_sided']:.4f})")
+    results["exploratory_mc_rank_comparisons"] = mc_tests
 
     # 4. MCMC Convergence Verification (running one longer chain beyond 30k: 15k vs 30k vs 60k on winning model E4 & E5)
     print("\n=== 5. MCMC CHAIN-LENGTH & QUADRATURE CONVERGENCE CHECK ===")
