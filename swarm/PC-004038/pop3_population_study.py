@@ -30,11 +30,13 @@ FIG_DIR = os.path.join(BASE_DIR, "figures")
 os.makedirs(FIG_DIR, exist_ok=True)
 
 # 20 independent N=10,000 realizations (N_tot = 200,000 Pop III seeds):
-# includes seed 42 (original single run) and seeds 1..5 (reviewer 6-seed verification subset)
-# plus 14 additional independent seeds 6..19.
+# includes seed 42 (original single run), seeds [42, 1, 2] (reviewer 3-seed n_steps subset),
+# seeds [42, 1..5] (reviewer 6-seed subset), plus 14 additional independent seeds 6..19.
 ENSEMBLE_SEEDS_20 = [42] + list(range(1, 20))
+REVIEWER_SUBSET_3 = [42, 1, 2]
 REVIEWER_SUBSET_6 = [42, 1, 2, 3, 4, 5]
 SENS_SEEDS_10 = [42] + list(range(1, 10))
+BASELINE_N_STEPS = 640
 
 
 # ===========================================================================
@@ -279,11 +281,12 @@ def sample_gravoturb_ln_n(u, sig_s, alpha_m=0.50, n_cap_ratio=1.0e9):
     return np.where(in_LN, s_ln, s_pl)
 
 
-def simulate_cosmological_pop3_ensemble(n_seeds=10000, n_steps=320, model="M0_thermal",
+def simulate_cosmological_pop3_ensemble(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M0_thermal",
                                         eps_0_ref=0.10, spin_mode="fixed_0.68",
                                         eta_wind_p=0.0, seed_rng=42, b_turb=0.5,
                                         alpha_m=0.50, n0_core=0.22, f_warm_atomic=0.35,
-                                        imf_slope=-2.3, thermal_evac_when_trapped=True,
+                                        imf_slope=-2.3, bh_evac_mode="physical",
+                                        tau_th_Myr=1.0, thermal_evac_when_trapped=None,
                                         crn_synced=False, cold_eos="baseline_250K",
                                         vel_scale=1.0, ext_sn_scale=1.0,
                                         kiyuna_strict_mode="none",
@@ -295,24 +298,42 @@ def simulate_cosmological_pop3_ensemble(n_seeds=10000, n_steps=320, model="M0_th
     vorticity-damped BHL accretion (Mehta+2026 Eqs. 7-14), and cleanly separated feedback rungs:
 
       - M0_noBHFB:                Mehta+2026 L15 benchmark (no BH feedback; full BHL).
-      - M0_thermal:               Mehta+2026 L15_BHFB benchmark (+ thermal BH cavity evacuation).
+      - M0_thermal:               Mehta+2026 L15_BHFB benchmark (+ converged continuous-time
+                                  thermal cavity blow-out tau_th_Myr = 1.0 Myr).
       - M1_progHII:               M0_thermal + progenitor Pop III HII evacuation in minihaloes.
       - M2a_photo_shell_fullBHL:  M1 + exact Kiyuna Eq. (78) photon-trapping + D-type shell kicks,
                                   keeping UNTHROTTLED full BHL rate Mdot_BHL for trapped seeds
-                                  and eta_p = 0 (optimistic upper bound; previously M2_photo_shell).
+                                  and eta_p = 0 (no unresolved M0_thermal bh_evac during trapped bursts).
       - M2b_photo_shell_Kiyuna:   M1 + photoionization + shell kicks + Kiyuna (2026) Eqs. (81, 83)
                                   outflow-reduced hyper-Eddington rate sqrt(Mdot_Edd_gr * Mdot_BHL)
                                   with ZERO clump-disrupting wind momentum (eta_p = 0).
-      - M3_wind_weak:             M2b_photo_shell_Kiyuna + collimated wind momentum (eta_p = 1e-3).
+      - M3_wind_weak:             M2b_photo_shell_Kiyuna + collimated wind momentum (eta_p = 1e-3),
+                                  integrated analytically via exact dP_wind = zeta * c * dM.
       - M3_wind_strong:           M2b_photo_shell_Kiyuna + moderate wind momentum (eta_p = 1e-2).
       - M3_wind_iso:              M2b_photo_shell_Kiyuna + Hu+22/Kiyuna Sec. 6.4 isotropic wind (eta_p = 0.27, zeta = 0.03).
       - M4_full_spin:             M3_wind_weak + self-consistent Bardeen-Thorne spin evolution a_*(t).
+
+    Thermal cavity evacuation prescriptions (`bh_evac_mode`):
+      - "physical" (default, dt-convergent): Applies continuous-time hydrodynamic thermal-cavity
+        blow-out (tau_th_Myr = 1.0 Myr, exact sub-step crossing) in non-radiative thermal models
+        (M0_thermal, M1_progHII) calibrated to Mehta+2026 L15_BHFB, and disables this unresolved
+        thermal surrogate in radiative models (M2a..M4), where untrapped BHs are governed by
+        photoionization + D-type shell kicks and photon-trapped BHs (r_Str < r_BHL) trap thermal
+        photons inward and couple to clumps via mechanical slim-disk winds (dP_wind = zeta c dM).
+      - "hydro_cavity_all" (sensitivity bracket, dt-convergent): Applies the exact sub-step
+        tau_th_Myr = 1.0 Myr hydrodynamic cavity blow-out even during photon-trapped bursts.
+      - "adiabatic_substep" (diagnostic): Applies the legacy uncooled f_c = 0.10 E_fb > E_bind_clump
+        threshold at its exact sub-step crossing time (< 0.001 Myr) before integrating growth.
     """
     # Backward-compatible aliases
     model_norm = {
         "M2_photo_shell": "M2a_photo_shell_fullBHL",
         "M3_slim_wind": "M3_wind_weak",
     }.get(model, model)
+    if thermal_evac_when_trapped is not None:
+        bh_evac_mode = "hydro_cavity_all" if thermal_evac_when_trapped else "physical"
+    if bh_evac_mode not in ("physical", "hydro_cavity_all", "adiabatic_substep"):
+        raise ValueError(f"Unknown bh_evac_mode: {bh_evac_mode}")
 
     rng = np.random.default_rng(seed_rng)
     M_seed, is_dc, M_zams = sample_pop3_seeds(n_seeds, rng, imf_slope=imf_slope)
@@ -363,6 +384,7 @@ def simulate_cosmological_pop3_ensemble(n_seeds=10000, n_steps=320, model="M0_th
     clump_M_init_g = np.zeros(n_seeds)
     clump_R_init_cm = np.ones(n_seeds)
     clump_E_fb_cum = np.zeros(n_seeds)
+    clump_t_se_cum = np.zeros(n_seeds)
     clump_P_wind_cum = np.zeros(n_seeds)
     clump_v_kick_km = np.zeros(n_seeds)
     clump_disrupted = np.zeros(n_seeds, dtype=bool)
@@ -398,6 +420,7 @@ def simulate_cosmological_pop3_ensemble(n_seeds=10000, n_steps=320, model="M0_th
     has_spin_evol = (model_norm == "M4_full_spin")
 
     tau_corr_Myr = 8.0
+    tau_th_s = tau_th_Myr * ap.MYR_S
     c_nfw = 4.0
     v_esc_factor = math.sqrt(2.0 * c_nfw / (math.log(1.0 + c_nfw) - c_nfw / (1.0 + c_nfw)))
     T_II = 4.0e4
@@ -460,6 +483,7 @@ def simulate_cosmological_pop3_ensemble(n_seeds=10000, n_steps=320, model="M0_th
                     z_ray_v[r_idx] = z_v_all[r_idx]
                     ism_init[r_idx] = True
                     clump_E_fb_cum[r_idx] = 0.0
+                    clump_t_se_cum[r_idx] = 0.0
                     clump_P_wind_cum[r_idx] = 0.0
                     clump_v_kick_km[r_idx] = 0.0
                     clump_disrupted[r_idx] = False
@@ -474,6 +498,7 @@ def simulate_cosmological_pop3_ensemble(n_seeds=10000, n_steps=320, model="M0_th
                     z_ray_v[r_idx] = rng.rayleigh(0.65, size=n_r)
                     ism_init[r_idx] = True
                     clump_E_fb_cum[r_idx] = 0.0
+                    clump_t_se_cum[r_idx] = 0.0
                     clump_P_wind_cum[r_idx] = 0.0
                     clump_v_kick_km[r_idx] = 0.0
                     clump_disrupted[r_idx] = False
@@ -605,25 +630,62 @@ def simulate_cosmological_pop3_ensemble(n_seeds=10000, n_steps=320, model="M0_th
                 shell_clump_kick = (clump_v_kick_km[idx_act] > v_esc_clump_km) & (~shell_eject_mask) & (~trapped_mask)
 
             dt_eff_s = np.where(clump_live, dt_Myr * ap.MYR_S, 0.0)
-            if has_wind_disruption:
-                hyper_m = clump_live & trapped_mask & (Mdot_bh > Mdot_edd_ref)
-                if np.any(hyper_m):
-                    P_cl_a = clump_M_init_g[idx_act] * np.sqrt(ap.G_CGS * clump_M_init_g[idx_act] / np.maximum(clump_R_init_cm[idx_act], 1.0))
-                    Pdot_out = eta_wind_p * (L_edd_a / ap.C_CGS) * np.sqrt(np.maximum(Mdot_BHL_amb / Mdot_edd_growth, 1.0))
-                    P_rem = np.maximum(P_cl_a - clump_P_wind_cum[idx_act], 0.0)
-                    t_rem_s = P_rem / np.maximum(Pdot_out, 1e-30)
-                    dt_used = np.minimum(dt_eff_s, t_rem_s)
-                    clump_P_wind_cum[idx_act] = np.where(hyper_m, clump_P_wind_cum[idx_act] + Pdot_out * dt_used, clump_P_wind_cum[idx_act])
-                    clump_disrupted[idx_act] |= (hyper_m & (t_rem_s <= dt_eff_s))
-                    dt_eff_s = np.where(hyper_m, dt_used, dt_eff_s)
+            mdot_ratio_step = Mdot_bh / Mdot_edd_ref
 
-            # Exact analytical power-law growth over dt_eff_s capped by remaining clump mass
+            # Sub-step exact thermal cavity evacuation (enforced BEFORE integrating mass growth):
+            # - "physical": continuous-time hydrodynamic cavity blow-out (tau_th_Myr = 1.0 Myr)
+            #   ONLY in non-radiative thermal models (M0_thermal, M1_progHII); disabled in
+            #   radiative models (M2a..M4) where photoionization/shell kicks govern untrapped BHs
+            #   and photon-trapped BHs advect thermal photons inward while coupling via slim-disk winds.
+            # - "hydro_cavity_all": exact sub-step tau_th_Myr blow-out across all BHFB models.
+            # - "adiabatic_substep": legacy uncooled f_c = 0.10 E_fb > E_bind_clump enforced at
+            #   its exact sub-step crossing time (< 0.001 Myr) before growth.
+            use_hydro_evac = has_bh_thermal and (
+                (bh_evac_mode == "hydro_cavity_all")
+                or (bh_evac_mode == "physical" and not has_photo_shell)
+            )
+            use_adiabatic_evac = has_bh_thermal and (bh_evac_mode == "adiabatic_substep")
+            if use_hydro_evac:
+                ev_el = clump_live & (mdot_ratio_step > 1.0)
+                t_rem_th_s = np.maximum(tau_th_s - clump_t_se_cum[idx_act], 0.0)
+                dt_eff_s = np.where(ev_el, np.minimum(dt_eff_s, t_rem_th_s), dt_eff_s)
+            elif use_adiabatic_evac:
+                f_c_ad = 0.10
+                ev_el = clump_live & (mdot_ratio_step > 1.0)
+                L_se_ad = L_edd_a * (1.0 + np.log(np.maximum(mdot_ratio_step, 1.0)))
+                V_vir_cgs = 23.4e5 * (Mh_a / 1.0e8)**(1.0 / 3.0) * ((1.0 + z_now) / 10.0)**0.5
+                E_bind_clump = 0.5 * clump_M_init_g[idx_act] * (3.3 * cs_a**2 + 0.15 * V_vir_cgs**2)
+                E_rem = np.maximum(E_bind_clump - clump_E_fb_cum[idx_act], 0.0)
+                t_rem_E_s = E_rem / np.maximum(f_c_ad * L_se_ad, 1e-30)
+                dt_eff_s = np.where(ev_el, np.minimum(dt_eff_s, t_rem_E_s), dt_eff_s)
+
+            # Exact analytical slim-disk outflow momentum integration (Kiyuna Sec. 6.4 Eqs. 54-58):
+            # In hyper-Eddington flow, Pdot_out = eta_p * (L_Edd/c) * sqrt(Mdot_BHL / Mdot_Edd_gr)
+            # = zeta * Mdot_BH * c identically at every instant (zeta = eta_p * eps / (1 - eps)),
+            # so dP_wind = zeta * c * dM exactly regardless of nonlinear M^(3/2) growth within a step.
+            dM_wind_cap = np.full(len(idx_act), 1e99)
+            hyper_m = clump_live & trapped_mask & (mdot_ratio_step > 1.0)
+            if has_wind_disruption and np.any(hyper_m):
+                P_cl_a = clump_M_init_g[idx_act] * np.sqrt(
+                    ap.G_CGS * clump_M_init_g[idx_act] / np.maximum(clump_R_init_cm[idx_act], 1.0)
+                )
+                P_rem = np.maximum(P_cl_a - clump_P_wind_cum[idx_act], 0.0)
+                zeta_a = eta_wind_p * (eps_inst / np.maximum(1.0 - eps_inst, 1e-9))
+                dM_wind_cap = np.where(hyper_m, P_rem / np.maximum(zeta_a * ap.C_CGS, 1e-30), 1e99)
+
+            # Exact analytical power-law growth over dt_eff_s capped by remaining clump mass & wind momentum
             x_run = (Mdot_bh * dt_eff_s) / np.maximum(Mbh_g, 1.0)
             dM_p1 = Mbh_g * np.expm1(np.minimum(x_run, 20.0))
             dM_p15 = np.where(0.5 * x_run < 0.999, Mbh_g * ((1.0 - 0.5 * x_run)**(-2.0) - 1.0), 1e99)
             dM_p2 = np.where(x_run < 0.999, Mbh_g * (1.0 / (1.0 - x_run) - 1.0), 1e99)
             dM_analytic = np.where(growth_exp < 1.25, dM_p1, np.where(growth_exp < 1.75, dM_p15, dM_p2))
-            dM_g = np.where(clump_live, np.minimum(dM_analytic, clump_M_rem_g[idx_act]), 0.0)
+            dM_pre_wind = np.minimum(dM_analytic, clump_M_rem_g[idx_act])
+            dM_g = np.where(clump_live, np.minimum(dM_pre_wind, dM_wind_cap), 0.0)
+            if has_wind_disruption and np.any(hyper_m):
+                clump_P_wind_cum[idx_act] = np.where(
+                    hyper_m, clump_P_wind_cum[idx_act] + zeta_a * ap.C_CGS * dM_g, clump_P_wind_cum[idx_act]
+                )
+                clump_disrupted[idx_act] |= (hyper_m & (dM_wind_cap <= dM_pre_wind * (1.0 + 1e-12)))
             clump_M_rem_g[idx_act] = np.maximum(0.0, clump_M_rem_g[idx_act] - dM_g)
 
             # Exact physical accretion duration dt_se_actual_s
@@ -635,7 +697,6 @@ def simulate_cosmological_pop3_ensemble(n_seeds=10000, n_steps=320, model="M0_th
             dt_acc_exact_s = np.where(growth_exp < 1.25, t_acc_p1, np.where(growth_exp < 1.75, t_acc_p15, t_acc_p2))
             dt_se_actual_s = np.where(clump_live, np.minimum(dt_eff_s, dt_acc_exact_s), 0.0)
 
-            mdot_ratio_step = Mdot_bh / Mdot_edd_ref
             is_se_step = clump_live & (mdot_ratio_step > 1.0) & (dt_se_actual_s > 0.0)
 
             x_th = (Mdot_BHL_amb * dt_Myr * ap.MYR_S) / np.maximum(Mbh_g, 1.0)
@@ -669,17 +730,13 @@ def simulate_cosmological_pop3_ensemble(n_seeds=10000, n_steps=320, model="M0_th
             se_now[idx_act] = is_se_step
             ever_se[idx_act] |= is_se_step
 
-            if has_bh_thermal:
-                f_c = 0.10
-                L_se_est = np.where(mdot_ratio_step > 1.0,
-                                    L_edd_a * (1.0 + np.log(np.maximum(mdot_ratio_step, 1.0))),
-                                    eps_inst * Mdot_bh * ap.C_CGS**2)
-                clump_E_fb_cum[idx_act] += np.where(is_se_step, f_c * L_se_est * dt_se_actual_s, 0.0)
-                V_vir_cgs = 23.4e5 * (Mh_a / 1.0e8)**(1.0 / 3.0) * ((1.0 + z_now) / 10.0)**0.5
-                E_bind_clump = 0.5 * clump_M_init_g[idx_act] * (3.3 * cs_a**2 + 0.15 * V_vir_cgs**2)
-                bh_evac = (clump_E_fb_cum[idx_act] > E_bind_clump) & is_se_step
-                if not thermal_evac_when_trapped and has_photo_shell:
-                    bh_evac = bh_evac & (~trapped_mask)
+            if use_hydro_evac:
+                clump_t_se_cum[idx_act] += np.where(is_se_step, dt_se_actual_s, 0.0)
+                bh_evac = is_se_step & (clump_t_se_cum[idx_act] >= tau_th_s * (1.0 - 1e-9))
+                t_evac[idx_act] = np.where(bh_evac, np.maximum(t_evac[idx_act], 0.25 * t_H_now), t_evac[idx_act])
+            elif use_adiabatic_evac:
+                clump_E_fb_cum[idx_act] += np.where(is_se_step, f_c_ad * L_se_ad * dt_se_actual_s, 0.0)
+                bh_evac = is_se_step & (clump_E_fb_cum[idx_act] >= E_bind_clump * (1.0 - 1e-9))
                 t_evac[idx_act] = np.where(bh_evac, np.maximum(t_evac[idx_act], 0.25 * t_H_now), t_evac[idx_act])
 
             if has_photo_shell:
@@ -827,7 +884,9 @@ def simulate_cosmological_pop3_ensemble(n_seeds=10000, n_steps=320, model="M0_th
         "alpha_m": alpha_m,
         "f_warm_atomic": f_warm_atomic,
         "imf_slope": imf_slope,
-        "thermal_evac_when_trapped": thermal_evac_when_trapped,
+        "bh_evac_mode": bh_evac_mode,
+        "tau_th_Myr": tau_th_Myr,
+        "thermal_evac_when_trapped": (bh_evac_mode != "physical"),
         "crn_synced": crn_synced,
         "cold_eos": cold_eos,
         "seed_rng": seed_rng,
@@ -987,6 +1046,17 @@ def aggregate_multiseed(runs, seeds):
         for r in runs
     ]
 
+    rev3 = [x for x in per_seed_z10 if x["seed"] in REVIEWER_SUBSET_3]
+    rev3_summary = None
+    if len(rev3) == 3:
+        rev3_summary = {
+            "seeds": REVIEWER_SUBSET_3,
+            "f_SE_pooled_pct": 100.0 * sum(x["n_SE"] for x in rev3) / (3 * n_per),
+            "f_doubled_pooled_pct": 100.0 * sum(x["n_doubled"] for x in rev3) / (3 * n_per),
+            "M_max_median_Msun": float(np.median([x["M_max_Msun"] for x in rev3])),
+            "M_max_range_Msun": [min(x["M_max_Msun"] for x in rev3), max(x["M_max_Msun"] for x in rev3)],
+        }
+
     rev6 = [x for x in per_seed_z10 if x["seed"] in REVIEWER_SUBSET_6]
     rev6_summary = None
     if len(rev6) == 6:
@@ -1005,6 +1075,8 @@ def aggregate_multiseed(runs, seeds):
         "alpha_m": r0["alpha_m"],
         "f_warm_atomic": r0["f_warm_atomic"],
         "imf_slope": r0["imf_slope"],
+        "bh_evac_mode": r0["bh_evac_mode"],
+        "tau_th_Myr": r0["tau_th_Myr"],
         "thermal_evac_when_trapped": r0["thermal_evac_when_trapped"],
         "n_realizations": n_real,
         "n_seeds_per_realization": n_per,
@@ -1019,6 +1091,7 @@ def aggregate_multiseed(runs, seeds):
         "thermal_SE_survival_frac_z10_per10k": dist_summary([r["thermal_SE_survival_frac_z10"] for r in runs]),
         "episode_env_stats_pooled": ep_pooled,
         "cond_by_Mseed_z10_pooled": cond_pooled,
+        "reviewer_3seed_subset_z10": rev3_summary,
         "reviewer_6seed_subset_z10": rev6_summary,
         "per_seed_z10": per_seed_z10,
     }
@@ -1095,17 +1168,19 @@ def run_multiseed_batch(configs, executor=None, return_grouped=False):
     return agg
 
 
-def run_convergence_audit(executor=None):
+def run_convergence_audit(executor=None, reuse_640=None):
     """
-    3-level convergence audit (Coarse / Baseline / Refined+1) on:
+    3-level convergence audit (n_steps = 320, 640, 1280; dt = 1.221, 0.611, 0.305 Myr) on:
       1) Exact 2D Kiyuna BDF ODE encounter (rtol = 1e-4, 1e-6, 1e-8)
-      2) Continuous-time cosmological Pop III PDMP ensemble across
-         (5000, 160) -> (10000, 320) -> (20000, 640) for:
-           - M0_thermal
-           - M2a_photo_shell_fullBHL
-           - M2b_photo_shell_Kiyuna (with baseline discrete-step thermal bh_evac)
-           - M3_wind_weak (eta_p = 1e-3, with baseline thermal bh_evac)
-           - M2b_Kiyuna_noThermEvac (thermal bh_evac disabled when photon-trapped -> strictly dt-convergent!)
+      2) Multi-seed (10 independent seeds x 10,000 = 100,000 seeds per level, seeds [42, 1..9],
+         also reporting the exact 3-seed [42, 1, 2] subset) Pop III PDMP ensemble for:
+           - M0_thermal (converged physical tau_th = 1.0 Myr)
+           - M2a_photo_shell_fullBHL (converged physical baseline)
+           - M2b_photo_shell_Kiyuna (converged physical baseline)
+           - M3_wind_weak (eta_p = 1e-3, converged physical baseline + exact wind integral)
+           - M3_wind_strong (eta_p = 1e-2, converged physical baseline + exact wind integral)
+           - M2b_Kiyuna_hydroEvac1Myr (sensitivity bracket: 1.0 Myr hydro cavity even when trapped)
+           - M2b_Kiyuna_adiabaticSubstep (diagnostic: legacy uncooled E_fb > E_bind at exact crossing)
     """
     ode_conv = []
     for lab, rt, at in [("Coarse", 1e-4, 1e-7), ("Baseline", 1e-6, 1e-9), ("Refined+1", 1e-8, 1e-11)]:
@@ -1116,41 +1191,61 @@ def run_convergence_audit(executor=None):
             "super_edd_dur_Myr": r["super_edd_duration_Myr"],
         })
 
-    levels = [("Coarse", 5000, 160), ("Baseline", 10000, 320), ("Refined+1", 20000, 640)]
+    levels = [("Coarse_320", 320), ("Baseline_640", 640), ("Refined_1280", 1280)]
     conv_specs = [
-        ("population_convergence_M0_thermal", dict(model="M0_thermal", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0, thermal_evac_when_trapped=True)),
-        ("population_convergence_M2a_fullBHL", dict(model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0, thermal_evac_when_trapped=True)),
-        ("population_convergence_M2b_Kiyuna", dict(model="M2b_photo_shell_Kiyuna", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0, thermal_evac_when_trapped=True)),
-        ("population_convergence_M3_wind_weak", dict(model="M3_wind_weak", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.001, thermal_evac_when_trapped=True)),
-        ("population_convergence_M2b_Kiyuna_noThermEvac", dict(model="M2b_photo_shell_Kiyuna", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0, thermal_evac_when_trapped=False)),
+        ("population_convergence_M0_thermal",            "M0_thermal",               dict(model="M0_thermal",              eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="physical")),
+        ("population_convergence_M2a_fullBHL",           "M2a_photo_shell_fullBHL",  dict(model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="physical")),
+        ("population_convergence_M2b_Kiyuna",            "M2b_photo_shell_Kiyuna",   dict(model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="physical")),
+        ("population_convergence_M3_wind_weak",          "M3_wind_weak",             dict(model="M3_wind_weak",            eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.001, bh_evac_mode="physical")),
+        ("population_convergence_M3_wind_strong",        "M3_wind_strong",           dict(model="M3_wind_strong",          eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.01,  bh_evac_mode="physical")),
+        ("population_convergence_M2b_hydroEvac1Myr",     "hydroEvac1Myr_M2b_Kiyuna", dict(model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="hydro_cavity_all")),
+        ("population_convergence_M2b_adiabaticSubstep",  "adiabaticSubstep_M2b_Kiyuna", dict(model="M2b_photo_shell_Kiyuna", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0, bh_evac_mode="adiabatic_substep")),
     ]
 
-    jobs = []
-    meta = []
-    for key, base in conv_specs:
-        for lab, ns, nst in levels:
+    batch_specs = []
+    for key, reuse_k, base in conv_specs:
+        for lab, nst in levels:
+            if nst == BASELINE_N_STEPS and reuse_640 is not None and reuse_k in reuse_640:
+                continue
             kw = dict(base)
-            kw.update(n_seeds=ns, n_steps=nst, seed_rng=101, return_raw_episodes=False)
-            jobs.append(kw)
-            meta.append((key, lab, ns, nst))
+            kw.update(n_seeds=10000, n_steps=nst)
+            batch_specs.append((f"{key}__{lab}", kw, SENS_SEEDS_10))
 
-    res_list = list(executor.map(_run_seed_worker, jobs)) if executor is not None else [_run_seed_worker(kw) for kw in jobs]
+    new_agg = run_multiseed_batch(batch_specs, executor=executor) if batch_specs else {}
+
     out = {"ode_convergence": ode_conv}
-    for key, _ in conv_specs:
+    for key, reuse_k, _ in conv_specs:
         out[key] = []
-    for (key, lab, ns, nst), r in zip(meta, res_list):
-        s10 = r["snapshots"]["z10"]
-        ep = r["episode_env_stats"]
-        out[key].append({
-            "level": lab, "n_seeds": ns, "n_steps": nst, "dt_Myr": r["dt_Myr"],
-            "f_SE_z10": s10["f_SE_ever"],
-            "f_doubled_z10": s10["f_doubled"],
-            "M_max_z10": s10["M_final_max_Msun"],
-            "duty_cycle_SE_z10": s10["duty_cycle_SE_all"],
-            "survival_frac_z10": r["thermal_SE_survival_frac_z10"],
-            "warm_median_dur_Myr": ep.get("warm_median_dur_Myr", 0.0),
-            "warm_median_dM_Msun": ep.get("warm_median_dM_Msun", 0.0),
-        })
+        for lab, nst in levels:
+            if nst == BASELINE_N_STEPS and reuse_640 is not None and reuse_k in reuse_640:
+                agg = reuse_640[reuse_k]
+            else:
+                agg = new_agg[f"{key}__{lab}"]
+            p10 = agg["snapshots_pooled"]["z10"]
+            p21 = agg["snapshots_pooled"]["z21"]
+            r10 = agg["per_10k_realization_stats"]["z10"]
+            ep = agg["episode_env_stats_pooled"]
+            out[key].append({
+                "level": lab,
+                "n_seeds_total": agg["n_seeds_total"],
+                "n_realizations": agg["n_realizations"],
+                "n_steps": nst,
+                "dt_Myr": agg["dt_Myr"],
+                "f_doubled_z21": p21["f_doubled"],
+                "f_SE_z10": p10["f_SE_ever"],
+                "f_SE_z10_ci95": p10["f_SE_ever_ci95"],
+                "f_doubled_z10": p10["f_doubled"],
+                "f_doubled_z10_ci95": p10["f_doubled_ci95"],
+                "n_doubled_z10": p10["n_doubled"],
+                "M_max_per10k_median_z10": r10["M_final_max_Msun"]["median"],
+                "M_max_per10k_range_z10": [r10["M_final_max_Msun"]["min"], r10["M_final_max_Msun"]["max"]],
+                "M_max_pooled_z10": p10["M_final_max_pooled_Msun"],
+                "duty_cycle_SE_z10": p10["duty_cycle_SE_all"],
+                "survival_frac_z10": agg["thermal_SE_survival_frac_z10_pooled"],
+                "warm_median_dur_Myr": ep.get("warm_median_dur_Myr", 0.0),
+                "warm_median_dM_Msun": ep.get("warm_median_dM_Msun", 0.0),
+                "reviewer_3seed_subset_z10": agg["reviewer_3seed_subset_z10"],
+            })
     return out
 
 
@@ -1313,18 +1408,18 @@ def main():
     with ProcessPoolExecutor(max_workers=n_workers) if n_workers > 1 else _DummyExec() as ex:
         exec_obj = ex if n_workers > 1 else None
 
-        print(f"[PC-004038] Running Part 3: Feedback Ladder (10 models x {len(ENSEMBLE_SEEDS_20)} seeds = {10000*len(ENSEMBLE_SEEDS_20):,} seeds/model)...", flush=True)
+        print(f"[PC-004038] Running Part 3: Feedback Ladder (10 models x {len(ENSEMBLE_SEEDS_20)} seeds = {10000*len(ENSEMBLE_SEEDS_20):,} seeds/model, n_steps={BASELINE_N_STEPS})...", flush=True)
         ladder_specs = [
-            ("M0_noBHFB",               dict(n_seeds=10000, n_steps=320, model="M0_noBHFB",               eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0),   ENSEMBLE_SEEDS_20),
-            ("M0_thermal",              dict(n_seeds=10000, n_steps=320, model="M0_thermal",              eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0),   ENSEMBLE_SEEDS_20),
-            ("M1_progHII",              dict(n_seeds=10000, n_steps=320, model="M1_progHII",              eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0),   ENSEMBLE_SEEDS_20),
-            ("M2a_photo_shell_fullBHL", dict(n_seeds=10000, n_steps=320, model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0),   ENSEMBLE_SEEDS_20),
-            ("M2b_photo_shell_Kiyuna",  dict(n_seeds=10000, n_steps=320, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0),   ENSEMBLE_SEEDS_20),
-            ("M3_wind_weak",            dict(n_seeds=10000, n_steps=320, model="M3_wind_weak",            eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.001), ENSEMBLE_SEEDS_20),
-            ("M3_wind_strong",          dict(n_seeds=10000, n_steps=320, model="M3_wind_strong",          eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.01),  ENSEMBLE_SEEDS_20),
-            ("M3_wind_iso",             dict(n_seeds=10000, n_steps=320, model="M3_wind_iso",             eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.27),  ENSEMBLE_SEEDS_20),
-            ("M4_coh_spin",             dict(n_seeds=10000, n_steps=320, model="M4_full_spin",            eps_0_ref=0.10, spin_mode="coherent",   eta_wind_p=0.001), ENSEMBLE_SEEDS_20),
-            ("M4_chaotic_spin",         dict(n_seeds=10000, n_steps=320, model="M4_full_spin",            eps_0_ref=0.10, spin_mode="chaotic",    eta_wind_p=0.001), ENSEMBLE_SEEDS_20),
+            ("M0_noBHFB",               dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M0_noBHFB",               eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="physical"), ENSEMBLE_SEEDS_20),
+            ("M0_thermal",              dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M0_thermal",              eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="physical"), ENSEMBLE_SEEDS_20),
+            ("M1_progHII",              dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M1_progHII",              eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="physical"), ENSEMBLE_SEEDS_20),
+            ("M2a_photo_shell_fullBHL", dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="physical"), ENSEMBLE_SEEDS_20),
+            ("M2b_photo_shell_Kiyuna",  dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="physical"), ENSEMBLE_SEEDS_20),
+            ("M3_wind_weak",            dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M3_wind_weak",            eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.001, bh_evac_mode="physical"), ENSEMBLE_SEEDS_20),
+            ("M3_wind_strong",          dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M3_wind_strong",          eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.01,  bh_evac_mode="physical"), ENSEMBLE_SEEDS_20),
+            ("M3_wind_iso",             dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M3_wind_iso",             eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.27,  bh_evac_mode="physical"), ENSEMBLE_SEEDS_20),
+            ("M4_coh_spin",             dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M4_full_spin",            eps_0_ref=0.10, spin_mode="coherent",   eta_wind_p=0.001, bh_evac_mode="physical"), ENSEMBLE_SEEDS_20),
+            ("M4_chaotic_spin",         dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M4_full_spin",            eps_0_ref=0.10, spin_mode="chaotic",    eta_wind_p=0.001, bh_evac_mode="physical"), ENSEMBLE_SEEDS_20),
         ]
         models_out, ladder_grouped = run_multiseed_batch(ladder_specs, executor=exec_obj, return_grouped=True)
 
@@ -1353,11 +1448,11 @@ def main():
 
         print(f"[PC-004038] Running Part 3c: Strictly Synchronized CRN Counterfactual Audit (5 models x {len(ENSEMBLE_SEEDS_20)} seeds = 200,000 seeds/model)...", flush=True)
         crn_specs = [
-            ("M2a_photo_shell_fullBHL", dict(n_seeds=10000, n_steps=320, model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   crn_synced=True), ENSEMBLE_SEEDS_20),
-            ("M2b_photo_shell_Kiyuna",  dict(n_seeds=10000, n_steps=320, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   crn_synced=True), ENSEMBLE_SEEDS_20),
-            ("M3_wind_weak",            dict(n_seeds=10000, n_steps=320, model="M3_wind_weak",            eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.001, crn_synced=True), ENSEMBLE_SEEDS_20),
-            ("M3_wind_strong",          dict(n_seeds=10000, n_steps=320, model="M3_wind_strong",          eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.01,  crn_synced=True), ENSEMBLE_SEEDS_20),
-            ("M3_wind_iso",             dict(n_seeds=10000, n_steps=320, model="M3_wind_iso",             eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.27,  crn_synced=True), ENSEMBLE_SEEDS_20),
+            ("M2a_photo_shell_fullBHL", dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="physical", crn_synced=True), ENSEMBLE_SEEDS_20),
+            ("M2b_photo_shell_Kiyuna",  dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="physical", crn_synced=True), ENSEMBLE_SEEDS_20),
+            ("M3_wind_weak",            dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M3_wind_weak",            eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.001, bh_evac_mode="physical", crn_synced=True), ENSEMBLE_SEEDS_20),
+            ("M3_wind_strong",          dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M3_wind_strong",          eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.01,  bh_evac_mode="physical", crn_synced=True), ENSEMBLE_SEEDS_20),
+            ("M3_wind_iso",             dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M3_wind_iso",             eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.27,  bh_evac_mode="physical", crn_synced=True), ENSEMBLE_SEEDS_20),
         ]
         crn_out = run_multiseed_batch(crn_specs, executor=exec_obj)
         crn_paired = {
@@ -1379,30 +1474,35 @@ def main():
             ),
         }
 
-        print(f"[PC-004038] Running Part 3b: ISM Tail, Warm-Core, IMF, Omukai+05 EOS & Trapped-Thermal-Evac Sensitivity ({len(SENS_SEEDS_10)} seeds = 100,000 seeds/variant)...", flush=True)
+        print(f"[PC-004038] Running Part 3b: ISM Tail, Warm-Core, IMF, Omukai+05 EOS & Thermal-Evacuation Prescription Sensitivity ({len(SENS_SEEDS_10)} seeds = 100,000 seeds/variant)...", flush=True)
         sens_specs = [
             # ISM/Warm-core/IMF sensitivity on Kiyuna-rate baseline (M2b_photo_shell_Kiyuna, eta_p=0)
-            ("M2b_Kiyuna_topheavy_M1.3",    dict(n_seeds=10000, n_steps=320, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.50, f_warm_atomic=0.35, imf_slope=-1.3), SENS_SEEDS_10),
-            ("M2b_Kiyuna_fwarm0.00_cold",   dict(n_seeds=10000, n_steps=320, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.50, f_warm_atomic=0.00), SENS_SEEDS_10),
-            ("M2b_Kiyuna_fwarm1.00_warm",   dict(n_seeds=10000, n_steps=320, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.50, f_warm_atomic=1.00), SENS_SEEDS_10),
-            ("M2b_Kiyuna_alpha0.75",        dict(n_seeds=10000, n_steps=320, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.75, f_warm_atomic=0.35), SENS_SEEDS_10),
-            ("M2b_Kiyuna_alpha1.00",        dict(n_seeds=10000, n_steps=320, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=1.00, f_warm_atomic=0.35), SENS_SEEDS_10),
-            ("M2b_Kiyuna_pureLN",           dict(n_seeds=10000, n_steps=320, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=None, f_warm_atomic=0.35), SENS_SEEDS_10),
+            ("M2b_Kiyuna_topheavy_M1.3",       dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.50, f_warm_atomic=0.35, imf_slope=-1.3, bh_evac_mode="physical"), SENS_SEEDS_10),
+            ("M2b_Kiyuna_fwarm0.00_cold",      dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.50, f_warm_atomic=0.00, bh_evac_mode="physical"), SENS_SEEDS_10),
+            ("M2b_Kiyuna_fwarm1.00_warm",      dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.50, f_warm_atomic=1.00, bh_evac_mode="physical"), SENS_SEEDS_10),
+            ("M2b_Kiyuna_alpha0.75",           dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.75, f_warm_atomic=0.35, bh_evac_mode="physical"), SENS_SEEDS_10),
+            ("M2b_Kiyuna_alpha1.00",           dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=1.00, f_warm_atomic=0.35, bh_evac_mode="physical"), SENS_SEEDS_10),
+            ("M2b_Kiyuna_pureLN",              dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=None, f_warm_atomic=0.35, bh_evac_mode="physical"), SENS_SEEDS_10),
             # Same cold/warm/IMF checks on M2a_photo_shell_fullBHL for direct continuity
-            ("M2a_fullBHL_topheavy_M1.3",   dict(n_seeds=10000, n_steps=320, model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.50, f_warm_atomic=0.35, imf_slope=-1.3), SENS_SEEDS_10),
-            ("M2a_fullBHL_fwarm0.00_cold",  dict(n_seeds=10000, n_steps=320, model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.50, f_warm_atomic=0.00), SENS_SEEDS_10),
-            ("M2a_fullBHL_fwarm1.00_warm",  dict(n_seeds=10000, n_steps=320, model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.50, f_warm_atomic=1.00), SENS_SEEDS_10),
+            ("M2a_fullBHL_topheavy_M1.3",      dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.50, f_warm_atomic=0.35, imf_slope=-1.3, bh_evac_mode="physical"), SENS_SEEDS_10),
+            ("M2a_fullBHL_fwarm0.00_cold",     dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.50, f_warm_atomic=0.00, bh_evac_mode="physical"), SENS_SEEDS_10),
+            ("M2a_fullBHL_fwarm1.00_warm",     dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   alpha_m=0.50, f_warm_atomic=1.00, bh_evac_mode="physical"), SENS_SEEDS_10),
             # Omukai et al. (2005) 3-body H2 heating cold-gas EOS sensitivity
-            ("omukai05_M2b_Kiyuna_cold0",   dict(n_seeds=10000, n_steps=320, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   f_warm_atomic=0.00, cold_eos="omukai05"), SENS_SEEDS_10),
-            ("omukai05_M2b_Kiyuna_base",    dict(n_seeds=10000, n_steps=320, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   f_warm_atomic=0.35, cold_eos="omukai05"), SENS_SEEDS_10),
-            ("omukai05_M3_wind_weak_base",  dict(n_seeds=10000, n_steps=320, model="M3_wind_weak",            eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.001, f_warm_atomic=0.35, cold_eos="omukai05"), SENS_SEEDS_10),
-            ("omukai05_M3_wind_strong_base",dict(n_seeds=10000, n_steps=320, model="M3_wind_strong",          eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.01,  f_warm_atomic=0.35, cold_eos="omukai05"), SENS_SEEDS_10),
-            # Trapped-phase thermal-evacuation-OFF sensitivity (strictly dt-invariant photon-trapped bursts)
-            ("noThermEvac_M2a_fullBHL",     dict(n_seeds=10000, n_steps=320, model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   thermal_evac_when_trapped=False), SENS_SEEDS_10),
-            ("noThermEvac_M2b_Kiyuna",      dict(n_seeds=10000, n_steps=320, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   thermal_evac_when_trapped=False), SENS_SEEDS_10),
-            ("noThermEvac_M3_wind_weak",    dict(n_seeds=10000, n_steps=320, model="M3_wind_weak",            eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.001, thermal_evac_when_trapped=False), SENS_SEEDS_10),
-            ("noThermEvac_M3_wind_strong",  dict(n_seeds=10000, n_steps=320, model="M3_wind_strong",          eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.01,  thermal_evac_when_trapped=False), SENS_SEEDS_10),
-            ("noThermEvac_M3_wind_iso",     dict(n_seeds=10000, n_steps=320, model="M3_wind_iso",             eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.27,  thermal_evac_when_trapped=False), SENS_SEEDS_10),
+            ("omukai05_M2b_Kiyuna_cold0",      dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   f_warm_atomic=0.00, cold_eos="omukai05", bh_evac_mode="physical"), SENS_SEEDS_10),
+            ("omukai05_M2b_Kiyuna_base",       dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   f_warm_atomic=0.35, cold_eos="omukai05", bh_evac_mode="physical"), SENS_SEEDS_10),
+            ("omukai05_M3_wind_weak_base",     dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M3_wind_weak",            eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.001, f_warm_atomic=0.35, cold_eos="omukai05", bh_evac_mode="physical"), SENS_SEEDS_10),
+            ("omukai05_M3_wind_strong_base",   dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M3_wind_strong",          eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.01,  f_warm_atomic=0.35, cold_eos="omukai05", bh_evac_mode="physical"), SENS_SEEDS_10),
+            # Alternative converged bh_evac prescription #1: 1.0 Myr hydrodynamic cavity blow-out even during trapped bursts
+            ("hydroEvac1Myr_M2a_fullBHL",      dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="hydro_cavity_all"), SENS_SEEDS_10),
+            ("hydroEvac1Myr_M2b_Kiyuna",       dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="hydro_cavity_all"), SENS_SEEDS_10),
+            ("hydroEvac1Myr_M3_wind_weak",     dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M3_wind_weak",            eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.001, bh_evac_mode="hydro_cavity_all"), SENS_SEEDS_10),
+            ("hydroEvac1Myr_M3_wind_strong",   dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M3_wind_strong",          eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.01,  bh_evac_mode="hydro_cavity_all"), SENS_SEEDS_10),
+            ("hydroEvac1Myr_M3_wind_iso",      dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M3_wind_iso",             eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.27,  bh_evac_mode="hydro_cavity_all"), SENS_SEEDS_10),
+            # Alternative bh_evac diagnostic #2: legacy uncooled f_c = 0.10 E_fb > E_bind enforced at exact sub-step crossing
+            ("adiabaticSubstep_M0_thermal",    dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M0_thermal",              eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="adiabatic_substep"), SENS_SEEDS_10),
+            ("adiabaticSubstep_M2a_fullBHL",   dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2a_photo_shell_fullBHL", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="adiabatic_substep"), SENS_SEEDS_10),
+            ("adiabaticSubstep_M2b_Kiyuna",    dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M2b_photo_shell_Kiyuna",  eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0,   bh_evac_mode="adiabatic_substep"), SENS_SEEDS_10),
+            ("adiabaticSubstep_M3_wind_weak",  dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model="M3_wind_weak",            eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.001, bh_evac_mode="adiabatic_substep"), SENS_SEEDS_10),
         ]
         ism_sens = run_multiseed_batch(sens_specs, executor=exec_obj)
 
@@ -1420,7 +1520,7 @@ def main():
             for e0 in [0.057, 0.321, 0.42]:
                 eps_specs.append((
                     f"{m_name}_eps{e0}",
-                    dict(n_seeds=10000, n_steps=320, model=m_name, eps_0_ref=e0, spin_mode=sm_map[e0], eta_wind_p=eta_p),
+                    dict(n_seeds=10000, n_steps=BASELINE_N_STEPS, model=m_name, eps_0_ref=e0, spin_mode=sm_map[e0], eta_wind_p=eta_p, bh_evac_mode="physical"),
                     SENS_SEEDS_10
                 ))
         eps_new = run_multiseed_batch(eps_specs, executor=exec_obj)
@@ -1433,8 +1533,17 @@ def main():
                 else:
                     eps_out[k] = eps_new[k]
 
-        print("[PC-004038] Running Part 5: 3-Level Convergence Audit (Coarse / Baseline / Refined+1)...", flush=True)
-        conv = run_convergence_audit(executor=exec_obj)
+        print("[PC-004038] Running Part 5: Multi-Seed 3-Level Convergence Audit (n_steps = 320, 640, 1280; 100,000 seeds/level)...", flush=True)
+        reuse_640 = {
+            "M0_thermal": eps_out["M0_thermal_eps0.1"],
+            "M2a_photo_shell_fullBHL": eps_out["M2a_photo_shell_fullBHL_eps0.1"],
+            "M2b_photo_shell_Kiyuna": eps_out["M2b_photo_shell_Kiyuna_eps0.1"],
+            "M3_wind_weak": eps_out["M3_wind_weak_eps0.1"],
+            "M3_wind_strong": eps_out["M3_wind_strong_eps0.1"],
+            "hydroEvac1Myr_M2b_Kiyuna": ism_sens["hydroEvac1Myr_M2b_Kiyuna"],
+            "adiabaticSubstep_M2b_Kiyuna": ism_sens["adiabaticSubstep_M2b_Kiyuna"],
+        }
+        conv = run_convergence_audit(executor=exec_obj, reuse_640=reuse_640)
 
     print("[PC-004038] Generating Updated Figures...", flush=True)
     make_figures(ceil_map, models_out, eps_out)

@@ -26,7 +26,7 @@ def main():
     t0 = time.time()
     n_workers = max(1, min(2, int(os.environ.get("PC004038_WORKERS", str(min(2, os.cpu_count() or 1))))))
     seeds = pps.SENS_SEEDS_10
-    base = dict(n_seeds=10000, n_steps=320, model="M2b_photo_shell_Kiyuna", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0)
+    base = dict(n_seeds=10000, n_steps=pps.BASELINE_N_STEPS, model="M2b_photo_shell_Kiyuna", eps_0_ref=0.10, spin_mode="fixed_0.68", eta_wind_p=0.0, bh_evac_mode="physical")
 
     specs = [
         ("M2b_Kiyuna_vesc_capture",   {**base, "kiyuna_strict_mode": "vesc_only"},  seeds),
