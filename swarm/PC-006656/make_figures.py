@@ -183,42 +183,58 @@ def make_all_figures(json_path, fig_dir):
         ax1.plot([r["kappa_i"] for r in sub0], [r["f_cons_model2"] for r in sub0], "k^:", lw=1.8, ms=5,
                  label=r"Model II $f_{\rm cons}(\kappa_i)=\langle e^{-|\Delta\mu|/\mu}\rangle$")
         ax1.axhline(0.0, color="gray", lw=0.8, ls="-")
+        kx_rows = vres["partA_moc_W_res"].get("kx_sensitivity", [])
+        if kx_rows and "ratio_nvx31_T80" in kx_rows[0]:
+            ktxt = "Resolved $b_z=0.08$ ratios:\n" + ", ".join(
+                [rf"$k_x={r['kx']:.2f}$: {r['ratio_nvx31_T80']:.2f}" for r in kx_rows]
+            )
+            ax1.text(0.03, 0.06, ktxt, transform=ax1.transAxes, fontsize=7.2,
+                     bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="gray", alpha=0.88))
         ax1.set_xlabel(r"Ion curvature parameter $\kappa_i$")
         ax1.set_ylabel("Normalized resonant shielding ratio")
-        ax1.set_title(r"(a) Direct Orbit Integral $W_{\rm res,ia}^{\rm orb}$ ($k_x=0.08$)")
-        ax1.legend(fontsize=7.6, loc="upper right")
+        ax1.set_title(r"(a) Resolved $W_{\rm res,ia}^{\rm orb}$ (exact-$v_x$ $b_z=0$, $k_x=0.08$)")
+        ax1.legend(fontsize=7.3, loc="upper right")
 
-        # (b) Part B: Backward-Liouville Static Vlasov W_free^VL vs Model I, Model II, dJ/dA
+        # (b) Part B: Backward-Liouville Static Vlasov W_free^VL decomposition vs Model I, Model II, dJ/dA
         rowsB = [r for r in vres["partB_backward_liouville"]["rows"] if abs(r["eps"] - 0.05) < 1e-6 or abs(r["eps"] - 0.06) < 1e-6]
         kb = [r["kappa_i"] for r in rowsB]
+        ax2.plot(kb, [r["W_iH_plus_e"] for r in rowsB], "x--", color="gray", lw=1.5, ms=5,
+                 label=r"All-sample bg $W_{iH}+W_e$ only")
         ax2.errorbar(kb, [r["W_free_exited"] for r in rowsB], yerr=[r["se_exited"] for r in rowsB],
-                     fmt="o-", color="C0", lw=2.0, capsize=4, label=r"Backward-Liouville $W_{\rm free}^{\rm VL}$ (exited, $\pm 1\sigma$)")
+                     fmt="o-", color="C0", lw=1.9, capsize=3.5, label=r"Bg$_{\rm all}$ + zero-filled $W_{\rm an,ex}$ ($\pm 1\sigma$)")
         ax2.errorbar([k + 0.012 for k in kb], [r["W_free_all"] for r in rowsB], yerr=[r["se_all"] for r in rowsB],
-                     fmt="s--", color="C2", lw=1.5, alpha=0.85, capsize=4, label=r"Backward-Liouville $W_{\rm free}^{\rm VL}$ (all orbits, $\pm 1\sigma$)")
-        ax2.plot(kb, [r["W_free_M2"] for r in rowsB], "k^-", lw=1.8, label="Model II closure")
+                     fmt="s--", color="C2", lw=1.4, alpha=0.85, capsize=3.5, label=r"All orbits incl. time-limit $\mu$ ($\pm 1\sigma$)")
+        if "W_free_ex_cond" in rowsB[0]:
+            ax2.errorbar([k - 0.012 for k in kb], [r["W_free_ex_cond"] for r in rowsB], yerr=[r["se_ex_cond"] for r in rowsB],
+                         fmt="D:", color="C1", lw=1.5, alpha=0.9, capsize=3.5, label=r"Consistent exited-only cond. ($\pm 1\sigma$)")
+        ax2.plot(kb, [r["W_free_M2"] for r in rowsB], "k^-", lw=1.7, label="Model II closure")
         ax2.axhline(rowsB[0]["W_free_M1"], color="C3", ls=":", lw=1.8, label=r"Model I ($f_{\rm cons}=1$)")
-        ax2.axhline(rowsB[0]["W_free_dJdA"], color="purple", ls="-.", lw=1.6, label=r"Local $dJ_0/dA_0$ ($f_{\rm cons}=0$)")
+        ax2.axhline(rowsB[0]["W_free_dJdA"], color="purple", ls="-.", lw=1.5, label=r"Local $dJ_0/dA_0$ ($f_{\rm cons}=0$)")
+        ax2.set_ylim(-1.18, -0.22)
         ax2.set_xlabel(r"Ion curvature parameter $\kappa_i$")
         ax2.set_ylabel(r"Static free energy $W_{\rm free}[a_1]$ ($\delta_1=0.15$)")
-        ax2.set_title("(b) Backward-Liouville Static Vlasov Test")
-        ax2.legend(fontsize=7.0, loc="lower right")
+        ax2.set_title("(b) Backward-Liouville Decomposition")
+        ax2.legend(fontsize=6.3, loc="lower right", framealpha=0.9)
 
-        # (c) Part C: Closure-sensitivity sweep tau_grow(f_cons) for thin tail (L_H0=0.13 R_E, alpha=2.5)
-        tailS = vres["partC_closure_sensitivity"]["part7B_thin_tail"]
+        # (c) Part C: Closure-sensitivity sweep tau_grow(f_cons) for thin tail (L3 solid/dashed vs scan dotted)
+        tailS_scan = vres["partC_closure_sensitivity"]["part7B_thin_tail"]
+        tailS_L3 = vres["partC_closure_sensitivity"].get("part7B_thin_tail_L3", tailS_scan)
         fc_keys = ["0.00", "0.25", "0.40", "M2", "0.65", "0.75", "0.85"]
-        styles = [(-15.0, 0.10, "C0", "o-"), (-25.0, 0.10, "C0", "s--"),
-                  (-15.0, 0.15, "C3", "^-"), (-25.0, 0.15, "C3", "d--")]
-        for x_t, d1_t, col, mk in styles:
-            row = [r for r in tailS if abs(r["X_RE"] - x_t) < 1e-6 and abs(r["delta1"] - d1_t) < 1e-6][0]
-            pts = []
-            for k in fc_keys:
-                if k in row["sweep"] and row["sweep"][k]["tau_s"] is not None:
-                    pts.append((row["sweep"][k]["f_cons"], row["sweep"][k]["tau_s"]))
-            pts.sort(key=lambda t: t[0])
-            ax3.plot([p[0] for p in pts], [p[1] for p in pts], mk, color=col, lw=1.9, ms=4.5,
-                     label=rf"$X={x_t:.0f}\,R_E, \delta_1={d1_t:.2f}$ ($f_c^*={row['f_cons_crit']:.2f}$)")
-            m2 = row["sweep"]["M2"]
-            ax3.plot(m2["f_cons"], m2["tau_s"], "*", color=col, ms=10, mec="k", mew=0.6)
+        styles = [(-15.0, 0.10, "C0", "o-", ":"), (-25.0, 0.10, "C0", "s--", ":"),
+                  (-15.0, 0.15, "C3", "^-", ":"), (-25.0, 0.15, "C3", "d--", ":")]
+        for x_t, d1_t, col, mk, ls_sc in styles:
+            row3 = [r for r in tailS_L3 if abs(r["X_RE"] - x_t) < 1e-6 and abs(r["delta1"] - d1_t) < 1e-6][0]
+            row0 = [r for r in tailS_scan if abs(r["X_RE"] - x_t) < 1e-6 and abs(r["delta1"] - d1_t) < 1e-6][0]
+            pts3 = sorted([(row3["sweep"][k]["f_cons"], row3["sweep"][k]["tau_s"])
+                           for k in fc_keys if k in row3["sweep"] and row3["sweep"][k]["tau_s"] is not None])
+            pts0 = sorted([(row0["sweep"][k]["f_cons"], row0["sweep"][k]["tau_s"])
+                           for k in fc_keys if k in row0["sweep"] and row0["sweep"][k]["tau_s"] is not None])
+            ax3.plot([p[0] for p in pts3], [p[1] for p in pts3], mk, color=col, lw=1.9, ms=4.5,
+                     label=rf"$X={x_t:.0f}, \delta_1={d1_t:.2f}$ ($f_c^*={row0['f_cons_crit']:.2f}\!\to\!{row3['f_cons_crit']:.2f}$)")
+            if tailS_L3 is not tailS_scan:
+                ax3.plot([p[0] for p in pts0], [p[1] for p in pts0], ls_sc, color=col, lw=1.1, alpha=0.55)
+            m2 = row3["sweep"]["M2"]
+            ax3.plot(m2["f_cons"], m2["tau_s"], "*", color=col, ms=9.5, mec="k", mew=0.6)
         ax3.axhspan(60.0, 240.0, color="orange", alpha=0.14, label="1–4 min reference band")
         closed_json = os.path.join(os.path.dirname(os.path.abspath(json_path)), "results_2d_closed_field_orbits.json")
         if os.path.isfile(closed_json):
@@ -229,11 +245,11 @@ def make_all_figures(json_path, fig_dir):
                         label=rf"2D closed-field $f_{{\rm cons}}^{{\rm 2D}}$ ({min(h_vals):.2f}–{max(h_vals):.2f})")
         ax3.set_yscale("log")
         ax3.set_xlim(-0.02, 0.95)
-        ax3.set_ylim(10, 5e3)
-        ax3.set_xlabel(r"Assumed closure weight $f_{\rm cons}$ ($\star$ = Model II)")
+        ax3.set_ylim(10, 8e3)
+        ax3.set_xlabel(r"Assumed closure weight $f_{\rm cons}$ ($\star$ = L3 M2; dotted = scan)")
         ax3.set_ylabel(r"Estimated growth time $\tau_{\rm grow}$ (s)")
-        ax3.set_title(r"(c) Thin-Tail Closure Sensitivity ($L_{\rm eff}\approx 2.9\,\rho_i$)")
-        ax3.legend(fontsize=6.8, loc="upper left")
+        ax3.set_title(r"(c) Thin-Tail Closure & Grid Sensitivity ($L_{\rm eff}\approx 2.9\,\rho_i$)")
+        ax3.legend(fontsize=6.3, loc="upper left", framealpha=0.9)
 
         fig.tight_layout()
         fig.savefig(os.path.join(fig_dir, "fig5_vlasov_closure_test.png"), dpi=180)
