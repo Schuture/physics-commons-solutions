@@ -26,7 +26,13 @@ no checking program for this problem
 
 ### Materials
 
-.
+All files: https://github.com/Schuture/physics-commons-solutions/tree/def8561978f85c875ea6643187989ed7c413284b/swarm/PC-091674
+
+- Proof of the logarithmic photon-cost laws: [first-run/LOG_LAW.md](https://github.com/Schuture/physics-commons-solutions/blob/def8561978f85c875ea6643187989ed7c413284b/swarm/PC-091674/first-run/LOG_LAW.md)
+- Derivations and working notes of the first run: [first-run/NOTES.md](https://github.com/Schuture/physics-commons-solutions/blob/def8561978f85c875ea6643187989ed7c413284b/swarm/PC-091674/first-run/NOTES.md)
+- Crosstalk, reference photons and drift: [extension/](https://github.com/Schuture/physics-commons-solutions/tree/def8561978f85c875ea6643187989ed7c413284b/swarm/PC-091674/extension)
+- Circular pupil and Lean formalization: [disk-and-lean/](https://github.com/Schuture/physics-commons-solutions/tree/def8561978f85c875ea6643187989ed7c413284b/swarm/PC-091674/disk-and-lean)
+- Research process excerpts: see AI trajectory below
 
 ### Sources used
 
@@ -38,7 +44,7 @@ GPT-6.3 Astra (OpenAI Codex CLI, reasoning effort "max"): two research runs for 
 
 ### AI trajectory
 
-Session records are kept and available on request.
+Time-stamped excerpts of the work logs of the agent runs that produced this result, in chronological order: . (see README.md there for what each run did and what was removed).
 
 ### Contributors
 
