@@ -127,52 +127,335 @@ def verify_exact_energy_identity():
     }
 
 
+def verify_theorem1_arbitrary_polarization():
+    """
+    Verify the corrected Theorem 1 arbitrary-polarization formula (with complex
+    polarization coefficients e_pm = (e_y -/+ i e_x)/2 kept INSIDE Re[...],
+    explicit charge sign s_q = sgn(q), and initial guiding-center phase
+    psi_0 = k_perp y_gc + k_par z_0) against:
+      (a) symbolic algebra for v_perp . e_hat,
+      (b) direct high-precision quadrature of the first-order work integral, and
+      (c) direct 3D synchronized Boris integration (eps = 1e-5) for both
+          prescribed E_perp-only oblique wavepackets (dB_perp = 0) and a
+          Maxwell-consistent oblique electromagnetic wavepacket from dA_perp
+          (dE = -dA/dt, dB = curl(dA_perp)) where E_{perp,eff} = -(d_t + v_par0 d_z) dA_perp.
+    """
+    # Symbolic identity for circular decomposition:
+    # e_hat = ex x_hat + ey y_hat = e_+ (y_hat + i x_hat) + e_- (y_hat - i x_hat)
+    # with e_+ = (ey - i ex)/2, e_- = (ey + i ex)/2
+    u = sp.Symbol('u', real=True)
+    ex_r, ex_i, ey_r, ey_i = sp.symbols('ex_r ex_i ey_r ey_i', real=True)
+    ex_s = ex_r + sp.I * ex_i
+    ey_s = ey_r + sp.I * ey_i
+    ep_s = (ey_s - sp.I * ex_s) / 2
+    em_s = (ey_s + sp.I * ex_s) / 2
+    lhs_sym = sp.expand_complex(ex_s * sp.sin(u) + ey_s * sp.cos(u))
+    rhs_sym = sp.expand_complex(ep_s * sp.exp(sp.I * u) + em_s * sp.exp(-sp.I * u))
+    assert sp.simplify(lhs_sym - rhs_sym) == 0, "Circular polarization identity failed"
+
+    def g_pulse(shape, s):
+        if shape == "gaussian":
+            return np.exp(-0.5 * s * s)
+        if shape == "sech":
+            return 1.0 / np.cosh(s)
+        return 1.0 / (1.0 + s * s)
+
+    def F_pulse(shape, nu, eta):
+        a = abs(nu)
+        if shape == "gaussian":
+            return (np.sqrt(2.0 * np.pi) / eta) * np.exp(-0.5 * (a / eta) ** 2)
+        if shape == "sech":
+            return (np.pi / eta) / np.cosh(0.5 * np.pi * a / eta)
+        return (np.pi / eta) * np.exp(-a / eta)
+
+    def eval_theorem1(sq, ex, ey, K, w_eff, phi0, psi0, eta, shape="gaussian", nmax=35):
+        ep = 0.5 * (ey - 1j * ex)
+        em = 0.5 * (ey + 1j * ex)
+        total = 0.0
+        for n in range(-nmax, nmax + 1):
+            c_n = ep * special.jv(n - 1, sq * K) + em * special.jv(n + 1, sq * K)
+            total += 2.0 * sq * np.real(c_n * np.exp(1j * (n * phi0 + psi0))) * F_pulse(shape, sq * n - w_eff, eta)
+        return float(total)
+
+    def eval_direct_quad(sq, ex, ey, K, w_eff, phi0, psi0, eta, shape="gaussian"):
+        def integrand(T):
+            u_val = sq * T + phi0
+            vx = np.sin(u_val)
+            vy = np.cos(u_val)
+            y = sq * np.sin(u_val)
+            ph = np.exp(1j * (K * y + psi0 - w_eff * T))
+            g = g_pulse(shape, eta * T)
+            return 2.0 * sq * (vx * np.real(ex * ph) + vy * np.real(ey * ph)) * g
+        if shape != "lorentzian":
+            Tmax = 30.0 / eta
+            val, _ = integrate.quad(integrand, -Tmax, Tmax, limit=600)
+            return float(val)
+        # Split oscillatory Lorentzian integral into chunks so quad converges cleanly with zero warnings
+        Tmax = 200.0 / eta
+        edges = np.linspace(-Tmax, Tmax, 81)
+        val = sum(integrate.quad(integrand, edges[i], edges[i + 1], limit=200)[0] for i in range(len(edges) - 1))
+        return float(val)
+
+    def run_boris_Eperp(sq, ex, ey, K, kpar, vpar0, w0, phi0, z0, eta, shape="gaussian", eps=1e-5, dt=0.002):
+        Thalf = 16.0 / eta if shape != "lorentzian" else 80.0 / eta
+        dt_use = dt if shape != "lorentzian" else 0.005
+        nsteps = int(round(2.0 * Thalf / dt_use))
+        t = -Thalf
+        u0 = sq * t + phi0
+        r = np.array([-sq * np.cos(u0), sq * np.sin(u0), z0 + vpar0 * t], dtype=float)
+        v = np.array([np.sin(u0), np.cos(u0), vpar0], dtype=float)
+        B = np.array([0.0, 0.0, 1.0], dtype=float)
+        hq = 0.5 * sq * dt_use
+        tv = hq * B
+        sv = 2.0 * tv / (1.0 + np.dot(tv, tv))
+        for _ in range(nsteps):
+            rm = r + 0.5 * dt_use * v
+            tm = t + 0.5 * dt_use
+            ph = np.exp(1j * (K * rm[1] + kpar * rm[2] - w0 * tm))
+            g = g_pulse(shape, eta * tm)
+            E = eps * g * np.array([np.real(ex * ph), np.real(ey * ph), 0.0])
+            vm = v + hq * E
+            vnew = vm + np.cross(vm + np.cross(vm, tv), sv) + hq * E
+            v = vnew
+            r = rm + 0.5 * dt_use * v
+            t += dt_use
+        return float((v[0] ** 2 + v[1] ** 2 - 1.0) / eps)
+
+    cases_spec = [
+        ("imag_Ey_kpar0_gauss", +1, 0.0 + 0.0j, 1.0j, 1.0, 0.0, 0.0, 1.0, np.pi / 2.0, 0.0, 0.5, "gaussian"),
+        ("complex_oblique_qpos", +1, 0.4 + 0.6j, -0.3 + 0.5j, 1.2, 0.5, 0.6, 1.1, 0.7, 0.6, 0.4, "gaussian"),
+        ("complex_oblique_qneg", -1, 0.4 + 0.6j, -0.3 + 0.5j, 1.2, 0.5, 0.6, 1.1, 0.7, 0.6, 0.4, "gaussian"),
+        ("LHCP_resonant_qpos", +1, 1.0j, 1.0 + 0.0j, 0.8, 0.0, 0.0, 1.0, 0.3, 0.0, 0.4, "sech"),
+        ("RHCP_resonant_qneg", -1, -1.0j, 1.0 + 0.0j, 0.8, 0.0, 0.0, 1.0, 0.3, 0.0, 0.4, "sech"),
+        ("complex_oblique_lorentz", +1, 0.4 + 0.6j, -0.3 + 0.5j, 1.2, 0.5, 0.6, 1.1, 0.7, 0.6, 0.4, "lorentzian"),
+    ]
+    checked = []
+    for name, sq, ex, ey, K, kpar, vpar0, w0, phi0, z0, eta, shape in cases_spec:
+        w_eff = w0 - kpar * vpar0
+        psi0 = kpar * z0
+        ana = eval_theorem1(sq, ex, ey, K, w_eff, phi0, psi0, eta, shape)
+        quad_v = eval_direct_quad(sq, ex, ey, K, w_eff, phi0, psi0, eta, shape)
+        boris_v = run_boris_Eperp(sq, ex, ey, K, kpar, vpar0, w0, phi0, z0, eta, shape)
+        quad_err = abs(ana - quad_v)
+        boris_rel_err = abs(boris_v - ana) / max(abs(ana), 1e-12)
+        quad_tol = 1e-11 if shape != "lorentzian" else 1e-4
+        boris_tol = 1e-4 if shape != "lorentzian" else 5e-3
+        assert quad_err < quad_tol, f"Theorem 1 quad mismatch on {name}: {quad_err}"
+        assert boris_rel_err < boris_tol, f"Theorem 1 Boris mismatch on {name}: {boris_rel_err}"
+        checked.append({
+            "case": name,
+            "s_q": sq,
+            "K": K,
+            "k_par": kpar,
+            "v_par0": vpar0,
+            "omega_eff": w_eff,
+            "phi0": round(phi0, 6),
+            "psi0": round(psi0, 6),
+            "eta": eta,
+            "shape": shape,
+            "theorem1_exact": round(ana, 8),
+            "direct_quad": round(quad_v, 8),
+            "boris_3d": round(boris_v, 8),
+            "quad_abs_err": float(f"{quad_err:.3e}"),
+            "boris_rel_err": float(f"{boris_rel_err:.3e}"),
+        })
+
+    # Maxwell-consistent oblique EM wavepacket from A_perp(y,z,t) = eps * Re[a_hat e^{i(Ky+kpar z - w0 t)}] g(eta t)
+    # Exact E_{perp,eff} = -(d_t + v_par0 d_z) A_perp replaces e_pm -> i * s_q * n * a_pm inside harmonic n.
+    em_cases = []
+    for sq in [+1, -1]:
+        Ax, Ay = 0.4 + 0.6j, -0.3 + 0.5j
+        K, kpar, vpar0, w0, phi0, z0, eta = 1.2, 0.5, 0.6, 1.1, 0.7, 0.3, 0.4
+        eps, dt = 1e-5, 0.002
+        Thalf = 16.0 / eta
+        nsteps = int(round(2.0 * Thalf / dt))
+        t = -Thalf
+        u0 = sq * t + phi0
+        r = np.array([-sq * np.cos(u0), sq * np.sin(u0), z0 + vpar0 * t], dtype=float)
+        v = np.array([np.sin(u0), np.cos(u0), vpar0], dtype=float)
+        hq = 0.5 * sq * dt
+        for _ in range(nsteps):
+            rm = r + 0.5 * dt * v
+            tm = t + 0.5 * dt
+            ph = np.exp(1j * (K * rm[1] + kpar * rm[2] - w0 * tm))
+            g = np.exp(-0.5 * (eta * tm) ** 2)
+            dg_dt = -(eta ** 2 * tm) * g
+            E = np.array([
+                -eps * np.real(Ax * (-1j * w0 * g + dg_dt) * ph),
+                -eps * np.real(Ay * (-1j * w0 * g + dg_dt) * ph),
+                0.0,
+            ])
+            B = np.array([
+                -eps * np.real(Ay * (1j * kpar * g) * ph),
+                eps * np.real(Ax * (1j * kpar * g) * ph),
+                1.0 - eps * np.real(Ax * (1j * K * g) * ph),
+            ])
+            vm = v + hq * E
+            tv = hq * B
+            sv = 2.0 * tv / (1.0 + np.dot(tv, tv))
+            vnew = vm + np.cross(vm + np.cross(vm, tv), sv) + hq * E
+            v = vnew
+            r = rm + 0.5 * dt * v
+            t += dt
+        boris_em = float((v[0] ** 2 + v[1] ** 2 - 1.0) / eps)
+        w_eff = w0 - kpar * vpar0
+        psi0 = kpar * z0
+        aL = 0.5 * (Ay - 1j * Ax)
+        aR = 0.5 * (Ay + 1j * Ax)
+        ana_em = float(sum(
+            2.0 * sq * np.real(1j * (sq * n) * (aL * special.jv(n - 1, sq * K) + aR * special.jv(n + 1, sq * K)) * np.exp(1j * (n * phi0 + psi0)))
+            * F_pulse("gaussian", sq * n - w_eff, eta)
+            for n in range(-35, 36)
+        ))
+        em_rel_err = abs(boris_em - ana_em) / abs(ana_em)
+        assert em_rel_err < 1e-4, f"Oblique EM wavepacket mismatch (sq={sq}): {em_rel_err}"
+        em_cases.append({
+            "case": "oblique_EM_Aperp_qpos" if sq > 0 else "oblique_EM_Aperp_qneg",
+            "s_q": sq,
+            "K": K,
+            "k_par": kpar,
+            "v_par0": vpar0,
+            "omega0": w0,
+            "omega_eff": w_eff,
+            "phi0": phi0,
+            "psi0": psi0,
+            "eta": eta,
+            "shape": "gaussian",
+            "theorem1_exact_EM": round(ana_em, 8),
+            "boris_3d_EM": round(boris_em, 8),
+            "boris_rel_err": float(f"{em_rel_err:.3e}"),
+        })
+
+    # Strictly electrostatic oblique potential phi(y,z,t) with nonzero E_par = -dphi/dz and y_gc != 0:
+    # Verifies E_par alters v_par at O(eps) without entering O(eps) Delta(v_perp^2 / v_perp0^2).
+    sq = +1
+    ey_es = 0.6 + 0.8j
+    K_es, kpar_es, vpar_es, w0_es, phi0_es, ygc_es, z0_es, eta_es = 1.3, 0.8, 0.7, 1.2, 0.5, 0.4, 0.3, 0.45
+    eps, dt = 1e-5, 0.002
+    Thalf = 16.0 / eta_es
+    nsteps = int(round(2.0 * Thalf / dt))
+    t = -Thalf
+    u0 = sq * t + phi0_es
+    r = np.array([-sq * np.cos(u0), ygc_es + sq * np.sin(u0), z0_es + vpar_es * t], dtype=float)
+    v = np.array([np.sin(u0), np.cos(u0), vpar_es], dtype=float)
+    hq = 0.5 * sq * dt
+    tv = hq * np.array([0.0, 0.0, 1.0])
+    sv = 2.0 * tv / (1.0 + np.dot(tv, tv))
+    for _ in range(nsteps):
+        rm = r + 0.5 * dt * v
+        tm = t + 0.5 * dt
+        ph = np.exp(1j * (K_es * rm[1] + kpar_es * rm[2] - w0_es * tm))
+        g = np.exp(-0.5 * (eta_es * tm) ** 2)
+        E = eps * g * np.array([0.0, np.real(ey_es * ph), (kpar_es / K_es) * np.real(ey_es * ph)])
+        vm = v + hq * E
+        v = vm + np.cross(vm + np.cross(vm, tv), sv) + hq * E
+        r = rm + 0.5 * dt * v
+        t += dt
+    boris_es = float((v[0] ** 2 + v[1] ** 2 - 1.0) / eps)
+    dvpar_es = float((v[2] - vpar_es) / eps)
+    w_eff_es = w0_es - kpar_es * vpar_es
+    psi0_es = K_es * ygc_es + kpar_es * z0_es
+    ana_es = eval_theorem1(sq, 0.0, ey_es, K_es, w_eff_es, phi0_es, psi0_es, eta_es, "gaussian")
+    es_rel_err = abs(boris_es - ana_es) / abs(ana_es)
+    assert es_rel_err < 1e-4, f"Oblique ES phi mismatch: {es_rel_err}"
+
+    return {
+        "symbolic_circular_decomposition_exact": True,
+        "Eperp_only_cases": checked,
+        "oblique_EM_Aperp_case": em_cases[0],
+        "oblique_EM_Aperp_cases": em_cases,
+        "oblique_ES_phi_with_Epar_case": {
+            "s_q": sq,
+            "K": K_es,
+            "k_par": kpar_es,
+            "v_par0": vpar_es,
+            "y_gc": ygc_es,
+            "z0": z0_es,
+            "psi0": round(psi0_es, 6),
+            "omega_eff": round(w_eff_es, 6),
+            "eta": eta_es,
+            "dv_par_over_eps": round(dvpar_es, 6),
+            "theorem1_exact": round(ana_es, 8),
+            "boris_3d_ES": round(boris_es, 8),
+            "boris_rel_err": float(f"{es_rel_err:.3e}"),
+        },
+    }
+
+
 def optimal_broadband_scale(alpha_E_list=(1.2, 1.5, 1.8, 2.2), nu_list=(1.0, 2.0), eta0_list=(0.05, 0.15, 0.3, 0.6)):
     """
     For a broadband turbulent E_perp spectrum P_E(K) ~ K^{-alpha_E} with
-    dimensionless frequency / inverse-timescale scaling eta(K) = eta0 * K^nu
-    (K = k_perp * rho_s; nu=1 for eddy/advective sweeping, nu=2 for KAW/whistler dispersion),
-    compute the exact non-adiabatic diffusion integrand:
-        I(K) = K^{-alpha_E} * (J_1(K)/K)^2 * (1/eta(K)) * exp(-2/eta(K))
-    (for Lorentzian pulses; rate ~ eta * |Delta|^2 ~ eta * (1/eta^2) * exp(-2/eta) = (1/eta)*exp(-2/eta))
-    and find the exact peak mu-breaking wavenumber K^* = k_perp^* rho_s and
-    fraction of total diffusion coming from K in [0.3, 3.0].
+    dimensionless inverse-timescale scaling eta(K) = eta0 * K^nu
+    (K = k_perp * rho_s; nu=1 for advective sweeping, nu=2 for dispersive scaling)
+    and zero-carrier (omega_eff = 0) linearly polarized Lorentzian pulses on the
+    grid K in [1e-2, 50] (2000 log-spaced points), evaluate BOTH:
+      (1) Fundamental-harmonic (n=1) model:
+          dD^{(1)}/d(ln K) ~ K^{1 - alpha_E} * (J_1(K)/K)^2 * (1/eta(K)) * exp(-2/eta(K))
+      (2) Two-harmonic (n=1,3) sum and full odd-harmonic zero-carrier Lorentzian
+          gyrophase variance (n = 1, 3, 5, ...):
+          dD^{(all)}/d(ln K) ~ K^{1 - alpha_E} * (1/eta(K)) * sum_{n odd >= 1} (n J_n(K)/K)^2 * exp(-2n/eta(K))
+    When eta(K) >= 1 at K > 3 (notably for nu=2), higher odd harmonics fill in the
+    high-K Bessel tail (with Parseval limit sum_{n odd} (n J_n(K)/K)^2 -> 1/8 as K -> inf),
+    substantially reducing the fraction in K in [0.3, 3.0] relative to the n=1 model.
     """
+    Ks = np.geomspace(1e-2, 50.0, 2000)
+    logKs = np.log(Ks)
+    mask_band = (Ks >= 0.3) & (Ks <= 3.0)
+    # Precompute odd Bessel factor (n J_n(K) / K)^2 for n = 1, 3, ..., 99 on the K grid
+    odd_ns = np.arange(1, 100, 2, dtype=float)
+    bessel_sq = np.zeros((len(odd_ns), len(Ks)), dtype=float)
+    for idx_n, n_val in enumerate(odd_ns):
+        bessel_sq[idx_n] = (n_val * special.jv(n_val, Ks) / Ks) ** 2
+
     rows = []
     for alpha_E in alpha_E_list:
         for nu in nu_list:
             for eta0 in eta0_list:
-                def integrand(K):
-                    eta = eta0 * (K ** nu)
-                    if eta < 1e-3:
-                        return 0.0
-                    j1_over_k = special.j1(K) / K if K > 1e-6 else 0.5
-                    # Rate density dD/d(ln K) = K * I(K)
-                    return (K ** (1.0 - alpha_E)) * (j1_over_k ** 2) * (1.0 / eta) * np.exp(-2.0 / eta)
+                etas = eta0 * (Ks ** nu)
+                valid = etas >= 1e-3
+                pref = np.zeros_like(Ks)
+                pref[valid] = (Ks[valid] ** (1.0 - alpha_E)) / etas[valid]
 
-                # Search on log-grid for peak of dD/d(ln K)
-                Ks = np.geomspace(1e-2, 50.0, 2000)
-                vals = np.array([integrand(k) for k in Ks])
-                idx_max = int(np.argmax(vals))
-                K_star = float(Ks[idx_max])
-                eta_star = float(eta0 * (K_star ** nu))
-                tot_int = float(np.trapezoid(vals, np.log(Ks)))
-                mask_band = (Ks >= 0.3) & (Ks <= 3.0)
-                band_frac = float(np.trapezoid(vals[mask_band], np.log(Ks[mask_band])) / tot_int) if tot_int > 0 else 0.0
-                # Asymptotic saddle-point estimate for K* when K* < 1 (where J1(K)/K ~ 1/2):
-                # d/d(ln K) [(1 - alpha_E - nu) ln K - 2/(eta0 K^nu)] = 0 => K_saddle = (2*nu / (eta0 * (alpha_E + nu - 1)))^(1/nu)
+                # n = 1 fundamental-harmonic model
+                vals_n1 = np.zeros_like(Ks)
+                vals_n1[valid] = pref[valid] * bessel_sq[0, valid] * np.exp(-2.0 / etas[valid])
+
+                # n = 1, 3 check
+                vals_n13 = vals_n1.copy()
+                vals_n13[valid] += pref[valid] * bessel_sq[1, valid] * np.exp(-6.0 / etas[valid])
+
+                # All odd harmonics n = 1, 3, ..., 99 (converged on K <= 50)
+                vals_all = np.zeros_like(Ks)
+                exp_mat = np.exp(-2.0 * odd_ns[:, None] / etas[None, valid])
+                vals_all[valid] = pref[valid] * np.sum(bessel_sq[:, valid] * exp_mat, axis=0)
+
+                def stats(vals):
+                    idx_max = int(np.argmax(vals))
+                    k_st = float(Ks[idx_max])
+                    e_st = float(eta0 * (k_st ** nu))
+                    tot = float(np.trapezoid(vals, logKs))
+                    fr = float(np.trapezoid(vals[mask_band], logKs[mask_band]) / tot) if tot > 0 else 0.0
+                    return round(k_st, 4), round(e_st, 4), round(fr, 4)
+
+                K_star_1, eta_star_1, frac_1 = stats(vals_n1)
+                K_star_13, eta_star_13, frac_13 = stats(vals_n13)
+                K_star_all, eta_star_all, frac_all = stats(vals_all)
+
                 K_saddle_smallK = (2.0 * nu / (eta0 * (alpha_E + nu - 1.0))) ** (1.0 / nu)
-                # For K* > 1 (where (J1/K)^2 envelope ~ K^{-3}):
                 K_saddle_largeK = (2.0 * nu / (eta0 * (alpha_E + nu + 2.0))) ** (1.0 / nu)
                 rows.append({
                     "alpha_E": alpha_E,
                     "nu": nu,
                     "eta0": eta0,
-                    "K_star": round(K_star, 4),
-                    "eta_star": round(eta_star, 4),
+                    "K_star": K_star_1,
+                    "eta_star": eta_star_1,
                     "K_saddle_smallK": round(float(K_saddle_smallK), 4),
                     "K_saddle_largeK": round(float(K_saddle_largeK), 4),
-                    "frac_in_0p3_to_3": round(band_frac, 4),
+                    "frac_in_0p3_to_3": frac_1,
+                    "frac_in_0p3_to_3_n13": frac_13,
+                    "K_star_all_odd": K_star_all,
+                    "eta_star_all_odd": eta_star_all,
+                    "frac_in_0p3_to_3_all_odd": frac_all,
                 })
     return rows
 
@@ -212,6 +495,7 @@ def main():
     out_path = os.path.join(script_dir, "analytical_results.json")
     out = {
         "bessel_and_pulse_identities": verify_bessel_and_mallet_identities(),
+        "theorem1_arbitrary_polarization": verify_theorem1_arbitrary_polarization(),
         "exact_energy_identity_sympy": verify_exact_energy_identity(),
         "broadband_optimal_scale": optimal_broadband_scale(),
         "curvature_vs_wave_crossover": curvature_vs_wave_crossover(),
@@ -221,6 +505,9 @@ def main():
     print(f"Analytical derivations verified cleanly -> {out_path}")
     print("Pulse transform max rel_err:",
           max(v["rel_err"] for d in out["bessel_and_pulse_identities"].values() for v in d.values()))
+    t1 = out["theorem1_arbitrary_polarization"]
+    print("Theorem 1 arbitrary-polarization max Boris rel_err:",
+          max(max(c["boris_rel_err"] for c in t1["Eperp_only_cases"]), t1["oblique_EM_Aperp_case"]["boris_rel_err"]))
     print("Sample broadband K* (alpha_E=1.5, nu=2.0):")
     for r in out["broadband_optimal_scale"]:
         if r["alpha_E"] == 1.5 and r["nu"] == 2.0:

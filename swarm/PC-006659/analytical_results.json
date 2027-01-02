@@ -86,6 +86,178 @@
       }
     }
   },
+  "theorem1_arbitrary_polarization": {
+    "symbolic_circular_decomposition_exact": true,
+    "Eperp_only_cases": [
+      {
+        "case": "imag_Ey_kpar0_gauss",
+        "s_q": 1,
+        "K": 1.0,
+        "k_par": 0.0,
+        "v_par0": 0.0,
+        "omega_eff": 1.0,
+        "phi0": 1.570796,
+        "psi0": 0.0,
+        "eta": 0.5,
+        "shape": "gaussian",
+        "theorem1_exact": -4.41049544,
+        "direct_quad": -4.41049544,
+        "boris_3d": -4.41046866,
+        "quad_abs_err": 0.0,
+        "boris_rel_err": 6.072e-06
+      },
+      {
+        "case": "complex_oblique_qpos",
+        "s_q": 1,
+        "K": 1.2,
+        "k_par": 0.5,
+        "v_par0": 0.6,
+        "omega_eff": 0.8,
+        "phi0": 0.7,
+        "psi0": 0.3,
+        "eta": 0.4,
+        "shape": "gaussian",
+        "theorem1_exact": -1.39760932,
+        "direct_quad": -1.39760932,
+        "boris_3d": -1.39759252,
+        "quad_abs_err": 4.441e-16,
+        "boris_rel_err": 1.202e-05
+      },
+      {
+        "case": "complex_oblique_qneg",
+        "s_q": -1,
+        "K": 1.2,
+        "k_par": 0.5,
+        "v_par0": 0.6,
+        "omega_eff": 0.8,
+        "phi0": 0.7,
+        "psi0": 0.3,
+        "eta": 0.4,
+        "shape": "gaussian",
+        "theorem1_exact": 0.89955112,
+        "direct_quad": 0.89955112,
+        "boris_3d": 0.89954521,
+        "quad_abs_err": 1.11e-16,
+        "boris_rel_err": 6.572e-06
+      },
+      {
+        "case": "LHCP_resonant_qpos",
+        "s_q": 1,
+        "K": 0.8,
+        "k_par": 0.0,
+        "v_par0": 0.0,
+        "omega_eff": 1.0,
+        "phi0": 0.3,
+        "psi0": 0.0,
+        "eta": 0.4,
+        "shape": "sech",
+        "theorem1_exact": 12.66131378,
+        "direct_quad": 12.66131378,
+        "boris_3d": 12.66161716,
+        "quad_abs_err": 1.563e-12,
+        "boris_rel_err": 2.396e-05
+      },
+      {
+        "case": "RHCP_resonant_qneg",
+        "s_q": -1,
+        "K": 0.8,
+        "k_par": 0.0,
+        "v_par0": 0.0,
+        "omega_eff": 1.0,
+        "phi0": 0.3,
+        "psi0": 0.0,
+        "eta": 0.4,
+        "shape": "sech",
+        "theorem1_exact": -12.66131378,
+        "direct_quad": -12.66131378,
+        "boris_3d": -12.66092943,
+        "quad_abs_err": 1.56e-12,
+        "boris_rel_err": 3.036e-05
+      },
+      {
+        "case": "complex_oblique_lorentz",
+        "s_q": 1,
+        "K": 1.2,
+        "k_par": 0.5,
+        "v_par0": 0.6,
+        "omega_eff": 0.8,
+        "phi0": 0.7,
+        "psi0": 0.3,
+        "eta": 0.4,
+        "shape": "lorentzian",
+        "theorem1_exact": -1.49052997,
+        "direct_quad": -1.49047761,
+        "boris_3d": -1.49051967,
+        "quad_abs_err": 5.237e-05,
+        "boris_rel_err": 6.916e-06
+      }
+    ],
+    "oblique_EM_Aperp_case": {
+      "case": "oblique_EM_Aperp_qpos",
+      "s_q": 1,
+      "K": 1.2,
+      "k_par": 0.5,
+      "v_par0": 0.6,
+      "omega0": 1.1,
+      "omega_eff": 0.8,
+      "phi0": 0.7,
+      "psi0": 0.15,
+      "eta": 0.4,
+      "shape": "gaussian",
+      "theorem1_exact_EM": -1.02577656,
+      "boris_3d_EM": -1.02577439,
+      "boris_rel_err": 2.108e-06
+    },
+    "oblique_EM_Aperp_cases": [
+      {
+        "case": "oblique_EM_Aperp_qpos",
+        "s_q": 1,
+        "K": 1.2,
+        "k_par": 0.5,
+        "v_par0": 0.6,
+        "omega0": 1.1,
+        "omega_eff": 0.8,
+        "phi0": 0.7,
+        "psi0": 0.15,
+        "eta": 0.4,
+        "shape": "gaussian",
+        "theorem1_exact_EM": -1.02577656,
+        "boris_3d_EM": -1.02577439,
+        "boris_rel_err": 2.108e-06
+      },
+      {
+        "case": "oblique_EM_Aperp_qneg",
+        "s_q": -1,
+        "K": 1.2,
+        "k_par": 0.5,
+        "v_par0": 0.6,
+        "omega0": 1.1,
+        "omega_eff": 0.8,
+        "phi0": 0.7,
+        "psi0": 0.15,
+        "eta": 0.4,
+        "shape": "gaussian",
+        "theorem1_exact_EM": 4.60839337,
+        "boris_3d_EM": 4.60835963,
+        "boris_rel_err": 7.321e-06
+      }
+    ],
+    "oblique_ES_phi_with_Epar_case": {
+      "s_q": 1,
+      "K": 1.3,
+      "k_par": 0.8,
+      "v_par0": 0.7,
+      "y_gc": 0.4,
+      "z0": 0.3,
+      "psi0": 0.76,
+      "omega_eff": 0.64,
+      "eta": 0.45,
+      "dv_par_over_eps": -0.84785,
+      "theorem1_exact": -1.90531338,
+      "boris_3d_ES": -1.90526192,
+      "boris_rel_err": 2.701e-05
+    }
+  },
   "exact_energy_identity_sympy": {
     "E_dot_v_equals_Epar_vpar_plus_Eperp_dot_w": true,
     "K_tot_exact_drift_split": true,
@@ -102,7 +274,11 @@
       "eta_star": 0.4302,
       "K_saddle_smallK": 33.3333,
       "K_saddle_largeK": 9.5238,
-      "frac_in_0p3_to_3": 0.0016
+      "frac_in_0p3_to_3": 0.0016,
+      "frac_in_0p3_to_3_n13": 0.0015,
+      "K_star_all_odd": 8.605,
+      "eta_star_all_odd": 0.4302,
+      "frac_in_0p3_to_3_all_odd": 0.0014
     },
     {
       "alpha_E": 1.2,
@@ -112,7 +288,11 @@
       "eta_star": 0.3673,
       "K_saddle_smallK": 11.1111,
       "K_saddle_largeK": 3.1746,
-      "frac_in_0p3_to_3": 0.5888
+      "frac_in_0p3_to_3": 0.5888,
+      "frac_in_0p3_to_3_n13": 0.5444,
+      "K_star_all_odd": 2.4484,
+      "eta_star_all_odd": 0.3673,
+      "frac_in_0p3_to_3_all_odd": 0.5195
     },
     {
       "alpha_E": 1.2,
@@ -122,7 +302,11 @@
       "eta_star": 0.5811,
       "K_saddle_smallK": 5.5556,
       "K_saddle_largeK": 1.5873,
-      "frac_in_0p3_to_3": 0.9159
+      "frac_in_0p3_to_3": 0.9159,
+      "frac_in_0p3_to_3_n13": 0.8429,
+      "K_star_all_odd": 1.9369,
+      "eta_star_all_odd": 0.5811,
+      "frac_in_0p3_to_3_all_odd": 0.7929
     },
     {
       "alpha_E": 1.2,
@@ -132,7 +316,11 @@
       "eta_star": 0.8588,
       "K_saddle_smallK": 2.7778,
       "K_saddle_largeK": 0.7937,
-      "frac_in_0p3_to_3": 0.9797
+      "frac_in_0p3_to_3": 0.9797,
+      "frac_in_0p3_to_3_n13": 0.9032,
+      "K_star_all_odd": 1.4374,
+      "eta_star_all_odd": 0.8624,
+      "frac_in_0p3_to_3_all_odd": 0.838
     },
     {
       "alpha_E": 1.2,
@@ -142,7 +330,11 @@
       "eta_star": 1.3545,
       "K_saddle_smallK": 6.0302,
       "K_saddle_largeK": 3.9223,
-      "frac_in_0p3_to_3": 0.2281
+      "frac_in_0p3_to_3": 0.2281,
+      "frac_in_0p3_to_3_n13": 0.1381,
+      "K_star_all_odd": 10.9704,
+      "eta_star_all_odd": 6.0175,
+      "frac_in_0p3_to_3_all_odd": 0.0405
     },
     {
       "alpha_E": 1.2,
@@ -152,7 +344,11 @@
       "eta_star": 0.7391,
       "K_saddle_smallK": 3.4816,
       "K_saddle_largeK": 2.2646,
-      "frac_in_0p3_to_3": 0.889
+      "frac_in_0p3_to_3": 0.889,
+      "frac_in_0p3_to_3_n13": 0.6006,
+      "K_star_all_odd": 2.2293,
+      "eta_star_all_odd": 0.7455,
+      "frac_in_0p3_to_3_all_odd": 0.3759
     },
     {
       "alpha_E": 1.2,
@@ -162,7 +358,11 @@
       "eta_star": 0.9737,
       "K_saddle_smallK": 2.4618,
       "K_saddle_largeK": 1.6013,
-      "frac_in_0p3_to_3": 0.9705
+      "frac_in_0p3_to_3": 0.9705,
+      "frac_in_0p3_to_3_n13": 0.7695,
+      "K_star_all_odd": 1.8093,
+      "eta_star_all_odd": 0.982,
+      "frac_in_0p3_to_3_all_odd": 0.6228
     },
     {
       "alpha_E": 1.2,
@@ -172,7 +372,11 @@
       "eta_star": 1.2084,
       "K_saddle_smallK": 1.7408,
       "K_saddle_largeK": 1.1323,
-      "frac_in_0p3_to_3": 0.991
+      "frac_in_0p3_to_3": 0.991,
+      "frac_in_0p3_to_3_n13": 0.883,
+      "K_star_all_odd": 1.4252,
+      "eta_star_all_odd": 1.2187,
+      "frac_in_0p3_to_3_all_odd": 0.8043
     },
     {
       "alpha_E": 1.5,
@@ -182,7 +386,11 @@
       "eta_star": 0.4302,
       "K_saddle_smallK": 26.6667,
       "K_saddle_largeK": 8.8889,
-      "frac_in_0p3_to_3": 0.0023
+      "frac_in_0p3_to_3": 0.0023,
+      "frac_in_0p3_to_3_n13": 0.0022,
+      "K_star_all_odd": 8.605,
+      "eta_star_all_odd": 0.4302,
+      "frac_in_0p3_to_3_all_odd": 0.0022
     },
     {
       "alpha_E": 1.5,
@@ -192,7 +400,11 @@
       "eta_star": 0.3611,
       "K_saddle_smallK": 8.8889,
       "K_saddle_largeK": 2.963,
-      "frac_in_0p3_to_3": 0.6521
+      "frac_in_0p3_to_3": 0.6521,
+      "frac_in_0p3_to_3_n13": 0.6166,
+      "K_star_all_odd": 2.407,
+      "eta_star_all_odd": 0.3611,
+      "frac_in_0p3_to_3_all_odd": 0.5997
     },
     {
       "alpha_E": 1.5,
@@ -202,7 +414,11 @@
       "eta_star": 0.5592,
       "K_saddle_smallK": 4.4444,
       "K_saddle_largeK": 1.4815,
-      "frac_in_0p3_to_3": 0.9357
+      "frac_in_0p3_to_3": 0.9357,
+      "frac_in_0p3_to_3_n13": 0.8798,
+      "K_star_all_odd": 1.872,
+      "eta_star_all_odd": 0.5616,
+      "frac_in_0p3_to_3_all_odd": 0.8486
     },
     {
       "alpha_E": 1.5,
@@ -212,7 +428,11 @@
       "eta_star": 0.8056,
       "K_saddle_smallK": 2.2222,
       "K_saddle_largeK": 0.7407,
-      "frac_in_0p3_to_3": 0.9856
+      "frac_in_0p3_to_3": 0.9856,
+      "frac_in_0p3_to_3_n13": 0.9301,
+      "K_star_all_odd": 1.3427,
+      "eta_star_all_odd": 0.8056,
+      "frac_in_0p3_to_3_all_odd": 0.8912
     },
     {
       "alpha_E": 1.5,
@@ -222,7 +442,11 @@
       "eta_star": 1.343,
       "K_saddle_smallK": 5.6569,
       "K_saddle_largeK": 3.8139,
-      "frac_in_0p3_to_3": 0.2656
+      "frac_in_0p3_to_3": 0.2656,
+      "frac_in_0p3_to_3_n13": 0.17,
+      "K_star_all_odd": 5.1606,
+      "eta_star_all_odd": 1.3316,
+      "frac_in_0p3_to_3_all_odd": 0.0624
     },
     {
       "alpha_E": 1.5,
@@ -232,7 +456,11 @@
       "eta_star": 0.7144,
       "K_saddle_smallK": 3.266,
       "K_saddle_largeK": 2.2019,
-      "frac_in_0p3_to_3": 0.9071
+      "frac_in_0p3_to_3": 0.9071,
+      "frac_in_0p3_to_3_n13": 0.6503,
+      "K_star_all_odd": 2.1916,
+      "eta_star_all_odd": 0.7205,
+      "frac_in_0p3_to_3_all_odd": 0.4605
     },
     {
       "alpha_E": 1.5,
@@ -242,7 +470,11 @@
       "eta_star": 0.9331,
       "K_saddle_smallK": 2.3094,
       "K_saddle_largeK": 1.557,
-      "frac_in_0p3_to_3": 0.9765
+      "frac_in_0p3_to_3": 0.9765,
+      "frac_in_0p3_to_3_n13": 0.8089,
+      "K_star_all_odd": 1.7636,
+      "eta_star_all_odd": 0.9331,
+      "frac_in_0p3_to_3_all_odd": 0.6983
     },
     {
       "alpha_E": 1.5,
@@ -252,7 +484,11 @@
       "eta_star": 1.1288,
       "K_saddle_smallK": 1.633,
       "K_saddle_largeK": 1.101,
-      "frac_in_0p3_to_3": 0.9932
+      "frac_in_0p3_to_3": 0.9932,
+      "frac_in_0p3_to_3_n13": 0.9094,
+      "K_star_all_odd": 1.3774,
+      "eta_star_all_odd": 1.1384,
+      "frac_in_0p3_to_3_all_odd": 0.8558
     },
     {
       "alpha_E": 1.8,
@@ -262,7 +498,11 @@
       "eta_star": 0.4302,
       "K_saddle_smallK": 22.2222,
       "K_saddle_largeK": 8.3333,
-      "frac_in_0p3_to_3": 0.0034
+      "frac_in_0p3_to_3": 0.0034,
+      "frac_in_0p3_to_3_n13": 0.0033,
+      "K_star_all_odd": 8.605,
+      "eta_star_all_odd": 0.4302,
+      "frac_in_0p3_to_3_all_odd": 0.0033
     },
     {
       "alpha_E": 1.8,
@@ -272,7 +512,11 @@
       "eta_star": 0.355,
       "K_saddle_smallK": 7.4074,
       "K_saddle_largeK": 2.7778,
-      "frac_in_0p3_to_3": 0.7086
+      "frac_in_0p3_to_3": 0.7086,
+      "frac_in_0p3_to_3_n13": 0.6809,
+      "K_star_all_odd": 2.3663,
+      "eta_star_all_odd": 0.355,
+      "frac_in_0p3_to_3_all_odd": 0.67
     },
     {
       "alpha_E": 1.8,
@@ -282,7 +526,11 @@
       "eta_star": 0.5405,
       "K_saddle_smallK": 3.7037,
       "K_saddle_largeK": 1.3889,
-      "frac_in_0p3_to_3": 0.9509
+      "frac_in_0p3_to_3": 0.9509,
+      "frac_in_0p3_to_3_n13": 0.9086,
+      "K_star_all_odd": 1.8016,
+      "eta_star_all_odd": 0.5405,
+      "frac_in_0p3_to_3_all_odd": 0.8893
     },
     {
       "alpha_E": 1.8,
@@ -292,7 +540,11 @@
       "eta_star": 0.7557,
       "K_saddle_smallK": 1.8519,
       "K_saddle_largeK": 0.6944,
-      "frac_in_0p3_to_3": 0.9897
+      "frac_in_0p3_to_3": 0.9897,
+      "frac_in_0p3_to_3_n13": 0.9502,
+      "K_star_all_odd": 1.2596,
+      "eta_star_all_odd": 0.7557,
+      "frac_in_0p3_to_3_all_odd": 0.9274
     },
     {
       "alpha_E": 1.8,
@@ -302,7 +554,11 @@
       "eta_star": 1.3316,
       "K_saddle_smallK": 5.3452,
       "K_saddle_largeK": 3.7139,
-      "frac_in_0p3_to_3": 0.3054
+      "frac_in_0p3_to_3": 0.3054,
+      "frac_in_0p3_to_3_n13": 0.2057,
+      "K_star_all_odd": 5.1387,
+      "eta_star_all_odd": 1.3203,
+      "frac_in_0p3_to_3_all_odd": 0.0919
     },
     {
       "alpha_E": 1.8,
@@ -312,7 +568,11 @@
       "eta_star": 0.6963,
       "K_saddle_smallK": 3.0861,
       "K_saddle_largeK": 2.1442,
-      "frac_in_0p3_to_3": 0.9221
+      "frac_in_0p3_to_3": 0.9221,
+      "frac_in_0p3_to_3_n13": 0.6964,
+      "K_star_all_odd": 2.1546,
+      "eta_star_all_odd": 0.6963,
+      "frac_in_0p3_to_3_all_odd": 0.5415
     },
     {
       "alpha_E": 1.8,
@@ -322,7 +582,11 @@
       "eta_star": 0.8866,
       "K_saddle_smallK": 2.1822,
       "K_saddle_largeK": 1.5162,
-      "frac_in_0p3_to_3": 0.9813
+      "frac_in_0p3_to_3": 0.9813,
+      "frac_in_0p3_to_3_n13": 0.8432,
+      "K_star_all_odd": 1.7264,
+      "eta_star_all_odd": 0.8942,
+      "frac_in_0p3_to_3_all_odd": 0.7617
     },
     {
       "alpha_E": 1.8,
@@ -332,7 +596,11 @@
       "eta_star": 1.0634,
       "K_saddle_smallK": 1.543,
       "K_saddle_largeK": 1.0721,
-      "frac_in_0p3_to_3": 0.9949
+      "frac_in_0p3_to_3": 0.9949,
+      "frac_in_0p3_to_3_n13": 0.9308,
+      "K_star_all_odd": 1.3313,
+      "eta_star_all_odd": 1.0634,
+      "frac_in_0p3_to_3_all_odd": 0.8947
     },
     {
       "alpha_E": 2.2,
@@ -342,7 +610,11 @@
       "eta_star": 0.4284,
       "K_saddle_smallK": 18.1818,
       "K_saddle_largeK": 7.6923,
-      "frac_in_0p3_to_3": 0.0055
+      "frac_in_0p3_to_3": 0.0055,
+      "frac_in_0p3_to_3_n13": 0.0054,
+      "K_star_all_odd": 8.5684,
+      "eta_star_all_odd": 0.4284,
+      "frac_in_0p3_to_3_all_odd": 0.0053
     },
     {
       "alpha_E": 2.2,
@@ -352,7 +624,11 @@
       "eta_star": 0.346,
       "K_saddle_smallK": 6.0606,
       "K_saddle_largeK": 2.5641,
-      "frac_in_0p3_to_3": 0.7729
+      "frac_in_0p3_to_3": 0.7729,
+      "frac_in_0p3_to_3_n13": 0.7536,
+      "K_star_all_odd": 2.3066,
+      "eta_star_all_odd": 0.346,
+      "frac_in_0p3_to_3_all_odd": 0.7477
     },
     {
       "alpha_E": 2.2,
@@ -362,7 +638,11 @@
       "eta_star": 0.5135,
       "K_saddle_smallK": 3.0303,
       "K_saddle_largeK": 1.2821,
-      "frac_in_0p3_to_3": 0.966
+      "frac_in_0p3_to_3": 0.966,
+      "frac_in_0p3_to_3_n13": 0.9371,
+      "K_star_all_odd": 1.7118,
+      "eta_star_all_odd": 0.5135,
+      "frac_in_0p3_to_3_all_odd": 0.927
     },
     {
       "alpha_E": 2.2,
@@ -372,7 +652,11 @@
       "eta_star": 0.691,
       "K_saddle_smallK": 1.5152,
       "K_saddle_largeK": 0.641,
-      "frac_in_0p3_to_3": 0.9933
+      "frac_in_0p3_to_3": 0.9933,
+      "frac_in_0p3_to_3_n13": 0.9688,
+      "K_star_all_odd": 1.1517,
+      "eta_star_all_odd": 0.691,
+      "frac_in_0p3_to_3_all_odd": 0.9579
     },
     {
       "alpha_E": 2.2,
@@ -382,7 +666,11 @@
       "eta_star": 1.3091,
       "K_saddle_smallK": 5.0,
       "K_saddle_largeK": 3.5921,
-      "frac_in_0p3_to_3": 0.3611
+      "frac_in_0p3_to_3": 0.3611,
+      "frac_in_0p3_to_3_n13": 0.2586,
+      "K_star_all_odd": 5.0951,
+      "eta_star_all_odd": 1.298,
+      "frac_in_0p3_to_3_all_odd": 0.1434
     },
     {
       "alpha_E": 2.2,
@@ -392,7 +680,11 @@
       "eta_star": 0.6673,
       "K_saddle_smallK": 2.8868,
       "K_saddle_largeK": 2.0739,
-      "frac_in_0p3_to_3": 0.9384
+      "frac_in_0p3_to_3": 0.9384,
+      "frac_in_0p3_to_3_n13": 0.7517,
+      "K_star_all_odd": 2.1092,
+      "eta_star_all_odd": 0.6673,
+      "frac_in_0p3_to_3_all_odd": 0.6382
     },
     {
       "alpha_E": 2.2,
@@ -402,7 +694,11 @@
       "eta_star": 0.8352,
       "K_saddle_smallK": 2.0412,
       "K_saddle_largeK": 1.4665,
-      "frac_in_0p3_to_3": 0.9862
+      "frac_in_0p3_to_3": 0.9862,
+      "frac_in_0p3_to_3_n13": 0.8813,
+      "K_star_all_odd": 1.6686,
+      "eta_star_all_odd": 0.8352,
+      "frac_in_0p3_to_3_all_odd": 0.8284
     },
     {
       "alpha_E": 2.2,
@@ -412,7 +708,11 @@
       "eta_star": 0.9765,
       "K_saddle_smallK": 1.4434,
       "K_saddle_largeK": 1.037,
-      "frac_in_0p3_to_3": 0.9966
+      "frac_in_0p3_to_3": 0.9966,
+      "frac_in_0p3_to_3_n13": 0.9524,
+      "K_star_all_odd": 1.2812,
+      "eta_star_all_odd": 0.9849,
+      "frac_in_0p3_to_3_all_odd": 0.9316
     }
   ],
   "curvature_vs_wave_crossover": [
