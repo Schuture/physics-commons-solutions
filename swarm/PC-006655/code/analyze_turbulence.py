@@ -1,21 +1,27 @@
 #!/usr/bin/env python3
 """
-analyze_turbulence.py - Clock-independent, sampling-converged topological X-point
-tracking, morphology/regime diagnostics, Khan+2026 increment comparison, and exact
+analyze_turbulence.py - Clock-independent topological X-point track first-activation
+analysis, morphology/regime diagnostics, Khan+2026 increment comparison, and exact
 Aluie spatial-filtered cross-scale energy transfer for solver2d.c outputs.
 
-Key methodological upgrade (post-review revision):
+Operational definitions:
   1. Tracks ALL topological X-points (Hessian saddles of psi, det H < 0) continuously
      across snapshots using local electron-velocity (u_e) advection and tight dt-scaled
-     Hungarian matching, preventing threshold-chattering fragmentation of persistent sheets.
-  2. Evaluates clock-independent, sampling-converged birth rates under:
-     (a) Fixed dimensionless reconnected magnetic flux dpsi >= eta * b_rms * lambda_c
-         (zero time/clock dependence, exact PDE amplitude-rescaling invariant);
-     (b) Fixed physical active duration tau_act >= T_min (T_min in {0.02, 0.04, 0.06, 0.09});
-     (c) Alfven-normalized active duration tau_act >= c_T * (lambda_c / b_rms).
+     Hungarian matching, avoiding active-only threshold-chattering divergence.
+  2. Evaluates clock-independent first-activation rates of qualifying X-point tracks
+     (at most one event per track in the primary mode, with active time and full-|Ez|
+     integration accumulated across any inactive gaps, and using the full electric field
+     Ez = -d_t psi including direct magnetic forcing F_Psi from solver2d.c) under:
+     (a) Dimensionless track-integrated full-|Ez| flux proxy dpsi >= eta * b_rms * lambda_c;
+     (b) Fixed physical cumulative active time tau_act >= T_min (T_min in {0.02, 0.04, 0.06, 0.09});
+     (c) Alfven-normalized cumulative active time tau_act >= c_T * (lambda_c / b_rms).
   3. Retains the original active-only 2-frame tracker as an explicit diagnostic comparison
      across stride decimations to document why single-threshold active-only linking diverges
      as dt_snap -> 0.
+  4. Evaluates Aluie cross-scale transfer, Jz^2, and magnetic hyperdissipation (lap(Jz)^2)
+     over the expanded active-X-point mask (neighboring |Jz|>=1.5*j_rms components touching
+     the 3x3 neighborhood of active X-points, X-point disks of radius max(round(1.5*delta_cs/dx),2),
+     and one 1-cell binary dilation).
 """
 import os, sys, glob, json, math, struct
 import numpy as np
@@ -131,7 +137,7 @@ def find_saddles_snapshot(meta, D, b_rms, j_rms, lambda_c, do_profiles=False):
     Find ALL exact topological X-points (Hessian saddles of psi, det H < 0) with
     sub-grid Newton refinement. Returns:
       - saddles: list of dicts {x, y, jz, ez, uEx, uEy, uex, uey} for ALL saddles
-      - morph_pts: list of morphology dicts (computed for |Jz| >= 1.0*j_rms when do_profiles=True)
+      - morph_pts: list of morphology dicts (computed for |Jz| >= 1.5*j_rms and |Ez| >= 0.05*b_rms^2 when do_profiles=True)
     """
     N = meta["N"]
     dx = L_BOX / N
@@ -368,10 +374,14 @@ def link_saddle_tracks(snaps_saddles, times, b_arr, j_arr, u_arr, lc_arr, de, N,
 
 def evaluate_track_metrics(tracks, t_sub, dt, b_mean, lc_mean, debounce_gap=None):
     """
-    Compute clock-independent birth rates, lifetimes, Little's Law checks, and flux coverage
-    from linked saddle tracks.
-    If debounce_gap is None: each topological saddle counts as at most one active reconnection sheet.
-    If debounce_gap > 0: split a saddle's active frames into separate episodes if inactive > debounce_gap.
+    Compute clock-independent first-activation rates of qualifying X-point tracks,
+    cumulative active times (accumulated across inactive gaps), Little's Law checks,
+    and active-|Ez| coverage using the full electric field Ez = -d_t psi (including
+    direct magnetic forcing F_Psi from solver2d.c).
+    If debounce_gap is None: each topological X-point track yields at most one event
+    at its first active frame, with active time and |Ez| accumulated across any gaps.
+    If debounce_gap > 0: split a track's active frames into separate episodes only if
+    an inactive gap exceeds debounce_gap.
     """
     if not tracks or len(t_sub) < 4:
         return {}
@@ -496,6 +506,12 @@ def compute_aluie_transfer(meta, fields, D, active_xpts, kx, ky, k2, dealias,
     """
     Exact Aluie coarse-grained spatial-filtering cross-scale energy transfer Pi_l(x)
     using strictly positive-definite Gaussian filter G_l(k) = exp(-0.5*(k/k_l)^2).
+    Conditioned shares (f_area, Pi_*_rec, diss_J2_rec, diss_hyp_rec) are evaluated on
+    the expanded mask (neighboring |Jz|>=theta_mask*j_rms components touching the 3x3
+    neighborhood of active X-points, circular X-point disks of radius
+    max(round(1.5*delta_cs/dx), 2) cells, and one 1-cell binary dilation).
+    diss_hyp_rec = sum(lap(Jz)^2 on mask_rec) / sum(lap(Jz)^2) is the share of
+    magnetic hyperdissipation (nu_H * (nabla^2 Jz)^2 for hyper_p=3), not total energy loss.
     """
     N = meta["N"]
     dx = L_BOX / N

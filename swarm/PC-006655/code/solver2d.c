@@ -864,7 +864,7 @@ static void save_snapshot(State *S, const Params *P, int snap_id, double t) {
     FILE *fp = fopen(fname, "wb");
     if (!fp) { fprintf(stderr, "Cannot open %s\n", fname); return; }
 
-    /* Compute exact instantaneous RHS (without forcing? Include full d_t Psi = rhs_nl + diss*Psi + F_p) */
+    /* Compute exact instantaneous RHS including full d_t Psi = rhs_nl + diss*Psi + F_p */
     const fftw_complex *Fw = P->force_on ? S->F_w : NULL;
     const fftw_complex *Fp = P->force_on ? S->F_p : NULL;
     compute_rhs(S, P, S->y, Fw, Fp, S->k1, 0);
@@ -907,7 +907,7 @@ static void save_snapshot(State *S, const Params *P, int snap_id, double t) {
     if (P->snap_f64) fwrite(S->r_work[0], sizeof(double), nreal, fp);
     else { for (int i=0;i<nreal;i++) fbuf[i]=(float)S->r_work[0][i]; fwrite(fbuf, sizeof(float), nreal, fp); }
 
-    /* Field 3: Ez = -d_t psi = -inv_1pkde2 * (rhs_nl_Psi + diss_rate * Psi) */
+    /* Field 3: full Ez = -d_t psi = -inv_1pkde2 * (rhs_nl_Psi + F_p + diss_rate * Psi) */
     for (int id = 0; id < nspec; id++) {
         if (S->dealias[id]) {
             double dtPsi_r = S->k1[1][id][0] + S->diss_rate[id] * S->y[1][id][0];

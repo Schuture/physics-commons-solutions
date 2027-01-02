@@ -157,7 +157,7 @@ def run_live_validations(bin_path, tmpdir):
 
 
 def run_live_turbulence_checks(bin_path, tmpdir):
-    print("\n[2/3] Live clock-independent cadence-convergence check (electron-only vs ion-coupled at N=256)...")
+    print("\n[2/3] Live clock-independent cadence-sensitivity check (electron-only vs ion-coupled at N=256)...")
     spec_map = {s["key"]: s for s in build_campaign_specs()}
     for key in ["A_cad_eonly_s202", "A_cad_ioncp_s202"]:
         sp = dict(spec_map[key])

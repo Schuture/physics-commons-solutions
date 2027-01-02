@@ -106,7 +106,7 @@ def build_campaign_specs():
     mu_ref = ref_b1["mu_hypo"]
 
     # -------------------------------------------------------------------------
-    # Suite A: 16x cadence convergence, multi-seed verification, & 3-res grid convergence
+    # Suite A: Two-seed cadence sensitivity (s101 to 0.0025; s202 to 0.005) & 3-res grid convergence
     # -------------------------------------------------------------------------
     specs.append(make_spec("A_cad_eonly_s101", "A", 0, 256, 0.44,  0.28, 1.0, 0.035, t_spin=1.5, T_win=1.8, dt_snap=0.0025, seed=101))
     specs.append(make_spec("A_cad_ioncp_s101", "A", 0, 256, 0.014, 0.28, 1.0, 0.035, t_spin=1.8, T_win=1.8, dt_snap=0.0025, seed=101))
@@ -446,7 +446,7 @@ def aggregate_and_refit(specs, workdir):
             "n_dot_dpsi10_se": f10["n_dot_se"],
             "n_dot_dpsi15": f15["n_dot"],
             "n_dot_dpsi20": f20["n_dot"],
-            # Fixed physical duration cutoffs
+            # Fixed physical cumulative active-time cutoffs
             "n_dot_T02": t02["n_dot"],
             "n_dot_T04": t04["n_dot"],
             "n_dot_T04_se": t04["n_dot_se"],
@@ -454,10 +454,10 @@ def aggregate_and_refit(specs, workdir):
             "flux_frac_T04": t04["flux_frac"],
             "n_dot_T06": t06["n_dot"],
             "n_dot_T09": t09["n_dot"],
-            # Alfven-normalized duration cutoff
+            # Alfven-normalized cumulative active-time cutoff
             "n_dot_alf06": a06["n_dot"],
             "n_dot_alf06_se": a06["n_dot_se"],
-            # Cadence stride-2 convergence checks
+            # Cadence stride-2 sensitivity checks
             "n_dot_dpsi05_s2": s2["flux_cutoffs"]["0.05"]["n_dot"] if s2 else None,
             "n_dot_dpsi10_s2": s2["flux_cutoffs"]["0.10"]["n_dot"] if s2 else None,
             "n_dot_T04_s2": s2["Tmin_cutoffs"]["0.04"]["n_dot"] if s2 else None,
@@ -575,7 +575,7 @@ def aggregate_and_refit(specs, workdir):
 
     # Save campaign_summary.json and runs_table.csv
     summary_out = {
-        "campaign_note": "Post-review revised production campaign: clock-independent uniform physical snapshot cadence, topological saddle tracking, and full sensitivity audit.",
+        "campaign_note": "Revised production campaign: clock-independent uniform physical snapshot cadence, topological X-point track first-activation analysis (active time and full-|Ez| flux proxy accumulated across gaps, full Ez including direct magnetic forcing F_Psi), expanded-mask Aluie transfer and magnetic hyperdissipation shares, and two-seed cadence sensitivity audit.",
         "rows": rows,
         "scaling_fits": fits,
         "cadence_audit": cadence_audit,

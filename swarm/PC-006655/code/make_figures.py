@@ -98,27 +98,38 @@ def main():
     plt.close()
 
     # =========================================================================
-    # Fig 2: Cadence Convergence, Cutoff-Dependent Scaling Collapse, & Cutoff Sensitivity
+    # Fig 2: Cadence Sensitivity, Cutoff-Dependent Scaling Collapse, & Cutoff Sensitivity
     # =========================================================================
     fig, axs = plt.subplots(1, 3, figsize=(13.4, 4.3))
 
-    # (a) 16x Cadence Convergence: Topological Tracker vs Legacy Active-Only
+    # (a) Cadence Sensitivity (seed 101 to 0.0025; seed 202 to 0.005): Topological vs Legacy
     ax = axs[0]
     ca_eo = camp["cadence_audit"]["A_cad_eonly_s101"]
     ca_ic = camp["cadence_audit"]["A_cad_ioncp_s101"]
+    ca_eo2 = camp["cadence_audit"]["A_cad_eonly_s202"]
+    ca_ic2 = camp["cadence_audit"]["A_cad_ioncp_s202"]
     sts = sorted(ca_eo["topo"].keys(), key=lambda s: int(s.split("_")[1]))
+    sts2 = sorted(ca_eo2["topo"].keys(), key=lambda s: int(s.split("_")[1]))
     dts_eo = [ca_eo["topo"][s]["dt"] for s in sts]
-    ax.semilogx(dts_eo, [ca_eo["topo"][s]["flux_cutoffs"]["0.05"]["n_dot"] for s in sts], "ro-", ms=6, label=r"Topo $\Delta\psi\geq 0.05\,b\lambda_c$ (e-only)")
-    ax.semilogx(dts_eo, [ca_ic["topo"][s]["flux_cutoffs"]["0.05"]["n_dot"] for s in sts], "bs-", ms=6, label=r"Topo $\Delta\psi\geq 0.05\,b\lambda_c$ (ion-cpl)")
-    ax.semilogx(dts_eo, [ca_eo["topo"][s]["Tmin_cutoffs"]["0.04"]["n_dot"] for s in sts], "r^--", ms=5.5, alpha=0.85, label=r"Topo $\tau_{\rm act}\geq 0.04$ (e-only)")
-    ax.semilogx(dts_eo, [ca_ic["topo"][s]["Tmin_cutoffs"]["0.04"]["n_dot"] for s in sts], "bv--", ms=5.5, alpha=0.85, label=r"Topo $\tau_{\rm act}\geq 0.04$ (ion-cpl)")
-    ax.semilogx(dts_eo, [ca_eo["legacy_active_only"][s]["minF_2"] for s in sts], "r:", lw=1.6, label="Legacy 2-frame active-only (e-only)")
-    ax.semilogx(dts_eo, [ca_ic["legacy_active_only"][s]["minF_2"] for s in sts], "b:", lw=1.6, label="Legacy 2-frame active-only (ion-cpl)")
+    dts_eo2 = [ca_eo2["topo"][s]["dt"] for s in sts2]
+    ax.semilogx(dts_eo, [ca_eo["topo"][s]["flux_cutoffs"]["0.05"]["n_dot"] for s in sts], "ro-", ms=5.5, label=r"s101 $\Delta\psi\geq 0.05\,b\lambda_c$ (e-only)")
+    ax.semilogx(dts_eo2, [ca_eo2["topo"][s]["flux_cutoffs"]["0.05"]["n_dot"] for s in sts2], "ro:", mfc="white", ms=5.5, lw=1.3, label=r"s202 $\Delta\psi\geq 0.05\,b\lambda_c$ (e-only)")
+    ax.semilogx(dts_eo, [ca_ic["topo"][s]["flux_cutoffs"]["0.05"]["n_dot"] for s in sts], "bs-", ms=5.5, label=r"s101 $\Delta\psi\geq 0.05\,b\lambda_c$ (ion-cpl)")
+    ax.semilogx(dts_eo2, [ca_ic2["topo"][s]["flux_cutoffs"]["0.05"]["n_dot"] for s in sts2], "bs:", mfc="white", ms=5.5, lw=1.3, label=r"s202 $\Delta\psi\geq 0.05\,b\lambda_c$ (ion-cpl)")
+    ax.semilogx(dts_eo, [ca_eo["topo"][s]["Tmin_cutoffs"]["0.04"]["n_dot"] for s in sts], "r^--", ms=5.0, alpha=0.85, label=r"s101 $\tau_{\rm act}\geq 0.04$ (e-only)")
+    ax.semilogx(dts_eo2, [ca_eo2["topo"][s]["Tmin_cutoffs"]["0.04"]["n_dot"] for s in sts2], "r^-.", mfc="white", ms=5.0, lw=1.1, alpha=0.85, label=r"s202 $\tau_{\rm act}\geq 0.04$ (e-only)")
+    ax.semilogx(dts_eo, [ca_ic["topo"][s]["Tmin_cutoffs"]["0.04"]["n_dot"] for s in sts], "bv--", ms=5.0, alpha=0.85, label=r"s101 $\tau_{\rm act}\geq 0.04$ (ion-cpl)")
+    ax.semilogx(dts_eo2, [ca_ic2["topo"][s]["Tmin_cutoffs"]["0.04"]["n_dot"] for s in sts2], "bv-.", mfc="white", ms=5.0, lw=1.1, alpha=0.85, label=r"s202 $\tau_{\rm act}\geq 0.04$ (ion-cpl)")
+    ax.semilogx(dts_eo, [ca_eo["legacy_active_only"][s]["minF_2"] for s in sts], "r:", lw=1.3, alpha=0.55, label="s101 Legacy 2f (e-only)")
+    ax.semilogx(dts_eo, [ca_ic["legacy_active_only"][s]["minF_2"] for s in sts], "b:", lw=1.3, alpha=0.55, label="s101 Legacy 2f (ion-cpl)")
     ax.invert_xaxis()
+    ax.set_xticks([0.04, 0.02, 0.01, 0.005, 0.0025])
+    ax.set_xticklabels(["0.04", "0.02", "0.01", "0.005", "0.0025"], fontsize=8.5)
+    ax.minorticks_off()
     ax.set_xlabel(r"Snapshot Interval $\Delta t_{\rm snap}$ (refined $\rightarrow$)")
-    ax.set_ylabel(r"Measured Birth Rate $\dot{n}_{\rm rec}$")
-    ax.set_title(r"(a) $16\times$ Sampling Convergence ($N=256$)")
-    ax.legend(loc="upper left", fontsize=7.0, frameon=True)
+    ax.set_ylabel(r"Track First-Activation Rate $\dot{n}_{\rm rec}$")
+    ax.set_title(r"(a) Two-Seed Cadence Sensitivity ($N=256$)")
+    ax.legend(loc="upper left", fontsize=6.1, frameon=True)
     ax.grid(True, which="both", alpha=0.25)
 
     # (b) Scaling Collapse for Clock-Free Flux Cutoff eta=0.05 (N=19 independent runs)
@@ -160,9 +171,9 @@ def main():
     ax.plot(etas, eo_flux, "bs--", ms=6.5, label=r"Ratio $\dot{n}_{\rm e-only}/\dot{n}_{\rm ion-cpl}$ (B1)")
     ax.axhline(0.0, color="gray", ls=":", lw=1.0)
     ax.axhline(1.0, color="b", ls=":", lw=0.9, alpha=0.6)
-    ax.set_xlabel(r"Flux Cutoff $\eta_\psi = \Delta\psi_{\min} / (b_{\rm rms}\lambda_c)$")
-    ax.set_ylabel(r"Exponent $\alpha_d$  /  Birth-Rate Ratio")
-    ax.set_title(r"(c) Cutoff Dependence vs. Event Flux $\eta_\psi$")
+    ax.set_xlabel(r"Flux-Proxy Cutoff $\eta_\psi = \Delta\psi_{\min} / (b_{\rm rms}\lambda_c)$")
+    ax.set_ylabel(r"Exponent $\alpha_d$  /  Track-Rate Ratio")
+    ax.set_title(r"(c) Cutoff Dependence vs. Flux Proxy $\eta_\psi$")
     ax.legend(loc="upper right", fontsize=7.5, frameon=True)
     ax.grid(alpha=0.3)
 
@@ -197,12 +208,12 @@ def main():
     xg = np.geomspace(0.45, 14.0, 50)
     ax.loglog(xg, 0.40 * np.sqrt(1.0 + (2.0 / xg)**2), "k:", lw=1.5, label=r"$0.40\sqrt{1 + (2.0\,\rho_*/\lambda_c)^2}$")
     ax.set_xlabel(r"$\lambda_c / \rho_*$")
-    ax.set_ylabel(r"Median Local Rate $R_{\rm loc} = |E_z^{\rm rec}| / b_{\rm up}^2$")
-    ax.set_title("(b) Turbulent Reconnection Rate Surge")
+    ax.set_ylabel(r"Median Full-$E_z$ Ratio $R_{\rm loc} = |E_z| / b_{\rm up}^2$")
+    ax.set_title(r"(b) Local Full-$|E_z|/b_{\rm up}^2$ Surge")
     ax.legend(loc="upper right", frameon=True)
     ax.grid(True, which="both", alpha=0.25)
 
-    # (c) Static vs Dynamical Sign Reversal & Fixed-Duration Cutoff Comparison on B1
+    # (c) Expanded-Mask Drop vs. Cumulative Active-Time & Flux-Proxy Cutoff Comparison on B1
     ax = axs[2]
     nd05 = np.array([r["n_dot_dpsi05"] for r in b1])
     nt04 = np.array([r["n_dot_T04"] for r in b1])
@@ -212,12 +223,12 @@ def main():
     ax.semilogx(xr, nd05 / nd05[-1], "ro-", ms=6.0, label=r"$\dot{n}_{\rm rec}(\Delta\psi\geq 0.05\,b\lambda_c)$")
     ax.semilogx(xr, nt04 / nt04[-1], "m^--", ms=5.5, label=r"$\dot{n}_{\rm rec}(\tau_{\rm act}\geq 0.04)$")
     ax.semilogx(xr, nt09 / nt09[-1], "cD:", ms=5.5, label=r"$\dot{n}_{\rm rec}(\tau_{\rm act}\geq 0.09)$")
-    ax.semilogx(xr, fa / fa[-1], "bs--", ms=6.0, label=r"Static area fraction $f_{\rm area}$")
-    ax.semilogx(xr, tl / tl[-1], "g+-", ms=6.5, label=r"Sheet lifetime $\tau_{\rm life}$")
+    ax.semilogx(xr, fa / fa[-1], "bs--", ms=6.0, label=r"Expanded-mask area $f_{\rm area}$")
+    ax.semilogx(xr, tl / tl[-1], "g+-", ms=6.5, label=r"Cum. track active time $\tau_{\rm act}$")
     ax.axhline(1.0, color="gray", lw=0.8, ls="-.")
     ax.set_xlabel(r"Driving Scale Ratio $\lambda_c / \rho_i$")
     ax.set_ylabel("Ratio to Ion-Coupled Limit")
-    ax.set_title("(c) Static Drop vs. Cutoff-Dependent Births")
+    ax.set_title("(c) Expanded-Mask Drop vs. Track Activations")
     ax.legend(loc="upper right", fontsize=7.0, frameon=True)
     ax.grid(True, which="both", alpha=0.25)
 
@@ -246,7 +257,7 @@ def main():
     ax.set_ylim(-0.12, 1.32)
     ax.set_xlabel(r"Filter Wavenumber $k_\ell$")
     ax.set_ylabel(r"Normalized Energy Flux $\Pi / \Pi_{\max}$")
-    ax.set_title("(a) Total vs. Sheet-Conditioned Flux")
+    ax.set_title(r"(a) Total vs. Expanded-Mask ($\mathcal{R}_{\rm rec}$) Flux")
     ax.legend(loc="upper left", fontsize=7.3, frameon=True)
     ax.grid(True, which="both", alpha=0.25)
 
@@ -270,12 +281,13 @@ def main():
 
     ax = axs[2]
     ax.semilogx(xr, [100.0 * r["subion_Pi_rec_frac"] for r in b1], "ro-", ms=6.5, label=r"$\Pi_{\rm rec}/\Pi_{\rm tot}$ at $k_\ell\approx 1.7/d_e$ (%)")
-    ax.semilogx(xr, [100.0 * r["diss_hyp_rec"] for r in b1], "bs--", ms=6.5, label=r"Hyper-dissipation in $\mathcal{R}_{\rm rec}$ (%)")
+    ax.semilogx(xr, [100.0 * r["diss_hyp_rec"] for r in b1], "bs--", ms=6.5, label=r"Magnetic hyperdissipation in $\mathcal{R}_{\rm rec}$ (%)")
     ax.semilogx(xr, [100.0 * r["diss_J2_rec"] for r in b1], "g^:", ms=6.0, label=r"$J_z^2$ in $\mathcal{R}_{\rm rec}$ (%)")
-    ax.semilogx(xr, [100.0 * r["f_area"] for r in b1], "k.-", ms=5.5, label=r"Active area fraction $f_{\rm area}$ (%)")
+    ax.semilogx(xr, [100.0 * r["f_area"] for r in b1], "k.-", ms=5.5, label=r"Expanded-mask area $f_{\rm area}$ (%)")
     ax.set_xlabel(r"Driving Scale Ratio $\lambda_c / \rho_i$")
     ax.set_ylabel("Percentage of Global Total (%)")
-    ax.set_title(r"(c) Cascade & Dissipation Concentration ($7$–$12\times$)")
+    ax.set_ylim(0, 74)
+    ax.set_title(r"(c) Expanded-Mask Concentration ($7$–$12\times$)")
     ax.legend(loc="upper left", fontsize=7.5, frameon=True)
     ax.grid(True, which="both", alpha=0.25)
 
