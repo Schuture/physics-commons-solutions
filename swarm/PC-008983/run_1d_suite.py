@@ -2,7 +2,7 @@
 """
 1.5D Oblique Compressible EBM-MHD Experiment Suite for PC-008983:
   1D-A: Pancaking & Lambda = A0^2 * alpha0 master threshold sweep (linearly polarized vs pre-polarized arc vs Parker spiral)
-  1D-B: Four-wall (eps0, beta0) Reversal Window sweep with multi-wavelength carrier (k_pkt=4) & PDI seed noise
+  1D-B: (eps0, beta0) polarization-diagnostic sweep with multi-wavelength carrier (k_pkt=4) & PDI seed noise
   1D-C: Early-stage non-constant-|B| spherical-polarization relaxation vs beta0 (localized 1.5D oblique packet)
   1D-D: Resolution, dt, and hyperdiffusion convergence table (Nx = 256 -> 512 -> 1024, CFL 0.35 -> 0.175)
 Uses max 4 worker processes x 1 thread = 4 cores total.
@@ -100,8 +100,8 @@ if not ONLY_CONV:
     print(f"  1D-A done in {time.time()-t0_all:.1f}s. OK={df_A['ok'].sum()}/{len(df_A)}")
 
 # ==========================================================
-# 1D-B: Four-Wall (eps0, beta0) Reversal Window Sweep
-#   A0 = 0.50, alpha0 = 8.0 (Lambda = 2.0, well above geometric threshold)
+# 1D-B: (eps0, beta0) Polarization-Diagnostic Sweep (non-reversing radial seed)
+#   A0 = 0.50, alpha0 = 8.0 (Lambda = 2.0 < Lambda_crit^sin = 4.861)
 #   k_pkt = 4 so carrier k_par0 = 4, eps0 = a_dot / 4.0; noise = 5e-4 seeds PDI!
 #   const_beta = 0 (adiabatic beta(a) = beta0*a^(2/3)) AND controlled const_beta = 1 slice
 # ==========================================================

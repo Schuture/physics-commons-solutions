@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Conservative Shock-Capturing Finite-Volume (MUSCL-TVD + Rusanov + SSPRK2) 1.5D EBM-MHD Suite:
-Completes the low-beta PDI kill-wall, high-A0 radial shock wall, Parker-spiral optimal window,
+Completes the (eps0, beta0) polarization-diagnostic grid, high-A0 radial shock sweep, Parker-spiral optimal window,
 and cross-code (FV vs Pseudo-Spectral) + resolution convergence (Nx = 512 -> 1024 -> 2048) tables!
 Runs on 1 core (sequential) or N workers if --workers specified.
 """
@@ -30,7 +30,7 @@ def run_one(task):
 t0 = time.time()
 tasks = []
 
-# 1) Full shock-capturing (eps0, beta0) PDI + non-WKB + high-beta window (A0=0.50, alpha0=8, k_pkt=4, noise=5e-4, Nx=512)
+# 1) Shock-capturing (eps0, beta0) polarization-diagnostic grid (A0=0.50, alpha0=8, k_pkt=4, noise=5e-4, Nx=512)
 #    Cleanly fills in beta0=0.05, 0.10, 0.25 where pseudo-spectral hit shock cavities!
 for beta0 in [0.05, 0.10, 0.25, 0.50, 1.00, 2.50, 5.00]:
     for eps0 in [0.01, 0.02, 0.05, 0.10, 0.20, 0.50, 1.00, 2.00]:
