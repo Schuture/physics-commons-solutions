@@ -622,10 +622,10 @@ def main():
         json.dump(_clean_for_json(all_res), f, indent=2)
 
     # Print crisp executive summary table to stdout
-    print("\n" + "=" * 96)
+    hdr = f"{'Source':18s} | {'a_max(trq)':>10s} | {'a_max(trq+C4)':>13s} | {'a_max(PF)':>9s} | {'DipDef(full)':>12s} | {'DipFeas?':>8s} | {'B_dip [G]':>19s} | {'(Bs/Bd)_min':>11s} | {'a_beam':>11s}"
+    print("\n" + "=" * len(hdr))
     print("EXECUTIVE SUMMARY: FIDUCIAL STRICT BOUNDS (Chashkina+19 + Octupole + Strict All-Beam MC PF)")
-    print("=" * 96)
-    hdr = f"{'Source':18s} | {'a_max(trq)':>10s} | {'a_max(PF)':>9s} | {'DipDef(full)':>12s} | {'DipFeas?':>8s} | {'B_dip [G]':>19s} | {'(Bs/Bd)_min':>11s} | {'a_beam':>11s}"
+    print("=" * len(hdr))
     print(hdr)
     print("-" * len(hdr))
     fid = all_res["scenarios"]["fiducial_strict"]
@@ -636,7 +636,7 @@ def main():
         rm_str = f"{mf['mult_ratio_min']:.2f}" if mf["feasible"] else "---"
         a_str = f"{mf['a_beam_min']:.1f}-{mf['a_beam_max']:.1f}" if mf["feasible"] else "---"
         print(
-            f"{r['source_name']:18s} | {r['a_max_torque_only']:10.2f} | {r['a_max_with_PF']:9.2f} | "
+            f"{r['source_name']:18s} | {r['a_max_torque_only']:10.2f} | {r['a_max_torque_with_propeller']:13.2f} | {r['a_max_with_PF']:9.2f} | "
             f"{r['pure_dipole_deficit_full']:12.2f} | {str(df['feasible']):>8s} | {b_str:>19s} | {rm_str:>11s} | {a_str:>11s}"
         )
 

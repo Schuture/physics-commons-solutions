@@ -518,6 +518,8 @@ class CoupledPULXSolver:
         m_C3_pf = np.zeros((n_B, n_a), dtype=bool)
         m_C3_fun = np.zeros((n_B, n_a), dtype=bool)
         m_C4 = np.zeros((n_B, n_a), dtype=bool)
+        m_C4_cross = np.ones((n_B, n_a), dtype=bool)
+        m_C4_spindown = np.ones((n_B, n_a), dtype=bool)
         m_C5_dip = np.zeros((n_B, n_a), dtype=bool)
         m_orb = np.ones((n_B, n_a), dtype=bool)
 
@@ -535,7 +537,8 @@ class CoupledPULXSolver:
                 # Check B_dip where R_M(B_dip, L_prop / a_prop) == R_co for a_prop in [1, a_beam]
                 # Plus off-state spin-down bracket (subsonic propeller to Parfrey open flux)
                 sp_est = propeller_spindown_B_estimates(P, src["Pdot_off_s_s"], M_ns=self.M_ns, R_ns=self.R_ns)
-                # Conservative envelope across SSP (1.2e13) and Parfrey (7e13) and transition L_prop
+                # Conservative off-state spin-down band: [0.5*B_ssp_eq, 1.5*B_psb_pole] (~[3.45e12, 1.13e14] G at 1.4 Msun);
+                # transition-luminosity crossing (L_prop in [1.0, 2.5]e39 erg/s) is checked separately in c4_cross below.
                 prop_B_lo = 0.5 * sp_est["B_dip_ssp_eq_G"]
                 prop_B_hi = 1.5 * sp_est["B_dip_psb_pole_G"]
             elif ttype == "no_propeller_down_to_quiescence":
@@ -600,28 +603,33 @@ class CoupledPULXSolver:
 
                 # C4: Propeller / high-to-low transition constraint
                 c4 = True
+                c4_cross = True
+                c4_spindown = True
                 if use_propeller:
                     ttype = src["transition_type_obs"]
                     if ttype == "confirmed_propeller_spindown":
                         # Must enter propeller at L_prop in [1.0, 2.5]e39 (allowing a_prop in [1, a_beam])
                         # AND lie in off-state spin-down dipole band [prop_B_lo, prop_B_hi]
+                        # (for NGC 5907 ULX-1, the transition-luminosity crossing condition sets the
+                        # fiducial [1.40, 3.07]e13 G range; the off-state band [3.45e12, 1.13e14] G is wider/non-binding)
                         Lp_lo, Lp_hi = src["L_prop_obs_range_erg_s"]
-                        # At highest possible Mdot_prop = Lp_hi / 1.0, R_M must reach >= 0.85*R_co;
-                        # At lowest possible Mdot_prop = Lp_lo / a_beam, R_M must reach <= 1.25*R_co?
-                        # Check whether there exists L_prop in [Lp_lo/a_beam, Lp_hi] with R_M(B_dip, L_prop) == R_co!
                         ds_hi = self.disk_state_from_Mdot_in(B_dip, Lp_hi * self.R_ns / (G * self.M_ns), P, wind_mode=wind_mode)
                         ds_lo = self.disk_state_from_Mdot_in(B_dip, (Lp_lo / a_beam) * self.R_ns / (G * self.M_ns), P, wind_mode=wind_mode)
                         # R_M increases as Mdot decreases -> ds_hi has smaller omega_s, ds_lo has larger omega_s
-                        crosses_rco = (ds_hi["omega_s"] <= 1.15) and (ds_lo["omega_s"] >= 0.85)
-                        c4 = crosses_rco and (prop_B_lo <= B_dip <= prop_B_hi)
+                        c4_cross = (ds_hi["omega_s"] <= 1.15) and (ds_lo["omega_s"] >= 0.85)
+                        c4_spindown = (prop_B_lo <= B_dip <= prop_B_hi)
+                        c4 = c4_cross and c4_spindown
                     elif ttype == "no_propeller_down_to_quiescence":
                         c4 = (B_dip <= prop_B_hi)
                     elif ttype in ("bimodal_propeller_or_precession", "candidate_propeller_or_superorb_offstate"):
                         Lp_lo, Lp_hi = src["L_prop_obs_range_erg_s"]
                         ds_hi = self.disk_state_from_Mdot_in(B_dip, Lp_hi * self.R_ns / (G * self.M_ns), P, wind_mode=wind_mode)
                         ds_lo = self.disk_state_from_Mdot_in(B_dip, (Lp_lo / a_beam) * self.R_ns / (G * self.M_ns), P, wind_mode=wind_mode)
-                        c4 = (ds_hi["omega_s"] <= 1.20) and (ds_lo["omega_s"] >= 0.80)
+                        c4_cross = (ds_hi["omega_s"] <= 1.20) and (ds_lo["omega_s"] >= 0.80)
+                        c4 = c4_cross
                 m_C4[i, j] = c4
+                m_C4_cross[i, j] = c4_cross
+                m_C4_spindown[i, j] = c4_spindown
 
                 # Optional M82 X-2 orbital decay constraint (Bachetti+22: Mdot_0 >= 150 Mdot_Edd_acc)
                 if use_m82_orbital and src["id"] == "M82_X2":
@@ -691,10 +699,14 @@ class CoupledPULXSolver:
         def_pf = float(np.nanmin(dip_deficit[m_pre_pf])) if np.any(m_pre_pf) else float("nan")
         def_full = float(np.nanmin(dip_deficit[m_pre_full])) if np.any(m_pre_full) else float("nan")
 
-        # Also compute maximum torque-allowed beaming a_max_torque (independent of MC!)
+        # Compute BOTH:
+        #   - a_max_torque_only: corotation + spin-up torque ONLY (C1 & C2 & m_orb, WITHOUT C4 propeller/non-propeller cuts)
+        #   - a_max_torque_with_propeller: corotation + spin-up torque + C4 propeller/non-propeller cut (C1 & C2 & C4 & m_orb)
         # and distinguish the sampled H/R <= 80 PF ceiling from the unconstrained-depth PF ceiling
-        m_c12 = m_C1 & m_C2 & m_C4 & m_orb
-        a_max_torque = float(np.max(a_grid[np.where(m_c12)[1]])) if np.any(m_c12) else float("nan")
+        m_c12_only = m_C1 & m_C2 & m_orb
+        m_c12_c4 = m_C1 & m_C2 & m_C4 & m_orb
+        a_max_torque_only = float(np.max(a_grid[np.where(m_c12_only)[1]])) if np.any(m_c12_only) else float("nan")
+        a_max_torque_with_prop = float(np.max(a_grid[np.where(m_c12_c4)[1]])) if np.any(m_c12_c4) else float("nan")
         a_max_pf = float(np.max(a_grid[np.where(m_pre_pf)[1]])) if np.any(m_pre_pf) else float("nan")
         a_samp_cap = self.a_sampled_max_fan if pf_mode == "fan_strict" else self.a_sampled_max_all
         m_pre_pf_sampled = m_pre_pf & (a_grid[None, :] <= a_samp_cap)
@@ -706,6 +718,22 @@ class CoupledPULXSolver:
         # Check pure-dipole NO-beaming (a <= 2.0) feasibility too!
         m_dip_nobeam = m_dip_pf & (a_grid[None, :] <= 2.0)
 
+        # C4 attribution diagnostics (separating transition-luminosity crossing vs off-state spin-down band)
+        c4_diag = {"use_propeller": bool(use_propeller), "transition_type": src["transition_type_obs"]}
+        if use_propeller and src["transition_type_obs"] == "confirmed_propeller_spindown":
+            m_full_cross_only = m_C1 & m_C2 & m_C3_pf & m_C3_fun & m_C4_cross & m_orb & np.isfinite(req_mult_ratio)
+            m_full_spindown_only = m_C1 & m_C2 & m_C3_pf & m_C3_fun & m_C4_spindown & m_orb & np.isfinite(req_mult_ratio)
+            c4_diag["offstate_spindown_B_band_G"] = [float(prop_B_lo), float(prop_B_hi)]
+            if np.any(m_full_cross_only):
+                bi_co = np.where(m_full_cross_only)[0]
+                c4_diag["full_B_dip_cross_only_G"] = [float(np.min(B_grid[bi_co])), float(np.max(B_grid[bi_co]))]
+            if np.any(m_full_spindown_only):
+                bi_so = np.where(m_full_spindown_only)[0]
+                c4_diag["full_B_dip_spindown_only_G"] = [float(np.min(B_grid[bi_so])), float(np.max(B_grid[bi_so]))]
+            c4_diag["offstate_band_binds_full"] = bool(not np.array_equal(m_mult_full, m_full_cross_only))
+        elif use_propeller and src["transition_type_obs"] == "no_propeller_down_to_quiescence":
+            c4_diag["non_propeller_B_dip_max_G"] = float(prop_B_hi)
+
         return {
             "source_id": src["id"],
             "source_name": src["name"],
@@ -714,11 +742,13 @@ class CoupledPULXSolver:
                 "use_propeller": use_propeller, "use_m82_orbital": use_m82_orbital,
                 "PF_req": PF_req
             },
-            "a_max_torque_only": a_max_torque,
+            "a_max_torque_only": a_max_torque_only,
+            "a_max_torque_with_propeller": a_max_torque_with_prop,
             "a_max_with_PF": a_max_pf,
             "a_max_with_PF_sampled_H80": a_max_pf_sampled_H80,
             "pf_unconstrained_above_sampled": pf_unconstrained_high_a,
             "a_sampled_ceiling": a_samp_cap,
+            "c4_diagnostics": c4_diag,
             "pure_dipole_deficit_pf_only": def_pf,
             "pure_dipole_deficit_full": def_full,
             "pure_dipole_no_beam_feasible": bool(np.any(m_dip_nobeam)),

@@ -391,10 +391,28 @@
           "PF_req": 0.15
         },
         "a_max_torque_only": 31.25715849688237,
+        "a_max_torque_with_propeller": 31.25715849688237,
         "a_max_with_PF": 31.25715849688237,
         "a_max_with_PF_sampled_H80": 11.233240329780276,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "confirmed_propeller_spindown",
+          "offstate_spindown_B_band_G": [
+            3449283962690.685,
+            112818031233807.1
+          ],
+          "full_B_dip_cross_only_G": [
+            13956641623179.44,
+            30669205386674.68
+          ],
+          "full_B_dip_spindown_only_G": [
+            3582523743889.7266,
+            54371683015385.195
+          ],
+          "offstate_band_binds_full": 0
+        },
         "pure_dipole_deficit_pf_only": 0.5145455216308126,
         "pure_dipole_deficit_full": 4.364660438636539,
         "pure_dipole_no_beam_feasible": 0,
@@ -462,10 +480,15 @@
           "PF_req": 0.1
         },
         "a_max_torque_only": 79.24828983539177,
+        "a_max_torque_with_propeller": 79.24828983539177,
         "a_max_with_PF": 79.24828983539177,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "bimodal_propeller_or_precession"
+        },
         "pure_dipole_deficit_pf_only": 0.0821890781533956,
         "pure_dipole_deficit_full": 0.49722015237823486,
         "pure_dipole_no_beam_feasible": 1,
@@ -546,10 +569,15 @@
           "PF_req": 0.18
         },
         "a_max_torque_only": 6.135907273413174,
+        "a_max_torque_with_propeller": 6.135907273413174,
         "a_max_with_PF": 6.135907273413174,
         "a_max_with_PF_sampled_H80": 6.135907273413174,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "flux_independent_spinup_geometric_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.7004657044267875,
         "pure_dipole_deficit_full": 1.2049921837366193,
         "pure_dipole_no_beam_feasible": 0,
@@ -617,10 +645,15 @@
           "PF_req": 0.05
         },
         "a_max_torque_only": 52.140082879996875,
+        "a_max_torque_with_propeller": 52.140082879996875,
         "a_max_with_PF": 52.140082879996875,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "candidate_propeller_or_superorb_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.03885701529224128,
         "pure_dipole_deficit_full": 0.1498383104739332,
         "pure_dipole_no_beam_feasible": 1,
@@ -701,10 +734,15 @@
           "PF_req": 0.5
         },
         "a_max_torque_only": 8.111308307896872,
+        "a_max_torque_with_propeller": 8.111308307896872,
         "a_max_with_PF": 3.1992671377973836,
         "a_max_with_PF_sampled_H80": 3.1992671377973836,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "transient_decay_no_propeller"
+        },
         "pure_dipole_deficit_pf_only": 0.006873858412014588,
         "pure_dipole_deficit_full": 0.007811082689989544,
         "pure_dipole_no_beam_feasible": 1,
@@ -785,10 +823,15 @@
           "PF_req": 0.04
         },
         "a_max_torque_only": 100.0,
+        "a_max_torque_with_propeller": 100.0,
         "a_max_with_PF": 100.0,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_sharp_propeller_detected"
+        },
         "pure_dipole_deficit_pf_only": 0.06475512170851892,
         "pure_dipole_deficit_full": 0.4461485218074125,
         "pure_dipole_no_beam_feasible": 1,
@@ -868,11 +911,17 @@
           "use_m82_orbital": 0,
           "PF_req": 0.25
         },
-        "a_max_torque_only": 1.0974987654930561,
+        "a_max_torque_only": 2.420128264794382,
+        "a_max_torque_with_propeller": 1.0974987654930561,
         "a_max_with_PF": 1.0974987654930561,
         "a_max_with_PF_sampled_H80": 1.0974987654930561,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_propeller_down_to_quiescence",
+          "non_propeller_B_dip_max_G": 5962665030206.23
+        },
         "pure_dipole_deficit_pf_only": 1.180983709891871,
         "pure_dipole_deficit_full": 1.180983709891871,
         "pure_dipole_no_beam_feasible": 0,
@@ -929,10 +978,28 @@
           "PF_req": 0.15
         },
         "a_max_torque_only": 31.25715849688237,
+        "a_max_torque_with_propeller": 31.25715849688237,
         "a_max_with_PF": 31.25715849688237,
         "a_max_with_PF_sampled_H80": 3.8535285937105295,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 10.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "confirmed_propeller_spindown",
+          "offstate_spindown_B_band_G": [
+            3449283962690.685,
+            112818031233807.1
+          ],
+          "full_B_dip_cross_only_G": [
+            18583009678216.926,
+            30669205386674.68
+          ],
+          "full_B_dip_spindown_only_G": [
+            5504169085381.115,
+            54371683015385.195
+          ],
+          "offstate_band_binds_full": 0
+        },
         "pure_dipole_deficit_pf_only": 0.5145455216308126,
         "pure_dipole_deficit_full": 9.229309301245296,
         "pure_dipole_no_beam_feasible": 0,
@@ -1000,10 +1067,15 @@
           "PF_req": 0.1
         },
         "a_max_torque_only": 79.24828983539177,
+        "a_max_torque_with_propeller": 79.24828983539177,
         "a_max_with_PF": 79.24828983539177,
         "a_max_with_PF_sampled_H80": 9.770099572992255,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 10.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "bimodal_propeller_or_precession"
+        },
         "pure_dipole_deficit_pf_only": 0.0821890781533956,
         "pure_dipole_deficit_full": 0.8129498508174359,
         "pure_dipole_no_beam_feasible": 1,
@@ -1084,10 +1156,15 @@
           "PF_req": 0.18
         },
         "a_max_torque_only": 6.135907273413174,
+        "a_max_torque_with_propeller": 6.135907273413174,
         "a_max_with_PF": 2.6560877829466865,
         "a_max_with_PF_sampled_H80": 2.6560877829466865,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 10.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "flux_independent_spinup_geometric_offstate"
+        },
         "pure_dipole_deficit_pf_only": 1.2624273724228503,
         "pure_dipole_deficit_full": 2.664776606430666,
         "pure_dipole_no_beam_feasible": 0,
@@ -1142,10 +1219,15 @@
           "PF_req": 0.05
         },
         "a_max_torque_only": 52.140082879996875,
+        "a_max_torque_with_propeller": 52.140082879996875,
         "a_max_with_PF": 52.140082879996875,
         "a_max_with_PF_sampled_H80": 9.770099572992255,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 10.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "candidate_propeller_or_superorb_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.03885701529224128,
         "pure_dipole_deficit_full": 0.3042618361088209,
         "pure_dipole_no_beam_feasible": 1,
@@ -1226,10 +1308,15 @@
           "PF_req": 0.5
         },
         "a_max_torque_only": 8.111308307896872,
+        "a_max_torque_with_propeller": 8.111308307896872,
         "a_max_with_PF": null,
         "a_max_with_PF_sampled_H80": null,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 10.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "transient_decay_no_propeller"
+        },
         "pure_dipole_deficit_pf_only": null,
         "pure_dipole_deficit_full": null,
         "pure_dipole_no_beam_feasible": 0,
@@ -1258,10 +1345,15 @@
           "PF_req": 0.04
         },
         "a_max_torque_only": 100.0,
+        "a_max_torque_with_propeller": 100.0,
         "a_max_with_PF": 100.0,
         "a_max_with_PF_sampled_H80": 9.770099572992255,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 10.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_sharp_propeller_detected"
+        },
         "pure_dipole_deficit_pf_only": 0.06475512170851892,
         "pure_dipole_deficit_full": 0.8424331317885151,
         "pure_dipole_no_beam_feasible": 1,
@@ -1341,11 +1433,17 @@
           "use_m82_orbital": 0,
           "PF_req": 0.25
         },
-        "a_max_torque_only": 1.0974987654930561,
+        "a_max_torque_only": 2.420128264794382,
+        "a_max_torque_with_propeller": 1.0974987654930561,
         "a_max_with_PF": 1.0974987654930561,
         "a_max_with_PF_sampled_H80": 1.0974987654930561,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 10.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_propeller_down_to_quiescence",
+          "non_propeller_B_dip_max_G": 5962665030206.23
+        },
         "pure_dipole_deficit_pf_only": 1.180983709891871,
         "pure_dipole_deficit_full": 1.180983709891871,
         "pure_dipole_no_beam_feasible": 0,
@@ -1402,10 +1500,28 @@
           "PF_req": 0.15
         },
         "a_max_torque_only": 31.25715849688237,
+        "a_max_torque_with_propeller": 31.25715849688237,
         "a_max_with_PF": 31.25715849688237,
         "a_max_with_PF_sampled_H80": 9.770099572992255,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "confirmed_propeller_spindown",
+          "offstate_spindown_B_band_G": [
+            3449283962690.685,
+            112818031233807.1
+          ],
+          "full_B_dip_cross_only_G": [
+            13956641623179.44,
+            30669205386674.68
+          ],
+          "full_B_dip_spindown_only_G": [
+            3582523743889.7266,
+            54371683015385.195
+          ],
+          "offstate_band_binds_full": 0
+        },
         "pure_dipole_deficit_pf_only": 0.5145455216308126,
         "pure_dipole_deficit_full": 4.364660438636539,
         "pure_dipole_no_beam_feasible": 0,
@@ -1473,10 +1589,15 @@
           "PF_req": 0.1
         },
         "a_max_torque_only": 79.24828983539177,
+        "a_max_torque_with_propeller": 79.24828983539177,
         "a_max_with_PF": 79.24828983539177,
         "a_max_with_PF_sampled_H80": 10.722672220103236,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "bimodal_propeller_or_precession"
+        },
         "pure_dipole_deficit_pf_only": 0.0821890781533956,
         "pure_dipole_deficit_full": 0.49722015237823486,
         "pure_dipole_no_beam_feasible": 1,
@@ -1557,10 +1678,15 @@
           "PF_req": 0.18
         },
         "a_max_torque_only": 6.135907273413174,
+        "a_max_torque_with_propeller": 6.135907273413174,
         "a_max_with_PF": 3.6783797718286344,
         "a_max_with_PF_sampled_H80": 3.6783797718286344,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "flux_independent_spinup_geometric_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.9116306617377755,
         "pure_dipole_deficit_full": 1.2049921837366193,
         "pure_dipole_no_beam_feasible": 0,
@@ -1628,10 +1754,15 @@
           "PF_req": 0.05
         },
         "a_max_torque_only": 52.140082879996875,
+        "a_max_torque_with_propeller": 52.140082879996875,
         "a_max_with_PF": 52.140082879996875,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "candidate_propeller_or_superorb_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.03885701529224128,
         "pure_dipole_deficit_full": 0.1498383104739332,
         "pure_dipole_no_beam_feasible": 1,
@@ -1712,10 +1843,15 @@
           "PF_req": 0.5
         },
         "a_max_torque_only": 8.111308307896872,
+        "a_max_torque_with_propeller": 8.111308307896872,
         "a_max_with_PF": 1.8307382802953682,
         "a_max_with_PF_sampled_H80": 1.8307382802953682,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "transient_decay_no_propeller"
+        },
         "pure_dipole_deficit_pf_only": 0.011468227306973246,
         "pure_dipole_deficit_full": 0.011468227306973246,
         "pure_dipole_no_beam_feasible": 1,
@@ -1796,10 +1932,15 @@
           "PF_req": 0.04
         },
         "a_max_torque_only": 100.0,
+        "a_max_torque_with_propeller": 100.0,
         "a_max_with_PF": 100.0,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_sharp_propeller_detected"
+        },
         "pure_dipole_deficit_pf_only": 0.06475512170851892,
         "pure_dipole_deficit_full": 0.4461485218074125,
         "pure_dipole_no_beam_feasible": 1,
@@ -1879,11 +2020,17 @@
           "use_m82_orbital": 0,
           "PF_req": 0.25
         },
-        "a_max_torque_only": 1.0974987654930561,
+        "a_max_torque_only": 2.420128264794382,
+        "a_max_torque_with_propeller": 1.0974987654930561,
         "a_max_with_PF": 1.0974987654930561,
         "a_max_with_PF_sampled_H80": 1.0974987654930561,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_propeller_down_to_quiescence",
+          "non_propeller_B_dip_max_G": 5962665030206.23
+        },
         "pure_dipole_deficit_pf_only": 1.180983709891871,
         "pure_dipole_deficit_full": 1.180983709891871,
         "pure_dipole_no_beam_feasible": 0,
@@ -1940,10 +2087,28 @@
           "PF_req": 0.15
         },
         "a_max_torque_only": 31.25715849688237,
+        "a_max_torque_with_propeller": 31.25715849688237,
         "a_max_with_PF": 31.25715849688237,
         "a_max_with_PF_sampled_H80": 11.233240329780276,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "confirmed_propeller_spindown",
+          "offstate_spindown_B_band_G": [
+            3449283962690.685,
+            112818031233807.1
+          ],
+          "full_B_dip_cross_only_G": [
+            13956641623179.44,
+            30669205386674.68
+          ],
+          "full_B_dip_spindown_only_G": [
+            3848334897033.5034,
+            54371683015385.195
+          ],
+          "offstate_band_binds_full": 0
+        },
         "pure_dipole_deficit_pf_only": 0.5291816587191528,
         "pure_dipole_deficit_full": 4.66481925037183,
         "pure_dipole_no_beam_feasible": 0,
@@ -2011,10 +2176,15 @@
           "PF_req": 0.1
         },
         "a_max_torque_only": 79.24828983539177,
+        "a_max_torque_with_propeller": 79.24828983539177,
         "a_max_with_PF": 79.24828983539177,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "bimodal_propeller_or_precession"
+        },
         "pure_dipole_deficit_pf_only": 0.06565366817144773,
         "pure_dipole_deficit_full": 0.543298855612868,
         "pure_dipole_no_beam_feasible": 1,
@@ -2095,10 +2265,15 @@
           "PF_req": 0.18
         },
         "a_max_torque_only": 6.135907273413174,
+        "a_max_torque_with_propeller": 6.135907273413174,
         "a_max_with_PF": 6.135907273413174,
         "a_max_with_PF_sampled_H80": 6.135907273413174,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "flux_independent_spinup_geometric_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.5596501774724842,
         "pure_dipole_deficit_full": 1.1602481218012997,
         "pure_dipole_no_beam_feasible": 0,
@@ -2166,10 +2341,15 @@
           "PF_req": 0.05
         },
         "a_max_torque_only": 52.140082879996875,
+        "a_max_torque_with_propeller": 52.140082879996875,
         "a_max_with_PF": 52.140082879996875,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "candidate_propeller_or_superorb_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.037862089395505096,
         "pure_dipole_deficit_full": 0.1746279016293316,
         "pure_dipole_no_beam_feasible": 1,
@@ -2250,10 +2430,15 @@
           "PF_req": 0.5
         },
         "a_max_torque_only": 8.111308307896872,
+        "a_max_torque_with_propeller": 8.111308307896872,
         "a_max_with_PF": 3.1992671377973836,
         "a_max_with_PF_sampled_H80": 3.1992671377973836,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "transient_decay_no_propeller"
+        },
         "pure_dipole_deficit_pf_only": 0.008636964909301409,
         "pure_dipole_deficit_full": 0.009815767063954197,
         "pure_dipole_no_beam_feasible": 1,
@@ -2334,10 +2519,15 @@
           "PF_req": 0.04
         },
         "a_max_torque_only": 100.0,
+        "a_max_torque_with_propeller": 100.0,
         "a_max_with_PF": 100.0,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_sharp_propeller_detected"
+        },
         "pure_dipole_deficit_pf_only": 0.055275697980942805,
         "pure_dipole_deficit_full": 0.509432436095307,
         "pure_dipole_no_beam_feasible": 1,
@@ -2417,11 +2607,17 @@
           "use_m82_orbital": 0,
           "PF_req": 0.25
         },
-        "a_max_torque_only": 1.0974987654930561,
+        "a_max_torque_only": 2.420128264794382,
+        "a_max_torque_with_propeller": 1.0974987654930561,
         "a_max_with_PF": 1.0974987654930561,
         "a_max_with_PF_sampled_H80": 1.0974987654930561,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_propeller_down_to_quiescence",
+          "non_propeller_B_dip_max_G": 5962665030206.23
+        },
         "pure_dipole_deficit_pf_only": 0.9377868895709497,
         "pure_dipole_deficit_full": 0.9377868895709497,
         "pure_dipole_no_beam_feasible": 1,
@@ -2504,10 +2700,28 @@
           "PF_req": 0.15
         },
         "a_max_torque_only": 31.25715849688237,
+        "a_max_torque_with_propeller": 31.25715849688237,
         "a_max_with_PF": 31.25715849688237,
         "a_max_with_PF_sampled_H80": 11.233240329780276,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "confirmed_propeller_spindown",
+          "offstate_spindown_B_band_G": [
+            3449283962690.685,
+            112818031233807.1
+          ],
+          "full_B_dip_cross_only_G": [
+            13956641623179.44,
+            30669205386674.68
+          ],
+          "full_B_dip_spindown_only_G": [
+            3582523743889.7266,
+            54371683015385.195
+          ],
+          "offstate_band_binds_full": 0
+        },
         "pure_dipole_deficit_pf_only": 0.40047393619223015,
         "pure_dipole_deficit_full": 3.493999381309272,
         "pure_dipole_no_beam_feasible": 0,
@@ -2575,10 +2789,15 @@
           "PF_req": 0.1
         },
         "a_max_torque_only": 79.24828983539177,
+        "a_max_torque_with_propeller": 79.24828983539177,
         "a_max_with_PF": 79.24828983539177,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "bimodal_propeller_or_precession"
+        },
         "pure_dipole_deficit_pf_only": 0.04124381684400465,
         "pure_dipole_deficit_full": 0.405487289617198,
         "pure_dipole_no_beam_feasible": 1,
@@ -2659,10 +2878,15 @@
           "PF_req": 0.18
         },
         "a_max_torque_only": 6.135907273413174,
+        "a_max_torque_with_propeller": 6.135907273413174,
         "a_max_with_PF": 6.135907273413174,
         "a_max_with_PF_sampled_H80": 6.135907273413174,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "flux_independent_spinup_geometric_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.3120522870984972,
         "pure_dipole_deficit_full": 0.5490645479349365,
         "pure_dipole_no_beam_feasible": 1,
@@ -2743,10 +2967,15 @@
           "PF_req": 0.05
         },
         "a_max_torque_only": 52.140082879996875,
+        "a_max_torque_with_propeller": 52.140082879996875,
         "a_max_with_PF": 52.140082879996875,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "candidate_propeller_or_superorb_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.02883582376971422,
         "pure_dipole_deficit_full": 0.12520462535517846,
         "pure_dipole_no_beam_feasible": 1,
@@ -2827,10 +3056,15 @@
           "PF_req": 0.5
         },
         "a_max_torque_only": 8.111308307896872,
+        "a_max_torque_with_propeller": 8.111308307896872,
         "a_max_with_PF": 3.1992671377973836,
         "a_max_with_PF_sampled_H80": 3.1992671377973836,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "transient_decay_no_propeller"
+        },
         "pure_dipole_deficit_pf_only": 0.005556532744526075,
         "pure_dipole_deficit_full": 0.006313986156442422,
         "pure_dipole_no_beam_feasible": 1,
@@ -2911,10 +3145,15 @@
           "PF_req": 0.04
         },
         "a_max_torque_only": 100.0,
+        "a_max_torque_with_propeller": 100.0,
         "a_max_with_PF": 100.0,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_sharp_propeller_detected"
+        },
         "pure_dipole_deficit_pf_only": 0.029721555777425225,
         "pure_dipole_deficit_full": 0.3743512550505072,
         "pure_dipole_no_beam_feasible": 1,
@@ -2994,11 +3233,17 @@
           "use_m82_orbital": 0,
           "PF_req": 0.25
         },
-        "a_max_torque_only": 1.0974987654930561,
+        "a_max_torque_only": 2.420128264794382,
+        "a_max_torque_with_propeller": 1.0974987654930561,
         "a_max_with_PF": 1.0974987654930561,
         "a_max_with_PF_sampled_H80": 1.0974987654930561,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_propeller_down_to_quiescence",
+          "non_propeller_B_dip_max_G": 5962665030206.23
+        },
         "pure_dipole_deficit_pf_only": 0.5668976575652862,
         "pure_dipole_deficit_full": 0.5668976575652862,
         "pure_dipole_no_beam_feasible": 1,
@@ -3081,10 +3326,28 @@
           "PF_req": 0.15
         },
         "a_max_torque_only": 31.25715849688237,
+        "a_max_torque_with_propeller": 31.25715849688237,
         "a_max_with_PF": 31.25715849688237,
         "a_max_with_PF_sampled_H80": 11.233240329780276,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "confirmed_propeller_spindown",
+          "offstate_spindown_B_band_G": [
+            3449283962690.685,
+            112818031233807.1
+          ],
+          "full_B_dip_cross_only_G": [
+            13956641623179.44,
+            30669205386674.68
+          ],
+          "full_B_dip_spindown_only_G": [
+            3582523743889.7266,
+            54371683015385.195
+          ],
+          "offstate_band_binds_full": 0
+        },
         "pure_dipole_deficit_pf_only": 0.5145455216308126,
         "pure_dipole_deficit_full": 4.364660438636539,
         "pure_dipole_no_beam_feasible": 0,
@@ -3152,10 +3415,15 @@
           "PF_req": 0.1
         },
         "a_max_torque_only": 79.24828983539177,
+        "a_max_torque_with_propeller": 79.24828983539177,
         "a_max_with_PF": 79.24828983539177,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "bimodal_propeller_or_precession"
+        },
         "pure_dipole_deficit_pf_only": 0.0821890781533956,
         "pure_dipole_deficit_full": 0.49722015237823486,
         "pure_dipole_no_beam_feasible": 1,
@@ -3236,10 +3504,15 @@
           "PF_req": 0.18
         },
         "a_max_torque_only": 6.135907273413174,
+        "a_max_torque_with_propeller": 6.135907273413174,
         "a_max_with_PF": 6.135907273413174,
         "a_max_with_PF_sampled_H80": 6.135907273413174,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "flux_independent_spinup_geometric_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.7004657044267875,
         "pure_dipole_deficit_full": 1.2049921837366193,
         "pure_dipole_no_beam_feasible": 0,
@@ -3307,10 +3580,15 @@
           "PF_req": 0.05
         },
         "a_max_torque_only": 52.140082879996875,
+        "a_max_torque_with_propeller": 52.140082879996875,
         "a_max_with_PF": 52.140082879996875,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "candidate_propeller_or_superorb_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.03885701529224128,
         "pure_dipole_deficit_full": 0.1498383104739332,
         "pure_dipole_no_beam_feasible": 1,
@@ -3391,10 +3669,15 @@
           "PF_req": 0.5
         },
         "a_max_torque_only": 8.111308307896872,
+        "a_max_torque_with_propeller": 8.111308307896872,
         "a_max_with_PF": 3.1992671377973836,
         "a_max_with_PF_sampled_H80": 3.1992671377973836,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "transient_decay_no_propeller"
+        },
         "pure_dipole_deficit_pf_only": 0.006873858412014588,
         "pure_dipole_deficit_full": 0.007811082689989544,
         "pure_dipole_no_beam_feasible": 1,
@@ -3475,10 +3758,15 @@
           "PF_req": 0.04
         },
         "a_max_torque_only": 100.0,
+        "a_max_torque_with_propeller": 100.0,
         "a_max_with_PF": 100.0,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_sharp_propeller_detected"
+        },
         "pure_dipole_deficit_pf_only": 0.06475512170851892,
         "pure_dipole_deficit_full": 0.4461485218074125,
         "pure_dipole_no_beam_feasible": 1,
@@ -3558,11 +3846,17 @@
           "use_m82_orbital": 0,
           "PF_req": 0.25
         },
-        "a_max_torque_only": 1.0974987654930561,
+        "a_max_torque_only": 2.420128264794382,
+        "a_max_torque_with_propeller": 1.0974987654930561,
         "a_max_with_PF": 1.0974987654930561,
         "a_max_with_PF_sampled_H80": 1.0974987654930561,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_propeller_down_to_quiescence",
+          "non_propeller_B_dip_max_G": 5962665030206.23
+        },
         "pure_dipole_deficit_pf_only": 1.180983709891871,
         "pure_dipole_deficit_full": 1.180983709891871,
         "pure_dipole_no_beam_feasible": 0,
@@ -3619,10 +3913,28 @@
           "PF_req": 0.15
         },
         "a_max_torque_only": 31.25715849688237,
+        "a_max_torque_with_propeller": 31.25715849688237,
         "a_max_with_PF": 31.25715849688237,
         "a_max_with_PF_sampled_H80": 10.722672220103236,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "confirmed_propeller_spindown",
+          "offstate_spindown_B_band_G": [
+            3449283962690.685,
+            112818031233807.1
+          ],
+          "full_B_dip_cross_only_G": [
+            7328699134489.814,
+            35389146368198.36
+          ],
+          "full_B_dip_spindown_only_G": [
+            3582523743889.7266,
+            111227094289391.94
+          ],
+          "offstate_band_binds_full": 0
+        },
         "pure_dipole_deficit_pf_only": 0.4878509679501543,
         "pure_dipole_deficit_full": 2.3908437821188167,
         "pure_dipole_no_beam_feasible": 0,
@@ -3690,10 +4002,15 @@
           "PF_req": 0.1
         },
         "a_max_torque_only": 79.24828983539177,
+        "a_max_torque_with_propeller": 79.24828983539177,
         "a_max_with_PF": 79.24828983539177,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "bimodal_propeller_or_precession"
+        },
         "pure_dipole_deficit_pf_only": 0.08277993568768251,
         "pure_dipole_deficit_full": 0.4129421882978286,
         "pure_dipole_no_beam_feasible": 1,
@@ -3774,10 +4091,15 @@
           "PF_req": 0.18
         },
         "a_max_torque_only": 6.135907273413174,
+        "a_max_torque_with_propeller": 6.135907273413174,
         "a_max_with_PF": 6.135907273413174,
         "a_max_with_PF_sampled_H80": 6.135907273413174,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "flux_independent_spinup_geometric_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.6697558565690802,
         "pure_dipole_deficit_full": 1.077925805931616,
         "pure_dipole_no_beam_feasible": 0,
@@ -3845,10 +4167,15 @@
           "PF_req": 0.05
         },
         "a_max_torque_only": 52.140082879996875,
+        "a_max_torque_with_propeller": 52.140082879996875,
         "a_max_with_PF": 52.140082879996875,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "candidate_propeller_or_superorb_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.0623430572449413,
         "pure_dipole_deficit_full": 0.1557886903848717,
         "pure_dipole_no_beam_feasible": 1,
@@ -3929,10 +4256,15 @@
           "PF_req": 0.5
         },
         "a_max_torque_only": 8.497534359086444,
+        "a_max_torque_with_propeller": 8.497534359086444,
         "a_max_with_PF": 3.1992671377973836,
         "a_max_with_PF_sampled_H80": 3.1992671377973836,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "transient_decay_no_propeller"
+        },
         "pure_dipole_deficit_pf_only": 0.007530835041868512,
         "pure_dipole_deficit_full": 0.008542606882016622,
         "pure_dipole_no_beam_feasible": 1,
@@ -4013,10 +4345,15 @@
           "PF_req": 0.04
         },
         "a_max_torque_only": 100.0,
+        "a_max_torque_with_propeller": 100.0,
         "a_max_with_PF": 100.0,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_sharp_propeller_detected"
+        },
         "pure_dipole_deficit_pf_only": 0.061984755570743774,
         "pure_dipole_deficit_full": 0.34567029667337695,
         "pure_dipole_no_beam_feasible": 1,
@@ -4096,11 +4433,17 @@
           "use_m82_orbital": 0,
           "PF_req": 0.25
         },
-        "a_max_torque_only": 1.2045035402587823,
+        "a_max_torque_only": 2.420128264794382,
+        "a_max_torque_with_propeller": 1.2045035402587823,
         "a_max_with_PF": 1.2045035402587823,
         "a_max_with_PF_sampled_H80": 1.2045035402587823,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_propeller_down_to_quiescence",
+          "non_propeller_B_dip_max_G": 5962665030206.23
+        },
         "pure_dipole_deficit_pf_only": 1.0736247207866267,
         "pure_dipole_deficit_full": 1.0736247207866267,
         "pure_dipole_no_beam_feasible": 0,
@@ -4157,10 +4500,15 @@
           "PF_req": 0.15
         },
         "a_max_torque_only": 31.25715849688237,
+        "a_max_torque_with_propeller": 31.25715849688237,
         "a_max_with_PF": 31.25715849688237,
         "a_max_with_PF_sampled_H80": 11.233240329780276,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 0,
+          "transition_type": "confirmed_propeller_spindown"
+        },
         "pure_dipole_deficit_pf_only": 0.5145455216308126,
         "pure_dipole_deficit_full": 2.787975561571774,
         "pure_dipole_no_beam_feasible": 0,
@@ -4228,10 +4576,15 @@
           "PF_req": 0.1
         },
         "a_max_torque_only": 79.24828983539177,
+        "a_max_torque_with_propeller": 79.24828983539177,
         "a_max_with_PF": 79.24828983539177,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 0,
+          "transition_type": "bimodal_propeller_or_precession"
+        },
         "pure_dipole_deficit_pf_only": 0.0821890781533956,
         "pure_dipole_deficit_full": 0.49722015237823486,
         "pure_dipole_no_beam_feasible": 1,
@@ -4312,10 +4665,15 @@
           "PF_req": 0.18
         },
         "a_max_torque_only": 6.135907273413174,
+        "a_max_torque_with_propeller": 6.135907273413174,
         "a_max_with_PF": 6.135907273413174,
         "a_max_with_PF_sampled_H80": 6.135907273413174,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 0,
+          "transition_type": "flux_independent_spinup_geometric_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.7004657044267875,
         "pure_dipole_deficit_full": 1.2049921837366193,
         "pure_dipole_no_beam_feasible": 0,
@@ -4383,10 +4741,15 @@
           "PF_req": 0.05
         },
         "a_max_torque_only": 52.140082879996875,
+        "a_max_torque_with_propeller": 52.140082879996875,
         "a_max_with_PF": 52.140082879996875,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 0,
+          "transition_type": "candidate_propeller_or_superorb_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.03885701529224128,
         "pure_dipole_deficit_full": 0.1236840001758394,
         "pure_dipole_no_beam_feasible": 1,
@@ -4467,10 +4830,15 @@
           "PF_req": 0.5
         },
         "a_max_torque_only": 8.111308307896872,
+        "a_max_torque_with_propeller": 8.111308307896872,
         "a_max_with_PF": 3.1992671377973836,
         "a_max_with_PF_sampled_H80": 3.1992671377973836,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 0,
+          "transition_type": "transient_decay_no_propeller"
+        },
         "pure_dipole_deficit_pf_only": 0.006873858412014588,
         "pure_dipole_deficit_full": 0.007811082689989544,
         "pure_dipole_no_beam_feasible": 1,
@@ -4551,10 +4919,15 @@
           "PF_req": 0.04
         },
         "a_max_torque_only": 100.0,
+        "a_max_torque_with_propeller": 100.0,
         "a_max_with_PF": 100.0,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 0,
+          "transition_type": "no_sharp_propeller_detected"
+        },
         "pure_dipole_deficit_pf_only": 0.06475512170851892,
         "pure_dipole_deficit_full": 0.4461485218074125,
         "pure_dipole_no_beam_feasible": 1,
@@ -4635,10 +5008,15 @@
           "PF_req": 0.25
         },
         "a_max_torque_only": 2.420128264794382,
+        "a_max_torque_with_propeller": 2.420128264794382,
         "a_max_with_PF": 2.420128264794382,
         "a_max_with_PF_sampled_H80": 2.420128264794382,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 0,
+          "transition_type": "no_propeller_down_to_quiescence"
+        },
         "pure_dipole_deficit_pf_only": 0.013895699406599918,
         "pure_dipole_deficit_full": 0.013895699406599918,
         "pure_dipole_no_beam_feasible": 1,
@@ -4721,10 +5099,15 @@
           "PF_req": 0.1
         },
         "a_max_torque_only": null,
+        "a_max_torque_with_propeller": null,
         "a_max_with_PF": null,
         "a_max_with_PF_sampled_H80": null,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "bimodal_propeller_or_precession"
+        },
         "pure_dipole_deficit_pf_only": null,
         "pure_dipole_deficit_full": null,
         "pure_dipole_no_beam_feasible": 0,
@@ -4754,11 +5137,16 @@
           "use_m82_orbital": 1,
           "PF_req": 0.1
         },
-        "a_max_torque_only": null,
+        "a_max_torque_only": 2.420128264794382,
+        "a_max_torque_with_propeller": null,
         "a_max_with_PF": null,
         "a_max_with_PF_sampled_H80": null,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "bimodal_propeller_or_precession"
+        },
         "pure_dipole_deficit_pf_only": null,
         "pure_dipole_deficit_full": null,
         "pure_dipole_no_beam_feasible": 0,
@@ -4789,10 +5177,28 @@
           "PF_req": 0.15
         },
         "a_max_torque_only": 31.25715849688237,
+        "a_max_torque_with_propeller": 31.25715849688237,
         "a_max_with_PF": 31.25715849688237,
         "a_max_with_PF_sampled_H80": 11.233240329780276,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "confirmed_propeller_spindown",
+          "offstate_spindown_B_band_G": [
+            3449283962690.685,
+            112818031233807.1
+          ],
+          "full_B_dip_cross_only_G": [
+            13956641623179.44,
+            30669205386674.68
+          ],
+          "full_B_dip_spindown_only_G": [
+            6822493198648.784,
+            54371683015385.195
+          ],
+          "offstate_band_binds_full": 0
+        },
         "pure_dipole_deficit_pf_only": 0.6030639033215834,
         "pure_dipole_deficit_full": 5.223776985296629,
         "pure_dipole_no_beam_feasible": 0,
@@ -4860,10 +5266,15 @@
           "PF_req": 0.1
         },
         "a_max_torque_only": 79.24828983539177,
+        "a_max_torque_with_propeller": 79.24828983539177,
         "a_max_with_PF": 79.24828983539177,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "bimodal_propeller_or_precession"
+        },
         "pure_dipole_deficit_pf_only": 0.08532466782572838,
         "pure_dipole_deficit_full": 0.6124554620086419,
         "pure_dipole_no_beam_feasible": 1,
@@ -4944,10 +5355,15 @@
           "PF_req": 0.18
         },
         "a_max_torque_only": 6.135907273413174,
+        "a_max_torque_with_propeller": 6.135907273413174,
         "a_max_with_PF": 6.135907273413174,
         "a_max_with_PF_sampled_H80": 6.135907273413174,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "flux_independent_spinup_geometric_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.7040097453803098,
         "pure_dipole_deficit_full": 1.204750601669024,
         "pure_dipole_no_beam_feasible": 0,
@@ -5015,10 +5431,15 @@
           "PF_req": 0.05
         },
         "a_max_torque_only": 52.140082879996875,
+        "a_max_torque_with_propeller": 52.140082879996875,
         "a_max_with_PF": 52.140082879996875,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "candidate_propeller_or_superorb_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.04478837385432881,
         "pure_dipole_deficit_full": 0.20574324215719858,
         "pure_dipole_no_beam_feasible": 1,
@@ -5099,10 +5520,15 @@
           "PF_req": 0.5
         },
         "a_max_torque_only": 8.111308307896872,
+        "a_max_torque_with_propeller": 8.111308307896872,
         "a_max_with_PF": 3.1992671377973836,
         "a_max_with_PF_sampled_H80": 3.1992671377973836,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "transient_decay_no_propeller"
+        },
         "pure_dipole_deficit_pf_only": 0.01758243793432118,
         "pure_dipole_deficit_full": 0.01997516625594515,
         "pure_dipole_no_beam_feasible": 1,
@@ -5183,10 +5609,15 @@
           "PF_req": 0.04
         },
         "a_max_torque_only": 100.0,
+        "a_max_torque_with_propeller": 100.0,
         "a_max_with_PF": 100.0,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_sharp_propeller_detected"
+        },
         "pure_dipole_deficit_pf_only": 0.06491839099997962,
         "pure_dipole_deficit_full": 0.5766270784335104,
         "pure_dipole_no_beam_feasible": 1,
@@ -5266,11 +5697,17 @@
           "use_m82_orbital": 0,
           "PF_req": 0.25
         },
-        "a_max_torque_only": 1.0974987654930561,
+        "a_max_torque_only": 2.420128264794382,
+        "a_max_torque_with_propeller": 1.0974987654930561,
         "a_max_with_PF": 1.0974987654930561,
         "a_max_with_PF_sampled_H80": 1.0974987654930561,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_propeller_down_to_quiescence",
+          "non_propeller_B_dip_max_G": 5962665030206.23
+        },
         "pure_dipole_deficit_pf_only": 1.196237018729951,
         "pure_dipole_deficit_full": 1.196237018729951,
         "pure_dipole_no_beam_feasible": 0,
@@ -5327,10 +5764,28 @@
           "PF_req": 0.15
         },
         "a_max_torque_only": 14.174741629268055,
+        "a_max_torque_with_propeller": 14.174741629268055,
         "a_max_with_PF": 11.233240329780276,
         "a_max_with_PF_sampled_H80": 11.233240329780276,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "confirmed_propeller_spindown",
+          "offstate_spindown_B_band_G": [
+            3690162832606.706,
+            113730802728141.28
+          ],
+          "full_B_dip_cross_only_G": [
+            10482039711048.305,
+            24742933008122.57
+          ],
+          "full_B_dip_spindown_only_G": [
+            3848334897033.5034,
+            43865333106187.07
+          ],
+          "offstate_band_binds_full": 0
+        },
         "pure_dipole_deficit_pf_only": 1.016915431221002,
         "pure_dipole_deficit_full": 3.9931045507522476,
         "pure_dipole_no_beam_feasible": 0,
@@ -5385,10 +5840,15 @@
           "PF_req": 0.1
         },
         "a_max_torque_only": 35.938136638046274,
+        "a_max_torque_with_propeller": 35.938136638046274,
         "a_max_with_PF": 35.938136638046274,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "bimodal_propeller_or_precession"
+        },
         "pure_dipole_deficit_pf_only": 0.11667296948498032,
         "pure_dipole_deficit_full": 0.47654274650342865,
         "pure_dipole_no_beam_feasible": 1,
@@ -5469,10 +5929,15 @@
           "PF_req": 0.18
         },
         "a_max_torque_only": 2.782559402207125,
+        "a_max_torque_with_propeller": 2.782559402207125,
         "a_max_with_PF": 2.782559402207125,
         "a_max_with_PF_sampled_H80": 2.782559402207125,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "flux_independent_spinup_geometric_offstate"
+        },
         "pure_dipole_deficit_pf_only": 1.0789393811416272,
         "pure_dipole_deficit_full": 1.0789393811416272,
         "pure_dipole_no_beam_feasible": 0,
@@ -5527,10 +5992,15 @@
           "PF_req": 0.05
         },
         "a_max_torque_only": 23.644894126454084,
+        "a_max_torque_with_propeller": 23.644894126454084,
         "a_max_with_PF": 23.644894126454084,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "candidate_propeller_or_superorb_offstate"
+        },
         "pure_dipole_deficit_pf_only": 0.0511062247155848,
         "pure_dipole_deficit_full": 0.13602500532103845,
         "pure_dipole_no_beam_feasible": 1,
@@ -5611,10 +6081,15 @@
           "PF_req": 0.5
         },
         "a_max_torque_only": 3.6783797718286344,
+        "a_max_torque_with_propeller": 3.6783797718286344,
         "a_max_with_PF": 3.1992671377973836,
         "a_max_with_PF_sampled_H80": 3.1992671377973836,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "transient_decay_no_propeller"
+        },
         "pure_dipole_deficit_pf_only": 0.004827849687566435,
         "pure_dipole_deficit_full": 0.005477754397125075,
         "pure_dipole_no_beam_feasible": 1,
@@ -5695,10 +6170,15 @@
           "PF_req": 0.04
         },
         "a_max_torque_only": 100.0,
+        "a_max_torque_with_propeller": 100.0,
         "a_max_with_PF": 100.0,
         "a_max_with_PF_sampled_H80": 14.84968262254465,
         "pf_unconstrained_above_sampled": 1,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_sharp_propeller_detected"
+        },
         "pure_dipole_deficit_pf_only": 0.04485357624994264,
         "pure_dipole_deficit_full": 0.4257604248128169,
         "pure_dipole_no_beam_feasible": 1,
@@ -5778,11 +6258,17 @@
           "use_m82_orbital": 0,
           "PF_req": 0.25
         },
-        "a_max_torque_only": null,
+        "a_max_torque_only": 1.0476157527896648,
+        "a_max_torque_with_propeller": null,
         "a_max_with_PF": null,
         "a_max_with_PF_sampled_H80": null,
         "pf_unconstrained_above_sampled": 0,
         "a_sampled_ceiling": 15.0,
+        "c4_diagnostics": {
+          "use_propeller": 1,
+          "transition_type": "no_propeller_down_to_quiescence",
+          "non_propeller_B_dip_max_G": 4257172850489.1045
+        },
         "pure_dipole_deficit_pf_only": null,
         "pure_dipole_deficit_full": null,
         "pure_dipole_no_beam_feasible": 0,
