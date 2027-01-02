@@ -180,7 +180,7 @@ There is consequently no two-sign first-event AUC or correlation for this 400-pa
 
 ## 6. Reproduction
 
-For a quick offline check, run `make verify` from this folder. It verifies the data archive, historical flags, counts, pair means and numerical record using the Python standard library. For the full analysis, install the packages in `requirements.txt` and run the following commands. [DATA.md](DATA.md) specifies the preparation stages, binary layouts, complete output map and alternative entry points.
+For a quick offline check, run `make verify` from this folder (which supplies [glass2d.hpp](glass2d.hpp), [Makefile](Makefile), and [data.zip](data.zip)). It verifies the data archive, historical flags, counts, pair means and numerical record using the Python standard library. For the full analysis, install the packages in `requirements.txt` and run the following commands. [DATA.md](DATA.md) specifies the preparation stages, binary layouts, complete output map and alternative entry points.
 
 ```bash
 python3 pack_data.py --data data
@@ -198,5 +198,5 @@ python3 generate.py --out regenerated
 make results DATA=regenerated OUT=regenerated_results
 ```
 
-The archive and [data_index.csv](data_index.csv) cover all 1,292 files. Rebuilding from seed and replaying from the archived minimum each reproduced all four files for configuration 0 of every ensemble byte for byte. [Validation](validation.json) checks 223 aggregate rows, 2,544 per-configuration scores and all 231 available primary AUCs across both sizes and size transfer. Reconstructing the top sets by sorting and refitting the geometry models reproduces 154 AUCs within $6\times10^{-17}$. The remaining 77 angle-score AUCs agree with direct scalar rankings using the fitted slope sign.
+The archive [data.zip](data.zip) and [data_index.csv](data_index.csv) cover all 1,292 files. Rebuilding from seed and replaying from the archived minima each reproduced all 1,292 files across all 323 configurations byte for byte. [Validation](validation.json) checks 223 aggregate rows, 2,544 per-configuration scores and all 231 available primary AUCs across both sizes and size transfer. Reconstructing the top sets by sorting and refitting the geometry models reproduces 154 AUCs within $6\times10^{-17}$. The remaining 77 angle-score AUCs agree with direct scalar rankings using the fitted slope sign.
 

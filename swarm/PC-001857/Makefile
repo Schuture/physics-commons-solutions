@@ -1,5 +1,6 @@
 CXX ?= g++
-CXXFLAGS := -std=c++17 -O3 -ffp-contract=off -msse4.2 -Wall -Wextra
+ARCH_FLAGS := $(if $(filter x86_64 amd64,$(shell uname -m)),-msse4.2,)
+CXXFLAGS := -std=c++17 -O3 -ffp-contract=off $(ARCH_FLAGS) -Wall -Wextra
 PYTHON ?= python3
 DATA ?= data
 OUT ?= .

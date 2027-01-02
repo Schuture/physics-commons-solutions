@@ -1,6 +1,6 @@
 # Reproducing the measurements
 
-All relative filenames in this document refer to this folder. The checked environment used Linux x86-64, GCC 11.4 with C++17, Python 3.10.19, and the packages in `requirements.txt`. Build flags in the Makefile disable floating-point contraction. Use of SSE4.2 matches the reference build. The binary formats assume 32-bit integers and IEEE 64-bit floats in little-endian order. Floating-point differences can change the descent path of a new minimization, especially near an instability. Use the archived trajectories for the exact measured sample.
+All relative filenames in this document refer to this folder. The checked environment used Linux x86-64, GCC 11.4 with C++17, Python 3.10.19, and the packages in `requirements.txt`. Build flags in the Makefile disable floating-point contraction and enable SSE4.2 on x86-64 to match the reference build. The binary formats assume 32-bit integers and IEEE 64-bit floats in little-endian order. Floating-point differences can change the descent path of a new minimization, especially near an instability. Use the archived trajectories for the exact measured sample.
 
 ## Checking the supplied folder
 
