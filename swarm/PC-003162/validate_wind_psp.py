@@ -17,13 +17,13 @@ Processes real public NASA CDAWeb observations downloaded to .tmp/PC-003162/data
      ~28 R_sun whistler onset!):
      - PSP_FLD_L3_SQTN_RFS_V1V2 (n_e, T_ec) + PSP_FLD_L2_MAG_RTN_1MIN (B_RTN) +
        PSP_SWP_SPI_SF00_L3_MOM (SUN_DIST, V_RTN) -> radial profiles of n_e(r), T_ec(r),
-       B(r), beta_{e||}(r), Kn_T(r), and fraction of time above whistler threshold!
+       B(r), core beta_{ec}(r), Kn_T(r), and exceedance fractions!
      - PSP_SWP_SPE_SF0_L3_PAD (7 x 3-hr radial snapshots at 20, 24, 28, 29, 36, 48, 54 Rs):
        direct strahl FWHM (at E ~ 253-314 eV), sunward ambipolar deficit ratio
        f(180 deg)/f(90 deg) (at E ~ 164-253 eV), and zero-current-frame parallel
-       heat flux q_||e / q_0 binned by (r/R_sun, beta_{e||}, Kn_T)!
+       heat flux q_||e / q_0 binned by (r/R_sun, beta_{ec}, Kn_T)!
 
-Outputs compact JSON + CSV summaries to submission/PC-003162/.
+Outputs compact JSON + CSV summaries to SCRIPT_DIR.
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "2")

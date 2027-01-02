@@ -5,9 +5,9 @@ Master Reproduction Runner for PC-003162
 Reproduces all three stages of PC-003162 in one command (<= 2 CPU cores):
   - Stage 1: 2D (v, mu) Rosenbluth-Landau Coulomb + Ambipolar (J_||=0) + Exact
              Kennel (1966) Oblique/Parallel Whistler + Quasilinear Marginal-Stability
-             Verification & Convergence up to (160, 128) (coulomb_whistler_fp.py)
+             Verification & Convergence up to (160, 256) (coulomb_whistler_fp.py)
   - Stage 3: Live NASA CDAWeb Wind (1 AU, N=25,768) + PSP (20-55 R_sun, N=46,457
-             + 4,106 SPAN-E PAD scans) Observational Processing (validate_wind_psp.py)
+             + 4,074 SPAN-E PAD scans) Observational Processing (validate_wind_psp.py)
   - Stage 2: Full Dimensionless Regime Diagram in (Kn_T, beta_{e||}, e Phi/T_e),
              Continuous Crossover Fit, Cattell+2022 ~28 R_sun 2x2 Factorial Ablation,
              and Quantitative Model-vs-Wind/PSP Validation (regime_diagram_and_28Rs.py)
