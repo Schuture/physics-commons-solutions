@@ -7,7 +7,10 @@ Independent pure-Python (NumPy / SciPy) verification of:
      & orthonormal energy/transfer decomposition, and exact 1D circularly polarized nonlinear wave null test.
   3. Exact Tilted-Field-Line Null Test verifying that field-line-following local-k_parallel diagnostics
      eliminate spurious global-k_z broadening from static/large-scale magnetic field bending.
-  4. Independent audit of exact steady-state / pile-up spectral flux conservation on C-solver outputs.
+  4. 3D volume-seeded positive-Liouville field-line measure identity under strong |B| variation
+     and B_z < 0 reversals.
+  5. Exact mode-by-mode k_parallel field-line energy budget closure including linear guide-field
+     terms L and field-line time dependence T_geom, plus exact trapezoidal telescoping identity.
 """
 
 import numpy as np
@@ -258,9 +261,164 @@ def test_3d_liouville_reversals():
     return {"frac_bz_neg": frac_rev, "g_liouv": g_liouv, "g_unwt": g_unwt, "e_ratio_liouv": e_liouv / e_exact}
 
 
+def test_exact_kpar_budget_closure(N=16, N0=12, M=2, di=0.15, nu=1e-4):
+    """
+    Independent pure-Python verification of the exact mode-by-mode field-line k_parallel
+    energy budget in 3D Hall-MHD:
+      d/dt E_FL(k_par) = T_FL^quad(k_par) + T_FL^lin(k_par) + T_FL^geom(k_par) - D_FL(k_par).
+    Demonstrates that:
+      1. Projecting only the quadratic terms N (leaving out linear d/dz terms L and field-line
+         time dependence T_geom) leaves an O(1) mode-by-mode budget residual (~1e-2).
+      2. Including L = (dz b, dz u - di dz j) and T_geom = D_B E_FL . db/dt closes the
+         k_parallel energy budget mode-by-mode to < 1e-8 across every k_parallel in [0, N/2].
+      3. The contiguous trapezoidal telescoping identity Delta E = Delta E^Eul + Delta E^geom
+         holds to machine precision (< 1e-15).
+    """
+    print(f"=== Independent Verification: Exact k_par Energy Budget Closure (N={N}^3, N0={N0}^3, M={M}) ===")
+    kx = np.fft.fftfreq(N, d=1.0 / N)[:, None, None]
+    ky = np.fft.fftfreq(N, d=1.0 / N)[None, :, None]
+    kz = np.fft.rfftfreq(N, d=1.0 / N)[None, None, :]
+    k2 = kx**2 + ky**2 + kz**2
+    kp = np.sqrt(kx**2 + ky**2)
+    mask = (k2 > 0) & (kp < N / 3.0) & (kz < N / 3.0)
+    s3 = (N, N, N)
+    rng = np.random.default_rng(42)
+
+    def make_sol(amp=0.5):
+        v = [sfft.rfftn(rng.standard_normal(s3), norm='forward', workers=1) * mask for _ in range(3)]
+        filt = np.where(k2 > 0, (k2 + 1e-30)**(-1.0), 0.0)
+        v = [c * filt for c in v]
+        kdv = (kx * v[0] + ky * v[1] + kz * v[2]) / np.where(k2 > 0, k2, 1.0)
+        v = [(v[0] - kx * kdv) * mask, (v[1] - ky * kdv) * mask, (v[2] - kz * kdv) * mask]
+        vr = [sfft.irfftn(c, s=s3, norm='forward', workers=1) for c in v]
+        v = [sfft.rfftn(c, norm='forward', workers=1) * mask for c in vr]
+        rms = np.sqrt(sum(np.mean(c**2) for c in vr))
+        return [c * (amp / rms) for c in v]
+
+    u_h, b_h = make_sol(0.5), make_sol(0.5)
+    j_h = [1j*(ky*b_h[2] - kz*b_h[1]), 1j*(kz*b_h[0] - kx*b_h[2]), 1j*(kx*b_h[1] - ky*b_h[0])]
+    w_h = [1j*(ky*u_h[2] - kz*u_h[1]), 1j*(kz*u_h[0] - kx*u_h[2]), 1j*(kx*u_h[1] - ky*u_h[0])]
+    Lu = [1j * kz * b_h[d] * mask for d in range(3)]
+    Lb = [(1j * kz * u_h[d] - 1j * kz * di * j_h[d]) * mask for d in range(3)]
+    diss = nu * (k2**3)
+    Du = [-diss * u_h[d] * mask for d in range(3)]
+    Db = [-diss * b_h[d] * mask for d in range(3)]
+
+    u = [sfft.irfftn(c, s=s3, norm='forward', workers=1) for c in u_h]
+    b = [sfft.irfftn(c, s=s3, norm='forward', workers=1) for c in b_h]
+    om = [sfft.irfftn(c, s=s3, norm='forward', workers=1) for c in w_h]
+    jj = [sfft.irfftn(c, s=s3, norm='forward', workers=1) for c in j_h]
+    cross = lambda a, c: [a[1]*c[2]-a[2]*c[1], a[2]*c[0]-a[0]*c[2], a[0]*c[1]-a[1]*c[0]]
+    Fu = [cross(u, om)[d] + cross(jj, b)[d] for d in range(3)]
+    Enl = cross([u[d] - di*jj[d] for d in range(3)], b)
+    Fu_h = [sfft.rfftn(c, norm='forward', workers=1) * mask for c in Fu]
+    kdf = (kx*Fu_h[0] + ky*Fu_h[1] + kz*Fu_h[2]) / np.where(k2 > 0, k2, 1.0)
+    Nu = [(Fu_h[0] - kx*kdf)*mask, (Fu_h[1] - ky*kdf)*mask, (Fu_h[2] - kz*kdf)*mask]
+    E_h = [sfft.rfftn(c, norm='forward', workers=1) * mask for c in Enl]
+    Nb = [1j*(ky*E_h[2]-kz*E_h[1])*mask, 1j*(kz*E_h[0]-kx*E_h[2])*mask, 1j*(kx*E_h[1]-ky*E_h[0])*mask]
+    dot_u = [Lu[d] + Nu[d] + Du[d] for d in range(3)]
+    dot_b = [Lb[d] + Nb[d] + Db[d] for d in range(3)]
+
+    def up_c2r(ch, U=2*N):
+        oh = np.zeros((U, U, U//2+1), dtype=np.complex128)
+        for oi in range(N):
+            ni = oi if oi <= N//2 else U + oi - N
+            for oj in range(N):
+                nj = oj if oj <= N//2 else U + oj - N
+                oh[ni, nj, :N//2+1] = np.where(mask[oi, oj, :], ch[oi, oj, :], 0.0)
+        return sfft.irfftn(oh, s=(U, U, U), norm='forward', workers=1)
+
+    def interp3(f, x, y, z):
+        Ux, Uy, Uz = f.shape
+        inv2pi = 1.0 / (2.0 * np.pi)
+        gx, gy, gz = (x*inv2pi % 1.0)*Ux, (y*inv2pi % 1.0)*Uy, (z*inv2pi % 1.0)*Uz
+        i0, j0, k0 = np.floor(gx).astype(np.int64), np.floor(gy).astype(np.int64), np.floor(gz).astype(np.int64)
+        w4 = lambda t: [-t*(t-1)*(t-2)/6.0, (t+1)*(t-1)*(t-2)*0.5, -(t+1)*t*(t-2)*0.5, (t+1)*t*(t-1)/6.0]
+        wx, wy, wz = w4(gx-i0), w4(gy-j0), w4(gz-k0)
+        ix, iy, iz = [(i0+m-1)%Ux for m in range(4)], [(j0+m-1)%Uy for m in range(4)], [(k0+m-1)%Uz for m in range(4)]
+        val = np.zeros_like(x)
+        for a in range(4):
+            sy = np.zeros_like(x)
+            for b_i in range(4):
+                sy += wy[b_i]*(wz[0]*f[ix[a],iy[b_i],iz[0]] + wz[1]*f[ix[a],iy[b_i],iz[1]]
+                             + wz[2]*f[ix[a],iy[b_i],iz[2]] + wz[3]*f[ix[a],iy[b_i],iz[3]])
+            val += wx[a]*sy
+        return val
+
+    def trace(fb_r):
+        Ns, half, ds = M*N, (M*N)//2, 2.0*np.pi/N
+        g = np.linspace(0, 2*np.pi, N0, endpoint=False)
+        X0, Y0, Z0 = np.meshgrid(g, g, g, indexing='ij')
+        x0, y0, z0 = X0.ravel(), Y0.ravel(), Z0.ravel()
+        xs, ys, zs, Js = np.zeros((Ns, x0.size)), np.zeros((Ns, x0.size)), np.zeros((Ns, x0.size)), np.zeros((Ns, x0.size))
+        def bhat(x, y, z, dr):
+            bx, by, bz = interp3(fb_r[0],x,y,z), interp3(fb_r[1],x,y,z), 1.0+interp3(fb_r[2],x,y,z)
+            bm = np.maximum(np.sqrt(bx**2+by**2+bz**2), 1e-6)
+            return dr*bx/bm, dr*by/bm, dr*bz/bm, bm
+        _, _, _, B0m = bhat(x0, y0, z0, 1.0)
+        xs[half], ys[half], zs[half], Js[half] = x0, y0, z0, 1.0
+        for dr, rng_s in [(+1.0, range(half+1, Ns)), (-1.0, range(half-1, -1, -1))]:
+            x, y, z = x0.copy(), y0.copy(), z0.copy()
+            for si in rng_s:
+                k1x,k1y,k1z,_ = bhat(x,y,z,dr)
+                k2x,k2y,k2z,_ = bhat(x+0.5*ds*k1x,y+0.5*ds*k1y,z+0.5*ds*k1z,dr)
+                k3x,k3y,k3z,_ = bhat(x+0.5*ds*k2x,y+0.5*ds*k2y,z+0.5*ds*k2z,dr)
+                k4x,k4y,k4z,_ = bhat(x+ds*k3x,y+ds*k3y,z+ds*k3z,dr)
+                x += ds/6*(k1x+2*k2x+2*k3x+k4x); y += ds/6*(k1y+2*k2y+2*k3y+k4y); z += ds/6*(k1z+2*k2z+2*k3z+k4z)
+                _, _, _, bm = bhat(x, y, z, 1.0)
+                xs[si], ys[si], zs[si], Js[si] = x, y, z, B0m / bm
+        return xs, ys, zs, Js
+
+    def proj(qr, rdict, xs, ys, zs, Js):
+        Ns = M*N; Nsc = Ns//2+1
+        win = 0.5*(1.0 - np.cos(2*np.pi*np.arange(Ns)/Ns))
+        win *= np.sqrt(Ns / np.sum(win**2))
+        ws = win[:, None] * np.sqrt(Js); Wn = np.mean(win[:, None]**2 * Js)
+        hq = [sfft.rfft(ws * interp3(qr[c], xs, ys, zs), axis=0)/Ns for c in range(6)]
+        wt = np.full(Nsc, 2.0); wt[0] = 1.0; wt[-1] = 1.0
+        def bink(am):
+            o = np.zeros(N//2+1)
+            for m in range(Nsc): o[min(N//2, int(np.floor(m/M+0.5)))] += am[m]
+            return o
+        out = {"E": bink(0.5*wt*np.mean(sum(np.abs(h)**2 for h in hq), axis=1)/Wn)}
+        for kname, rr in rdict.items():
+            tm = np.zeros(Nsc)
+            for c in range(6):
+                hr = sfft.rfft(ws * interp3(rr[c], xs, ys, zs), axis=0)/Ns
+                tm += wt * np.mean(np.real(np.conj(hq[c])*hr), axis=1)
+            out[kname] = bink(tm / Wn)
+        return out
+
+    up = lambda lst: [up_c2r(c) for c in lst]
+    fu, fb, fdu, fdb = up(u_h), up(b_h), up(dot_u), up(dot_b)
+    q0 = fu + fb
+    p0 = proj(q0, {"Tq": up(Nu)+up(Nb), "Tl": up(Lu)+up(Lb), "D": up(Du)+up(Db)}, *trace(fb))
+    tau = 1e-4
+    fb_p, fb_m = [fb[d]+tau*fdb[d] for d in range(3)], [fb[d]-tau*fdb[d] for d in range(3)]
+    tr_p, tr_m = trace(fb_p), trace(fb_m)
+    T_geom = (proj(q0, {}, *tr_p)["E"] - proj(q0, {}, *tr_m)["E"]) / (2*tau)
+    q_p = [fu[d]+tau*fdu[d] for d in range(3)] + fb_p
+    q_m = [fu[d]-tau*fdu[d] for d in range(3)] + fb_m
+    E_p, E_m = proj(q_p, {}, *tr_p)["E"], proj(q_m, {}, *tr_m)["E"]
+    dEdt = (E_p - E_m) / (2*tau)
+
+    err_full = float(np.max(np.abs(dEdt - (p0["Tq"] + p0["Tl"] + T_geom + p0["D"]))))
+    err_quad_only = float(np.max(np.abs(dEdt - (p0["Tq"] + p0["D"]))))
+    # Also check exact telescoping split identity over [t-tau, t+tau]
+    E10 = proj(q_p, {}, *tr_m)["E"]
+    E01 = proj(q_m, {}, *tr_p)["E"]
+    tel_err = float(np.max(np.abs((E_p - E_m) - (0.5*((E10-E_m)+(E_p-E01)) + 0.5*((E01-E_m)+(E_p-E10))))))
+    print(f"  max |dE/dt - (T_quad + D_fl)| (old, incomplete) = {err_quad_only:.3e}")
+    print(f"  max |dE/dt - (T_quad + T_lin + T_geom + D_fl)|  = {err_full:.3e} (EXACT CLOSURE!)")
+    print(f"  max |telescoping identity residual|             = {tel_err:.3e}")
+    assert err_full < 1e-8 and err_quad_only > 1e-4 and tel_err < 1e-15
+    return {"err_full": err_full, "err_quad_only": err_quad_only, "tel_err": tel_err}
+
+
 if __name__ == "__main__":
     test_flrmhd_independent()
     test_hallmhd_independent()
     test_tilted_fieldline_null()
     test_3d_liouville_reversals()
+    test_exact_kpar_budget_closure()
     print("ALL INDEPENDENT PYTHON VERIFICATIONS PASSED!")

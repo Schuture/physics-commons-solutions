@@ -3,14 +3,16 @@
 analyze_campaign.py
 Post-processes all RMHD, FLR-MHD, and 3D Incompressible Hall-MHD DNS outputs in .tmp/PC-001748/,
 computes exact autocorrelation-adjusted standard errors (N_eff via initial-positive-sequence tau_int),
-evaluates reproducible legacy 2D vs 2x-upsampled 3D symmetric positive-Liouville field-line
-convergence diagnostics on saved checkpoints (Table 6c), prints all headline & convergence tables,
-and saves compact JSON/CSV summaries alongside this script.
+summarizes the exact closed k_parallel field-line energy budget
+  d/dt E_FL(k_par) = T_FL^quad + T_FL^lin + T_FL^geom + F_FL - D_FL,
+runs Table 6c convergence audits across (N0, M, dT) on saved 64^3 checkpoints,
+and writes all compact CSV and JSON summaries alongside this script.
 """
 
 import os
 import json
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import pandas as pd
 
@@ -37,10 +39,6 @@ def load_perp(prefix):
 
 
 def autocorr_se(arr):
-    """
-    Compute sample mean, autocorrelation-adjusted SE = std(ddof=1) / sqrt(N_eff), naive SE,
-    and effective sample size N_eff = N / tau_int using initial-positive-sequence truncation.
-    """
     x = np.asarray(arr, dtype=np.float64)
     n = len(x)
     if n <= 1:
@@ -85,6 +83,8 @@ def summarize_flr_run(prefix, eps_in=1.0):
     pip_kaw = perp.loc[perp["k_perp"] == 12, "Pi_perp"].values[0] if (perp["k_perp"] == 12).any() else np.nan
 
     def get_par(col, kz):
+        if col not in par.columns:
+            return np.nan
         r = par.loc[par["k_z"] == kz, col]
         return float(r.values[0]) if len(r) else np.nan
 
@@ -99,12 +99,13 @@ def summarize_flr_run(prefix, eps_in=1.0):
 
     Ez_tot = float(par["Ez"].sum())
     Ez_hi = float(par.loc[par["k_z"] > 2, "Ez"].sum())
-    Efl_tot = float(par["E_fl"].sum())
-    Efl_hi = float(par.loc[par["k_z"] > 2, "E_fl"].sum())
     Ez_low_hi = float(par.loc[par["k_z"] > 2, "Ez_low"].sum())
-    sum_Tfl = float(par["T_fl"].sum())
+    has_budget = "res_fl" in par.columns and par["E_fl"].sum() > 0
 
-    return {
+    Efl_tot = float(par["E_fl"].sum()) if has_budget else np.nan
+    Efl_hi = float(par.loc[par["k_z"] > 2, "E_fl"].sum()) if has_budget else np.nan
+
+    row = {
         "run": prefix,
         "n_snap_half": int(len(half)),
         "t_end": float(ts["t"].iloc[-1]),
@@ -138,17 +139,25 @@ def summarize_flr_run(prefix, eps_in=1.0):
         "Pi_z_low8_over_eps": get_par("Pi_z_low", 8) / eps_in,
         "Pi_z_high2_over_eps": get_par("Pi_z_high", 2) / eps_in,
         "Pi_z_swAll2_over_eps": get_par("Pi_z_swAll", 2) / eps_in,
-        "Pi_fl2_over_eps": get_par("Pi_fl", 2) / eps_in,
-        "Pi_fl4_over_eps": get_par("Pi_fl", 4) / eps_in,
-        "Pi_fl6_over_eps": get_par("Pi_fl", 6) / eps_in,
-        "sum_Tfl_over_eps": sum_Tfl / eps_in,
+        "Pi_fl2_over_eps": get_par("Pi_fl", 2) / eps_in if has_budget else np.nan,
+        "Pi_fl4_over_eps": get_par("Pi_fl", 4) / eps_in if has_budget else np.nan,
+        "Pi_fl6_over_eps": get_par("Pi_fl", 6) / eps_in if has_budget else np.nan,
+        "Pi_fl8_over_eps": get_par("Pi_fl", 8) / eps_in if has_budget else np.nan,
+        "Pi_fl2_quad_over_eps": get_par("Pi_fl_quad", 2) / eps_in if has_budget else np.nan,
+        "Pi_fl2_lin_over_eps": get_par("Pi_fl_lin", 2) / eps_in if has_budget else np.nan,
+        "Pi_fl2_geom_over_eps": get_par("Pi_fl_geom", 2) / eps_in if has_budget else np.nan,
+        "Pi_fl2_bud_over_eps": get_par("Pi_fl_bud", 2) / eps_in if has_budget else np.nan,
+        "sum_Tfl_over_eps": float(par["T_fl"].sum() / eps_in) if has_budget else np.nan,
+        "max_abs_res_fl_over_eps": float(par["res_fl"].abs().max() / eps_in) if has_budget else np.nan,
+        "max_abs_res_quad_only_over_eps": float((par["dE_fl_dt"] - (par["T_fl_quad"] + par["F_fl"] - par["D_fl"])).abs().max() / eps_in) if has_budget else np.nan,
         "diss_tot_above2_over_eps": diss_above_2 / eps_in,
         "diss_z_above2_over_eps": diss_z_above_2 / eps_in,
         "diss_p_above2_over_eps": diss_p_above_2 / eps_in,
         "Ez_hi_frac": Ez_hi / (Ez_tot + 1e-30),
-        "Efl_hi_frac": Efl_hi / (Efl_tot + 1e-30),
+        "Efl_hi_frac": Efl_hi / (Efl_tot + 1e-30) if has_budget else np.nan,
         "Ez_low_hi_frac": Ez_low_hi / (Ez_tot + 1e-30),
     }
+    return row
 
 
 def summarize_hall_run(prefix, eps_in=0.25, di=0.15, is_conv=False, run_alias=None, t_offset=0.0):
@@ -164,6 +173,8 @@ def summarize_hall_run(prefix, eps_in=0.25, di=0.15, is_conv=False, run_alias=No
     kz_di = int(round(1.0 / di)) if di > 0 else 7
 
     def gp(col, kz):
+        if col not in par.columns:
+            return np.nan
         r = par.loc[par["k_z"] == kz, col]
         return float(r.values[0]) if len(r) else np.nan
 
@@ -175,10 +186,12 @@ def summarize_hall_run(prefix, eps_in=0.25, di=0.15, is_conv=False, run_alias=No
     E_icw_di = float(par.loc[par["k_z"] >= kz_di, "E_ICW"].sum())
     E_icw_qp_di = float(par.loc[par["k_z"] >= kz_di, "E_ICW_qpar"].sum())
     E_w_di = float(par.loc[par["k_z"] >= kz_di, "E_W"].sum())
-    sum_Efl = float(par["E_fl"].sum())
-    sum_Tfl = float(par["T_fl"].sum())
-    pi_fl_di_top = gp("Pi_fl", kz_di)
-    pi_fl_di_bot = float(-par.loc[par["k_z"] <= kz_di, "T_fl"].sum())
+    has_budget = "res_fl" in par.columns and par["E_fl"].sum() > 0
+
+    sum_Efl = float(par["E_fl"].sum()) if has_budget else np.nan
+    sum_Tfl = float(par["T_fl"].sum()) if has_budget else np.nan
+    pi_fl_di_top = gp("Pi_fl", kz_di) if has_budget else np.nan
+    pi_fl_di_bot = float(-par.loc[par["k_z"] <= kz_di, "T_fl"].sum()) if has_budget else np.nan
     pi_z_di = gp("Pi_z", kz_di)
 
     return {
@@ -209,12 +222,26 @@ def summarize_hall_run(prefix, eps_in=0.25, di=0.15, is_conv=False, run_alias=No
         "Pi_z_qpar_di_over_eps": gp("Pi_z_qpar", kz_di) / eps_in,
         "Pi_z_qpar_di_se_over_eps": se_piz_qpar / eps_in,
         "Pi_z_ICW_qpar_di_over_eps": gp("Pi_z_ICW_qpar", kz_di) / eps_in,
-        "Pi_fl2_over_eps": gp("Pi_fl", 2) / eps_in,
-        "Pi_fl_di_over_eps": pi_fl_di_top / eps_in,
-        "Pi_fl_di_bot_over_eps": pi_fl_di_bot / eps_in,
-        "Pi_fl_di_over_Dtot": pi_fl_di_top / (Dtot_mean + 1e-30),
-        "sum_Tfl_over_eps": sum_Tfl / eps_in,
-        "Efl_over_E": sum_Efl / (Ez_tot + 1e-30) if sum_Efl > 0 else np.nan,
+        "Pi_fl2_over_eps": gp("Pi_fl", 2) / eps_in if has_budget else np.nan,
+        "Pi_fl_di_over_eps": pi_fl_di_top / eps_in if has_budget else np.nan,
+        "Pi_fl_di_bot_over_eps": pi_fl_di_bot / eps_in if has_budget else np.nan,
+        "Pi_fl_di_over_Dtot": pi_fl_di_top / (Dtot_mean + 1e-30) if has_budget else np.nan,
+        "Pi_fl_quad_di_over_eps": gp("Pi_fl_quad", kz_di) / eps_in if has_budget else np.nan,
+        "Pi_fl_lin_di_over_eps": gp("Pi_fl_lin", kz_di) / eps_in if has_budget else np.nan,
+        "Pi_fl_geom_di_over_eps": gp("Pi_fl_geom", kz_di) / eps_in if has_budget else np.nan,
+        "Pi_fl_bud_di_over_eps": gp("Pi_fl_bud", kz_di) / eps_in if has_budget else np.nan,
+        "D_fl_gt_di_over_eps": gp("D_fl_gt", kz_di) / eps_in if has_budget else np.nan,
+        "sum_Tfl_over_eps": sum_Tfl / eps_in if has_budget else np.nan,
+        "sum_Tfl_quad_over_eps": float(par["T_fl_quad"].sum() / eps_in) if has_budget else np.nan,
+        "sum_Tfl_lin_over_eps": float(par["T_fl_lin"].sum() / eps_in) if has_budget else np.nan,
+        "sum_Tfl_geom_over_eps": float(par["T_fl_geom"].sum() / eps_in) if has_budget else np.nan,
+        "sum_Ffl_over_eps": float(par["F_fl"].sum() / eps_in) if has_budget else np.nan,
+        "sum_Dfl_over_eps": float(par["D_fl"].sum() / eps_in) if has_budget else np.nan,
+        "sum_dEfldt_over_eps": float(par["dE_fl_dt"].sum() / eps_in) if has_budget else np.nan,
+        "max_abs_res_fl_over_eps": float(par["res_fl"].abs().max() / eps_in) if has_budget else np.nan,
+        "sum_res_fl_over_eps": float(par["res_fl"].sum() / eps_in) if has_budget else np.nan,
+        "max_abs_res_quad_only_over_eps": float((par["dE_fl_dt"] - (par["T_fl_quad"] + par["F_fl"] - par["D_fl"])).abs().max() / eps_in) if has_budget else np.nan,
+        "Efl_over_E": sum_Efl / (Ez_tot + 1e-30) if has_budget else np.nan,
         "E_ICW_ge_di_frac": E_icw_di / (Ez_tot + 1e-30),
         "E_W_ge_di_frac": E_w_di / (Ez_tot + 1e-30),
         "E_ICW_qpar_ge_di_frac": E_icw_qp_di / (Ez_tot + 1e-30),
@@ -224,104 +251,133 @@ def summarize_hall_run(prefix, eps_in=0.25, di=0.15, is_conv=False, run_alias=No
 def run_fieldline_convergence():
     """
     Reproducibly generate Table 6c (conv_fieldline_flr.csv & conv_fieldline_hall.csv)
-    comparing legacy 2D z=0 tracing against 2x Fourier-upsampled 3D volume-seeded symmetric
-    positive-Liouville RK4 tracing across line count N0^3 and trace length M.
+    auditing the exact closed k_parallel field-line energy budget across line count (N0^3),
+    trace length (M), and macro-step stride (dT), and directly comparing full budget residuals
+    against incomplete quadratic-only residuals.
     """
     flr_bin = os.path.join(TMP, "flrmhd_solver")
     hall_bin = os.path.join(TMP, "hallmhd_solver")
     env = os.environ.copy()
-    env["OMP_NUM_THREADS"] = "2"
+    env["OMP_NUM_THREADS"] = "1"
+    env["OPENBLAS_NUM_THREADS"] = "1"
+    env["MKL_NUM_THREADS"] = "1"
 
     flr_rows = []
-    if os.path.exists(flr_bin) and os.path.exists(os.path.join(TMP, "flr_sat_s90_64.bin")):
-        flr_configs = [
-            ("flr_sat_s90_64.bin", 0.125, 1, 1, 1,   225, 4),
-            ("flr_sat_s90_64.bin", 0.125, 1, 1, 3,   400, 4),
-            ("flr_sat_s90_64.bin", 0.125, 2, 1, 3, 13824, 4),
-            ("flr_sat_s90_64.bin", 0.125, 2, 2, 3,  4096, 4),
-            ("flr_sat_s90_64.bin", 0.125, 2, 2, 3, 13824, 4),
-            ("flr_sat_s90_64.bin", 0.125, 2, 2, 3, 32768, 4),
-            ("flr_sat_s90_64.bin", 0.125, 2, 2, 3, 13824, 2),
-            ("flr_sat_s90_64.bin", 0.125, 2, 2, 3, 13824, 8),
-        ]
-        if os.path.exists(os.path.join(TMP, "rmhd_sat_nuz0_64.bin")):
-            flr_configs.extend([
-                ("rmhd_sat_nuz0_64.bin", 0.0, 1, 1, 1,   225, 4),
-                ("rmhd_sat_nuz0_64.bin", 0.0, 2, 2, 3, 13824, 4),
-                ("rmhd_sat_nuz0_64.bin", 0.0, 2, 2, 3, 32768, 4),
-                ("rmhd_sat_nuz0_64.bin", 0.0, 2, 2, 3, 13824, 8),
+    if os.path.exists(flr_bin):
+        flr_cfgs = []
+        if os.path.exists(os.path.join(TMP, "flr_sat_s90_64.bin")):
+            # Burst T = 0.12 (40 steps at dt=0.003)
+            flr_cfgs.extend([
+                ("flr_sat_s90_64.bin", 0.125, 5e-7, 0.9, 1, 0.003, 40, 40, 12, 4), # dT=0.12, N0=12
+                ("flr_sat_s90_64.bin", 0.125, 5e-7, 0.9, 1, 0.003, 40, 20, 12, 4), # dT=0.06, N0=12
+                ("flr_sat_s90_64.bin", 0.125, 5e-7, 0.9, 1, 0.003, 40, 20, 16, 4), # dT=0.06, N0=16
+                ("flr_sat_s90_64.bin", 0.125, 5e-7, 0.9, 1, 0.003, 40, 20, 12, 8), # dT=0.06, M=8
             ])
-        for ckpt, rhoi, fm, fu, ord_, nfl, M in flr_configs:
-            outp = os.path.join(TMP, f"flc_flr_{ckpt[:-4]}_m{fm}_u{fu}_o{ord_}_n{nfl}_M{M}")
+        if os.path.exists(os.path.join(TMP, "flr_inst_64.bin")):
+            # Burst T = 0.16 (40 steps at dt=0.004)
+            flr_cfgs.extend([
+                ("flr_inst_64.bin", 0.125, 5e-7, 0.9, 2, 0.004, 40, 20, 12, 4), # dT=0.08
+                ("flr_inst_64.bin", 0.125, 5e-7, 0.9, 2, 0.004, 40, 10, 12, 4), # dT=0.04
+                ("flr_inst_64.bin", 0.125, 5e-7, 0.9, 2, 0.004, 40,  5, 12, 4), # dT=0.02
+            ])
+        if os.path.exists(os.path.join(TMP, "rmhd_sat_nuz0_64.bin")):
+            # Burst T = 0.16 (40 steps at dt=0.004)
+            flr_cfgs.extend([
+                ("rmhd_sat_nuz0_64.bin", 0.0, 0.0, 0.0, 1, 0.004, 40, 20, 12, 4), # dT=0.08
+            ])
+        def _run_flr_cfg(cfg):
+            ckpt, rhoi, nuz, sig, fmode, dt, steps, fl_ev, n0, M = cfg
+            outp = os.path.join(TMP, f"flc_flr_{ckpt[:-4]}_n0{n0}_M{M}_fl{fl_ev}")
             cmd = [flr_bin, "-N", "64", "-Nz", "64", "-rhoi", str(rhoi), "-tau", "0.5",
-                   "-nup", "2e-7", "-nuz", "5e-7" if rhoi > 0 else "0.0", "-eps", "1.0",
-                   "-sigma", "0.9" if rhoi > 0 else "0.0",
-                   "-dt", "0.003", "-steps", "0", "-diag", "1", "-fl", "1",
-                   "-flmode", str(fm), "-flup", str(fu), "-nfl", str(nfl),
-                   "-flM", str(M), "-flord", str(ord_),
+                   "-nup", "2e-7", "-nuz", str(nuz), "-eps", "1.0", "-sigma", str(sig),
+                   "-force", str(fmode), "-kinst", "7",
+                   "-dt", str(dt), "-steps", str(steps), "-diag", str(steps),
+                   "-fl", str(fl_ev), "-flall", "1", "-flmode", "2", "-flup", "2",
+                   "-fln0", str(n0), "-flM", str(M), "-flord", "3", "-flbudget", "1",
                    "-load", os.path.join(TMP, ckpt), "-out", outp]
             subprocess.run(cmd, env=env, check=True, stdout=subprocess.DEVNULL)
-            ts = pd.read_csv(outp + "_ts.csv")
             par = pd.read_csv(outp + "_par.csv")
-            E_ex = float(ts["E"].iloc[0])
-            flr_rows.append({
-                "checkpoint": ckpt, "fl_mode": fm, "fl_up": fu, "interp_order": ord_,
-                "n_fl": nfl, "M": M,
-                "E_exact": E_ex, "sum_Efl": float(par["E_fl"].sum()),
-                "Efl_over_E": float(par["E_fl"].sum() / E_ex),
+            E_ex = float(par["Ez"].sum())
+            kref = 5 if fmode == 2 else 2
+            res_qonly = (par["dE_fl_dt"] - (par["T_fl_quad"] + par["F_fl"] - par["D_fl"])).abs().max()
+            return {
+                "checkpoint": ckpt, "N0": n0, "n_fl": n0**3, "M": M,
+                "dT": round(fl_ev * dt, 4), "T_burst": round(steps * dt, 4),
+                "Efl_over_E": float(par["E_fl"].sum() / (E_ex + 1e-30)),
                 "sum_Tfl_over_eps": float(par["T_fl"].sum()),
-                "Pi_fl2_top_over_eps": float(par.loc[par["k_z"] == 2, "Pi_fl"].values[0]),
-                "Pi_fl2_bot_over_eps": float(-par.loc[par["k_z"] <= 2, "T_fl"].sum()),
-                "Pi_fl4_top_over_eps": float(par.loc[par["k_z"] == 4, "Pi_fl"].values[0]),
-                "Pi_fl4_bot_over_eps": float(-par.loc[par["k_z"] <= 4, "T_fl"].sum()),
-            })
-        pd.DataFrame(flr_rows).to_csv(os.path.join(SUB, "conv_fieldline_flr.csv"), index=False)
+                "sum_Tfl_quad_over_eps": float(par["T_fl_quad"].sum()),
+                "sum_Tfl_lin_over_eps": float(par["T_fl_lin"].sum()),
+                "sum_Tfl_geom_over_eps": float(par["T_fl_geom"].sum()),
+                "max_abs_res_fl": float(par["res_fl"].abs().max()),
+                "max_abs_res_quad_only": float(res_qonly),
+                "k_ref": kref,
+                "Pi_fl_tot_top": float(par.loc[par["k_z"] == kref, "Pi_fl"].values[0]),
+                "Pi_fl_tot_bot": float(-par.loc[par["k_z"] <= kref, "T_fl"].sum()),
+                "Pi_fl_quad": float(par.loc[par["k_z"] == kref, "Pi_fl_quad"].values[0]),
+                "Pi_fl_lin": float(par.loc[par["k_z"] == kref, "Pi_fl_lin"].values[0]),
+                "Pi_fl_geom": float(par.loc[par["k_z"] == kref, "Pi_fl_geom"].values[0]),
+                "Pi_fl_bud": float(par.loc[par["k_z"] == kref, "Pi_fl_bud"].values[0]),
+            }
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            flr_rows = list(pool.map(_run_flr_cfg, flr_cfgs))
+        if flr_rows:
+            pd.DataFrame(flr_rows).to_csv(os.path.join(SUB, "conv_fieldline_flr.csv"), index=False)
 
     hall_rows = []
-    if os.path.exists(hall_bin) and os.path.exists(os.path.join(TMP, "hall_s90_64.bin")):
-        hall_cfgs = [
-            ("hall_s90_64.bin", 0.15, 1, 1, 1, 0,   225, 4),
-            ("hall_s90_64.bin", 0.15, 1, 1, 3, 1,   400, 4),
-            ("hall_s90_64.bin", 0.15, 2, 1, 3, 1, 13824, 4),
-            ("hall_s90_64.bin", 0.15, 2, 2, 3, 1,   512, 4),
-            ("hall_s90_64.bin", 0.15, 2, 2, 3, 1,  1728, 4),
-            ("hall_s90_64.bin", 0.15, 2, 2, 3, 1,  4096, 4),
-            ("hall_s90_64.bin", 0.15, 2, 2, 3, 1, 13824, 4),
-            ("hall_s90_64.bin", 0.15, 2, 2, 3, 1, 32768, 4),
-            ("hall_s90_64.bin", 0.15, 2, 2, 3, 1, 13824, 2),
-            ("hall_s90_64.bin", 0.15, 2, 2, 3, 1, 13824, 6),
-            ("hall_s90_64.bin", 0.15, 2, 2, 3, 1, 13824, 8),
-        ]
-        for ckpt, di, extr in [
-            ("hall_s90_64_t12.bin", 0.15, [(1,1,3,1,400,4),(2,2,3,1,4096,4),(2,2,3,1,13824,4),(2,2,3,1,32768,4),(2,2,3,1,13824,8)]),
-            ("hall_di0_s90_64_t12.bin", 0.0, [(2,2,3,1,4096,4),(2,2,3,1,13824,4),(2,2,3,1,32768,4),(2,2,3,1,13824,8)]),
-            ("hall_di0_s00_64_t8.bin", 0.0, [(2,2,3,1,13824,4),(2,2,3,1,32768,4)]),
-            ("hall_s00_64_t8.bin", 0.15, [(2,2,3,1,13824,4),(2,2,3,1,32768,4)]),
-        ]:
-            if os.path.exists(os.path.join(TMP, ckpt)):
-                for tup in extr:
-                    hall_cfgs.append((ckpt, di) + tup)
-        for ckpt, di, fm, fu, ord_, liouv, nfl, M in hall_cfgs:
-            outp = os.path.join(TMP, f"flc_hall_{ckpt[:-4]}_m{fm}_u{fu}_o{ord_}_L{liouv}_n{nfl}_M{M}")
+    if os.path.exists(hall_bin):
+        hall_cfgs = []
+        if os.path.exists(os.path.join(TMP, "hall_s90_64_t12.bin")):
+            # Burst T = 0.20 (50 steps at dt=0.004)
+            hall_cfgs.extend([
+                ("hall_s90_64_t12.bin", 0.15, 0.9, 0.004, 50, 50, 12, 4), # dT=0.20, N0=12
+                ("hall_s90_64_t12.bin", 0.15, 0.9, 0.004, 50, 25, 12, 4), # dT=0.10, N0=12
+                ("hall_s90_64_t12.bin", 0.15, 0.9, 0.004, 50, 10, 12, 4), # dT=0.04, N0=12
+                ("hall_s90_64_t12.bin", 0.15, 0.9, 0.004, 50, 25, 16, 4), # dT=0.10, N0=16
+                ("hall_s90_64_t12.bin", 0.15, 0.9, 0.004, 50, 25, 20, 4), # dT=0.10, N0=20
+                ("hall_s90_64_t12.bin", 0.15, 0.9, 0.004, 50, 25, 12, 8), # dT=0.10, M=8
+            ])
+        if os.path.exists(os.path.join(TMP, "hall_di0_s90_64_t12.bin")):
+            hall_cfgs.extend([
+                ("hall_di0_s90_64_t12.bin", 0.0, 0.9, 0.004, 50, 25, 12, 4),
+            ])
+        if os.path.exists(os.path.join(TMP, "hall_s00_64_t8.bin")):
+            hall_cfgs.extend([
+                ("hall_s00_64_t8.bin", 0.15, 0.0, 0.005, 40, 20, 12, 4), # dT=0.10
+                ("hall_s00_64_t8.bin", 0.15, 0.0, 0.005, 40, 10, 12, 4), # dT=0.05
+            ])
+        def _run_hall_cfg(cfg):
+            ckpt, di, sig, dt, steps, fl_ev, n0, M = cfg
+            steps_eff = (steps // fl_ev) * fl_ev
+            outp = os.path.join(TMP, f"flc_hall_{ckpt[:-4]}_n0{n0}_M{M}_fl{fl_ev}")
             cmd = [hall_bin, "-N", "64", "-di", str(di), "-kzdi", "7", "-nu", "2e-7",
-                   "-eps", "0.25", "-sigma", "0.9", "-dt", "0.004", "-steps", "0",
-                   "-diag", "1", "-fl", "1", "-flmode", str(fm), "-flup", str(fu),
-                   "-nfl", str(nfl), "-flM", str(M), "-flord", str(ord_), "-flliouv", str(liouv),
+                   "-eps", "0.25", "-sigma", str(sig),
+                   "-dt", str(dt), "-steps", str(steps_eff), "-diag", str(steps_eff),
+                   "-fl", str(fl_ev), "-flall", "1", "-flmode", "2", "-flup", "2",
+                   "-fln0", str(n0), "-flM", str(M), "-flord", "3", "-flliouv", "1", "-flbudget", "1",
                    "-load", os.path.join(TMP, ckpt), "-out", outp]
             subprocess.run(cmd, env=env, check=True, stdout=subprocess.DEVNULL)
-            ts = pd.read_csv(outp + "_ts.csv")
             par = pd.read_csv(outp + "_par.csv")
-            E_ex = float(ts["E"].iloc[0])
-            hall_rows.append({
-                "checkpoint": ckpt, "di": di, "fl_mode": fm, "fl_up": fu,
-                "interp_order": ord_, "liouville": liouv, "n_fl": nfl, "M": M,
-                "E_exact": E_ex, "sum_Efl": float(par["E_fl"].sum()),
-                "Efl_over_E": float(par["E_fl"].sum() / E_ex),
+            E_ex = float(par["Ez"].sum())
+            res_qonly = (par["dE_fl_dt"] - (par["T_fl_quad"] + par["F_fl"] - par["D_fl"])).abs().max() / 0.25
+            return {
+                "checkpoint": ckpt, "di": di, "N0": n0, "n_fl": n0**3, "M": M,
+                "dT": round(fl_ev * dt, 4), "T_burst": round(steps_eff * dt, 4),
+                "Efl_over_E": float(par["E_fl"].sum() / (E_ex + 1e-30)),
                 "sum_Tfl_over_eps": float(par["T_fl"].sum() / 0.25),
-                "Pi_fl2_over_eps": float(par.loc[par["k_z"] == 2, "Pi_fl"].values[0] / 0.25),
-                "Pi_fl7_top_over_eps": float(par.loc[par["k_z"] == 7, "Pi_fl"].values[0] / 0.25),
-                "Pi_fl7_bot_over_eps": float(-par.loc[par["k_z"] <= 7, "T_fl"].sum() / 0.25),
-            })
+                "sum_Tfl_quad_over_eps": float(par["T_fl_quad"].sum() / 0.25),
+                "sum_Tfl_lin_over_eps": float(par["T_fl_lin"].sum() / 0.25),
+                "sum_Tfl_geom_over_eps": float(par["T_fl_geom"].sum() / 0.25),
+                "max_abs_res_fl_over_eps": float(par["res_fl"].abs().max() / 0.25),
+                "max_abs_res_quad_only_over_eps": float(res_qonly),
+                "Pi_fl7_tot_top_over_eps": float(par.loc[par["k_z"] == 7, "Pi_fl"].values[0] / 0.25),
+                "Pi_fl7_tot_bot_over_eps": float(-par.loc[par["k_z"] <= 7, "T_fl"].sum() / 0.25),
+                "Pi_fl7_quad_over_eps": float(par.loc[par["k_z"] == 7, "Pi_fl_quad"].values[0] / 0.25),
+                "Pi_fl7_lin_over_eps": float(par.loc[par["k_z"] == 7, "Pi_fl_lin"].values[0] / 0.25),
+                "Pi_fl7_geom_over_eps": float(par.loc[par["k_z"] == 7, "Pi_fl_geom"].values[0] / 0.25),
+                "Pi_fl7_bud_over_eps": float(par.loc[par["k_z"] == 7, "Pi_fl_bud"].values[0] / 0.25),
+            }
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            hall_rows = list(pool.map(_run_hall_cfg, hall_cfgs))
         if hall_rows:
             pd.DataFrame(hall_rows).to_csv(os.path.join(SUB, "conv_fieldline_hall.csv"), index=False)
 
@@ -354,31 +410,62 @@ def main():
         ("hall_conv_192",        0.25, 0.15, True,  "hall_conv_192",        0.0),
     ]
 
+    # Load existing CSVs so non-rerun fixed-nu conv runs and non-FLR-budget runs preserve exact global columns
+    # while clearing any legacy unclosed Pi_fl columns on runs not recomputed with closed k_par budget.
+    old_flr_p = os.path.join(SUB, "summary_flr_rmhd.csv")
+    old_flr_map = {}
+    if os.path.exists(old_flr_p):
+        for r in pd.read_csv(old_flr_p).to_dict(orient="records"):
+            for k in ("Pi_fl2_over_eps", "Pi_fl4_over_eps", "Pi_fl6_over_eps", "Pi_fl8_over_eps",
+                      "Pi_fl2_quad_over_eps", "Pi_fl2_lin_over_eps", "Pi_fl2_geom_over_eps",
+                      "Pi_fl2_bud_over_eps", "sum_Tfl_over_eps", "max_abs_res_fl_over_eps",
+                      "max_abs_res_quad_only_over_eps", "Efl_hi_frac"):
+                r[k] = np.nan
+            old_flr_map[r["run"]] = r
+
+    old_hall_p = os.path.join(SUB, "summary_hall_mhd.csv")
+    old_hall_map = {}
+    if os.path.exists(old_hall_p):
+        for r in pd.read_csv(old_hall_p).to_dict(orient="records"):
+            for k in ("Pi_fl2_over_eps", "Pi_fl_di_over_eps", "Pi_fl_di_bot_over_eps", "Pi_fl_di_over_Dtot",
+                      "Pi_fl_quad_di_over_eps", "Pi_fl_lin_di_over_eps", "Pi_fl_geom_di_over_eps",
+                      "Pi_fl_bud_di_over_eps", "D_fl_gt_di_over_eps", "sum_Tfl_over_eps",
+                      "sum_Tfl_quad_over_eps", "sum_Tfl_lin_over_eps", "sum_Tfl_geom_over_eps",
+                      "sum_Ffl_over_eps", "sum_Dfl_over_eps", "sum_dEfldt_over_eps",
+                      "max_abs_res_fl_over_eps", "sum_res_fl_over_eps", "max_abs_res_quad_only_over_eps", "Efl_over_E"):
+                r[k] = np.nan
+            old_hall_map[r["run"]] = r
+
     flr_summary = []
     for r, eps in flr_runs:
         res = summarize_flr_run(r, eps_in=eps)
         if res is not None:
             flr_summary.append(res)
+        elif r in old_flr_map:
+            flr_summary.append(old_flr_map[r])
 
     hall_summary = []
-    print("\n=== 3D HALL-MHD vs PURE 3D MHD SUMMARY (eps_in = 0.25, autocorrelation-adjusted SEs) ===")
+    print("\n=== 3D HALL-MHD vs PURE 3D MHD SUMMARY (EXACT CLOSED k_par BUDGET, eps_in = 0.25) ===")
     for r, eps, di, is_c, alias, toff in hall_runs:
         res = summarize_hall_run(r, eps_in=eps, di=di, is_conv=is_c, run_alias=alias, t_offset=toff)
         if res is not None:
             hall_summary.append(res)
-            tag = "[conv]" if is_c else "[prod]"
-            print(f"{res['run']:20s} {tag} | t=[{res['t_win_start']:.1f},{res['t_end']:.1f}] E={res['E_mean']:.3f} D/e={res['Dtot_over_eps']:.3f} "
-                  f"| Piz7/e={res['Pi_z_di_over_eps']:.4f}±{res['Pi_z_di_se_over_eps']:.4f} (Piz7/D={res['Pi_z_di_over_Dtot']:.3f}) "
-                  f"| Pifl7_t={res['Pi_fl_di_over_eps']:+.4f} Pifl7_b={res['Pi_fl_di_bot_over_eps']:+.4f} sumT={res['sum_Tfl_over_eps']:+.4f}")
+            if not is_c:
+                print(f"{res['run']:20s} | t=[{res['t_win_start']:.1f},{res['t_end']:.1f}] D/e={res['Dtot_over_eps']:.3f} "
+                      f"| Piz7={res['Pi_z_di_over_eps']:.4f} "
+                      f"| Pifl7_tot={res['Pi_fl_di_over_eps']:+.4f} (q={res['Pi_fl_quad_di_over_eps']:+.4f} l={res['Pi_fl_lin_di_over_eps']:+.4f} g={res['Pi_fl_geom_di_over_eps']:+.4f} bud={res['Pi_fl_bud_di_over_eps']:+.4f}) "
+                      f"| sumT={res['sum_Tfl_over_eps']:+.4f} maxRes={res['max_abs_res_fl_over_eps']:.4f} (qOnly={res['max_abs_res_quad_only_over_eps']:.4f})")
+        elif alias in old_hall_map:
+            hall_summary.append(old_hall_map[alias])
 
     os.makedirs(SUB, exist_ok=True)
-    flr_fl_rows, hall_fl_rows = run_fieldline_convergence()
-
     if flr_summary:
         pd.DataFrame(flr_summary).to_csv(os.path.join(SUB, "summary_flr_rmhd.csv"), index=False)
     if hall_summary:
         pd.DataFrame(hall_summary).to_csv(os.path.join(SUB, "summary_hall_mhd.csv"), index=False)
+    flr_fl_rows, hall_fl_rows = run_fieldline_convergence()
 
+    # Write hall_par_profiles.csv (all 8 production runs with full closed budget columns)
     hall_frames = []
     for name in ["hall_di0_s00_64_sat", "hall_s00_64_sat",
                  "hall_di0_s50_64_sat", "hall_s50_64_sat",
@@ -392,12 +479,55 @@ def main():
     if hall_frames:
         pd.concat(hall_frames, ignore_index=True).to_csv(os.path.join(SUB, "hall_par_profiles.csv"), index=False)
 
+    # Write flr_par_profiles.csv: update rerun runs with full closed budget; clear unclosed legacy fl cols on non-rerun rows
+    old_flr_par_p = os.path.join(SUB, "flr_par_profiles.csv")
+    old_flr_par = pd.read_csv(old_flr_par_p) if os.path.exists(old_flr_par_p) else None
+    flr_par_names = ["rmhd_sat_nuz0_64", "rmhd_sat_s90_64", "rmhd_sat_s90_128",
+                     "flr_sat_s00_64", "flr_sat_s90_64", "flr_conv_128", "flr_conv_192",
+                     "flr_nuz_hi", "flr_nuz_0", "flr_inst_64"]
+    flr_frames = []
+    for name in flr_par_names:
+        df = load_par(name)
+        if df is not None and "res_fl" in df.columns:
+            sub = df.copy()
+            sub.insert(0, "run", name)
+            flr_frames.append(sub)
+        elif old_flr_par is not None and (old_flr_par["run"] == name).any():
+            sub = old_flr_par.loc[old_flr_par["run"] == name].copy()
+            for col in ("E_fl", "T_fl", "Pi_fl"):
+                if col in sub.columns:
+                    sub[col] = np.nan
+            flr_frames.append(sub)
+    if flr_frames:
+        pd.concat(flr_frames, ignore_index=True).to_csv(os.path.join(SUB, "flr_par_profiles.csv"), index=False)
+
     ab_src = os.path.join(TMP, "analytical_bounds.json")
     if os.path.exists(ab_src):
         with open(ab_src) as fsrc, open(os.path.join(SUB, "analytical_bounds.json"), "w") as fdst:
             fdst.write(fsrc.read())
 
-    print(f"\nSaved updated summaries & profiles to {SUB}/.")
+    # Rebuild summary_results.json consistently from all CSVs
+    def csv_records(fname):
+        p = os.path.join(SUB, fname)
+        if not os.path.exists(p):
+            return []
+        df = pd.read_csv(p)
+        return json.loads(df.to_json(orient="records"))
+
+    summary_json = {
+        "flr_rmhd": csv_records("summary_flr_rmhd.csv"),
+        "hall_mhd": csv_records("summary_hall_mhd.csv"),
+        "conv_flr_t012": csv_records("conv_flr_t012.csv"),
+        "conv_flr_t120": csv_records("conv_flr_t120.csv"),
+        "conv_hall_t040": csv_records("conv_hall_t040.csv"),
+        "conv_hall_t240": csv_records("conv_hall_t240.csv"),
+        "conv_fieldline_flr": csv_records("conv_fieldline_flr.csv"),
+        "conv_fieldline_hall": csv_records("conv_fieldline_hall.csv"),
+    }
+    with open(os.path.join(SUB, "summary_results.json"), "w") as f:
+        json.dump(summary_json, f, indent=2)
+
+    print(f"\nSaved updated summaries, profiles, and summary_results.json to {SUB}/.")
 
 
 if __name__ == "__main__":

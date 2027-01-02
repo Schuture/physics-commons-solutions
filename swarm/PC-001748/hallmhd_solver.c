@@ -55,7 +55,7 @@ typedef struct {
     int hyper_ord; /* dissipation: nu_iso k^{2*ord} + nu_perp k_perp^{2*ord} + nu_z k_z^{2*ord} */
     double eps_in, sigma_eps, E0_init;
     double dt;
-    int nsteps, diag_every, fl_every, n_fl, fl_M, fl_ord, fl_liouv, fl_mode, fl_up, kz_di_arg;
+    int nsteps, diag_every, fl_every, n_fl, fl_M, fl_ord, fl_liouv, fl_mode, fl_up, fl_budget, fl_all, kz_di_arg;
     double k_cut_low;
     int force_mode, init_mode;
     unsigned int seed;
@@ -963,6 +963,487 @@ static void compute_hall_fieldline(HallSolver *S, cplx * const Nu[3], cplx * con
     }
 }
 
+/* =========================================================================
+ * Exact Closed k_parallel Field-Line Energy Budget (AVX2-friendly AoS):
+ *   d/dt E_FL(k_par) = T_FL^quad(k_par) + T_FL^lin(k_par) + T_FL^geom(k_par)
+ *                      + F_FL(k_par) - D_FL(k_par)
+ * Includes linear guide-field (d/dz) terms L and time dependence of field lines
+ * via contiguous trapezoidal telescoping:
+ *   Delta E_n = Delta E_n^Eul + Delta E_n^geom
+ *   Delta E_n^geom = 0.5 * [(E[q_{n-1}, B_n] - E[q_{n-1}, B_{n-1}])
+ *                         + (E[q_n,     B_n] - E[q_n,     B_{n-1}])]
+ *   Delta E_n^Eul  = 0.5 * [(E[q_n, B_{n-1}] - E[q_{n-1}, B_{n-1}])
+ *                         + (E[q_n, B_n]     - E[q_{n-1}, B_n])]
+ * ========================================================================= */
+typedef struct {
+    int ix[4], iy[4], iz[4];
+    double wx[4], wy[4], wz[4];
+} FlStencil;
+
+static inline void fl_make_stencil(int Ux, int Uy, int Uz, double x, double y, double z, FlStencil *st) {
+    const double inv2pi = 1.0 / (2.0 * M_PI);
+    double gx = fmod(x * inv2pi, 1.0); if (gx < 0.0) gx += 1.0; gx *= Ux;
+    double gy = fmod(y * inv2pi, 1.0); if (gy < 0.0) gy += 1.0; gy *= Uy;
+    double gz = fmod(z * inv2pi, 1.0); if (gz < 0.0) gz += 1.0; gz *= Uz;
+    int i0 = (int)floor(gx), j0 = (int)floor(gy), k0 = (int)floor(gz);
+    lagrange4_w(gx - i0, st->wx);
+    lagrange4_w(gy - j0, st->wy);
+    lagrange4_w(gz - k0, st->wz);
+    for (int m = 0; m < 4; m++) {
+        st->ix[m] = (i0 + m - 1 + Ux) % Ux;
+        st->iy[m] = (j0 + m - 1 + Uy) % Uy;
+        st->iz[m] = (k0 + m - 1 + Uz) % Uz;
+    }
+}
+
+static inline void fl_eval_aos3(const double *A, int Uy, int Uz, const FlStencil *st, double out[3]) {
+    out[0] = out[1] = out[2] = 0.0;
+    double wz0 = st->wz[0], wz1 = st->wz[1], wz2 = st->wz[2], wz3 = st->wz[3];
+    int iz0 = st->iz[0], iz1 = st->iz[1], iz2 = st->iz[2], iz3 = st->iz[3];
+    for (int a = 0; a < 4; a++) {
+        double wxa = st->wx[a];
+        size_t bx = (size_t)st->ix[a] * Uy;
+        for (int b = 0; b < 4; b++) {
+            double wab = wxa * st->wy[b];
+            size_t row = (bx + st->iy[b]) * Uz;
+            const double *p0 = A + (row + iz0) * 3;
+            const double *p1 = A + (row + iz1) * 3;
+            const double *p2 = A + (row + iz2) * 3;
+            const double *p3 = A + (row + iz3) * 3;
+            double w0 = wab*wz0, w1 = wab*wz1, w2 = wab*wz2, w3 = wab*wz3;
+            out[0] += w0*p0[0] + w1*p1[0] + w2*p2[0] + w3*p3[0];
+            out[1] += w0*p0[1] + w1*p1[1] + w2*p2[1] + w3*p3[1];
+            out[2] += w0*p0[2] + w1*p1[2] + w2*p2[2] + w3*p3[2];
+        }
+    }
+}
+
+static inline void fl_eval_aos6(const double *A, int Uy, int Uz, const FlStencil *st, double out[6]) {
+    for (int c = 0; c < 6; c++) out[c] = 0.0;
+    double wz0 = st->wz[0], wz1 = st->wz[1], wz2 = st->wz[2], wz3 = st->wz[3];
+    int iz0 = st->iz[0], iz1 = st->iz[1], iz2 = st->iz[2], iz3 = st->iz[3];
+    for (int a = 0; a < 4; a++) {
+        double wxa = st->wx[a];
+        size_t bx = (size_t)st->ix[a] * Uy;
+        for (int b = 0; b < 4; b++) {
+            double wab = wxa * st->wy[b];
+            size_t row = (bx + st->iy[b]) * Uz;
+            const double *p0 = A + (row + iz0) * 6;
+            const double *p1 = A + (row + iz1) * 6;
+            const double *p2 = A + (row + iz2) * 6;
+            const double *p3 = A + (row + iz3) * 6;
+            double w0 = wab*wz0, w1 = wab*wz1, w2 = wab*wz2, w3 = wab*wz3;
+            for (int c = 0; c < 6; c++) out[c] += w0*p0[c] + w1*p1[c] + w2*p2[c] + w3*p3[c];
+        }
+    }
+}
+
+static inline void fl_eval_aos24(const double *A, int Uy, int Uz, const FlStencil *st, double out[24]) {
+    for (int c = 0; c < 24; c++) out[c] = 0.0;
+    double wz0 = st->wz[0], wz1 = st->wz[1], wz2 = st->wz[2], wz3 = st->wz[3];
+    int iz0 = st->iz[0], iz1 = st->iz[1], iz2 = st->iz[2], iz3 = st->iz[3];
+    for (int a = 0; a < 4; a++) {
+        double wxa = st->wx[a];
+        size_t bx = (size_t)st->ix[a] * Uy;
+        for (int b = 0; b < 4; b++) {
+            double wab = wxa * st->wy[b];
+            size_t row = (bx + st->iy[b]) * Uz;
+            const double *p0 = A + (row + iz0) * 24;
+            const double *p1 = A + (row + iz1) * 24;
+            const double *p2 = A + (row + iz2) * 24;
+            const double *p3 = A + (row + iz3) * 24;
+            double w0 = wab*wz0, w1 = wab*wz1, w2 = wab*wz2, w3 = wab*wz3;
+            for (int c = 0; c < 24; c++) out[c] += w0*p0[c] + w1*p1[c] + w2*p2[c] + w3*p3[c];
+        }
+    }
+}
+
+static inline void fl_eval_Bhat_aos(const double *B_aos, int Ux, int Uy, int Uz,
+                                    double x, double y, double z, double dir,
+                                    double out[3], double *Bmag_out) {
+    FlStencil st;
+    fl_make_stencil(Ux, Uy, Uz, x, y, z, &st);
+    double bv[3];
+    fl_eval_aos3(B_aos, Uy, Uz, &st, bv);
+    double b = sqrt(bv[0]*bv[0] + bv[1]*bv[1] + bv[2]*bv[2]);
+    double bs = (b > 1e-6) ? b : 1e-6;
+    double inv = dir / bs;
+    out[0] = bv[0] * inv; out[1] = bv[1] * inv; out[2] = bv[2] * inv;
+    if (Bmag_out) *Bmag_out = bs;
+}
+
+static inline void fl_rk4_step_aos(const double *B_aos, int Ux, int Uy, int Uz,
+                                   double *x, double *y, double *z, double ds, double dir,
+                                   const double k1_in[3], double bhat_end_out[3], double *Bmag_end_out) {
+    double k2[3], k3[3], k4[3];
+    fl_eval_Bhat_aos(B_aos, Ux, Uy, Uz, *x + 0.5*ds*k1_in[0], *y + 0.5*ds*k1_in[1], *z + 0.5*ds*k1_in[2], dir, k2, NULL);
+    fl_eval_Bhat_aos(B_aos, Ux, Uy, Uz, *x + 0.5*ds*k2[0],    *y + 0.5*ds*k2[1],    *z + 0.5*ds*k2[2],    dir, k3, NULL);
+    fl_eval_Bhat_aos(B_aos, Ux, Uy, Uz, *x + ds*k3[0],        *y + ds*k3[1],        *z + ds*k3[2],        dir, k4, NULL);
+    *x += (ds / 6.0) * (k1_in[0] + 2.0*k2[0] + 2.0*k3[0] + k4[0]);
+    *y += (ds / 6.0) * (k1_in[1] + 2.0*k2[1] + 2.0*k3[1] + k4[1]);
+    *z += (ds / 6.0) * (k1_in[2] + 2.0*k2[2] + 2.0*k3[2] + k4[2]);
+    fl_eval_Bhat_aos(B_aos, Ux, Uy, Uz, *x, *y, *z, dir, bhat_end_out, Bmag_end_out);
+}
+
+typedef struct {
+    int N0, M, fl_up, Ux, Uy, Uz, Ns, Nsc, Kfl_max, nlines;
+    size_t Ur, Uc;
+    double *win;
+    fftw_plan plan_up, p1d;
+    cplx *cbuf_up;
+    double *rtmp_up, *tmp_in;
+    cplx *tmp_out;
+    double *B_aos, *Q_cur_aos, *Q_prev_aos, *R_aos;
+    float *tx_prev, *ty_prev, *tz_prev, *tj_prev;
+    float *tx_cur,  *ty_cur,  *tz_cur,  *tj_cur;
+    double W_prev, W_cur;
+    int has_prev, nblocks;
+    double T_span;
+    double *E_start, *E_prev, *E_cur;
+    double *Tq_prev, *Tl_prev, *F_prev, *D_prev;
+    double *E_int, *Tq_int, *Tl_int, *Tg_int, *F_int, *D_int, *Eul_int;
+    cplx *Lu[3], *Lb[3], *Fu[3], *Fb[3], *Du[3], *Db[3];
+} HallFlBudget;
+
+static void init_hall_flbudget(HallFlBudget *B, const HallSolver *S, int Kfl_max) {
+    memset(B, 0, sizeof(*B));
+    B->N0 = (int)round(cbrt((double)S->P.n_fl));
+    if (B->N0 < 4) B->N0 = 4;
+    B->nlines = B->N0 * B->N0 * B->N0;
+    B->M = S->P.fl_M;
+    B->fl_up = (S->P.fl_up >= 2) ? S->P.fl_up : 1;
+    B->Ux = B->fl_up * S->P.Nx; B->Uy = B->fl_up * S->P.Ny; B->Uz = B->fl_up * S->P.Nz;
+    B->Ns = B->M * S->P.Nz; B->Nsc = B->Ns / 2 + 1;
+    B->Kfl_max = Kfl_max;
+    int Uzc = B->Uz / 2 + 1;
+    B->Ur = (size_t)B->Ux * B->Uy * B->Uz;
+    B->Uc = (size_t)B->Ux * B->Uy * Uzc;
+
+    B->win = malloc(B->Ns * sizeof(double));
+    double w2s = 0.0;
+    for (int s = 0; s < B->Ns; s++) {
+        double v = 0.5 * (1.0 - cos(2.0 * M_PI * s / (double)B->Ns));
+        B->win[s] = v; w2s += v * v;
+    }
+    double wn = sqrt((double)B->Ns / w2s);
+    for (int s = 0; s < B->Ns; s++) B->win[s] *= wn;
+
+    B->cbuf_up = fftw_malloc(B->Uc * sizeof(cplx));
+    B->rtmp_up = fftw_malloc(B->Ur * sizeof(double));
+    B->plan_up = fftw_plan_dft_c2r_3d(B->Ux, B->Uy, B->Uz, (fftw_complex *)B->cbuf_up, B->rtmp_up, FFTW_ESTIMATE);
+    fftw_plan_with_nthreads(1);
+    B->tmp_in = fftw_malloc(B->Ns * sizeof(double));
+    B->tmp_out = fftw_malloc(B->Nsc * sizeof(cplx));
+    B->p1d = fftw_plan_dft_r2c_1d(B->Ns, B->tmp_in, (fftw_complex *)B->tmp_out, FFTW_ESTIMATE);
+    fftw_plan_with_nthreads(omp_get_max_threads());
+
+    B->B_aos      = malloc(B->Ur * 3  * sizeof(double));
+    B->Q_cur_aos  = malloc(B->Ur * 6  * sizeof(double));
+    B->Q_prev_aos = malloc(B->Ur * 6  * sizeof(double));
+    B->R_aos      = malloc(B->Ur * 24 * sizeof(double));
+
+    size_t ntraj = (size_t)B->nlines * B->Ns;
+    B->tx_prev = malloc(ntraj * sizeof(float)); B->ty_prev = malloc(ntraj * sizeof(float));
+    B->tz_prev = malloc(ntraj * sizeof(float)); B->tj_prev = malloc(ntraj * sizeof(float));
+    B->tx_cur  = malloc(ntraj * sizeof(float)); B->ty_cur  = malloc(ntraj * sizeof(float));
+    B->tz_cur  = malloc(ntraj * sizeof(float)); B->tj_cur  = malloc(ntraj * sizeof(float));
+
+    int K1 = Kfl_max + 1;
+    B->E_start = calloc(K1, sizeof(double)); B->E_prev = calloc(K1, sizeof(double)); B->E_cur = calloc(K1, sizeof(double));
+    B->Tq_prev = calloc(K1, sizeof(double)); B->Tl_prev = calloc(K1, sizeof(double));
+    B->F_prev  = calloc(K1, sizeof(double)); B->D_prev  = calloc(K1, sizeof(double));
+    B->E_int   = calloc(K1, sizeof(double)); B->Tq_int  = calloc(K1, sizeof(double)); B->Tl_int = calloc(K1, sizeof(double));
+    B->Tg_int  = calloc(K1, sizeof(double)); B->F_int   = calloc(K1, sizeof(double)); B->D_int  = calloc(K1, sizeof(double));
+    B->Eul_int = calloc(K1, sizeof(double));
+    for (int d = 0; d < 3; d++) {
+        B->Lu[d] = fftw_malloc(S->P.Ncplx * sizeof(cplx)); B->Lb[d] = fftw_malloc(S->P.Ncplx * sizeof(cplx));
+        B->Fu[d] = fftw_malloc(S->P.Ncplx * sizeof(cplx)); B->Fb[d] = fftw_malloc(S->P.Ncplx * sizeof(cplx));
+        B->Du[d] = fftw_malloc(S->P.Ncplx * sizeof(cplx)); B->Db[d] = fftw_malloc(S->P.Ncplx * sizeof(cplx));
+    }
+}
+
+static void pack_field_aos(const HallSolver *S, HallFlBudget *B, const cplx *in, double *aos, int stride, int col, double add_const) {
+    if (B->fl_up == 1) {
+        size_t Nc = S->P.Ncplx;
+        #pragma omp parallel for schedule(static)
+        for (size_t idx = 0; idx < Nc; idx++) B->cbuf_up[idx] = S->mask[idx] ? in[idx] : 0.0;
+        fftw_execute_dft_c2r(B->plan_up, (fftw_complex *)B->cbuf_up, B->rtmp_up);
+    } else {
+        upsample_c2r_hall(in, S->mask, S->P.Nx, S->P.Ny, S->P.Nz, B->Ux, B->Uy, B->Uz, B->plan_up, B->cbuf_up, B->rtmp_up);
+    }
+    size_t Ur = B->Ur;
+    #pragma omp parallel for schedule(static)
+    for (size_t m = 0; m < Ur; m++) aos[m * stride + col] = B->rtmp_up[m] + add_const;
+}
+
+static void sample_hall_flbudget(HallSolver *S, HallFlBudget *B, double dT_block) {
+    int Nx = S->P.Nx, Ny = S->P.Ny, Nz = S->P.Nz, Nzc = S->P.Nzc;
+    size_t Nc = S->P.Ncplx;
+    double di = S->P.di;
+
+    /* 1. Compute pure quadratic N = (k1u, k1b) and N+F = (k2u, k2b), plus L, F, D in Fourier space */
+    compute_hall_rhs(S, S->u, S->b, S->k1u, S->k1b, 0, NULL, NULL);
+    compute_hall_rhs(S, S->u, S->b, S->k2u, S->k2b, 1, NULL, NULL);
+    #pragma omp parallel for schedule(static)
+    for (size_t idx = 0; idx < Nc; idx++) {
+        if (!S->mask[idx]) {
+            for (int d = 0; d < 3; d++) B->Lu[d][idx]=B->Lb[d][idx]=B->Fu[d][idx]=B->Fb[d][idx]=B->Du[d][idx]=B->Db[d][idx]=0.0;
+            continue;
+        }
+        int i = (int)(idx / ((size_t)Ny * Nzc)), j = (int)((idx / Nzc) % Ny), k = (int)(idx % Nzc);
+        double kx = S->kx_arr[i], ky = S->ky_arr[j], kz = S->kz_arr[k];
+        double diss = get_diss(S, kx, ky, kz);
+        cplx jk[3] = {
+            I * (ky * S->b[2][idx] - kz * S->b[1][idx]),
+            I * (kz * S->b[0][idx] - kx * S->b[2][idx]),
+            I * (kx * S->b[1][idx] - ky * S->b[0][idx])
+        };
+        for (int d = 0; d < 3; d++) {
+            B->Lu[d][idx] = I * kz * S->b[d][idx];
+            B->Lb[d][idx] = I * kz * S->u[d][idx] - I * kz * di * jk[d];
+            B->Fu[d][idx] = S->k2u[d][idx] - S->k1u[d][idx];
+            B->Fb[d][idx] = S->k2b[d][idx] - S->k1b[d][idx];
+            B->Du[d][idx] = diss * S->u[d][idx];
+            B->Db[d][idx] = diss * S->b[d][idx];
+        }
+    }
+
+    /* 2. Upsample and pack AoS buffers */
+    for (int d = 0; d < 3; d++) {
+        pack_field_aos(S, B, S->u[d],   B->Q_cur_aos, 6, d,     0.0);
+        pack_field_aos(S, B, S->b[d],   B->Q_cur_aos, 6, d + 3, 0.0);
+        pack_field_aos(S, B, S->b[d],   B->B_aos,     3, d,     (d == 2) ? 1.0 : 0.0);
+        pack_field_aos(S, B, S->k1u[d], B->R_aos,    24, d,      0.0);
+        pack_field_aos(S, B, S->k1b[d], B->R_aos,    24, d + 3,  0.0);
+        pack_field_aos(S, B, B->Lu[d],  B->R_aos,    24, d + 6,  0.0);
+        pack_field_aos(S, B, B->Lb[d],  B->R_aos,    24, d + 9,  0.0);
+        pack_field_aos(S, B, B->Fu[d],  B->R_aos,    24, d + 12, 0.0);
+        pack_field_aos(S, B, B->Fb[d],  B->R_aos,    24, d + 15, 0.0);
+        pack_field_aos(S, B, B->Du[d],  B->R_aos,    24, d + 18, 0.0);
+        pack_field_aos(S, B, B->Db[d],  B->R_aos,    24, d + 21, 0.0);
+    }
+
+    int N0 = B->N0, Ns = B->Ns, Nsc = B->Nsc, half = Ns / 2, nlines = B->nlines;
+    int Ux = B->Ux, Uy = B->Uy, Uz = B->Uz, M = B->M, Kfl_max = B->Kfl_max;
+    double ds = 2.0 * M_PI / (double)Nz;
+    int has_prev = B->has_prev;
+    int use_liouv = S->P.fl_liouv;
+
+    double *E_m = calloc(Nsc, sizeof(double)), *E01_m = calloc(Nsc, sizeof(double));
+    double *Tq_m = calloc(Nsc, sizeof(double)), *Tl_m = calloc(Nsc, sizeof(double));
+    double *F_m = calloc(Nsc, sizeof(double)), *D_m = calloc(Nsc, sizeof(double));
+    double W_sum = 0.0;
+
+    /* 3. Single pass: trace B_cur ONCE, save trajectory, project E_cur, E01, Tq, Tl, F, D */
+    #pragma omp parallel
+    {
+        double *arr_q[6], *arr_qp[6], *arr_r[24];
+        cplx *hat_q[6], *hat_r[6];
+        for (int c = 0; c < 6; c++) {
+            arr_q[c] = fftw_malloc(Ns * sizeof(double));
+            arr_qp[c] = has_prev ? fftw_malloc(Ns * sizeof(double)) : NULL;
+            hat_q[c] = fftw_malloc(Nsc * sizeof(cplx));
+            hat_r[c] = fftw_malloc(Nsc * sizeof(cplx));
+        }
+        for (int c = 0; c < 24; c++) arr_r[c] = fftw_malloc(Ns * sizeof(double));
+        double *El = calloc(Nsc, sizeof(double)), *E01l = calloc(Nsc, sizeof(double));
+        double *Tql = calloc(Nsc, sizeof(double)), *Tll = calloc(Nsc, sizeof(double));
+        double *Fl = calloc(Nsc, sizeof(double)), *Dl = calloc(Nsc, sizeof(double));
+        double Wl = 0.0;
+
+        #pragma omp for schedule(static)
+        for (int il = 0; il < nlines; il++) {
+            int ix0 = il / (N0 * N0), iy0 = (il / N0) % N0, iz0 = il % N0;
+            double x0 = 2.0 * M_PI * (double)ix0 / (double)N0;
+            double y0 = 2.0 * M_PI * (double)iy0 / (double)N0;
+            double z0 = 2.0 * M_PI * (double)iz0 / (double)N0;
+            size_t base = (size_t)il * Ns;
+
+            double b0_f[3], b0_b[3], B0_mag;
+            fl_eval_Bhat_aos(B->B_aos, Ux, Uy, Uz, x0, y0, z0, +1.0, b0_f, &B0_mag);
+            b0_b[0] = -b0_f[0]; b0_b[1] = -b0_f[1]; b0_b[2] = -b0_f[2];
+
+            #define DO_SAMP_AOS(SI, XX, YY, ZZ, SQJ) do { \
+                double _w = B->win[SI] * (SQJ); \
+                Wl += _w * _w; \
+                B->tx_cur[base + (SI)] = (float)(XX); \
+                B->ty_cur[base + (SI)] = (float)(YY); \
+                B->tz_cur[base + (SI)] = (float)(ZZ); \
+                B->tj_cur[base + (SI)] = (float)(SQJ); \
+                FlStencil _st; \
+                fl_make_stencil(Ux, Uy, Uz, (XX), (YY), (ZZ), &_st); \
+                double _qv[6], _rv[24]; \
+                fl_eval_aos6(B->Q_cur_aos, Uy, Uz, &_st, _qv); \
+                for (int _c = 0; _c < 6; _c++) arr_q[_c][SI] = _w * _qv[_c]; \
+                if (has_prev) { \
+                    double _qpv[6]; \
+                    fl_eval_aos6(B->Q_prev_aos, Uy, Uz, &_st, _qpv); \
+                    for (int _c = 0; _c < 6; _c++) arr_qp[_c][SI] = _w * _qpv[_c]; \
+                } \
+                fl_eval_aos24(B->R_aos, Uy, Uz, &_st, _rv); \
+                for (int _c = 0; _c < 24; _c++) arr_r[_c][SI] = _w * _rv[_c]; \
+            } while (0)
+
+            DO_SAMP_AOS(half, x0, y0, z0, 1.0);
+            {
+                double x = x0, y = y0, z = z0, bh[3] = {b0_f[0], b0_f[1], b0_f[2]}, Bmag;
+                for (int s = half + 1; s < Ns; s++) {
+                    double bh_next[3];
+                    fl_rk4_step_aos(B->B_aos, Ux, Uy, Uz, &x, &y, &z, ds, +1.0, bh, bh_next, &Bmag);
+                    bh[0] = bh_next[0]; bh[1] = bh_next[1]; bh[2] = bh_next[2];
+                    double sqJ = use_liouv ? sqrt(B0_mag / Bmag) : 1.0;
+                    DO_SAMP_AOS(s, x, y, z, sqJ);
+                }
+            }
+            {
+                double x = x0, y = y0, z = z0, bh[3] = {b0_b[0], b0_b[1], b0_b[2]}, Bmag;
+                for (int s = half - 1; s >= 0; s--) {
+                    double bh_next[3];
+                    fl_rk4_step_aos(B->B_aos, Ux, Uy, Uz, &x, &y, &z, ds, -1.0, bh, bh_next, &Bmag);
+                    bh[0] = bh_next[0]; bh[1] = bh_next[1]; bh[2] = bh_next[2];
+                    double sqJ = use_liouv ? sqrt(B0_mag / Bmag) : 1.0;
+                    DO_SAMP_AOS(s, x, y, z, sqJ);
+                }
+            }
+            #undef DO_SAMP_AOS
+
+            double invNs2 = 1.0 / ((double)Ns * (double)Ns);
+            for (int c = 0; c < 6; c++) fftw_execute_dft_r2c(B->p1d, arr_q[c], (fftw_complex *)hat_q[c]);
+            for (int m = 0; m < Nsc; m++) {
+                double wt = (m == 0 || m == Ns / 2) ? 1.0 : 2.0;
+                double sc = 0.5 * wt * invNs2, ee = 0.0;
+                for (int c = 0; c < 6; c++)
+                    ee += creal(hat_q[c][m])*creal(hat_q[c][m]) + cimag(hat_q[c][m])*cimag(hat_q[c][m]);
+                El[m] += sc * ee;
+            }
+            if (has_prev) {
+                for (int c = 0; c < 6; c++) fftw_execute_dft_r2c(B->p1d, arr_qp[c], (fftw_complex *)hat_r[c]);
+                for (int m = 0; m < Nsc; m++) {
+                    double wt = (m == 0 || m == Ns / 2) ? 1.0 : 2.0;
+                    double sc = 0.5 * wt * invNs2, ee = 0.0;
+                    for (int c = 0; c < 6; c++)
+                        ee += creal(hat_r[c][m])*creal(hat_r[c][m]) + cimag(hat_r[c][m])*cimag(hat_r[c][m]);
+                    E01l[m] += sc * ee;
+                }
+            }
+            double *dests[4] = {Tql, Tll, Fl, Dl};
+            for (int blk = 0; blk < 4; blk++) {
+                for (int c = 0; c < 6; c++) fftw_execute_dft_r2c(B->p1d, arr_r[blk*6 + c], (fftw_complex *)hat_r[c]);
+                for (int m = 0; m < Nsc; m++) {
+                    double wt = (m == 0 || m == Ns / 2) ? 1.0 : 2.0;
+                    double sc = wt * invNs2, tt = 0.0;
+                    for (int c = 0; c < 6; c++)
+                        tt += creal(hat_q[c][m])*creal(hat_r[c][m]) + cimag(hat_q[c][m])*cimag(hat_r[c][m]);
+                    dests[blk][m] += sc * tt;
+                }
+            }
+        }
+        #pragma omp critical
+        {
+            W_sum += Wl;
+            for (int m = 0; m < Nsc; m++) {
+                E_m[m] += El[m] / nlines;
+                if (has_prev) E01_m[m] += E01l[m] / nlines;
+                Tq_m[m] += Tql[m] / nlines; Tl_m[m] += Tll[m] / nlines;
+                F_m[m]  += Fl[m] / nlines;  D_m[m]  += Dl[m] / nlines;
+            }
+        }
+        for (int c = 0; c < 6; c++) { fftw_free(arr_q[c]); if (arr_qp[c]) fftw_free(arr_qp[c]); fftw_free(hat_q[c]); fftw_free(hat_r[c]); }
+        for (int c = 0; c < 24; c++) fftw_free(arr_r[c]);
+        free(El); free(E01l); free(Tql); free(Tll); free(Fl); free(Dl);
+    }
+
+    B->W_cur = W_sum / ((double)nlines * (double)Ns);
+    double invW = 1.0 / B->W_cur;
+    double *Tq_c = calloc(Kfl_max + 1, sizeof(double)), *Tl_c = calloc(Kfl_max + 1, sizeof(double));
+    double *F_c  = calloc(Kfl_max + 1, sizeof(double)), *D_c  = calloc(Kfl_max + 1, sizeof(double));
+    double *E01  = calloc(Kfl_max + 1, sizeof(double));
+    for (int k = 0; k <= Kfl_max; k++) B->E_cur[k] = 0.0;
+    for (int m = 0; m < Nsc; m++) {
+        int K = (int)floor((double)m / (double)M + 0.5);
+        if (K > Kfl_max) K = Kfl_max;
+        B->E_cur[K] += E_m[m] * invW;
+        if (has_prev) E01[K] += E01_m[m] * invW;
+        Tq_c[K] += Tq_m[m] * invW; Tl_c[K] += Tl_m[m] * invW;
+        F_c[K]  += F_m[m]  * invW; D_c[K]  += D_m[m]  * invW;
+    }
+
+    if (!has_prev) {
+        memcpy(B->E_start, B->E_cur, (Kfl_max + 1) * sizeof(double));
+    } else {
+        /* 4. Evaluate E10 = E[q_cur, B_prev] along CACHED trajectory (ZERO RK4 tracing) */
+        double *E10_m = calloc(Nsc, sizeof(double));
+        #pragma omp parallel
+        {
+            double *arr_q[6]; cplx *hat_q[6];
+            for (int c = 0; c < 6; c++) { arr_q[c] = fftw_malloc(Ns*sizeof(double)); hat_q[c] = fftw_malloc(Nsc*sizeof(cplx)); }
+            double *El = calloc(Nsc, sizeof(double));
+            #pragma omp for schedule(static)
+            for (int il = 0; il < nlines; il++) {
+                size_t base = (size_t)il * Ns;
+                for (int s = 0; s < Ns; s++) {
+                    double _w = B->win[s] * (double)B->tj_prev[base + s];
+                    FlStencil _st;
+                    fl_make_stencil(Ux, Uy, Uz, (double)B->tx_prev[base+s], (double)B->ty_prev[base+s], (double)B->tz_prev[base+s], &_st);
+                    double _qv[6];
+                    fl_eval_aos6(B->Q_cur_aos, Uy, Uz, &_st, _qv);
+                    for (int c = 0; c < 6; c++) arr_q[c][s] = _w * _qv[c];
+                }
+                double invNs2 = 1.0 / ((double)Ns * (double)Ns);
+                for (int c = 0; c < 6; c++) fftw_execute_dft_r2c(B->p1d, arr_q[c], (fftw_complex *)hat_q[c]);
+                for (int m = 0; m < Nsc; m++) {
+                    double wt = (m == 0 || m == Ns / 2) ? 1.0 : 2.0;
+                    double sc = 0.5 * wt * invNs2, ee = 0.0;
+                    for (int c = 0; c < 6; c++)
+                        ee += creal(hat_q[c][m])*creal(hat_q[c][m]) + cimag(hat_q[c][m])*cimag(hat_q[c][m]);
+                    El[m] += sc * ee;
+                }
+            }
+            #pragma omp critical
+            { for (int m = 0; m < Nsc; m++) E10_m[m] += El[m] / nlines; }
+            for (int c = 0; c < 6; c++) { fftw_free(arr_q[c]); fftw_free(hat_q[c]); }
+            free(El);
+        }
+        double *E10 = calloc(Kfl_max + 1, sizeof(double));
+        double invWp = 1.0 / B->W_prev;
+        for (int m = 0; m < Nsc; m++) {
+            int K = (int)floor((double)m / (double)M + 0.5);
+            if (K > Kfl_max) K = Kfl_max;
+            E10[K] += E10_m[m] * invWp;
+        }
+        for (int k = 0; k <= Kfl_max; k++) {
+            B->E_int[k]   += 0.5 * (B->E_prev[k]  + B->E_cur[k]) * dT_block;
+            B->Tq_int[k]  += 0.5 * (B->Tq_prev[k] + Tq_c[k])     * dT_block;
+            B->Tl_int[k]  += 0.5 * (B->Tl_prev[k] + Tl_c[k])     * dT_block;
+            B->F_int[k]   += 0.5 * (B->F_prev[k]  + F_c[k])      * dT_block;
+            B->D_int[k]   += 0.5 * (B->D_prev[k]  + D_c[k])      * dT_block;
+            B->Eul_int[k] += 0.5 * ((E10[k] - B->E_prev[k]) + (B->E_cur[k] - E01[k]));
+            B->Tg_int[k]  += 0.5 * ((E01[k] - B->E_prev[k]) + (B->E_cur[k] - E10[k]));
+        }
+        B->T_span += dT_block;
+        B->nblocks++;
+        free(E10_m); free(E10);
+    }
+
+    /* Swap cur <-> prev buffers */
+    float *tf;
+    tf = B->tx_prev; B->tx_prev = B->tx_cur; B->tx_cur = tf;
+    tf = B->ty_prev; B->ty_prev = B->ty_cur; B->ty_cur = tf;
+    tf = B->tz_prev; B->tz_prev = B->tz_cur; B->tz_cur = tf;
+    tf = B->tj_prev; B->tj_prev = B->tj_cur; B->tj_cur = tf;
+    double *td = B->Q_prev_aos; B->Q_prev_aos = B->Q_cur_aos; B->Q_cur_aos = td;
+    B->W_prev = B->W_cur;
+    memcpy(B->E_prev,  B->E_cur, (Kfl_max + 1) * sizeof(double));
+    memcpy(B->Tq_prev, Tq_c,     (Kfl_max + 1) * sizeof(double));
+    memcpy(B->Tl_prev, Tl_c,     (Kfl_max + 1) * sizeof(double));
+    memcpy(B->F_prev,  F_c,      (Kfl_max + 1) * sizeof(double));
+    memcpy(B->D_prev,  D_c,      (Kfl_max + 1) * sizeof(double));
+    B->has_prev = 1;
+
+    free(E_m); free(E01_m); free(Tq_m); free(Tl_m); free(F_m); free(D_m);
+    free(Tq_c); free(Tl_c); free(F_c); free(D_c); free(E01);
+}
+
 static void save_state_hall(const HallSolver *S, const char *path) {
     FILE *f = fopen(path, "wb");
     if (!f) { fprintf(stderr, "ERROR opening %s for write\n", path); return; }
@@ -1114,7 +1595,7 @@ int main(int argc, char **argv) {
     P.eps_in = 0.05; P.sigma_eps = 0.0; P.E0_init = 0.24;
     P.dt = 0.005; P.nsteps = 1000;
     P.diag_every = 100; P.fl_every = 500;
-    P.n_fl = 13824; P.fl_M = 4; P.fl_ord = 3; P.fl_liouv = 1; P.fl_mode = 2; P.fl_up = 2; P.kz_di_arg = 0;
+    P.n_fl = 13824; P.fl_M = 4; P.fl_ord = 3; P.fl_liouv = 1; P.fl_mode = 2; P.fl_up = 2; P.fl_budget = 1; P.fl_all = 0; P.kz_di_arg = 0;
     P.k_cut_low = 6.67;
     P.force_mode = 1; P.init_mode = 0;
     P.seed = 42;
@@ -1143,6 +1624,8 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[a], "-flliouv") && a + 1 < argc) { P.fl_liouv = atoi(argv[++a]); }
         else if (!strcmp(argv[a], "-flmode") && a + 1 < argc) { P.fl_mode = atoi(argv[++a]); }
         else if (!strcmp(argv[a], "-flup") && a + 1 < argc) { P.fl_up = atoi(argv[++a]); }
+        else if (!strcmp(argv[a], "-flbudget") && a + 1 < argc) { P.fl_budget = atoi(argv[++a]); }
+        else if (!strcmp(argv[a], "-flall") && a + 1 < argc) { P.fl_all = atoi(argv[++a]); }
         else if (!strcmp(argv[a], "-kzdi") && a + 1 < argc) { P.kz_di_arg = atoi(argv[++a]); }
         else if (!strcmp(argv[a], "-kcut") && a + 1 < argc) { P.k_cut_low = atof(argv[++a]); }
         else if (!strcmp(argv[a], "-force") && a + 1 < argc) { P.force_mode = atoi(argv[++a]); }
@@ -1196,6 +1679,11 @@ int main(int argc, char **argv) {
     int kz_di = (P.kz_di_arg > 0) ? P.kz_di_arg : ((P.di > 0.0) ? (int)round(1.0 / P.di) : 7);
     if (kz_di > Kz_max - 1) kz_di = Kz_max - 1;
     if (kz_di < 1) kz_di = 1;
+
+    int use_fl_budget = (P.fl_every > 0 && P.fl_mode == 2 && P.fl_budget && P.nsteps > 0);
+    HallFlBudget flB;
+    if (use_fl_budget) init_hall_flbudget(&flB, &S, Kfl_max);
+    int fl_start = P.fl_all ? 0 : (P.nsteps / 2);
 
     double t0_wall = omp_get_wtime();
 
@@ -1331,7 +1819,7 @@ int main(int argc, char **argv) {
                     umax, bmax);
             fflush(fts);
 
-            if (P.fl_every > 0 && step >= P.nsteps / 2 && step % P.fl_every == 0) {
+            if (P.fl_every > 0 && !use_fl_budget && step >= P.nsteps / 2 && step % P.fl_every == 0) {
                 double *efl = calloc(Kfl_max + 1, sizeof(double));
                 double *tfl = calloc(Kfl_max + 1, sizeof(double));
                 double *pifl = calloc(Kfl_max + 1, sizeof(double));
@@ -1359,6 +1847,10 @@ int main(int argc, char **argv) {
             free(Piz); free(Piz_i); free(Piz_w_c); free(Piz_qp_c);
         }
 
+        if (use_fl_budget && step >= fl_start && ((step - fl_start) % P.fl_every == 0)) {
+            sample_hall_flbudget(&S, &flB, P.fl_every * P.dt);
+        }
+
         if (step < P.nsteps) {
             double um = 0, bm = 0;
             step_hall_ifrk4(&S, P.dt, &um, &bm);
@@ -1371,23 +1863,79 @@ int main(int argc, char **argv) {
         double inv_fl = (navg_fl > 0) ? (1.0 / (double)navg_fl) : 0.0;
         snprintf(fname, sizeof(fname), "%s_par.csv", P.out_prefix);
         FILE *fz = fopen(fname, "w");
-        fprintf(fz, "k_z,Ez,E_ICW,E_W,E_qpar,E_ICW_qpar,Pi_z,Pi_z_ICW,Pi_z_W,Pi_z_qpar,Pi_z_ICW_qpar,Pi_z_low,Pi_z_high,E_fl,T_fl,Pi_fl\n");
-        for (int iz = 0; iz <= Kfl_max; iz++) {
-            double ez = (iz <= Kz_max) ? Ez_avg[iz]*inv : 0.0;
-            double eicw = (iz <= Kz_max) ? E_ICW_z[iz]*inv : 0.0;
-            double ew = (iz <= Kz_max) ? E_W_z[iz]*inv : 0.0;
-            double eqp = (iz <= Kz_max) ? E_qpar_z[iz]*inv : 0.0;
-            double eiqp = (iz <= Kz_max) ? E_ICW_qpar_z[iz]*inv : 0.0;
-            double pz = (iz <= Kz_max) ? Piz_avg[iz]*inv : 0.0;
-            double picw = (iz <= Kz_max) ? Piz_ICW[iz]*inv : 0.0;
-            double pw = (iz <= Kz_max) ? Piz_W[iz]*inv : 0.0;
-            double pqp = (iz <= Kz_max) ? Piz_qpar[iz]*inv : 0.0;
-            double piqp = (iz <= Kz_max) ? Piz_ICW_qpar[iz]*inv : 0.0;
-            double plo = (iz <= Kz_max) ? Piz_low[iz]*inv : 0.0;
-            double phi = (iz <= Kz_max) ? Piz_high[iz]*inv : 0.0;
-            fprintf(fz, "%d,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e\n",
-                    iz, ez, eicw, ew, eqp, eiqp, pz, picw, pw, pqp, piqp, plo, phi,
-                    Efl_avg[iz]*inv_fl, Tfl_avg[iz]*inv_fl, Pifl_avg[iz]*inv_fl);
+        if (use_fl_budget && flB.nblocks > 0) {
+            double invT = 1.0 / flB.T_span;
+            double *Ttot_b = calloc(Kfl_max + 1, sizeof(double));
+            double *Pitot_b = calloc(Kfl_max + 1, sizeof(double));
+            double *Piquad_b = calloc(Kfl_max + 1, sizeof(double));
+            double *Pilin_b = calloc(Kfl_max + 1, sizeof(double));
+            double *Pigeom_b = calloc(Kfl_max + 1, sizeof(double));
+            double *Pibud_b = calloc(Kfl_max + 1, sizeof(double));
+            double *Dgt_b = calloc(Kfl_max + 1, sizeof(double));
+            for (int iz = 0; iz <= Kfl_max; iz++) {
+                Ttot_b[iz] = (flB.Tq_int[iz] + flB.Tl_int[iz] + flB.Tg_int[iz]) * invT;
+            }
+            double rt=0, rq=0, rl=0, rg=0, rb=0, rd=0;
+            for (int iz = Kfl_max; iz >= 0; iz--) {
+                Pitot_b[iz] = rt; Piquad_b[iz] = rq; Pilin_b[iz] = rl; Pigeom_b[iz] = rg;
+                Pibud_b[iz] = rb; Dgt_b[iz] = rd;
+                rt += Ttot_b[iz];
+                rq += flB.Tq_int[iz] * invT;
+                rl += flB.Tl_int[iz] * invT;
+                rg += flB.Tg_int[iz] * invT;
+                double dEdt_k = (flB.E_cur[iz] - flB.E_start[iz]) * invT;
+                rb += dEdt_k + flB.D_int[iz] * invT - flB.F_int[iz] * invT;
+                rd += flB.D_int[iz] * invT;
+            }
+            fprintf(fz, "k_z,Ez,E_ICW,E_W,E_qpar,E_ICW_qpar,Pi_z,Pi_z_ICW,Pi_z_W,Pi_z_qpar,Pi_z_ICW_qpar,Pi_z_low,Pi_z_high,E_fl,T_fl,Pi_fl,T_fl_quad,T_fl_lin,T_fl_geom,F_fl,D_fl,dE_fl_dt,Eul_fl,res_fl,Pi_fl_quad,Pi_fl_lin,Pi_fl_geom,Pi_fl_bud,D_fl_gt\n");
+            for (int iz = 0; iz <= Kfl_max; iz++) {
+                double ez = (iz <= Kz_max) ? Ez_avg[iz]*inv : 0.0;
+                double eicw = (iz <= Kz_max) ? E_ICW_z[iz]*inv : 0.0;
+                double ew = (iz <= Kz_max) ? E_W_z[iz]*inv : 0.0;
+                double eqp = (iz <= Kz_max) ? E_qpar_z[iz]*inv : 0.0;
+                double eiqp = (iz <= Kz_max) ? E_ICW_qpar_z[iz]*inv : 0.0;
+                double pz = (iz <= Kz_max) ? Piz_avg[iz]*inv : 0.0;
+                double picw = (iz <= Kz_max) ? Piz_ICW[iz]*inv : 0.0;
+                double pw = (iz <= Kz_max) ? Piz_W[iz]*inv : 0.0;
+                double pqp = (iz <= Kz_max) ? Piz_qpar[iz]*inv : 0.0;
+                double piqp = (iz <= Kz_max) ? Piz_ICW_qpar[iz]*inv : 0.0;
+                double plo = (iz <= Kz_max) ? Piz_low[iz]*inv : 0.0;
+                double phi = (iz <= Kz_max) ? Piz_high[iz]*inv : 0.0;
+                double efl_k = flB.E_int[iz] * invT;
+                double tq_k  = flB.Tq_int[iz] * invT;
+                double tl_k  = flB.Tl_int[iz] * invT;
+                double tg_k  = flB.Tg_int[iz] * invT;
+                double f_k   = flB.F_int[iz] * invT;
+                double d_k   = flB.D_int[iz] * invT;
+                double dEdt_k = (flB.E_cur[iz] - flB.E_start[iz]) * invT;
+                double eul_k = flB.Eul_int[iz] * invT;
+                double res_k = dEdt_k - (Ttot_b[iz] + f_k - d_k);
+                fprintf(fz, "%d,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e\n",
+                        iz, ez, eicw, ew, eqp, eiqp, pz, picw, pw, pqp, piqp, plo, phi,
+                        efl_k, Ttot_b[iz], Pitot_b[iz], tq_k, tl_k, tg_k, f_k, d_k, dEdt_k, eul_k, res_k,
+                        Piquad_b[iz], Pilin_b[iz], Pigeom_b[iz], Pibud_b[iz], Dgt_b[iz]);
+            }
+            free(Ttot_b); free(Pitot_b); free(Piquad_b); free(Pilin_b); free(Pigeom_b); free(Pibud_b); free(Dgt_b);
+            navg_fl = flB.nblocks;
+        } else {
+            fprintf(fz, "k_z,Ez,E_ICW,E_W,E_qpar,E_ICW_qpar,Pi_z,Pi_z_ICW,Pi_z_W,Pi_z_qpar,Pi_z_ICW_qpar,Pi_z_low,Pi_z_high,E_fl,T_fl,Pi_fl\n");
+            for (int iz = 0; iz <= Kfl_max; iz++) {
+                double ez = (iz <= Kz_max) ? Ez_avg[iz]*inv : 0.0;
+                double eicw = (iz <= Kz_max) ? E_ICW_z[iz]*inv : 0.0;
+                double ew = (iz <= Kz_max) ? E_W_z[iz]*inv : 0.0;
+                double eqp = (iz <= Kz_max) ? E_qpar_z[iz]*inv : 0.0;
+                double eiqp = (iz <= Kz_max) ? E_ICW_qpar_z[iz]*inv : 0.0;
+                double pz = (iz <= Kz_max) ? Piz_avg[iz]*inv : 0.0;
+                double picw = (iz <= Kz_max) ? Piz_ICW[iz]*inv : 0.0;
+                double pw = (iz <= Kz_max) ? Piz_W[iz]*inv : 0.0;
+                double pqp = (iz <= Kz_max) ? Piz_qpar[iz]*inv : 0.0;
+                double piqp = (iz <= Kz_max) ? Piz_ICW_qpar[iz]*inv : 0.0;
+                double plo = (iz <= Kz_max) ? Piz_low[iz]*inv : 0.0;
+                double phi = (iz <= Kz_max) ? Piz_high[iz]*inv : 0.0;
+                fprintf(fz, "%d,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e\n",
+                        iz, ez, eicw, ew, eqp, eiqp, pz, picw, pw, pqp, piqp, plo, phi,
+                        Efl_avg[iz]*inv_fl, Tfl_avg[iz]*inv_fl, Pifl_avg[iz]*inv_fl);
+            }
         }
         fclose(fz);
 
