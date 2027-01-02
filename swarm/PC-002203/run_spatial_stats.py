@@ -603,6 +603,31 @@ def main():
             }
     results["plume_4criteria_stratification"] = plume_strat
 
+    # Southern non-plume LLSVP contrast (13 inside vs. 2 outside LLSVPs; exact permutation test)
+    from itertools import combinations
+    s_np = oc[(oc["plume_J21"] == 0) & (oc["lat_cmb_mean4"] <= 16.0) & oc["em_nd143144"].notna()]
+    s_np_in = s_np.loc[s_np["dist_llsvp_mean4_km"] <= 500.0, "em_nd143144"].to_numpy()
+    s_np_out = s_np.loc[s_np["dist_llsvp_mean4_km"] > 500.0, "em_nd143144"].to_numpy()
+    obs_np_diff = float(s_np_out.mean() - s_np_in.mean())
+    all_np = np.concatenate([s_np_in, s_np_out])
+    n_np_tot, n_np_out = len(all_np), len(s_np_out)
+    perm_diffs = np.array([
+        all_np[list(idx)].mean() - np.delete(all_np, list(idx)).mean()
+        for idx in combinations(range(n_np_tot), n_np_out)
+    ], dtype=np.float64)
+    results["southern_noplume_llsvp_contrast"] = {
+        "n_in": int(len(s_np_in)),
+        "n_out": int(len(s_np_out)),
+        "mean_nd_in": float(s_np_in.mean()),
+        "mean_nd_out": float(s_np_out.mean()),
+        "diff_out_minus_in": obs_np_diff,
+        "em_in_count": int((s_np_in <= 0.512630).sum()),
+        "em_out_count": int((s_np_out <= 0.512630).sum()),
+        "n_permutations": int(len(perm_diffs)),
+        "exact_perm_p_1s": float(np.mean(perm_diffs >= obs_np_diff - 1e-15)),
+        "exact_perm_p_2s": float(np.mean(np.abs(perm_diffs) >= abs(obs_np_diff) - 1e-15)),  # two-sided |diff| >= |obs_diff|
+    }
+
     # =========================================================================
     # 5. PARTIAL CORRELATIONS (LATITUDE, LLSVP, BUOYANCY FLUX, SLABS) & MARGIN vs INTERIOR
     # =========================================================================

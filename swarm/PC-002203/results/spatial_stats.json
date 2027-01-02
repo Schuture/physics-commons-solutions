@@ -1226,6 +1226,18 @@
       }
     }
   },
+  "southern_noplume_llsvp_contrast": {
+    "n_in": 13,
+    "n_out": 2,
+    "mean_nd_in": 0.5127054763052625,
+    "mean_nd_out": 0.5129245,
+    "diff_out_minus_in": 0.00021902369473747463,
+    "em_in_count": 3,
+    "em_out_count": 0,
+    "n_permutations": 105,
+    "exact_perm_p_1s": 0.06666666666666667,
+    "exact_perm_p_2s": 0.24761904761904763
+  },
   "partial_correlations": {
     "EM_low_Nd": {
       "n": 46,

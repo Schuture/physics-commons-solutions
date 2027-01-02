@@ -15,15 +15,16 @@ the 6 quantitative empirical constraints (O1-O6) established in Part 1:
   3. Exact dimensionless phase-space analysis of Model M2b (Jackson et al. 2021 Sec. 4.2)
      verifying the analytical d(206Pb/204Pb)/dQ > 0 monotonicity result under uniform melting.
   4. Nested 6-model reference suite (M1, M2, M2b, M2c, M3, M4; 4,000 draws each) plus fair
-     controls for M1 (no basal LLSVP sweeping with 5x CC flux, entrainment, and diff. melting,
-     plus unconfounded secondary diagnostics O1b/O4b) and M3 (symmetric steady inputs with
+     controls for M1 (no basal LLSVP sweeping with 1x/5x/10x CC flux, entrainment, and diff.
+     melting, plus secondary diagnostics O1b/O4b) and M3 (symmetric steady inputs with
      both pure sweeping-only hemispheric asymmetry r_S in [1.5, 6.0] and combined sweep+escape).
   5. Matched-draw factorial decomposition on M4's exact 4,000 draws separating:
        - lithology-differential vs. identical CC/SOC transport, density, survival, MTZ trapping,
          and streak enrichment (kappa_streak)
        - melting-column dilution contrast (col_dil_power, continuous em_col_coupling sweep
-         from 0.0 to 1.0) vs. solidus F_k contrasts
+         from 0.0 to 1.0, and col_dil_power=0 without CC Pb-masking C7c) vs. solidus F_k contrasts
        - shared thermochemical entrainment carrying capacity vs. availability-limited CC/SOC
+       - conditional no-sweeping controls with MTZ trapping kept (C12/C12b/C12c/C12d)
        - CC Pb-masking
   6. Multi-seed matched-prior MTZ trapping gain (5 independent seeds = 20,000 matched draws)
      under BOTH M4's linear prior C_ent ~ U[0.10, 0.45] and M2c's wider log-uniform prior
@@ -1041,6 +1042,8 @@ def main():
         res = eval_draw_list(m4_draws, earth_arrays, lambda p, i, m=cc_m, fl=id_flag: mod_m1_nosweep(p, i, m, fl))
         fair_controls[cname] = {
             "n_draws": res["n_draws"], "n_feasible": res["n_feasible"],
+            "n_feasible_tight30": res["n_feasible_tight30"],
+            "n_feasible_relaxed50": res["n_feasible_relaxed50"],
             "n_feasible_plus_O1b": res["n_feasible_plus_O1b"],
             "n_feasible_plus_O4b": res["n_feasible_plus_O4b"],
             "n_feasible_plus_O1b_O4b": res["n_feasible_plus_O1b_O4b"],
@@ -1048,7 +1051,7 @@ def main():
             "max_dNd_noplume_S_out_minus_in": res["max_dNd_noplume_S_out_minus_in"],
         }
         pr = res["pass_rates"]
-        print(f"  {cname:30s} | O1={100*pr['O1_EM_LLSVP']:5.1f}% O2={100*pr['O2_EM_Hemisphere']:5.1f}% O3={100*pr['O3_HIMU_Ubiquitous']:5.1f}% O4={100*pr['O4_Flux_Scaling_3way']:5.1f}% O5={100*pr['O5_Amplitude_Rarity']:5.1f}% | ALL_6={100*pr['ALL_6_PASS']:5.2f}% ({res['n_feasible']}/4000, +O1b={res['n_feasible_plus_O1b']})")
+        print(f"  {cname:30s} | O1={100*pr['O1_EM_LLSVP']:5.1f}% O2={100*pr['O2_EM_Hemisphere']:5.1f}% O3={100*pr['O3_HIMU_Ubiquitous']:5.1f}% O4={100*pr['O4_Flux_Scaling_3way']:5.1f}% O5={100*pr['O5_Amplitude_Rarity']:5.1f}% | ALL_6={100*pr['ALL_6_PASS']:5.2f}% ({res['n_feasible']}/4000; T30={res['n_feasible_tight30']}, R50={res['n_feasible_relaxed50']}, +O1b={res['n_feasible_plus_O1b']})")
 
     print("\n=== [8] Matched-Draw Factorial Decomposition on M4's Exact 4,000 Draws (seed=20261227) ===")
     factorial_specs = [
@@ -1066,12 +1069,17 @@ def main():
         ("C6b_IdentAll_noDiffMelt",          lambda p, i: (make_ident_all(p), p.update(use_diff_melting=False))),
         ("C7_M4_colDil0_diffFonly",          lambda p, i: p.update(col_dil_power=0.0)),
         ("C7b_IdentAll_colDil0_diffFonly",   lambda p, i: (make_ident_all(p), p.update(col_dil_power=0.0))),
+        ("C7c_M4_colDil0_noCCPbMask",        lambda p, i: p.update(col_dil_power=0.0, use_cc_pb_mask=False)),
         ("C8_M4_emCol0",                     lambda p, i: p.update(em_col_coupling=0.0)),
         ("C8b_IdentAll_emCol0",              lambda p, i: (make_ident_all(p), p.update(em_col_coupling=0.0))),
         ("C9_M4_availCCSOC_EntPRIMonly",     lambda p, i: p.update(drho_cc=1e-3, drho_soc=1e-3)),
         ("C9b_IdentAll_availCCSOC_PRIMonly", lambda p, i: (make_ident_all(p), p.update(drho_cc=1e-3, drho_soc=1e-3))),
         ("C10_M4_sameF_colDilOnly",          lambda p, i: p.update(same_melt_frac_all=True)),
         ("C11_M4_noMTZ_noDiffMelt",          lambda p, i: (turn_off_mtz(p), p.update(use_diff_melting=False))),
+        ("C12_M4_noSweep_keepMTZ",           lambda p, i: p.update(uniform_lateral_mix=True)),
+        ("C12b_IdentAll_noSweep_keepMTZ",    lambda p, i: (make_ident_all(p), p.update(uniform_lateral_mix=True))),
+        ("C12c_M4_noSweep_keepMTZ_5xCC",     lambda p, i: p.update(uniform_lateral_mix=True, Mdot_cc_bg=p["Mdot_cc_bg"]*5.0)),
+        ("C12d_IdentAll_noSweep_keepMTZ_5xCC", lambda p, i: (make_ident_all(p), p.update(uniform_lateral_mix=True, Mdot_cc_bg=p["Mdot_cc_bg"]*5.0))),
     ]
     matched_factorial = {}
     for fname, fn in factorial_specs:
