@@ -1,29 +1,31 @@
 #!/usr/bin/env python3
 """
-Cross-Mission (N=129) Meta-Analysis, Statistical Power / MDE Bounds, and
-Synthetic Injection Validation of the Amplitude-Matched Control Estimator (PC-007907).
+Synthetic Injection Calibration, Symbolic Identities, 219-Interval Scaling,
+and 1-s PSP E1 Audits for PC-007907.
 
-Reads amplitude_control_results.json and within_interval_and_edge_results.json
-(and optionally cached 1-s PSP E1 CDFs in .tmp/PC-007907/psp_solo) and outputs
-meta_and_power_results.json:
-  1. Inverse-variance fixed-effect and DerSimonian-Laird random-effects pooling of
-     dimensionless fractional excess (obs - pred)/obs across Wind (N=61),
-     Solar Orbiter (N=29), and PSP E1 (N=39) (N_tot=129), yielding Cochran's Q, I^2,
-     95% upper bounds on universal multiplicative enhancement R_BD = obs/pred, and
-     80%-power Minimum Detectable Excess (MDE_80%).
-  2. Exact synthetic switchback + turbulence injection benchmark (Cases S0 null 1.00x,
-     S1 +50% 1.50x, S2 +100% 2.00x) validating zero bias of the |db|^3-scaled Ref=QQ
-     estimator, upper-tail bias of unscaled coarse quantile bins under the null, and
-     upper-bin attenuation of Ref=ALL under injected excesses.
-  3. 1-s native-cadence PSP E1 audits (2018 Nov 1-10, 863,961 rows):
+Reads amplitude_control_results.json, wind_intervals_summary.csv, and
+psp_solo_intervals_summary.csv (and optionally cached 1-s PSP E1 CDFs in
+.tmp/PC-007907/psp_solo) and outputs meta_and_power_results.json:
+  1. Exact synthetic switchback + turbulence injection calibration (250k pairs;
+     Cases S0 null 1.00x, S1 +50% 1.50x, S2 +100% 2.00x) validating zero bias
+     of the |db|^3-scaled Ref=QQ estimator, upper-tail bias of unscaled coarse
+     quantile bins under the null, and upper-bin attenuation of Ref=ALL under
+     injected excesses. (Pooled cross-mission 95% upper limits on R_BD,
+     fixed-denominator Bayes factors, and sample-size forecasts were withdrawn
+     because treating the observed rate as fixed ignores joint uncertainty in
+     observed and matched rates.)
+  2. 1-s native-cadence PSP E1 audits (2018 Nov 1-10, 863,961 rows):
      (a) 12-cell Parker-spiral linear-scaling-validated check of Hernandez et al. (2021),
      (b) Short boundary-layer lag sweep (tau in {2, 3, 5, 9, 15, 30} s, ell ~ 0.7-10 Mm)
          testing 40-bin |db|-matched BD non-collinear excess, BD total eps_cyl, and
          matched-|db| inward Elsasser ratio |dz_in|/|db| (BD vs QQ).
-  4. Symbolic cubic-elasticity anatomy identity (g(r_v, s) = (1 + r_v^2) r_v s),
-     Bayesian evidence (BF_01) on the 129-interval meta-analysis, 219-interval radial
-     power-law scaling and interval-level partial correlations controlling for turbulent
-     fluctuation energy dE, and 15-cut Wind 42-SB selection-sensitivity audit (Bourouaine 2026).
+  3. Symbolic cubic-elasticity anatomy identity (g(r_v, s) = (1 + r_v^2) r_v s),
+     3D isotropic non-Alfvenic counterexample to Theorem 2B standalone-law readings,
+     unconditional total-flux switchback-turbulence superposition covariance identity
+     (Theorem 2C, Cases E1-E2; restricted strictly to the unconditional total flux
+     Delta Y^tot), 219-interval radial power-law scaling and interval-level partial
+     correlations controlling for turbulent fluctuation energy dE, and 15-cut Wind
+     42-SB selection-sensitivity audit (Bourouaine 2026).
 """
 import json
 import os
@@ -82,108 +84,6 @@ def download_psp_e1_archives():
     with ThreadPoolExecutor(max_workers=2) as ex:
         ok = list(ex.map(lambda a: fetch(a[0], a[1]), tasks))
     print(f"Downloaded/verified {sum(ok)}/{len(tasks)} PSP E1 archive files.", flush=True)
-
-
-def inv_var_meta(items):
-    """Fixed-effect and DerSimonian-Laird random-effects meta-analysis."""
-    names = [x[0] for x in items]
-    ests = np.array([x[1] for x in items], dtype=float)
-    ses = np.array([x[2] for x in items], dtype=float)
-    ws = 1.0 / (ses ** 2)
-    fe = float(np.sum(ws * ests) / np.sum(ws))
-    fe_se = float(1.0 / np.sqrt(np.sum(ws)))
-    Q = float(np.sum(ws * (ests - fe) ** 2))
-    k = len(items)
-    c = float(np.sum(ws) - np.sum(ws ** 2) / np.sum(ws))
-    tau2 = max(0.0, (Q - (k - 1)) / max(c, 1e-30))
-    I2 = float(max(0.0, (Q - (k - 1)) / max(Q, 1e-12)))
-    ws_re = 1.0 / (ses ** 2 + tau2)
-    re = float(np.sum(ws_re * ests) / np.sum(ws_re))
-    re_se = float(1.0 / np.sqrt(np.sum(ws_re)))
-
-    f_lo, f_hi = fe - 1.96 * fe_se, fe + 1.96 * fe_se
-    r_pt = float(1.0 / (1.0 - fe)) if fe < 1.0 else None
-    r_hi = float(1.0 / (1.0 - f_hi)) if f_hi < 1.0 else None
-    mde_80 = float(2.8016 * fe_se)  # (z_0.975 + z_0.80) * SE
-
-    return dict(
-        per_mission={names[i]: dict(frac_excess=float(ests[i]), se=float(ses[i])) for i in range(k)},
-        fe_frac_excess=fe,
-        fe_se=fe_se,
-        fe_ci95=[float(f_lo), float(f_hi)],
-        re_frac_excess=re,
-        re_se=re_se,
-        re_ci95=[float(re - 1.96 * re_se), float(re + 1.96 * re_se)],
-        cochran_Q=Q,
-        I2=I2,
-        point_R_BD=r_pt,
-        upper95_R_BD=r_hi,
-        mde_80pct_frac_excess=mde_80,
-    )
-
-
-def run_cross_mission_meta():
-    amp = json.load(open(os.path.join(SCRIPT_DIR, "amplitude_control_results.json")))
-    wi = json.load(open(os.path.join(SCRIPT_DIR, "within_interval_and_edge_results.json")))
-
-    specs = [
-        ("40q_db_QQ_lp", lambda m: (
-            amp["missions"][m]["zc_0.25"]["db_40q"]["pred_with_ci"]["QQ"]["bd_eps_nc_obs_supp"]["point"],
-            amp["missions"][m]["zc_0.25"]["db_40q"]["pred_with_ci"]["QQ"]["bd_eps_nc_excess_lp"]["point"],
-            amp["missions"][m]["zc_0.25"]["db_40q"]["pred_with_ci"]["QQ"]["bd_eps_nc_excess_lp"]["ci95"],
-        )),
-        ("40q_db_QQ_v3", lambda m: (
-            amp["missions"][m]["zc_0.25"]["db_40q"]["pred_with_ci"]["QQ"]["bd_eps_nc_obs_supp"]["point"],
-            amp["missions"][m]["zc_0.25"]["db_40q"]["pred_with_ci"]["QQ"]["bd_eps_nc_excess_v3"]["point"],
-            amp["missions"][m]["zc_0.25"]["db_40q"]["pred_with_ci"]["QQ"]["bd_eps_nc_excess_v3"]["ci95"],
-        )),
-        ("40q_db_ALL_lp", lambda m: (
-            amp["missions"][m]["zc_0.25"]["db_40q"]["pred_with_ci"]["ALL"]["bd_eps_nc_obs_supp"]["point"],
-            amp["missions"][m]["zc_0.25"]["db_40q"]["pred_with_ci"]["ALL"]["bd_eps_nc_excess_lp"]["point"],
-            amp["missions"][m]["zc_0.25"]["db_40q"]["pred_with_ci"]["ALL"]["bd_eps_nc_excess_lp"]["ci95"],
-        )),
-        ("40q_db_ALL_v3", lambda m: (
-            amp["missions"][m]["zc_0.25"]["db_40q"]["pred_with_ci"]["ALL"]["bd_eps_nc_obs_supp"]["point"],
-            amp["missions"][m]["zc_0.25"]["db_40q"]["pred_with_ci"]["ALL"]["bd_eps_nc_excess_v3"]["point"],
-            amp["missions"][m]["zc_0.25"]["db_40q"]["pred_with_ci"]["ALL"]["bd_eps_nc_excess_v3"]["ci95"],
-        )),
-        ("dimless_VA0_QQ_v3", lambda m: (
-            wi["within_interval_and_norm_control"][m]["dimless_db_over_VA0_40q"]["BD_ref_QQ"]["obs"]["point"],
-            wi["within_interval_and_norm_control"][m]["dimless_db_over_VA0_40q"]["BD_ref_QQ"]["ex_v3"]["point"],
-            wi["within_interval_and_norm_control"][m]["dimless_db_over_VA0_40q"]["BD_ref_QQ"]["ex_v3"]["ci95"],
-        )),
-        ("dimless_VA0_ALL_v3", lambda m: (
-            wi["within_interval_and_norm_control"][m]["dimless_db_over_VA0_40q"]["BD_ref_ALL"]["obs"]["point"],
-            wi["within_interval_and_norm_control"][m]["dimless_db_over_VA0_40q"]["BD_ref_ALL"]["ex_v3"]["point"],
-            wi["within_interval_and_norm_control"][m]["dimless_db_over_VA0_40q"]["BD_ref_ALL"]["ex_v3"]["ci95"],
-        )),
-        ("within_interval_kNN_v3", lambda m: (
-            wi["within_interval_and_norm_control"][m]["within_interval_knn5_cal10pct"]["BD"]["pooled_equal_lag"]["obs"],
-            wi["within_interval_and_norm_control"][m]["within_interval_knn5_cal10pct"]["BD"]["pooled_equal_lag"]["excess_v3"]["point"],
-            wi["within_interval_and_norm_control"][m]["within_interval_knn5_cal10pct"]["BD"]["pooled_equal_lag"]["excess_v3"]["ci95"],
-        )),
-        ("joint_db_dv_QQ_env", lambda m: (
-            wi["within_interval_and_norm_control"][m]["dv_and_joint_db_dv_controls"]["joint_db20q_dv5q"]["QQ"]["obs"]["point"],
-            wi["within_interval_and_norm_control"][m]["dv_and_joint_db_dv_controls"]["joint_db20q_dv5q"]["QQ"]["ex_env"]["point"],
-            wi["within_interval_and_norm_control"][m]["dv_and_joint_db_dv_controls"]["joint_db20q_dv5q"]["QQ"]["ex_env"]["ci95"],
-        )),
-        ("joint_db_dv_ALL_env", lambda m: (
-            wi["within_interval_and_norm_control"][m]["dv_and_joint_db_dv_controls"]["joint_db20q_dv5q"]["ALL"]["obs"]["point"],
-            wi["within_interval_and_norm_control"][m]["dv_and_joint_db_dv_controls"]["joint_db20q_dv5q"]["ALL"]["ex_env"]["point"],
-            wi["within_interval_and_norm_control"][m]["dv_and_joint_db_dv_controls"]["joint_db20q_dv5q"]["ALL"]["ex_env"]["ci95"],
-        )),
-    ]
-
-    out = {}
-    for label, getter in specs:
-        items = []
-        for m in ["WIND", "SOLO", "PSP_E1"]:
-            obs, ex, ci = getter(m)
-            f_ex = ex / obs
-            f_se = (ci[1] - ci[0]) / (2.0 * 1.96 * obs)
-            items.append((m, f_ex, f_se))
-        out[label] = inv_var_meta(items)
-    return out
 
 
 def run_synthetic_injection_benchmark(n_pairs=250000, seed=2026):
@@ -278,6 +178,9 @@ def run_hernandez_1s_scaling_audit():
         gamma in [0.7, 1.3], R^2 >= 0.80), comparing raw vs Theorem-3 sin^2(theta_vB)-corrected r_s.
     Returns None if PSP E1 CDF files are not cached in .tmp/PC-007907/psp_solo.
     """
+    default_cache = os.path.join(".tmp", "PC-007907", "psp_solo")
+    if not os.path.exists(os.path.join(default_cache, "psp_mag_20181101.cdf")):
+        return None
     from psp_solo_analysis import load_psp_spc_day, MU0, MP, CACHE_DIR
     if not os.path.exists(os.path.join(CACHE_DIR, "psp_mag_20181101.cdf")):
         return None
@@ -501,14 +404,14 @@ def run_psp_1s_boundary_layer_audit(full, n_boot=1000, seed=42):
     return out
 
 
-def run_cubic_elasticity_and_bayes_audit(meta):
+def run_cubic_elasticity_and_symbolic_audits():
     """
-    Symbolic cubic-elasticity identity for |Y_noncol|/|db|^3 = (1 + r_v^2) r_v s,
-    evaluated on matched-|db| Wind/SolO/PSP E1 anatomy, plus exact normal-likelihood
-    and half-normal Bayes factors BF_01 on the 129-interval cross-mission meta-analysis.
+    Symbolic cubic-elasticity identity for |Y_noncol|/|db|^3 = (1 + r_v^2) r_v s
+    evaluated on matched-|db| Wind/SolO/PSP E1 anatomy, 3D isotropic non-Alfvenic
+    counterexample to Theorem 2B standalone-law readings, and unconditional
+    total-flux switchback-turbulence superposition covariance identity (Theorem 2C).
     """
     import sympy as sp
-    from scipy.stats import norm
 
     rv, s = sp.symbols("r_v s", positive=True)
     g = (1 + rv ** 2) * rv * s
@@ -619,8 +522,12 @@ def run_cubic_elasticity_and_bayes_audit(meta):
     t2 = 2.0 * sig_val * np.sum(dbS_p * dzt_out_p, axis=1)[:, None] * dzt_in_p
     t3 = sig_val * np.sum(dzt_in_p ** 2, axis=1)[:, None] * dbS_p
     max_pt_err = float(np.max(np.abs(dY_num - (t1 + t2 + t3))))
+    max_pt_rel_err = float(
+        np.max(np.linalg.norm(dY_num - (t1 + t2 + t3), axis=1) / np.maximum(np.linalg.norm(dY_num, axis=1), 1e-12))
+    )
 
-    # Case E1 (statistically independent): exact cancellation of net dY_x, opposite-sign lead/trail, large |Y_nc| burst
+    # Case E1 (statistically independent): exact cancellation of unconditional net dY_x,
+    # opposite-sign lead/trail total-flux jumps, and large pointwise |Y_nc| magnitude surge.
     e1_net_dYx = float(np.mean(dY_num[:, 0]))
     e1_lead_dYx = float(np.mean(dY_num[:N_half, 0]))
     e1_trail_dYx = float(np.mean(dY_num[N_half:, 0]))
@@ -639,35 +546,11 @@ def run_cubic_elasticity_and_bayes_audit(meta):
     t3_2 = sig_val * np.sum(dzt_in_e2 ** 2, axis=1)[:, None] * dbS_p
     e2_cov_err = float(np.max(np.abs(np.mean(dY2, axis=0) - np.mean(t1_2 + t2_2 + t3_2, axis=0))))
 
-    # Asymptotic B -> infinity check of symmetric (+/- B) Y_noncol under independent ideal SB superposition:
-    # Proves the O(B^2) term is purely 2*B^2*dz_t_perp^in (zero ensemble mean), so <Y_noncol> remains O(B^0) ~ 1x ambient!
-    B_sym = sp.Symbol("B", positive=True)
-    e_sym = sp.Matrix([1, 0, 0])
-    dv_B = sp.Integer(-1) * B_sym * e_sym + dvt
-    db_B = B_sym * e_sym + dbt
-    Yn_B = (dv_B.dot(dv_B) + db_B.dot(db_B)) * (dv_B - (dv_B.dot(db_B) / db_B.dot(db_B)) * db_B)
-    Yn_B_sym_x = sp.Rational(1, 2) * (Yn_B[0] + Yn_B[0].subs(B_sym, -B_sym))
-    Yn_B_sym_y = sp.Rational(1, 2) * (Yn_B[1] + Yn_B[1].subs(B_sym, -B_sym))
-    lead_x = sp.simplify(sp.series(Yn_B_sym_x, B_sym, sp.oo, 1).removeO())
-    lead_y = sp.simplify(sp.series(Yn_B_sym_y, B_sym, sp.oo, 1).removeO())
-    assert sp.Poly(lead_x, B_sym).degree() == 0  # purely O(B^0), no B^2 growth!
-    assert sp.simplify(sp.Poly(lead_y, B_sym).coeff_monomial(B_sym ** 2) - 2 * (dvt[1] + dbt[1])) == 0  # 2*B^2*dz_in_y -> mean 0!
-
-    def _avg_sym_B(Bval, axis):
-        evec = np.zeros(3); evec[axis] = 1.0
-        vals = []
-        for sgn in (+1.0, -1.0):
-            Yt_b, Yr_b, Yn_b = _Y_decomp_np(sig_val * sgn * Bval * evec + dvt_p[:N_half], sgn * Bval * evec + dbt_p[:N_half])
-            vals.append((float(np.mean(Yt_b[:, 0])), float(np.mean(Yr_b[:, 0])), float(np.mean(Yn_b[:, 0]))))
-        return dict(Y_tot=0.5*(vals[0][0]+vals[1][0]), Y_res=0.5*(vals[0][1]+vals[1][1]), Y_nc=0.5*(vals[0][2]+vals[1][2]))
-
-    b0 = _avg_sym_B(0.0, 0)
-    b3_x, b100_x = _avg_sym_B(3.0, 0), _avg_sym_B(100.0, 0)
-    b3_y, b100_y = _avg_sym_B(3.0, 1), _avg_sym_B(100.0, 1)
-
     superposition_identity = dict(
+        scope="Unconditional total-flux identity (Delta Y^tot) only; does not constrain conditional BD/QQ cylindrical projections of Y_noncol.",
         symbolic_pointwise_verified=True,
         max_pointwise_numerical_err=max_pt_err,
+        max_pointwise_relative_err=max_pt_rel_err,
         case_E1_independent=dict(
             ambient_mean_Yt_x=float(np.mean(Yt_amb[:, 0])),
             net_delta_Yt_x=e1_net_dYx,
@@ -681,17 +564,6 @@ def run_cubic_elasticity_and_bayes_audit(meta):
             term2_cross_coupling_x=float(np.mean(t2_2[:, 0])),
             term3_inward_modulation_x=float(np.mean(t3_2[:, 0])),
             max_covariance_identity_err=e2_cov_err,
-        ),
-        large_B_asymptotic_Ync_independence_limit=dict(
-            symbolic_OB2_coeff_parallel_e="0",
-            symbolic_OB2_coeff_perp_e="2*(dv_perp + db_perp) = 2*dz_in_perp (zero ensemble mean)",
-            ambient_B0=b0,
-            B3_parallel_ell=b3_x,
-            B100_parallel_ell=b100_x,
-            B3_perp_ell=b3_y,
-            B100_perp_ell=b100_y,
-            Ync_ratio_B100_over_B0_parallel=float(b100_x["Y_nc"] / b0["Y_nc"]),
-            Ync_ratio_B100_over_B0_perp=float(b100_y["Y_nc"] / b0["Y_nc"]),
         ),
     )
 
@@ -720,55 +592,10 @@ def run_cubic_elasticity_and_bayes_audit(meta):
             matched_LET_abs_ratio=let_rat,
         )
 
-    trapz_fn = getattr(np, "trapezoid", np.trapz)
-    bayes_factors = {}
-    for key in ["40q_db_QQ_v3", "dimless_VA0_QQ_v3", "within_interval_kNN_v3"]:
-        fe, se = float(meta[key]["fe_frac_excess"]), float(meta[key]["fe_se"])
-        pts = {}
-        for R in [1.25, 1.5, 2.0, 3.0]:
-            f_alt = 1.0 - 1.0 / R
-            pts[f"R_{R:.2f}x"] = float(norm.pdf(fe, 0.0, se) / norm.pdf(fe, f_alt, se))
-        hns = {}
-        for sig0 in [0.25, 0.50, 0.75]:
-            grid = np.linspace(0.0, 6.0 * sig0, 20001)
-            prior = 2.0 * norm.pdf(grid, 0.0, sig0)
-            m1 = float(trapz_fn(norm.pdf(fe, grid, se) * prior, grid))
-            m0 = float(norm.pdf(fe, 0.0, se))
-            hns[f"HalfNormal_{sig0:.2f}"] = float(m0 / m1)
-        bayes_factors[key] = dict(fe_frac_excess=fe, fe_se=se, BF01_point_alt=pts, BF01_halfnormal=hns)
-
-    lomo_and_power = {}
-    N_m = {"WIND": 61, "SOLO": 29, "PSP_E1": 39}
-    for key in ["40q_db_QQ_v3", "40q_db_QQ_lp", "dimless_VA0_QQ_v3", "within_interval_kNN_v3"]:
-        pm = meta[key]["per_mission"]
-        se_all = float(meta[key]["fe_se"])
-        lomo = {}
-        for drop in ["WIND", "SOLO", "PSP_E1"]:
-            kept = [m for m in ["WIND", "SOLO", "PSP_E1"] if m != drop]
-            ests = np.array([pm[m]["frac_excess"] for m in kept], dtype=float)
-            ses = np.array([pm[m]["se"] for m in kept], dtype=float)
-            ws = 1.0 / (ses ** 2)
-            fe = float(np.sum(ws * ests) / np.sum(ws))
-            se = float(1.0 / np.sqrt(np.sum(ws)))
-            lo, hi = fe - 1.96 * se, fe + 1.96 * se
-            lomo[f"drop_{drop}"] = dict(
-                n_intervals=int(sum(N_m[m] for m in kept)),
-                fe_frac_excess=fe, fe_se=se, fe_ci95=[float(lo), float(hi)],
-                upper95_R_BD=(float(1.0 / (1.0 - hi)) if hi < 1.0 else None),
-                significant_95=bool(lo > 0.0 or hi < 0.0),
-            )
-        n_req = {
-            f"R_{R:.2f}x": int(np.ceil(129.0 * (2.8016 * se_all / (1.0 - 1.0 / R)) ** 2))
-            for R in [1.25, 1.50, 2.00]
-        }
-        lomo_and_power[key] = dict(leave_one_mission_out=lomo, n_req_80pct_power_alpha05=n_req)
-
     return dict(
         cubic_elasticity_anatomy=anatomy_elasticity,
         theorem2b_isotropic_nonalfvenic_counterexample=iso_counterexample,
         switchback_turbulence_superposition_identity=superposition_identity,
-        meta_N129_bayes_factors=bayes_factors,
-        meta_N129_lomo_and_power_forecast=lomo_and_power,
     )
 
 
@@ -916,20 +743,16 @@ def run_219_interval_and_wind_selection_audit(seed=42):
 def main():
     if "--download" in sys.argv:
         download_psp_e1_archives()
-    meta = run_cross_mission_meta()
     synth = run_synthetic_injection_benchmark()
-    an_bf = run_cubic_elasticity_and_bayes_audit(meta)
+    an_sym = run_cubic_elasticity_and_symbolic_audits()
     int219 = run_219_interval_and_wind_selection_audit()
     h1s_pair = run_hernandez_1s_scaling_audit()
     out_path = os.path.join(SCRIPT_DIR, "meta_and_power_results.json")
     out = dict(
-        cross_mission_meta_N129=meta,
         synthetic_injection_benchmark=synth,
-        cubic_elasticity_anatomy=an_bf["cubic_elasticity_anatomy"],
-        theorem2b_isotropic_nonalfvenic_counterexample=an_bf["theorem2b_isotropic_nonalfvenic_counterexample"],
-        switchback_turbulence_superposition_identity=an_bf["switchback_turbulence_superposition_identity"],
-        meta_N129_bayes_factors=an_bf["meta_N129_bayes_factors"],
-        meta_N129_lomo_and_power_forecast=an_bf["meta_N129_lomo_and_power_forecast"],
+        cubic_elasticity_anatomy=an_sym["cubic_elasticity_anatomy"],
+        theorem2b_isotropic_nonalfvenic_counterexample=an_sym["theorem2b_isotropic_nonalfvenic_counterexample"],
+        switchback_turbulence_superposition_identity=an_sym["switchback_turbulence_superposition_identity"],
         radial_power_law_N219=int219["radial_power_law_N219"],
         interval_partial_correlations_N219=int219["interval_partial_correlations_N219"],
         wind_42_SB_selection_sensitivity=int219["wind_42_SB_selection_sensitivity"],
@@ -950,24 +773,17 @@ def main():
     with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
 
-    print("=== 1. CROSS-MISSION (N=129) META-ANALYSIS ===")
-    for k, v in meta.items():
-        print(f"  {k:24s}: fe={v['fe_frac_excess']*100:+6.1f}% [{v['fe_ci95'][0]*100:+6.1f}%, {v['fe_ci95'][1]*100:+6.1f}%] "
-              f"| Q={v['cochran_Q']:.2f} I2={v['I2']*100:4.1f}% | max_R_BD={v['upper95_R_BD']:.2f}x | MDE_80%={v['mde_80pct_frac_excess']*100:.1f}%")
-
-    print("\n=== 2. SYNTHETIC INJECTION VALIDATION (BD/QQ median |db| = %.2fx) ===" % synth["median_db_ratio_BD_over_QQ"])
+    print("=== 1. SYNTHETIC INJECTION CALIBRATION (BD/QQ median |db| = %.2fx) ===" % synth["median_db_ratio_BD_over_QQ"])
     for cname, cv in synth["cases"].items():
         print(f"  {cname} (raw BD share = {cv['raw_bd_share']*100:.1f}% from 12.0% of pairs):")
         for sk, sv in cv["schemes"].items():
             print(f"    {sk:10s}: db3_rat={sv['within_bin_db3_ratio']:.3f} | rec_R_lp={sv['recovered_R_lp']:.3f}x | rec_R_v3={sv['recovered_R_v3']:.3f}x | pred_sh_v3={sv['pred_bd_share_v3_obsden']*100:.1f}%")
 
-    print("\n=== 3. CUBIC-ELASTICITY ANATOMY & BAYES FACTORS (N=129) ===")
-    for m, mv in an_bf["cubic_elasticity_anatomy"]["missions"].items():
+    print("\n=== 2. CUBIC-ELASTICITY ANATOMY ===")
+    for m, mv in an_sym["cubic_elasticity_anatomy"]["missions"].items():
         print(f"  {m:6s}: el={mv['elasticity_rv']:.2f}, dln_g_rv={mv['linear_dln_g_from_rv']*100:+.1f}%, dln_g_s={mv['linear_dln_g_from_s']*100:+.1f}%, exact g_BD/g_QQ={mv['exact_ratio_gBD_over_gQQ']:.3f}x vs LET={mv['matched_LET_abs_ratio']:.2f}x")
-    for k, bv in an_bf["meta_N129_bayes_factors"].items():
-        print(f"  BF01[{k:22s}]: { {p: round(v,2) for p,v in bv['BF01_point_alt'].items()} } | HN: { {p: round(v,2) for p,v in bv['BF01_halfnormal'].items()} }")
 
-    print("\n=== 4. 219-INTERVAL RADIAL SCALING & PARTIAL CORRELATIONS ===")
+    print("\n=== 3. 219-INTERVAL RADIAL SCALING & PARTIAL CORRELATIONS ===")
     for k, rv in int219["radial_power_law_N219"].items():
         print(f"  {k:16s} (N={rv['n']:3d}): slope={rv['slope']:+.2f} [{rv['ci95'][0]:+.2f}, {rv['ci95'][1]:+.2f}] R2={rv['r2']:.3f}")
     for g, gv in int219["interval_partial_correlations_N219"].items():
@@ -977,22 +793,22 @@ def main():
         e_nc = gv["eps_nc"]; e_t = gv["eps_tot"]
         print(f"  {g:13s} (N={gv['n']:3d}): eps_tot no_dE={e_t['partial_no_dE'][0]:+.3f}(p={e_t['partial_no_dE'][1]:.2g}) +dE={e_t['partial_with_dE'][0]:+.3f}(p={e_t['partial_with_dE'][1]:.2g}) rev={e_t['frac_loc_rev_partial_with_dE'][0]:+.3f} "
               f"| eps_nc no_dE={e_nc['partial_no_dE'][0]:+.3f}(p={e_nc['partial_no_dE'][1]:.2g}) +dE={e_nc['partial_with_dE'][0]:+.3f}(p={e_nc['partial_with_dE'][1]:.2g}) rev={e_nc['frac_loc_rev_partial_with_dE'][0]:+.3f}")
-    print("\n=== 4b. SWITCHBACK-TURBULENCE SUPERPOSITION COVARIANCE IDENTITY ===")
-    sp_id = an_bf["switchback_turbulence_superposition_identity"]
-    print("  max pointwise err:", sp_id["max_pointwise_numerical_err"])
+    print("\n=== 3b. UNCONDITIONAL SWITCHBACK-TURBULENCE SUPERPOSITION IDENTITY (THEOREM 2C) ===")
+    sp_id = an_sym["switchback_turbulence_superposition_identity"]
+    print("  max pointwise abs/rel err:", sp_id["max_pointwise_numerical_err"], sp_id["max_pointwise_relative_err"])
     print("  Case E1 (independent):", sp_id["case_E1_independent"])
     print("  Case E2 (asym inward):", sp_id["case_E2_asymmetric_inward_edge"])
 
-    print("\n=== 5. WIND 42-SB SELECTION SENSITIVITY (BOUROUAINE 2026) ===")
+    print("\n=== 4. WIND 42-SB SELECTION SENSITIVITY (BOUROUAINE 2026) ===")
     for ck, cv in int219["wind_42_SB_selection_sensitivity"].items():
         print(f"  {ck:24s} (N={cv['n']:2d}): cyl_l_r02={cv['eps_cyl_l_r0p2_mean']:+7.0f} [{cv['eps_cyl_l_r0p2_ci95'][0]:+7.0f}, {cv['eps_cyl_l_r0p2_ci95'][1]:+7.0f}] f<0={cv['eps_cyl_l_r0p2_frac_neg']*100:4.1f}% | cyl_rinf={cv['eps_cyl_e_rinf_mean']:+6.0f}")
 
     if h1s is not None:
-        print("\n=== 6. 1-s PARKER-SPIRAL LINEAR-SCALING-VALIDATED PSP E1 AUDIT ===")
+        print("\n=== 5. 1-s PARKER-SPIRAL LINEAR-SCALING-VALIDATED PSP E1 AUDIT ===")
         for k, v in h1s.items():
             print(f"  {k:28s}: N_pos={v['n_pos']:3d} N_val={v['n_val_pos']:2d} | all_pos={v['r_all_pos_zparker'][0]:+.3f}->{v['r_all_pos_zparker_corr'][0]:+.3f} | val_pos={v['r_val_pos_zparker'][0]:+.3f}(p={v['r_val_pos_zparker'][1]:.2g}) | val_abs={v['r_val_abs_zparker'][0]:+.3f}")
     if bnd1s is not None:
-        print("\n=== 7. 1-s PSP E1 BOUNDARY-LAYER LAG SWEEP (tau = 2-30 s, N=%d) ===" % bnd1s["n_intervals"])
+        print("\n=== 6. 1-s PSP E1 BOUNDARY-LAYER LAG SWEEP (tau = 2-30 s, N=%d) ===" % bnd1s["n_intervals"])
         for tk, lv in bnd1s["by_lag"].items():
             print(f"  tau={int(tk):2d}s: tot={lv['bd_eps_cyl']['point']:+9.0f} {np.round(lv['bd_eps_cyl']['ci95'],0).tolist()} "
                   f"| ex_v3={lv['ex_nc_v3']['point']:+9.0f} {np.round(lv['ex_nc_v3']['ci95'],0).tolist()} "

@@ -3,6 +3,8 @@
     "theorem_1_dB_dot_Bmid": "0",
     "theorem_1_one_way_Y_out_at_alpha1": "0 (exact)",
     "theorem_1_F_I_equals_Y_tot": true,
+    "theorem_1_const_rho_e_F2_Mbeta_zero": true,
+    "theorem_1_const_rho_div_v_vA_rhov_zero": true,
     "theorem_2_coeff_Y_out": "sigma*(alpha**3 + alpha**2 - alpha - 1)",
     "theorem_2_coeff_Y_in": "sigma*(alpha**3 - alpha**2 - alpha + 1)",
     "theorem_2_coeff_Y_tot": "alpha*sigma*(alpha**2 - 1)",
@@ -11,9 +13,15 @@
     "theorem_2B_exact_orthogonal_split_Y_res_plus_Y_noncol_eq_Y_tot": true,
     "theorem_2B_Y_res_dot_Y_noncol_eq_0": true,
     "theorem_2B_elsasser_collinear_equiv_Y_res": true,
+    "theorem_2C_pointwise_superposition_Y_tot_identity": true,
     "theorem_3_eps_iso_apparent": "3*eps_t*sin(th_vB)**2/2",
     "theorem_3_lhat_vs_elperp_factor": "sin(th_vB)",
-    "theorem_4_F1_compressible_exact_zero_when_v_eq_sigma_vA": true
+    "theorem_3_Y_tot_polarity_swap_invariant": true,
+    "theorem_4_F1_const_rho_equals_rho0_FI": true,
+    "theorem_4_F1_compressible_exact_zero_when_v_eq_sigma_vA": true,
+    "theorem_4_varying_rho_div_vA_identity": true,
+    "theorem_4_beta_inv_e_cs_independent": "vA_sq*log(rho_var/rho0)/2",
+    "theorem_4_beta_inv_grad_e_cs_independent": "vA_sq*Derivative(rho(x), x)/(2*rho(x))"
   },
   "numerical_verifications": {
     "case_A_pure_constant_B_null": {
@@ -23,7 +31,13 @@
       "skew_b_l": 0.1714965405942928,
       "F1_l": 1.121015871248417e-18,
       "F2_l": 0.0,
+      "M_beta_over_rho0": 0.0,
       "max_perp_err": 2.1337098754514727e-16
+    },
+    "case_B0_theorem_2B_3D_orthogonal_split": {
+      "n_random_3d_vectors": 10000,
+      "max_split_rel_err": 1.425053322358779e-15,
+      "max_orthogonality_cos_err": 6.5960413131548705e-15
     },
     "case_B_asymmetric_residual_energy": {
       "outward_sector_steep_lead": {
@@ -33,6 +47,7 @@
         "skew_b_l": 0.14580804224621188,
         "F1_l": 0.05205347108189766,
         "F2_l": 0.0,
+        "M_beta_over_rho0": 0.0,
         "max_perp_err": 2.393918396847994e-16,
         "theorem_2_rel_err": 2.1955820029722025e-16,
         "ratio_Y_out_over_Y_in": -5.666666666666665,
@@ -45,6 +60,7 @@
         "skew_b_l": -0.14580804224621188,
         "F1_l": 0.05205347108189766,
         "F2_l": 0.0,
+        "M_beta_over_rho0": 0.0,
         "max_perp_err": 2.393918396847994e-16,
         "theorem_2_rel_err": 2.1955820029722025e-16,
         "ratio_Y_out_over_Y_in": -5.666666666666665,
@@ -57,7 +73,11 @@
         "skew_b_l": -0.14580804224621188,
         "F1_l": -0.05205347108189764,
         "F2_l": 0.0,
-        "max_perp_err": 2.5673907444456745e-16
+        "M_beta_over_rho0": 0.0,
+        "max_perp_err": 2.5673907444456745e-16,
+        "theorem_2_rel_err": 5.4889550074305074e-17,
+        "ratio_Y_out_over_Y_in": -5.666666666666664,
+        "expected_ratio": -5.666666666666666
       }
     },
     "case_C_compressible_boundary": {
@@ -68,6 +88,7 @@
         "skew_b_l": 0.14916049022224348,
         "F1_l": 0.0,
         "F2_l": -0.001103856319362277,
+        "M_beta_over_rho0": -0.0023260751801041117,
         "max_perp_err": 2.393918396847994e-16
       },
       "imperfect_alpha0p7_with_edge_dips": {
@@ -77,7 +98,31 @@
         "skew_b_l": 0.14916049022224348,
         "F1_l": 0.05470413798037166,
         "F2_l": -0.000772699423553594,
+        "M_beta_over_rho0": -0.0016282526260728782,
         "max_perp_err": 2.393918396847994e-16
+      },
+      "const_beta_AS17_eq37_eq38_check": {
+        "M_beta_eq37": 0.00880538233799521,
+        "M_beta_eq38_source": 0.00880538230798655,
+        "M_beta_eq38_flux_div": 0.008805382289792909,
+        "max_rel_diff": 5.474186091528764e-09
+      },
+      "case_C4_3D_divB0_compressible_alfvenic": {
+        "grid_shape": [
+          16,
+          16,
+          16
+        ],
+        "max_spectral_div_B": 2.63226376598987e-15,
+        "max_abs_F1_over_rho0": 0.0,
+        "Y_tot_norm": 0.008692326339778225,
+        "Y_tot_x": 0.006940055572366534,
+        "F2_over_rho0_norm": 0.0010873893787117174,
+        "F2_x_over_rho0": 0.000775344652955399,
+        "S_C_3D_over_rho0": 0.010690564824635429,
+        "S_H_3D_over_rho0": -0.0006586567861879408,
+        "S_H_vs_div_FH_err": 2.6558616417204917e-15,
+        "M_beta_3D_over_rho0": -0.022528759001405232
       }
     },
     "case_D_theta_vB_anisotropic_bias": [
