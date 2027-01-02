@@ -9,7 +9,7 @@ thin-stream spatial aperture (|DELTA_PHI2| < 0.75 deg) and writes exact marginal
 to data/obs_posteriors.npz and data/desi_audit.json.
 
 Run with:
-  python3 submission/PC-006475/prepare_desi_data.py
+  python3 prepare_desi_data.py
 """
 import os
 import json
@@ -26,10 +26,10 @@ BINS = [(-60.0, -40.0), (-40.0, -20.0), (-20.0, 0.0)]
 SGRID = np.linspace(0.02, 15.0, 1500)
 
 
-# Exact Nibauer+26 (arXiv:2510.02247) Fig. 10 (top panel, |Delta v_r| < 30 km/s)
+# Digitized Nibauer+26 (arXiv:2510.02247) Fig. 10 (top panel, |Delta v_r| < 30 km/s)
 # 1D marginal posterior histograms P(sigma_{Delta v_r} | D), extracted directly from the
 # published vector PDF (raw_area = 1.0000 in all three bins; medians 1.68, 4.76, 3.68 km/s;
-# middle bin strictly zero below 1.604 km/s).
+# the leftmost bin edge of the digitized 15-bin middle-bin histogram lies at 1.604 km/s).
 FIG10_HIST = [
     (
         np.array([0.000, 0.498, 0.995, 1.493, 1.991, 2.489, 2.986, 3.484,
@@ -127,11 +127,12 @@ def main():
     pm2_err = df['PM_PHI2_ERR'].values
     p_coc = df['P_COCOON'].values
 
-    # Exact Nibauer+26 Fig. 10 marginal posteriors (primary benchmark: zero support below 1.604 km/s in Bin 1)
+    # Digitized Nibauer+26 Fig. 10 marginal posterior histograms (leftmost Bin 1 histogram
+    # edge at 1.604 km/s; see run_review_diagnostics.py for nonzero-tail sensitivity below 1.604 km/s)
     D0_fig10 = np.vstack([hist_pdf(SGRID, edges, heights) for edges, heights in FIG10_HIST])
 
     # Legacy split-normal approximation (1.7+-1.2, 4.8+0.7/-1.2, 3.7+1.2/-1.8) retained for
-    # explicit before/after static-control ablation (leaks Gaussian tail below 1.604 km/s & shifts medians -0.3 km/s).
+    # explicit before/after static-control ablation (nonzero tail below 1.604 km/s & medians shifted -0.3 km/s).
     D0 = np.vstack([
         split_normal_pdf(SGRID, 1.7, 1.2, 1.2),
         split_normal_pdf(SGRID, 4.8, 1.2, 0.7),

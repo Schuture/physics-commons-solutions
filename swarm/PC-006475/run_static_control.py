@@ -4,15 +4,17 @@ and 6D linearization benchmark for PC-006475.
 
 Diagnoses why the Round-1 static baseline (`D0_nib26` split-normal approximation)
 missed Nibauer et al. (2026, arXiv:2510.02247)'s static compactness preference,
-demonstrates clean static control recovery using the exact Fig. 10 marginal
-posteriors (`D0_fig10`) at both progenitor positions (`p20` and `m21`), and
+evaluates static control recovery using the digitized Fig. 10 marginal posterior
+histograms (`D0_fig10`, whose middle-bin histogram edge lies at 1.604 km/s; see
+`run_review_diagnostics.py` for sensitivity to nonzero tails below that edge)
+for both assumed stream histories (`p20` and `m21`, averaged over bin order), and
 benchmarks 6D Cartesian linearization (`Cart6`), curvature-exact track-relative
 adjoint (`AdjTrack`), and naive curved-track adjoint (`Jv_raw`) directly
 against full simultaneous 6D nonlinear orbit integration.
 
 Run with:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 \
-    python3 submission/run_static_control.py
+    python3 run_static_control.py
 """
 import os
 import sys

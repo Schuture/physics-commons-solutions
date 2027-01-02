@@ -5,7 +5,7 @@ validation, mass-decade variance decomposition, and inference-robustness checks 
 
 Run with:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 \
-    python3 submission/run_verification.py
+    python3 run_verification.py
 """
 import os
 import sys

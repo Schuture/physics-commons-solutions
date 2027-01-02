@@ -2,18 +2,20 @@
 run_ablation.py — Full controlled factorial ablation & evolved-CDM refit of GD-1
 radial-velocity dispersion kinematics (PC-006475).
 
-Runs 24 factorial cells across exact Nibauer+26 Fig. 10 marginal posteriors
-(`D0_fig10`, calibrated static control), legacy split-normal approximation
-(`D0_nib26`), and homogeneous DESI DR2 (`D1_ap`, `D2_pm1` velocity-blind
-astrometric cocoon-cleaned, `D3_pm2d`, and no-binary upper bounds) for BOTH
-progenitor locations (`p20` = Nibauer+25 App. A +20 deg and `m21` = StreamSculptor
-GD1_progenitor.npy -21 deg), plus the Carlberg+26 age-heating calibration curve
-and exact prior-vs-posterior decomposition (Model I, Model II monotonic
+Runs 24 factorial cells (averaged over bin order) across the digitized Nibauer+26
+Fig. 10 marginal posterior histograms (`D0_fig10`, whose middle-bin histogram edge
+lies at 1.604 km/s; see `run_review_diagnostics.py` for tail sensitivity and
+observed-bin-order controls), legacy split-normal approximation (`D0_nib26`), and
+homogeneous DESI DR2 (`D1_ap` spatial aperture, `D2_pm1` + velocity-blind
+astrometric cocoon cut, `D3_pm2d`, and no-binary upper bounds) for two assumed
+stream histories (`p20`: phi1_prog=+20 deg, t_diss=-500/-1500 Myr; `m21`:
+phi1_prog=-21 deg, t_diss=-200 Myr), plus the Carlberg+26 age-heating calibration
+curve and exact prior-vs-posterior decomposition (Model I, Model II monotonic
 sequential & triangle-uniform, and Model II-Free).
 
 Run with:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 \
-    python3 submission/run_ablation.py
+    python3 run_ablation.py
 """
 import os
 import sys
@@ -287,7 +289,7 @@ def run_cell_on_pools(
         'ref_profile': ref_profile,
         'elapsed_s': round(time.time() - t0, 1),
     }
-    # Quick diagnostic summary line on calibrated D0_fig10 & D2_pm1
+    # Quick diagnostic summary line on digitized D0_fig10 & D2_pm1
     d0 = res['D0_fig10']
     d2 = res['D2_pm1']
     print(f"[{cell_name:24s}] {res['meta']['elapsed_s']:5.1f}s | <N_enc>={res['meta']['mean_N_enc_cdm']:5.1f} | "
