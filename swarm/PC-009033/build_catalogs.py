@@ -8,7 +8,7 @@ Sources parsed:
   1. Gillessen et al. (2017), ApJ 837, 30 (arXiv:1611.09144) - Tables 2 & 3 (40 orbits)
   2. Ali et al. (2020), ApJ 896, 100 (arXiv:2006.11399) - Tables 2-5 (39 orbits) & Tables 6-7 (73 linear)
   3. von Fellenberg et al. (2022), ApJL 932, L6 (arXiv:2205.07595) - Table 4 (36 young-star orbits)
-  4. GRAVITY Collaboration (2022), A&A 657, L12 (arXiv:2112.07478) - Table 1 (S2, S29, S38, S55)
+  4. GRAVITY Collaboration (2022b), A&A 657, L12 (arXiv:2112.07478) - Table 1 (S2, S29, S38, S55)
   5. Peissker et al. (2020), ApJ 899, 50 (arXiv:2008.04764) - Table 1 (S62, S4711-S4715)
   6. Peissker et al. (2022), ApJ 933, 49 (arXiv:2207.02142) - Table 1 (S4716)
   7. Peissker et al. (2024), A&A 686, A235 (arXiv:2406.09916) - Table 5 (13 dusty objects)
@@ -207,7 +207,7 @@ def parse_vonfellenberg2022():
 
 
 def parse_gravity2022():
-    # Exact values from 2112/42465final2.tex Table 1 (osc. elements, GRAVITY Collaboration 2022 A&A 657 L12)
+    # Exact values from 2112/42465final2.tex Table 1 (osc. elements, GRAVITY Collaboration 2022b A&A 657 L12)
     tex = (TEX_DIR / "2112" / "42465final2.tex").read_text()
     assert "144.37 & 0.07" in tex and "166.65&0.40" in tex and "158.52 & 0.22" in tex
     return [
@@ -317,7 +317,7 @@ def build_updated_consensus(g17, vf22, gr22):
     preserving early/late/unknown spectral types and Table 2 degeneracy flags),
     updating orbital solutions with von Fellenberg+2022 (for overlapping stars + S5, S72
     within ~2.2'' — excluding outer R-stars outside the G17 S-star set except R34, R44),
-    and applying GRAVITY+2022 ultra-precise updates for S2, S29, S38, S55.
+    and applying GRAVITY+2022b ultra-precise updates for S2, S29, S38, S55.
     """
     by_star = {r["star"]: dict(r) for r in g17}
     vf_map = {r["star"]: r for r in vf22}
@@ -330,7 +330,18 @@ def build_updated_consensus(g17, vf22, gr22):
             for k in ["a_as", "da_as", "e", "de", "i_deg", "di_deg", "Omega_deg", "dOmega_deg", "omega_deg", "domega_deg", "tp_yr"]:
                 cur[k] = vr[k]
             cur["source"] = "vonFellenberg+2022"
-            # S29 and S42 went through pericenter in 2021-2022, lifting z_sign degeneracy
+            # S29 passed pericenter in 2021.41 (updated below from GRAVITY Collaboration 2022b,
+            # A&A 657, L12, arXiv:2112.07478). For S42, von Fellenberg et al. (2022, ApJL 932, L6,
+            # arXiv:2205.07595, Table 4) was published online on June 9, 2022, before S42's fitted
+            # pericenter at t_p = 2022.59 +/- 0.08; we retain full_3d based on published orbital
+            # evidence breaking its Gillessen+2017 quadratic-only z_sign ambiguity: strongly curved
+            # 2002-2019 NACO astrometry plus multi-epoch spectroscopy (GRAVITY Collaboration 2022b,
+            # Secs. 2 & 5, Appendix C Fig. C.1 / arXiv Fig. 6), the July 2021 GRAVITY interferometric
+            # detection and consistent pre-pericenter orbit (GRAVITY Collaboration 2022a, A&A 657,
+            # A82, arXiv:2112.07477, Tables 2 & 5), and subsequent NACO+GRAVITY+SINFONI tracking
+            # through the 2022 pericenter (GRAVITY Collaboration 2024, A&A 692, A242, arXiv:2409.12261,
+            # Sec. 2 & Fig. 1). See deep_diagnostics.py Diagnostic I for both the sky/RV divergence
+            # check ruling out single-epoch z -> -z mirrors and a conservative 2^12 reflected-S42 test.
             if st in {"S29", "S42"}:
                 cur["degeneracy"] = "full_3d"
         elif st in {"S5"}:
@@ -344,13 +355,14 @@ def build_updated_consensus(g17, vf22, gr22):
                 degeneracy="full_3d", source="vonFellenberg+2022",
             )
 
-    # Apply GRAVITY+2022 updates (S2, S29, S38, S55)
+    # Apply GRAVITY+2022b updates (S2, S29, S38, S55)
     for st, gr in gr_map.items():
         cur = by_star[st]
         for k in ["a_as", "da_as", "e", "de", "i_deg", "di_deg", "Omega_deg", "dOmega_deg", "omega_deg", "domega_deg", "tp_yr", "dtp_yr"]:
             cur[k] = gr[k]
         cur["source"] = "GRAVITY+2022"
-        # Note: GRAVITY+2022 resolves S2, S29, S38, S55 across pericenter with interferometry; S55 still lacks RV
+        # GRAVITY+2022b resolves S2 (2018.38), S29 (2021.41), S55 (2021.69) across pericenter
+        # and S38 across a full ~19.5-yr orbit since 2003.15; S55 retains no_rv from G17.
         if st in {"S2", "S29", "S38"}:
             cur["degeneracy"] = "full_3d"
 

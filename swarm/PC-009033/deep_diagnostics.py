@@ -18,6 +18,10 @@ Targeted deep diagnostics for PC-009033:
      (strictly characteristic on RP^2) vs baseline selection-filtered null,
      plus GRAVITY+2026 S301 and look-elsewhere-corrected 25-deg tilted-pole
      checks under the baseline selection-filtered null.
+  I. S42 orbital-evidence audit (GRAVITY+2022a substitution, 2002-2022 sky/RV
+     divergence of single-epoch z -> -z mirrors) and conservative reflected-S42
+     sensitivity check (single-star flip across t_ref=2005-2022 and full 2^12=4096
+     discrete branch enumeration).
 
 Saves structured output to deep_diagnostics.json.
 """
@@ -938,10 +942,299 @@ def run_diag_H_energy_distance_and_tilted_s301(g17, ali, cons, vf22, p_short, p2
     )
 
 
+def _state_to_elements(r, v, t_ref, gm=og.GM_AS3_YR2):
+    """Convert 3D state vector (r [as], v [as/yr]) at epoch t_ref to Keplerian elements."""
+    rn = float(np.linalg.norm(r))
+    vn2 = float(np.dot(v, v))
+    L = np.cross(r, v)
+    Ln = float(np.linalg.norm(L))
+    Lh = L / Ln
+    E_spec = 0.5 * vn2 - gm / rn
+    a_el = -gm / (2.0 * E_spec)
+    e_vec = np.cross(v, L) / gm - r / rn
+    e_el = float(np.linalg.norm(e_vec))
+    i_el = math.degrees(math.acos(np.clip(float(Lh[2]), -1.0, 1.0)))
+    Om_el = math.degrees(math.atan2(float(Lh[0]), -float(Lh[1]))) % 360.0
+    p_hat = np.array([math.cos(math.radians(Om_el)), math.sin(math.radians(Om_el)), 0.0])
+    q_hat = np.cross(Lh, p_hat)
+    om_el = math.degrees(math.atan2(float(np.dot(e_vec, q_hat)), float(np.dot(e_vec, p_hat)))) % 360.0
+    P_hat = e_vec / e_el
+    Q_hat = np.cross(Lh, P_hat)
+    nu = math.atan2(float(np.dot(r, Q_hat)), float(np.dot(r, P_hat)))
+    E_an = 2.0 * math.atan2(math.sqrt(1.0 - e_el) * math.sin(nu / 2.0), math.sqrt(1.0 + e_el) * math.cos(nu / 2.0))
+    M_an = E_an - e_el * math.sin(E_an)
+    n_m = math.sqrt(gm / (a_el**3))
+    tp_el = t_ref - M_an / n_m
+    return a_el, e_el, i_el, Om_el, om_el, tp_el
+
+
+def run_diag_I_s42_zsign_audit(g17, cons, rng):
+    """
+    1. Quantify (a) best-fit quadratic astrometric residuals (3rd+ order jerk signal)
+       and RV evolution of S42 across 2002-2015 (explaining G17 ast_order=2),
+       2002-2019 (GRAVITY+2022b Appendix C Fig. C.1 / arXiv Fig. 6 NACO arc), and 2002-2021.57
+       (GRAVITY+2022a Table 2 July 29, 2021 NW pointing at (-45, +45) mas), plus (b) sky/RV
+       divergence between von Fellenberg+2022 Table 4 S42 (published June 9, 2022, before
+       S42's fitted t_p=2022.59) and its exact single-epoch z -> -z mirror across
+       t_ref in [2005, 2020].
+    2. Check substituting GRAVITY Collaboration (2022a, A&A 657, A82, arXiv:2112.07477,
+       Table 5) pre-pericenter S42 orbit into Consensus22_noCWD8, using the exact
+       bit-for-bit Module 7A/7G baseline selection-filtered and pure-isotropic nulls
+       (preserving strict monotonicity with Tables 6, 9, and 11b).
+    3. Explicitly test the reflected S42 state anyway: single-star z-mirror across
+       t_ref in [2005, 2022], and conservative 2^12 = 4,096 discrete branch enumeration
+       (adding S42 as a 12th z_sign star) plus 1xG+deg posterior draws against the
+       exact Module 7A/7G N_MC=50,000 nulls.
+    """
+    print("\n=== DIAGNOSTIC I: S42 ORBITAL-EVIDENCE AUDIT & CONSERVATIVE REFLECTED-S42 CHECK ===")
+    u_black = og.edge_on_plane_normal(0.0)
+    u_red = og.edge_on_plane_normal(90.0)
+    pa_gp, _ = og.galactic_plane_pa_deg()
+    u_gp1 = og.edge_on_plane_normal((pa_gp - 45.0) % 180.0)
+    u_gp2 = og.edge_on_plane_normal((pa_gp + 45.0) % 180.0)
+
+    cons_ncwd = [r for r in cons if int(r["is_cwd"]) == 0]
+    s42_idx = [i for i, r in enumerate(cons_ncwd) if r["star"] == "S42"][0]
+    s42 = cons_ncwd[s42_idx]
+    s42_g17 = [r for r in g17 if r["star"] == "S42"][0]
+    s42_gr22a = dict(a_as=0.41142, e=0.77385, i_deg=39.57, Omega_deg=309.60, omega_deg=48.29, tp_yr=2022.12)
+
+    # Axial normal separations between G17, vF22, and GRAVITY+2022a (2112.07477 Table 5) S42
+    L_g17 = og.orbit_normals([s42_g17["i_deg"]], [s42_g17["Omega_deg"]])[0]
+    L_vf = og.orbit_normals([s42["i_deg"]], [s42["Omega_deg"]])[0]
+    L_gr22a = og.orbit_normals([s42_gr22a["i_deg"]], [s42_gr22a["Omega_deg"]])[0]
+    axial_angles = dict(
+        g17_vs_vf22_deg=round(math.degrees(math.acos(min(1.0, abs(float(np.dot(L_g17, L_vf)))))), 2),
+        g17_vs_gravity2022a_deg=round(math.degrees(math.acos(min(1.0, abs(float(np.dot(L_g17, L_gr22a)))))), 2),
+        vf22_vs_gravity2022a_deg=round(math.degrees(math.acos(min(1.0, abs(float(np.dot(L_vf, L_gr22a)))))), 2),
+    )
+    print(f"  S42 axial separations: G17 vs vF22={axial_angles['g17_vs_vf22_deg']} deg, G17 vs GR22a={axial_angles['g17_vs_gravity2022a_deg']} deg, vF22 vs GR22a={axial_angles['vf22_vs_gravity2022a_deg']} deg")
+
+    # 1a. Quadratic-fit astrometric residuals (3rd+ order jerk) & RV span over observing windows
+    kms_per_asyr = og.R0_PC * 4.74047
+    jerk_windows = {}
+    for wlbl, t0, t1 in [
+        ("2002_2015_G17", 2002.0, 2015.0),
+        ("2002_2019_NACO", 2002.0, 2019.0),
+        ("2002_2021_57_GRAVITY", 2002.0, 2021.57),
+    ]:
+        ts = np.linspace(t0, t1, 25)
+        xs, ys, vzs = [], [], []
+        for t in ts:
+            rv, vv = og.state_vector_at_epoch(s42["a_as"], s42["e"], s42["i_deg"], s42["Omega_deg"], s42["omega_deg"], s42["tp_yr"], float(t))
+            xs.append(rv[1] * 1000.0); ys.append(rv[0] * 1000.0); vzs.append(vv[2] * kms_per_asyr)
+        xs, ys, vzs = np.array(xs), np.array(ys), np.array(vzs)
+        tc = ts - np.mean(ts)
+        px = np.polyval(np.polyfit(tc, xs, 2), tc)
+        py = np.polyval(np.polyfit(tc, ys, 2), tc)
+        res = np.hypot(xs - px, ys - py)
+        jerk_windows[wlbl] = dict(
+            max_quad_resid_mas=round(float(np.max(res)), 1),
+            rms_quad_resid_mas=round(float(np.sqrt(np.mean(res**2))), 1),
+            rv_start_kms=round(float(vzs[0]), 0),
+            rv_end_kms=round(float(vzs[-1]), 0),
+            rv_span_kms=round(float(np.max(vzs) - np.min(vzs)), 0),
+        )
+        jw = jerk_windows[wlbl]
+        print(f"  S42 vF22 quadratic residual [{wlbl:20s}]: max={jw['max_quad_resid_mas']:4.1f} mas (rms={jw['rms_quad_resid_mas']:4.1f} mas), RV {jw['rv_start_kms']:+.0f}->{jw['rv_end_kms']:+.0f} (span {jw['rv_span_kms']:.0f} km/s)")
+
+    # 1b. Sky position on 2021-07-29 (2021.57) vs GRAVITY+2022a NW pointing (-45, +45) mas
+    a, e, inc, Om, om, tp = s42["a_as"], s42["e"], s42["i_deg"], s42["Omega_deg"], s42["omega_deg"], s42["tp_yr"]
+    r0_08, v0_08 = og.state_vector_at_epoch(a, e, inc, Om, om, tp, 2008.0)
+    am08, em08, im08, Omm08, omm08, tpm08 = _state_to_elements(np.array([r0_08[0], r0_08[1], -r0_08[2]]), v0_08, 2008.0)
+    s42_mir08 = dict(a_as=am08, e=em08, i_deg=im08, Omega_deg=Omm08, omega_deg=omm08, tp_yr=tpm08)
+    pos_2021_57 = {}
+    for plbl, pr in [("G17", s42_g17), ("vF22", s42), ("GRAVITY2022a", s42_gr22a), ("vF22_zmirror_2008", s42_mir08)]:
+        rv, _ = og.state_vector_at_epoch(pr["a_as"], pr["e"], pr["i_deg"], pr["Omega_deg"], pr["omega_deg"], pr["tp_yr"], 2021.57)
+        ra_m, dec_m = rv[1] * 1000.0, rv[0] * 1000.0
+        pos_2021_57[plbl] = dict(
+            ra_mas=round(ra_m, 1), dec_mas=round(dec_m, 1),
+            offset_from_NW_pointing_mas=round(math.hypot(ra_m - (-45.0), dec_m - 45.0), 1),
+        )
+        p21 = pos_2021_57[plbl]
+        print(f"  S42 sky pos 2021.57 [{plbl:17s}]: ({p21['ra_mas']:+6.1f}, {p21['dec_mas']:+6.1f}) mas | offset from NW (-45,+45)={p21['offset_from_NW_pointing_mas']:5.1f} mas")
+
+    # 1c. Sky/RV divergence of single-epoch z -> -z mirrors of vF22 S42 over 2002-2022.6
+    epochs_naco = np.linspace(2002.0, 2019.0, 18)
+    mirror_div = {}
+    for t_ref in (2005.0, 2008.0, 2012.0, 2015.0, 2018.0, 2020.0):
+        r0, v0 = og.state_vector_at_epoch(a, e, inc, Om, om, tp, t_ref)
+        r0m = np.array([r0[0], r0[1], -r0[2]])
+        am, em, im, Omm, omm, tpm = _state_to_elements(r0m, v0, t_ref)
+        Lm_h = og.orbit_normals([im], [Omm])[0]
+        dtheta = math.degrees(math.acos(min(1.0, abs(float(np.dot(L_vf, Lm_h))))))
+        seps_naco, dvz_naco = [], []
+        for t in epochs_naco:
+            rp, vp = og.state_vector_at_epoch(a, e, inc, Om, om, tp, float(t))
+            rm, vm = og.state_vector_at_epoch(am, em, im, Omm, omm, tpm, float(t))
+            seps_naco.append(math.hypot(rp[0] - rm[0], rp[1] - rm[1]) * 1000.0)
+            dvz_naco.append(abs(vp[2] - vm[2]) * kms_per_asyr)
+        rp19, _ = og.state_vector_at_epoch(a, e, inc, Om, om, tp, 2019.0)
+        rm19, _ = og.state_vector_at_epoch(am, em, im, Omm, omm, tpm, 2019.0)
+        sep19 = math.hypot(rp19[0] - rm19[0], rp19[1] - rm19[1]) * 1000.0
+        rp21, vp21 = og.state_vector_at_epoch(a, e, inc, Om, om, tp, 2021.57)
+        rm21, vm21 = og.state_vector_at_epoch(am, em, im, Omm, omm, tpm, 2021.57)
+        sep21 = math.hypot(rp21[0] - rm21[0], rp21[1] - rm21[1]) * 1000.0
+        dvz21 = abs(vp21[2] - vm21[2]) * kms_per_asyr
+        rp22, _ = og.state_vector_at_epoch(a, e, inc, Om, om, tp, 2022.6)
+        rm22, _ = og.state_vector_at_epoch(am, em, im, Omm, omm, tpm, 2022.6)
+        sep22 = math.hypot(rp22[0] - rm22[0], rp22[1] - rm22[1]) * 1000.0
+        mirror_div[str(int(t_ref))] = dict(
+            e_mir=round(em, 3), i_mir_deg=round(im, 2), Omega_mir_deg=round(Omm, 2),
+            tp_mir_yr=round(tpm, 2), axial_shift_deg=round(dtheta, 1),
+            max_sky_sep_2002_2019_mas=round(max(seps_naco), 1),
+            sky_sep_2019_mas=round(sep19, 1),
+            max_dvz_2002_2019_kms=round(max(dvz_naco), 0),
+            sky_sep_2021_57_mas=round(sep21, 1),
+            dvz_2021_57_kms=round(dvz21, 0),
+            sky_sep_2022_6_mas=round(sep22, 1),
+        )
+        md = mirror_div[str(int(t_ref))]
+        print(f"  S42 mirror @ {int(t_ref)}: mir(i={md['i_mir_deg']:5.2f}, Om={md['Omega_mir_deg']:6.2f}, e={md['e_mir']:.3f}, dth={md['axial_shift_deg']:4.1f} deg) | max_sep(02-19)={md['max_sky_sep_2002_2019_mas']:5.1f} mas, max_dvz={md['max_dvz_2002_2019_kms']:5.0f} km/s | sep(2021.57)={md['sky_sep_2021_57_mas']:5.1f} mas, sep(2022.6)={md['sky_sep_2022_6_mas']:5.1f} mas")
+
+    # Replay exact bit-for-bit Module 7A/7G N_MC=50,000 pure-isotropic & baseline selection nulls for N=33 (25e, 8l)
+    rng_7a = np.random.default_rng(20261231)
+    base_e = ra.simulate_selection(rng_7a, 200000, gamma=2.8, e_mode="thermal", R_fov_as=1.0, snr_acc_min=8.0)
+    base_l = ra.simulate_selection(rng_7a, 200000, gamma=1.2, e_mode="thermal", R_fov_as=1.0, snr_acc_min=8.0)
+    pe_all, pl_all = base_e["abs_ci_sample"], base_l["abs_ci_sample"]
+    for N_skip, ne_skip, nl_skip in ((32, 25, 7), (32, 24, 8)):
+        for _ in range(20):
+            _ = og.sample_isotropic_normals(rng_7a, 2500, N_skip)
+            _ = ra._draw_sel_normals(rng_7a, pe_all, pl_all, ne_skip, nl_skip, 2500)
+    iso_eq, sel_eq = [], []
+    for _ in range(20):
+        Lb_i = og.sample_isotropic_normals(rng_7a, 2500, 33)
+        iso_eq.append(og.two_watson_lrt_batch(Lb_i, u_black, u_red, KAPPA_GRID, w_fixed=0.5, n_em=14))
+        Lb_s = ra._draw_sel_normals(rng_7a, pe_all, pl_all, 25, 8, 2500)
+        sel_eq.append(og.two_watson_lrt_batch(Lb_s, u_black, u_red, KAPPA_GRID, w_fixed=0.5, n_em=14))
+    null_iso = np.sort(np.concatenate(iso_eq))
+    null_sel = np.sort(np.concatenate(sel_eq))
+
+    def p_from(arr, val):
+        return float((len(arr) - np.searchsorted(arr, val, side="left")) / len(arr))
+
+    L_nom = extract_normals(cons_ncwd)
+    la_nom = og.two_watson_loglik_ratio(L_nom, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"]
+    lg_nom = og.two_watson_loglik_ratio(L_nom, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)["lrt"]
+    assert round(p_from(null_sel, la_nom), 4) == 0.1516 and round(p_from(null_sel, lg_nom), 4) == 0.0658, \
+        "Replayed Module 7A/7G null distribution mismatch!"
+
+    # 2. Substituting GRAVITY+2022a (2112.07477 Table 5) S42 into Consensus22_noCWD8
+    L_gr = L_nom.copy()
+    L_gr[s42_idx] = L_gr22a
+    la_gr = og.two_watson_loglik_ratio(L_gr, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"]
+    lg_gr = og.two_watson_loglik_ratio(L_gr, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)["lrt"]
+    gr22a_sub = dict(
+        lrt_090=round(la_gr, 3), p_iso_090=round(p_from(null_iso, la_gr), 4), p_sel_090=round(p_from(null_sel, la_gr), 4),
+        lrt_gp45=round(lg_gr, 3), p_iso_gp45=round(p_from(null_iso, lg_gr), 4), p_sel_gp45=round(p_from(null_sel, lg_gr), 4),
+    )
+    print(f"  GRAVITY+2022a S42 substitution: 0/90 LRT={gr22a_sub['lrt_090']:.3f} (p_sel={gr22a_sub['p_sel_090']:.4f}) | GP45 LRT={gr22a_sub['lrt_gp45']:.3f} (p_sel={gr22a_sub['p_sel_gp45']:.4f})")
+
+    # 3a. Single-star reflected S42 state across t_ref in [2005, 2022]
+    reflected_only = {}
+    for t_ref in (2005.0, 2008.0, 2012.0, 2015.0, 2018.0, 2020.0, 2021.0, 2022.0):
+        Lm = og.mirror_z_orbit_normal(a, e, inc, Om, om, tp, t_ref=t_ref)
+        L_t = L_nom.copy()
+        L_t[s42_idx] = Lm
+        la = og.two_watson_loglik_ratio(L_t, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"]
+        lg = og.two_watson_loglik_ratio(L_t, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)["lrt"]
+        reflected_only[str(int(t_ref))] = dict(
+            mean_abs_ci=round(float(np.mean(np.abs(L_t[:, 2]))), 3),
+            lrt_090=round(la, 3), p_iso_090=round(p_from(null_iso, la), 4), p_sel_090=round(p_from(null_sel, la), 4),
+            lrt_gp45=round(lg, 3), p_iso_gp45=round(p_from(null_iso, lg), 4), p_sel_gp45=round(p_from(null_sel, lg), 4),
+        )
+        ro = reflected_only[str(int(t_ref))]
+        print(f"  Flip S42 only @ {int(t_ref)}: <|ci|>={ro['mean_abs_ci']:.3f} | 0/90 p_sel={ro['p_sel_090']:.4f} (LRT={ro['lrt_090']:.3f}) | GP45 p_sel={ro['p_sel_gp45']:.4f} (LRT={ro['lrt_gp45']:.3f})")
+
+    # 3b. Conservative 2^12 = 4,096 discrete enumeration treating S42 as z_sign (at t_ref = 2008, 2012, 2015)
+    enum_2p12 = {}
+    for t_s42 in (2008.0, 2012.0, 2015.0):
+        L_alt = L_nom.copy()
+        didx = []
+        for idx, r in enumerate(cons_ncwd):
+            deg = "z_sign" if r["star"] == "S42" else r.get("degeneracy", "full_3d")
+            if deg == "no_rv":
+                L_alt[idx] = og.mirror_no_rv_orbit_normal(L_nom[idx]); didx.append(idx)
+            elif deg == "z_sign":
+                tr = t_s42 if r["star"] == "S42" else 2008.0
+                L_alt[idx] = og.mirror_z_orbit_normal(r["a_as"], r["e"], r["i_deg"], r["Omega_deg"], r["omega_deg"], r["tp_yr"], t_ref=tr); didx.append(idx)
+        K = len(didx)
+        n_comb = 1 << K
+        L_comb = np.broadcast_to(L_nom[None, :, :], (n_comb, len(cons_ncwd), 3)).copy()
+        for bit, si in enumerate(didx):
+            L_comb[((np.arange(n_comb) >> bit) & 1) == 1, si, :] = L_alt[si]
+        lrt_a = og.two_watson_lrt_batch(L_comb, u_black, u_red, KAPPA_GRID, w_fixed=0.5)
+        lrt_g = og.two_watson_lrt_batch(L_comb, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)
+        pa_sel = np.array([p_from(null_sel, v) for v in lrt_a])
+        pg_sel = np.array([p_from(null_sel, v) for v in lrt_g])
+        pa_iso = np.array([p_from(null_iso, v) for v in lrt_a])
+        pg_iso = np.array([p_from(null_iso, v) for v in lrt_g])
+        mci_c = np.mean(np.abs(L_comb[:, :, 2]), axis=1)
+        entry = dict(
+            K=K, n_combinations=n_comb, s42_t_ref=t_s42,
+            mean_abs_ci_range=[round(float(np.min(mci_c)), 3), round(float(np.max(mci_c)), 3)],
+            ali_090=dict(
+                max_lrt=round(float(np.max(lrt_a)), 3),
+                min_p_iso=round(float(np.min(pa_iso)), 4), med_p_iso=round(float(np.median(pa_iso)), 4),
+                min_p_sel=round(float(np.min(pa_sel)), 4), med_p_sel=round(float(np.median(pa_sel)), 4),
+                n_sel_lt_005=int(np.sum(pa_sel < 0.05)), frac_sel_lt_005=round(float(np.mean(pa_sel < 0.05)), 4),
+            ),
+            gp45=dict(
+                max_lrt=round(float(np.max(lrt_g)), 3),
+                min_p_iso=round(float(np.min(pg_iso)), 4), med_p_iso=round(float(np.median(pg_iso)), 4),
+                min_p_sel=round(float(np.min(pg_sel)), 4), med_p_sel=round(float(np.median(pg_sel)), 4),
+                n_sel_lt_005=int(np.sum(pg_sel < 0.05)), frac_sel_lt_005=round(float(np.mean(pg_sel < 0.05)), 4),
+            ),
+        )
+        # Also 1xG+deg posterior draws for t_s42 == 2008.0
+        if t_s42 == 2008.0:
+            n_post = 2000
+            Ld = np.empty((n_post, len(cons_ncwd), 3))
+            for idx, r in enumerate(cons_ncwd):
+                incs = np.clip(rng.normal(r["i_deg"], max(0.01, r["di_deg"]), size=n_post), 0.01, 179.99)
+                Oms = rng.normal(r["Omega_deg"], max(0.01, r["dOmega_deg"]), size=n_post)
+                Li = og.orbit_normals(incs, Oms)
+                if idx in didx:
+                    fl = rng.uniform(0.0, 1.0, size=n_post) < 0.5
+                    if r["star"] != "S42" and r["degeneracy"] == "no_rv":
+                        Li[fl] = og.mirror_no_rv_orbit_normal(Li[fl])
+                    else:
+                        Lm = L_alt[idx]
+                        im_p = math.degrees(math.acos(np.clip(Lm[2], -1.0, 1.0)))
+                        omm_p = math.degrees(math.atan2(Lm[0], -Lm[1])) % 360.0
+                        Li[fl] = og.orbit_normals(
+                            np.clip(rng.normal(im_p, max(0.01, r["di_deg"]), int(np.sum(fl))), 0.01, 179.99),
+                            rng.normal(omm_p, max(0.01, r["dOmega_deg"]), int(np.sum(fl))),
+                        )
+                Ld[:, idx, :] = Li
+            la_p = og.two_watson_lrt_batch(Ld, u_black, u_red, KAPPA_GRID, w_fixed=0.5)
+            lg_p = og.two_watson_lrt_batch(Ld, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)
+            pa_p = np.array([p_from(null_sel, v) for v in la_p])
+            pg_p = np.array([p_from(null_sel, v) for v in lg_p])
+            entry["post_1xG_deg_ali_sel_5_50_95"] = [round(float(np.percentile(pa_p, q)), 4) for q in (5, 50, 95)]
+            entry["post_1xG_deg_ali_sel_frac_lt005"] = round(float(np.mean(pa_p < 0.05)), 4)
+            entry["post_1xG_deg_gp45_sel_5_50_95"] = [round(float(np.percentile(pg_p, q)), 4) for q in (5, 50, 95)]
+            entry["post_1xG_deg_gp45_sel_frac_lt005"] = round(float(np.mean(pg_p < 0.05)), 4)
+        enum_2p12[f"s42_tref_{int(t_s42)}"] = entry
+        ea, eg = entry["ali_090"], entry["gp45"]
+        print(f"  Conservative 2^{K}={n_comb} (S42 t_ref={int(t_s42)}): 0/90 min/med p_sel={ea['min_p_sel']:.4f}/{ea['med_p_sel']:.4f} (<0.05: {ea['n_sel_lt_005']}/{n_comb}) | GP45 min/med p_sel={eg['min_p_sel']:.4f}/{eg['med_p_sel']:.4f} (<0.05: {eg['n_sel_lt_005']}/{n_comb})")
+
+    return dict(
+        axial_angles_deg=axial_angles,
+        s42_quadratic_residuals_jerk=jerk_windows,
+        s42_sky_pos_2021_57_vs_NW_pointing=pos_2021_57,
+        s42_zmirror_trajectory_divergence=mirror_div,
+        gravity2022a_s42_substitution=gr22a_sub,
+        s42_reflected_only_by_epoch=reflected_only,
+        conservative_2p12_enum_with_s42_zsign=enum_2p12,
+    )
+
+
 def main():
     rng = np.random.default_rng(20261228)
     rng_g = np.random.default_rng(2026123177)
     rng_h = np.random.default_rng(2026123199)
+    rng_i = np.random.default_rng(20270101)
     g17 = load_csv("gillessen2017_orbits.csv")
     ali = load_csv("ali2020_orbits.csv")
     cons = load_csv("consensus2022_orbits.csv")
@@ -974,6 +1267,7 @@ def main():
         diag_F_s301_and_tilted_pole=run_diag_F_s301_and_tilted_pole(cons, rng),
         diag_G_bayes_factors_and_robustness=run_diag_G_bayes_factors_and_robustness(g17, ali, cons, p_short, rng_g),
         diag_H_energy_distance_and_tilted_s301=run_diag_H_energy_distance_and_tilted_s301(g17, ali, cons, vf22, p_short, p24, rng_h),
+        diag_I_s42_zsign_audit=run_diag_I_s42_zsign_audit(g17, cons, rng_i),
     )
     with open(OUT_JSON, "w") as f:
         json.dump(res, f, indent=2)

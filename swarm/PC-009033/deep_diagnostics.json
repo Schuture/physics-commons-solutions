@@ -1264,5 +1264,314 @@
         "p_sel_look_elsewhere": 0.4647
       }
     }
+  },
+  "diag_I_s42_zsign_audit": {
+    "axial_angles_deg": {
+      "g17_vs_vf22_deg": 88.57,
+      "g17_vs_gravity2022a_deg": 86.24,
+      "vf22_vs_gravity2022a_deg": 6.19
+    },
+    "s42_quadratic_residuals_jerk": {
+      "2002_2015_G17": {
+        "max_quad_resid_mas": 2.3,
+        "rms_quad_resid_mas": 1.0,
+        "rv_start_kms": 151.0,
+        "rv_end_kms": 710.0,
+        "rv_span_kms": 559.0
+      },
+      "2002_2019_NACO": {
+        "max_quad_resid_mas": 10.8,
+        "rms_quad_resid_mas": 4.0,
+        "rv_start_kms": 151.0,
+        "rv_end_kms": 1211.0,
+        "rv_span_kms": 1060.0
+      },
+      "2002_2021_57_GRAVITY": {
+        "max_quad_resid_mas": 34.5,
+        "rms_quad_resid_mas": 11.4,
+        "rv_start_kms": 151.0,
+        "rv_end_kms": 1655.0,
+        "rv_span_kms": 1504.0
+      }
+    },
+    "s42_sky_pos_2021_57_vs_NW_pointing": {
+      "G17": {
+        "ra_mas": -178.6,
+        "dec_mas": 64.3,
+        "offset_from_NW_pointing_mas": 135.0
+      },
+      "vF22": {
+        "ra_mas": -69.1,
+        "dec_mas": 81.4,
+        "offset_from_NW_pointing_mas": 43.7
+      },
+      "GRAVITY2022a": {
+        "ra_mas": -49.6,
+        "dec_mas": 79.6,
+        "offset_from_NW_pointing_mas": 34.9
+      },
+      "vF22_zmirror_2008": {
+        "ra_mas": -171.1,
+        "dec_mas": 60.5,
+        "offset_from_NW_pointing_mas": 127.1
+      }
+    },
+    "s42_zmirror_trajectory_divergence": {
+      "2005": {
+        "e_mir": 0.469,
+        "i_mir_deg": 54.91,
+        "Omega_mir_deg": 172.21,
+        "tp_mir_yr": 2030.9,
+        "axial_shift_deg": 89.9,
+        "max_sky_sep_2002_2019_mas": 46.3,
+        "sky_sep_2019_mas": 46.3,
+        "max_dvz_2002_2019_kms": 1688.0,
+        "sky_sep_2021_57_mas": 110.6,
+        "dvz_2021_57_kms": 2372.0,
+        "sky_sep_2022_6_mas": 158.0
+      },
+      "2008": {
+        "e_mir": 0.343,
+        "i_mir_deg": 57.27,
+        "Omega_mir_deg": 180.43,
+        "tp_mir_yr": 2032.52,
+        "axial_shift_deg": 89.5,
+        "max_sky_sep_2002_2019_mas": 38.6,
+        "sky_sep_2019_mas": 38.6,
+        "max_dvz_2002_2019_kms": 1506.0,
+        "sky_sep_2021_57_mas": 104.1,
+        "dvz_2021_57_kms": 2174.0,
+        "sky_sep_2022_6_mas": 153.9
+      },
+      "2012": {
+        "e_mir": 0.182,
+        "i_mir_deg": 58.91,
+        "Omega_mir_deg": 193.46,
+        "tp_mir_yr": 2028.63,
+        "axial_shift_deg": 85.7,
+        "max_sky_sep_2002_2019_mas": 23.0,
+        "sky_sep_2019_mas": 22.7,
+        "max_dvz_2002_2019_kms": 1218.0,
+        "sky_sep_2021_57_mas": 83.8,
+        "dvz_2021_57_kms": 1900.0,
+        "sky_sep_2022_6_mas": 134.9
+      },
+      "2015": {
+        "e_mir": 0.229,
+        "i_mir_deg": 58.56,
+        "Omega_mir_deg": 207.45,
+        "tp_mir_yr": 2018.5,
+        "axial_shift_deg": 78.6,
+        "max_sky_sep_2002_2019_mas": 93.3,
+        "sky_sep_2019_mas": 9.4,
+        "max_dvz_2002_2019_kms": 905.0,
+        "sky_sep_2021_57_mas": 60.4,
+        "dvz_2021_57_kms": 1643.0,
+        "sky_sep_2022_6_mas": 109.6
+      },
+      "2018": {
+        "e_mir": 0.437,
+        "i_mir_deg": 55.62,
+        "Omega_mir_deg": 231.94,
+        "tp_mir_yr": 2017.83,
+        "axial_shift_deg": 62.7,
+        "max_sky_sep_2002_2019_mas": 267.2,
+        "sky_sep_2019_mas": 0.4,
+        "max_dvz_2002_2019_kms": 773.0,
+        "sky_sep_2021_57_mas": 28.8,
+        "dvz_2021_57_kms": 1241.0,
+        "sky_sep_2022_6_mas": 69.6
+      },
+      "2020": {
+        "e_mir": 0.603,
+        "i_mir_deg": 50.45,
+        "Omega_mir_deg": 265.11,
+        "tp_mir_yr": 2020.27,
+        "axial_shift_deg": 38.9,
+        "max_sky_sep_2002_2019_mas": 305.7,
+        "sky_sep_2019_mas": 0.9,
+        "max_dvz_2002_2019_kms": 578.0,
+        "sky_sep_2021_57_mas": 6.0,
+        "dvz_2021_57_kms": 696.0,
+        "sky_sep_2022_6_mas": 28.9
+      }
+    },
+    "gravity2022a_s42_substitution": {
+      "lrt_090": 2.386,
+      "p_iso_090": 0.1166,
+      "p_sel_090": 0.152,
+      "lrt_gp45": 3.992,
+      "p_iso_gp45": 0.0484,
+      "p_sel_gp45": 0.0669
+    },
+    "s42_reflected_only_by_epoch": {
+      "2005": {
+        "mean_abs_ci": 0.404,
+        "lrt_090": 3.046,
+        "p_iso_090": 0.0799,
+        "p_sel_090": 0.1089,
+        "lrt_gp45": 4.735,
+        "p_iso_gp45": 0.031,
+        "p_sel_gp45": 0.0458
+      },
+      "2008": {
+        "mean_abs_ci": 0.403,
+        "lrt_090": 3.17,
+        "p_iso_090": 0.0747,
+        "p_sel_090": 0.1022,
+        "lrt_gp45": 4.757,
+        "p_iso_gp45": 0.0308,
+        "p_sel_gp45": 0.0452
+      },
+      "2012": {
+        "mean_abs_ci": 0.402,
+        "lrt_090": 3.16,
+        "p_iso_090": 0.0751,
+        "p_sel_090": 0.1026,
+        "lrt_gp45": 4.534,
+        "p_iso_gp45": 0.0353,
+        "p_sel_gp45": 0.0508
+      },
+      "2015": {
+        "mean_abs_ci": 0.402,
+        "lrt_090": 2.963,
+        "p_iso_090": 0.0835,
+        "p_sel_090": 0.1134,
+        "lrt_gp45": 4.303,
+        "p_iso_gp45": 0.0405,
+        "p_sel_gp45": 0.0572
+      },
+      "2018": {
+        "mean_abs_ci": 0.403,
+        "lrt_090": 2.779,
+        "p_iso_090": 0.0931,
+        "p_sel_090": 0.1249,
+        "lrt_gp45": 4.472,
+        "p_iso_gp45": 0.0366,
+        "p_sel_gp45": 0.0527
+      },
+      "2020": {
+        "mean_abs_ci": 0.406,
+        "lrt_090": 2.875,
+        "p_iso_090": 0.0882,
+        "p_sel_090": 0.1192,
+        "lrt_gp45": 4.48,
+        "p_iso_gp45": 0.0364,
+        "p_sel_gp45": 0.0525
+      },
+      "2021": {
+        "mean_abs_ci": 0.408,
+        "lrt_090": 2.577,
+        "p_iso_090": 0.104,
+        "p_sel_090": 0.138,
+        "lrt_gp45": 4.069,
+        "p_iso_gp45": 0.0464,
+        "p_sel_gp45": 0.0646
+      },
+      "2022": {
+        "mean_abs_ci": 0.411,
+        "lrt_090": 2.334,
+        "p_iso_090": 0.1206,
+        "p_sel_090": 0.1564,
+        "lrt_gp45": 3.993,
+        "p_iso_gp45": 0.0484,
+        "p_sel_gp45": 0.0669
+      }
+    },
+    "conservative_2p12_enum_with_s42_zsign": {
+      "s42_tref_2008": {
+        "K": 12,
+        "n_combinations": 4096,
+        "s42_t_ref": 2008.0,
+        "mean_abs_ci_range": [
+          0.402,
+          0.446
+        ],
+        "ali_090": {
+          "max_lrt": 3.177,
+          "min_p_iso": 0.0744,
+          "med_p_iso": 0.1508,
+          "min_p_sel": 0.1018,
+          "med_p_sel": 0.1923,
+          "n_sel_lt_005": 0,
+          "frac_sel_lt_005": 0.0
+        },
+        "gp45": {
+          "max_lrt": 5.069,
+          "min_p_iso": 0.0261,
+          "med_p_iso": 0.0685,
+          "min_p_sel": 0.0387,
+          "med_p_sel": 0.0934,
+          "n_sel_lt_005": 152,
+          "frac_sel_lt_005": 0.0371
+        },
+        "post_1xG_deg_ali_sel_5_50_95": [
+          0.1192,
+          0.1924,
+          0.2954
+        ],
+        "post_1xG_deg_ali_sel_frac_lt005": 0.0,
+        "post_1xG_deg_gp45_sel_5_50_95": [
+          0.0507,
+          0.0936,
+          0.1585
+        ],
+        "post_1xG_deg_gp45_sel_frac_lt005": 0.0455
+      },
+      "s42_tref_2012": {
+        "K": 12,
+        "n_combinations": 4096,
+        "s42_t_ref": 2012.0,
+        "mean_abs_ci_range": [
+          0.401,
+          0.446
+        ],
+        "ali_090": {
+          "max_lrt": 3.167,
+          "min_p_iso": 0.0749,
+          "med_p_iso": 0.1513,
+          "min_p_sel": 0.1023,
+          "med_p_sel": 0.1926,
+          "n_sel_lt_005": 0,
+          "frac_sel_lt_005": 0.0
+        },
+        "gp45": {
+          "max_lrt": 4.838,
+          "min_p_iso": 0.0292,
+          "med_p_iso": 0.0711,
+          "min_p_sel": 0.0435,
+          "med_p_sel": 0.0973,
+          "n_sel_lt_005": 48,
+          "frac_sel_lt_005": 0.0117
+        }
+      },
+      "s42_tref_2015": {
+        "K": 12,
+        "n_combinations": 4096,
+        "s42_t_ref": 2015.0,
+        "mean_abs_ci_range": [
+          0.401,
+          0.446
+        ],
+        "ali_090": {
+          "max_lrt": 2.97,
+          "min_p_iso": 0.0832,
+          "med_p_iso": 0.1599,
+          "min_p_sel": 0.113,
+          "med_p_sel": 0.2023,
+          "n_sel_lt_005": 0,
+          "frac_sel_lt_005": 0.0
+        },
+        "gp45": {
+          "max_lrt": 4.598,
+          "min_p_iso": 0.0338,
+          "med_p_iso": 0.0751,
+          "min_p_sel": 0.0493,
+          "med_p_sel": 0.1027,
+          "n_sel_lt_005": 8,
+          "frac_sel_lt_005": 0.002
+        }
+      }
+    }
   }
 }
