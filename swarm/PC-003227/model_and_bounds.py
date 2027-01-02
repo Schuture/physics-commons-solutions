@@ -57,29 +57,53 @@ def analytic_wts_58fe_bound(
     include_iso_AQ=False,
 ):
     """
-    Exact closed-form evaluation of the 58Fe/56Fe enhancement Delta R_{58/56} = R_{58/56} - 1
-    produced by gas-phase massive-star WTS acceleration when refractory dust has
-    unenriched standard cosmic composition (x_d^ej = 0, Z_src = Z_sun).
+    Exact closed-form evaluation and algebraic bounds for the 58Fe/56Fe shift
+    Delta R_{58/56} = R_{58/56} - 1 produced by gas-phase massive-star WTS
+    acceleration when refractory dust has unenriched standard cosmic composition
+    (x_d^ej = 0, Z_src = Z_sun).
 
-    Parameters:
-      R_22_20_GCRS: observed GCR source (22Ne/20Ne) / SW (e.g. 5.30 ACE-CRIS, 4.31 Boschini+20)
-      R_22_20_WTS:  WTS wind (22Ne/20Ne) / SW
-      R_58_56_WTS:  WTS wind (58Fe/56Fe) / SS
-      fd_w_Fe:      Fe dust depletion inside WTS (0.97 in Tatischeff+21 Eq. 4; 0.0 for dust-free WTS)
-      S_cav_A:      Blasi & Morlino (2024) cluster-cavity escape survival factor for mass A
-      include_iso_AQ: if True, applies linear A/Q bias (22/20 on 22Ne, 58/56 on 58Fe) to gas phase.
+    Domain for a feasible two-reservoir neon mixture (0 <= x_w < 1):
+      - Positive neon weights: faq_SC_Ne > 0, faq_w_Ne > 0, S_cav_20 > 0, fw_20Ne > 0;
+      - Non-negative physical parameters: eps_dust_over_gas >= 0, fd_Fe in [0, 1],
+        fd_w_Fe in [0, 1], faq_SC_Fe >= 0, faq_w_Fe >= 0, fw_56Fe >= 0,
+        S_cav_22 >= 0, S_cav_56 >= 0, S_cav_58 >= 0, R_22_20_GCRS >= 0,
+        R_22_20_WTS >= 0, R_58_56_WTS >= 0;
+      - Target 22Ne/20Ne lies in the half-open interval between m_Ne (x_w = 0) and
+        m_Ne * R_22_20_WTS * s_{22/20} (x_w -> 1), giving finite W = x_w / (1 - x_w) >= 0.
+
+    Algebraic bounds (requiring positive dust contribution D_56 = eps * fd_Fe > 0):
+      Let N_Fe = (1 - fd_Fe) * faq_SC_Fe * (m_Fe - 1)
+                 + W * (1 - fd_w_Fe) * fw_56Fe * faq_w_Fe * (m_Fe * R_58_56_WTS * S_cav_58 - S_cav_56).
+      Since Delta R_{58/56} = [(1 - x_w) / (D_56 + (1 - x_w) * G_0)] * N_Fe with G_0 >= 0,
+      the following bounds hold for BOTH signs of N_Fe and for equality (N_Fe = 0):
+        min(N_Fe, 0) / D_56 <= Delta R_{58/56} <= max(N_Fe, 0) / D_56,
+        |Delta R_{58/56}|   <= |N_Fe| / D_56,
+      with strict inequality whenever N_Fe != 0 (in particular, the strict positive-
+      enhancement upper bound Delta R_{58/56} < N_Fe / D_56 holds iff N_Fe > 0 and D_56 > 0).
     """
+    if (
+        faq_SC_Ne <= 0.0 or faq_w_Ne <= 0.0 or S_cav_20 <= 0.0 or fw_20Ne <= 0.0
+        or eps_dust_over_gas < 0.0 or not (0.0 <= fd_Fe <= 1.0) or not (0.0 <= fd_w_Fe <= 1.0)
+        or faq_SC_Fe < 0.0 or faq_w_Fe < 0.0 or fw_56Fe < 0.0
+        or S_cav_22 < 0.0 or S_cav_56 < 0.0 or S_cav_58 < 0.0
+        or R_22_20_GCRS < 0.0 or R_22_20_WTS < 0.0 or R_58_56_WTS < 0.0
+    ):
+        return {"feasible": False}
+
     m_Ne = (22.0 / 20.0) if include_iso_AQ else 1.0
     m_Fe = (58.0 / 56.0) if include_iso_AQ else 1.0
     s_22_20 = S_cav_22 / S_cav_20
     s_56_20 = S_cav_56 / S_cav_20
-    s_58_56 = S_cav_58 / S_cav_56
 
-    # Exact W = x_w / (1 - x_w) from 22Ne/20Ne constraint
+    # Exact W = x_w / (1 - x_w) >= 0 from 22Ne/20Ne constraint
     denom_ne = m_Ne * R_22_20_WTS * s_22_20 - R_22_20_GCRS
-    if denom_ne <= 0:
+    numer_ne = R_22_20_GCRS - m_Ne
+    if denom_ne == 0.0:
         return {"feasible": False}
-    W = (faq_SC_Ne / (faq_w_Ne * S_cav_20 * fw_20Ne)) * (R_22_20_GCRS - m_Ne) / denom_ne
+    ratio_ne = numer_ne / denom_ne
+    if ratio_ne < 0.0:
+        return {"feasible": False}
+    W = (faq_SC_Ne / (faq_w_Ne * S_cav_20 * fw_20Ne)) * ratio_ne
     x_w = W / (1.0 + W)
 
     # Exact GCR 56Fe and 58Fe contributions (normalized to SC(56Fe) * eps_gas = 1)
@@ -89,30 +113,54 @@ def analytic_wts_58fe_bound(
 
     D_58 = D_56 * 1.0
     G_sc_58 = G_sc_56 * m_Fe
-    G_w_58 = G_w_56 * m_Fe * R_58_56_WTS * s_58_56
+    G_w_58 = x_w * (1.0 - fd_w_Fe) * fw_56Fe * faq_w_Fe * m_Fe * R_58_56_WTS * S_cav_58
 
     tot_56 = D_56 + G_sc_56 + G_w_56
     tot_58 = D_58 + G_sc_58 + G_w_58
+    if tot_56 <= 0.0:
+        return {"feasible": False}
     R_58_56_exact = tot_58 / tot_56
     f_Fe_wts = G_w_56 / tot_56
 
-    # Simple algebraic upper bound (dropping G_sc_56 + G_w_56 from denominator & setting 1-x_w <= 1):
+    # Net gas-phase iron numerator N_Fe (valid even if S_cav_56 == 0)
     Gamma_wts = (1.0 - fd_w_Fe) * (faq_SC_Ne * faq_w_Fe / faq_w_Ne) * (
-        (fw_56Fe / fw_20Ne) * (R_22_20_GCRS - m_Ne) / denom_ne
+        (fw_56Fe / fw_20Ne) * ratio_ne
     ) * s_56_20
-    dR_upper_bound = (
+    N_fe = (
         (1.0 - fd_Fe) * faq_SC_Fe * (m_Fe - 1.0)
-        + Gamma_wts * (m_Fe * R_58_56_WTS * s_58_56 - 1.0)
-    ) / (eps_dust_over_gas * fd_Fe)
+        + W * (1.0 - fd_w_Fe) * fw_56Fe * faq_w_Fe * (m_Fe * R_58_56_WTS * S_cav_58 - S_cav_56)
+    )
+
+    if D_56 > 0.0:
+        dR_upper_bound = max(N_fe, 0.0) / D_56
+        dR_lower_bound = min(N_fe, 0.0) / D_56
+        dR_abs_bound = abs(N_fe) / D_56
+        r_upper_bound = float(1.0 + dR_upper_bound)
+        r_lower_bound = float(1.0 + dR_lower_bound)
+        dR_upper_bound = float(dR_upper_bound)
+        dR_lower_bound = float(dR_lower_bound)
+        dR_abs_bound = float(dR_abs_bound)
+    else:
+        dR_upper_bound = None
+        dR_lower_bound = None
+        dR_abs_bound = None
+        r_upper_bound = None
+        r_lower_bound = None
 
     return {
         "feasible": True,
+        "positive_dust": bool(D_56 > 0.0),
+        "N_Fe": float(N_fe),
+        "Gamma_WTS": float(Gamma_wts),
         "x_w": float(x_w),
         "f_Fe_WTS": float(f_Fe_wts),
         "R_58_56_exact": float(R_58_56_exact),
         "Delta_R_58_56_exact": float(R_58_56_exact - 1.0),
-        "Delta_R_58_56_upper_bound": float(dR_upper_bound),
-        "R_58_56_upper_bound": float(1.0 + dR_upper_bound),
+        "Delta_R_58_56_upper_bound": dR_upper_bound,
+        "Delta_R_58_56_lower_bound": dR_lower_bound,
+        "Delta_R_58_56_abs_bound": dR_abs_bound,
+        "R_58_56_upper_bound": r_upper_bound,
+        "R_58_56_lower_bound": r_lower_bound,
         "tension_sigma_ACE_169_027": float((1.69 - R_58_56_exact) / 0.27),
     }
 
@@ -622,6 +670,9 @@ if __name__ == "__main__":
     print("=== 1. EXACT ANALYTIC UPPER-BOUND THEOREM ON Delta(58Fe/56Fe) ===")
     for row in evaluate_analytic_theorem_table(t21, lc18):
         print(f"  {row['case']:70s} | x_w={100*row['x_w']:5.2f}% | f_Fe^WTS={100*row['f_Fe_WTS']:5.2f}% | R58/56={row['R_58_56_exact']:.4f} (UB={row['R_58_56_upper_bound']:.4f}) | gap={row['tension_sigma_ACE_169_027']:.2f} sig")
+    neg_chk = analytic_wts_58fe_bound(5.30, 23.2, 0.90)
+    eq_chk = analytic_wts_58fe_bound(5.30, 23.2, 1.00)
+    print(f"  Sign/equality checks: R58_WTS=0.90 -> LB={neg_chk['R_58_56_lower_bound']:.6f} < exact={neg_chk['R_58_56_exact']:.6f} < UB={neg_chk['R_58_56_upper_bound']:.6f}; R58_WTS=1.00 -> LB=exact=UB={eq_chk['R_58_56_exact']:.6f}")
 
     print("\n=== 2. LIMITING-CASE REPRODUCTION: TATISCHEFF+2021 TABLE 4 (logT=6.6) ===")
     for row in reproduce_tatischeff2021_table4(t21):

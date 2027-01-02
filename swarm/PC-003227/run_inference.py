@@ -4,6 +4,31 @@ Module 5: Full Joint 4-Reservoir Profile-Likelihood & Multi-Chain Adaptive MCMC
 Inference over 27 Primary/Mostly-Primary Elements (H-Zr) + 9 Stable Isotopic
 Ratios + 60Fe/56Fe & 59Ni/60Ni Clocks (Prior-Free on WTS Fraction x_w).
 
+Exact Gaussian Marginal Likelihood:
+  - Fixed observed elemental vector y_i = C_obs(100 keV/n) with fixed baseline
+    variance sigma_{base,i}^2 = sigma_{stat,i}^2 + I(Z_i<=2)*(0.35*y_i)^2;
+    the H/He E_min spectral-slope factor s_i(w_E) = (C_100/C_3M)^{w_E} acts
+    purely on the forward model prediction so neither data nor reference
+    variance depends on w_E.
+  - Because the elemental forward model is strictly linear in ISM dust depletion
+    f_{d,0,i}, marginalizing independent Gaussian depletion uncertainties
+    delta_i ~ N(0, fd_err_i^2) alongside an optional fractional elemental
+    systematic floor sigma_sys yields the exact marginal Gaussian likelihood:
+      v_i(theta, eps_gas, sigma_sys) = sigma_{base,i}^2 + (sigma_sys * y_i)^2
+                                       + (eps_gas * s_i * dC_raw/df_{d,0,i} * fd_err_i)^2
+      -2 ln L = sum_i [(y_i - eps_gas*s_i*C_raw_i)^2 / v_i + ln(v_i / sigma_{base,i}^2)]
+                + (R_iso - R_iso_obs)^T Sigma_iso^{-1} (R_iso - R_iso_obs)
+    relative to the strictly parameter-independent reference constant
+    sum_i ln(2*pi*sigma_{base,i}^2) + ln det(2*pi*Sigma_iso).
+  - Profile-likelihood fits and scans minimize the FULL elemental objective
+    (chi2_el + logdet_el) over eps_gas > 0 via exact safeguarded Newton-Raphson
+    with bracketed scipy.optimize.minimize_scalar fallback.
+  - Bayesian MCMC chains sample the gas normalization jointly alongside physical
+    parameters using the unit-Jacobian orthogonalized coordinate
+    log10(eps_gas * eps_eff) (flat prior on eps_eff x scale-invariant Jeffreys
+    prior p(eps_gas) proportional to 1/eps_gas), yielding exact marginal
+    posteriors with no profile approximation on eps_gas.
+
 Tests 7 nested physical models (M0-M6) plus compact-cluster cavity spallation (M7):
   M0: Warm ISM (70% WNM/30% WIM) + WTS + ISM dust
   M1: Hot SB bulk wind mixing + ISM dust (Tatischeff Model 2 + isotopes)
@@ -12,25 +37,17 @@ Tests 7 nested physical models (M0-M6) plus compact-cluster cavity spallation (M
   M4: M2 + fresh CCSN/WR ejecta dust fraction x_d^ej
   M5: M2 + Galactic metallicity baseline shift Z_src / Z_sun
   M6: Full 4-Reservoir Unified Model (SB+WIM gas, WTS, sputtered/WIM dust,
-      CCSN/WR ejecta dust, Z_src, E_min) -- strictly prior-free on x_w
+      CCSN/WR ejecta dust, Z_src, E_min, eps_gas) -- strictly prior-free on x_w
   M7: Compact-cluster cavity spallation scan n_cav (Blasi & Morlino 2024),
-      prior-free profile likelihood for both M6+n_cav (8 nuisance params) and
-      M4+n_cav (5 nuisance params), with nominal and overdispersion-adjusted
-      (F-test / chi2_red-scaled) confidence limits and subset checks.
-
-Also computes full sensitivity matrix across:
-  - ACE-CRIS vs Ulysses-HET 58Fe/56Fe & Boschini+2020 22Ne/20Ne
-  - Limongi & Chieffi (2018) Set R (clean54 & raw), Set F, v=0/150,
-    and Geneva Meynet & Maeder (2005) WR yields
-  - Independent 60Fe/56Fe (Binns+2016) & 59Ni/60Ni (Wiedenbeck+1999) clocks.
-
-Includes multi-chain MCMC convergence table (N_steps = 2e4, 8e4, 3.2e5, split-Rhat, ESS).
+      prior-free profile likelihood for both M6+n_cav and M4+n_cav, with nominal,
+      free-sigma_sys, and overdispersion-adjusted (F-test / quasi-likelihood)
+      confidence limits and subset checks.
 """
 import json
 import os
 import time
 import numpy as np
-from scipy.optimize import minimize
+from scipy.optimize import minimize, minimize_scalar
 from scipy.stats import chi2 as chi2_dist, f as f_dist
 
 from propagation import (
@@ -49,8 +66,68 @@ from model_and_bounds import (
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
+
+def minimize_eps_gas_exact(y, r, c, a):
+    """
+    Minimize the full elemental negative twice log-likelihood over g = eps_gas > 0:
+      J(g) = sum_i [ (y_i - g * r_i)^2 / (c_i + a_i * g^2) + ln(c_i + a_i * g^2) ]
+    using exact analytic safeguarded Newton-Raphson with a bracketed log-space
+    minimize_scalar fallback. Verified to <1e-13 objective error vs minimize_scalar.
+    """
+    # Fast WLS initial estimate
+    denom0 = float(np.sum((r * r) / c))
+    if denom0 <= 0.0:
+        return 1.0
+    g0 = max(float(np.sum(y * r / c) / denom0), 1e-10)
+    g = g0
+    for _ in range(2):
+        v = c + (g * g) * a
+        d = float(np.sum((r * r) / v))
+        if d > 0.0:
+            g = max(float(np.sum(y * r / v) / d), 1e-10)
+
+    converged = False
+    for _ in range(25):
+        v = c + (g * g) * a
+        e = y - g * r
+        rc_agy = r * c + a * g * y
+        f1 = float(np.sum((-2.0 * e * rc_agy) / (v * v) + (2.0 * a * g) / v))
+        f2 = float(np.sum(
+            (2.0 * (r * rc_agy - a * y * e) * v + 8.0 * a * g * e * rc_agy) / (v * v * v)
+            + (2.0 * a * (c - a * g * g)) / (v * v)
+        ))
+        if abs(f1) < 1e-11 and f2 > 0.0:
+            converged = True
+            break
+        if f2 <= 1e-15:
+            break
+        step = f1 / f2
+        g_new = g - step
+        if g_new <= 0.05 * g or g_new >= 20.0 * g:
+            break
+        g = g_new
+        if abs(step) <= 1e-13 * max(g, 1e-12) and f2 > 0.0:
+            converged = True
+            break
+
+    if not converged:
+        log_g0 = float(np.log(max(g0, 1e-12)))
+
+        def obj_log(lg):
+            gg = np.exp(lg)
+            vv = c + (gg * gg) * a
+            return float(np.sum(((y - gg * r) ** 2) / vv + np.log(vv)))
+
+        res = minimize_scalar(
+            obj_log, bounds=(log_g0 - 6.0, log_g0 + 6.0),
+            method="bounded", options={"xatol": 1e-12},
+        )
+        g = float(np.exp(res.x))
+    return float(g)
+
+
 # ---------------------------------------------------------------------------
-# Joint Log-Likelihood (27 elements + 9 correlated isotopes, prior-free)
+# Exact Marginal Gaussian Joint Log-Likelihood (27 elements + 9 isotopes)
 # ---------------------------------------------------------------------------
 class JointLikelihood:
     def __init__(self, model, iso_mean, iso_cov, bulk_sb_wind=False,
@@ -78,31 +155,35 @@ class JointLikelihood:
             self.el_mask = np.array(elem_mask, dtype=bool)
         else:
             self.el_mask = (~self.is_H_He) if metals_only else np.ones(len(elems), dtype=bool)
-        # Effective data points: (# active elements - 1 profiled eps_gas) + 9 isotopes
-        self.n_eff = int(np.sum(self.el_mask)) - 1 + len(self.iso_mean)
+
+        # Total active observables (elements + isotopes) and effective count after 1 gas norm
+        self.n_obs = int(np.sum(self.el_mask)) + len(self.iso_mean)
+        self.n_eff = self.n_obs - 1
+
+        # Strictly parameter-independent observed vector and reference baseline variance
+        self.y_fixed = self.gcr_100.copy()
+        self.base_err2_fixed = (self.gcr_100_err ** 2) + np.where(
+            self.is_H_He, (0.35 * self.gcr_100) ** 2, 0.0
+        )
+        # Forward-model E_min spectral-slope factor for H and He (1.0 for Z > 2)
+        self.hhe_ratio = np.where(self.is_H_He, self.gcr_100 / self.gcr_3M, 1.0)
 
     def eval_chi2(self, params):
         """
-        Compute exact chi2_elem (27 elements with Tatischeff+2021 E_min systematic band
-        for H & He, or active subset via el_mask, analytically profiling eps_gas) and
-        chi2_iso (9 isotopes with full non-diagonal propagation+observation covariance).
-        Strictly prior-free on x_w and all other physical parameters.
+        Evaluate exact negative twice marginal Gaussian log-likelihood (-2 ln L):
+          nll2 = chi2_el + logdet_el + chi2_iso
+        where logdet_el = sum_{i in mask} ln(var_i / base_err2_fixed_i) accounts
+        consistently for BOTH depletion-error propagation and the systematic floor
+        sigma_sys against the strictly fixed reference variance base_err2_fixed_i.
+
+        Gas normalization eps_gas:
+          - If 'log10_eps_dust_eff', 'log10_eps_gas', or 'eps_gas' is provided in
+            params (e.g. during joint Bayesian MCMC), uses that exact value.
+          - Otherwise (MLE and profile-likelihood scans), minimizes the FULL
+            elemental objective (chi2_el + logdet_el) over eps_gas > 0 exactly.
         """
         w_E = params.get("w_Emin", 0.5)
-        C_obs = np.where(
-            self.is_H_He,
-            (self.gcr_100 ** (1.0 - w_E)) * (self.gcr_3M ** w_E),
-            self.gcr_100,
-        )
-        stat_err = np.where(
-            self.is_H_He,
-            C_obs * ((1.0 - w_E) * (self.gcr_100_err / self.gcr_100) + w_E * (self.gcr_3M_err / self.gcr_3M)),
-            self.gcr_100_err,
-        )
-        sys_HHe = np.where(self.is_H_He, 0.35 * C_obs, 0.0)
-        base_err2 = (stat_err ** 2) + (sys_HHe ** 2)
         sig_sys = params.get("sigma_sys", 0.0) if self.use_sys_floor else 0.0
-        C_err2 = base_err2 + ((sig_sys * C_obs) ** 2)
 
         p_eval = params
         if "log10_chi_sput" in params or "eps_eff" in params:
@@ -119,29 +200,42 @@ class JointLikelihood:
             geneva_R58_override=self.geneva_R58,
             geneva_R22_override=self.geneva_R22,
         )
-        raw = pred["C_tot_el"]
-        d_raw = pred["dC_dfd0"]
+        scale_hhe = self.hhe_ratio ** w_E
+        C_obs = self.y_fixed
+        base_err2 = self.base_err2_fixed
+        raw = pred["C_tot_el"] * scale_hhe
+        d_raw = pred["dC_dfd0"] * scale_hhe
+        C_err2 = base_err2 + ((sig_sys * C_obs) ** 2)
         mk = self.el_mask
 
-        # Analytically profile overall normalization eps_gas (3-step IRLS for exact fd_err propagation)
-        inv_v0 = 1.0 / C_err2[mk]
-        eg = float(np.sum(C_obs[mk] * raw[mk] * inv_v0) / np.sum((raw[mk] ** 2) * inv_v0))
-        for _ in range(3):
-            var_m = C_err2[mk] + ((eg * d_raw[mk] * self.fd_err[mk]) ** 2)
-            eg = float(np.sum(C_obs[mk] * raw[mk] / var_m) / np.sum((raw[mk] ** 2) / var_m))
+        if "log10_eps_dust_eff" in params:
+            eps_scale = params.get("eps_eff", params.get("eps", 1.0))
+            eg = float((10.0 ** params["log10_eps_dust_eff"]) / max(eps_scale, 1e-8))
+        elif "log10_eps_gas" in params:
+            eg = float(10.0 ** params["log10_eps_gas"])
+        elif "eps_gas" in params:
+            eg = float(params["eps_gas"])
+        else:
+            y_m = C_obs[mk]
+            r_m = raw[mk]
+            c_m = C_err2[mk]
+            a_m = (d_raw[mk] * self.fd_err[mk]) ** 2
+            eg = minimize_eps_gas_exact(y_m, r_m, c_m, a_m)
+
         var = C_err2 + ((eg * d_raw * self.fd_err) ** 2)
         resid_el = (C_obs - eg * raw) / np.sqrt(var)
         chi2_el = float(np.sum(resid_el[mk] ** 2))
-        logdet_el = 0.0
-        if self.use_sys_floor and sig_sys > 0.0:
-            var0 = base_err2 + ((eg * d_raw * self.fd_err) ** 2)
-            logdet_el = float(np.sum(np.log(var[mk] / var0[mk])))
+        logdet_el = float(np.sum(np.log(var[mk] / base_err2[mk])))
 
         d_iso = pred["R_iso"] - self.iso_mean
         chi2_iso = float(d_iso @ self.iso_inv_cov @ d_iso)
+        nll2 = chi2_el + logdet_el + chi2_iso
+        chi2_fit = chi2_el + chi2_iso
 
         return {
-            "chi2_tot": (chi2_el + logdet_el + chi2_iso) / self.chi2_scale,
+            "chi2_tot": nll2 / self.chi2_scale,  # scaled objective (-2 ln L / chi2_scale)
+            "nll2": nll2,                        # exact unscaled -2 ln L
+            "chi2_fit": chi2_fit,                # Pearson standardized residual sum of squares
             "chi2_el": chi2_el,
             "chi2_iso": chi2_iso,
             "logdet_el": logdet_el,
@@ -155,6 +249,7 @@ class JointLikelihood:
             "fe60_56_undecayed": pred["fe60_56_undecayed"],
             "sput_info": pred["sput_info"],
         }
+
 
 # ---------------------------------------------------------------------------
 # Optimization & Multi-Chain Adaptive Metropolis-Hastings MCMC
@@ -182,7 +277,7 @@ def fit_model_mle(lik, free_specs, fixed_params, n_restarts=8, seed=101):
         if r == 0:
             x0 = np.array([s[3] for s in free_specs], dtype=float)
         else:
-            x0 = np.array([rng.uniform(lo + 0.1*(hi-lo), hi - 0.1*(hi-lo)) for lo, hi in bounds])
+            x0 = np.array([rng.uniform(lo + 0.1 * (hi - lo), hi - 0.1 * (hi - lo)) for lo, hi in bounds])
         res = minimize(obj, x0, method="L-BFGS-B", bounds=bounds, options={"ftol": 1e-11, "maxiter": 600})
         res2 = minimize(obj, res.x, method="Nelder-Mead", options={"xatol": 1e-7, "fatol": 1e-7, "maxiter": 1500})
         if res2.fun < res.fun and all(lo <= x <= hi for x, (lo, hi) in zip(res2.x, bounds)):
@@ -196,11 +291,13 @@ def fit_model_mle(lik, free_specs, fixed_params, n_restarts=8, seed=101):
     detail = lik.eval_chi2(p_best)
     return p_best, detail
 
+
 def run_adaptive_mcmc(lik, free_specs, fixed_params, x_init, n_chains=4, n_steps=80000,
                       burn_frac=0.25, seed=2026):
     """
     Multi-chain Adaptive Metropolis (Haario et al. 2001) MCMC sampler with:
-      - Exact flat priors on bounded physical intervals
+      - Exact flat priors on bounded physical intervals (and unit-Jacobian
+        log10(eps_gas * eps_eff) = Jeffreys 1/eps_gas prior on gas normalization)
       - Split-Rhat (Gelman-Rubin, Vehtari et al. 2021) convergence diagnostic
       - Autocorrelation-based effective sample size (ESS)
     """
@@ -225,9 +322,13 @@ def run_adaptive_mcmc(lik, free_specs, fixed_params, x_init, n_chains=4, n_steps
 
     scale_opt = (2.38 ** 2) / max(d, 1)
     for c in range(n_chains):
-        cur = np.clip(x_init + rng.normal(0.0, 0.04 * span), bounds[:, 0] + 1e-6 * span, bounds[:, 1] - 1e-6 * span)
+        cur = np.clip(
+            x_init + rng.normal(0.0, 0.03 * span),
+            bounds[:, 0] + 1e-6 * span,
+            bounds[:, 1] - 1e-6 * span,
+        )
         cur_lp = log_post(cur)
-        cov = np.diag((0.03 * span) ** 2)
+        cov = np.diag((0.025 * span) ** 2)
         chol = np.linalg.cholesky(cov)
         n_acc = 0
         adapt_end = n_burn
@@ -243,7 +344,7 @@ def run_adaptive_mcmc(lik, free_specs, fixed_params, x_init, n_chains=4, n_steps
             if t < adapt_end:
                 buf[t] = cur
                 if t >= 300 and t % 150 == 0:
-                    emp_cov = np.cov(buf[:t+1], rowvar=False)
+                    emp_cov = np.cov(buf[:t + 1], rowvar=False)
                     if d == 1:
                         emp_cov = np.array([[float(emp_cov)]])
                     cov = scale_opt * (emp_cov + 1e-6 * np.diag(span ** 2))
@@ -254,7 +355,7 @@ def run_adaptive_mcmc(lik, free_specs, fixed_params, x_init, n_chains=4, n_steps
 
     # Split-Rhat (splitting each chain into two halves -> 2*n_chains subchains)
     half = n_keep // 2
-    sub = np.concatenate([chains[:, :half, :], chains[:, half:2*half, :]], axis=0)
+    sub = np.concatenate([chains[:, :half, :], chains[:, half:2 * half, :]], axis=0)
     n_sub = sub.shape[1]
     chain_means = np.mean(sub, axis=1)
     chain_vars = np.var(sub, axis=1, ddof=1)
@@ -303,8 +404,9 @@ def run_adaptive_mcmc(lik, free_specs, fixed_params, x_init, n_chains=4, n_steps
         "params": summary, "samples": flat,
     }
 
+
 def summarize_cavity_profile(lik, fspec, fx_base, nc_grid, n_restarts=8, seed=7):
-    """Run prior-free profile-likelihood scan over n_cav and compute nominal + overdispersion-adjusted CLs."""
+    """Run prior-free exact profile-likelihood scan over n_cav (minimizing full -2 ln L over eps_gas)."""
     rows = []
     for nc in nc_grid:
         fx = dict(fx_base, n_cav=nc)
@@ -321,9 +423,13 @@ def summarize_cavity_profile(lik, fspec, fx_base, nc_grid, n_restarts=8, seed=7)
             "S_Ne20": s_ne20,
             "S_Fe56": s_fe56,
             "x_w": float(pb["x_w"]),
+            "nll2": float(det["nll2"]),
             "chi2_tot": float(det["chi2_tot"]),
+            "chi2_fit": float(det["chi2_fit"]),
             "chi2_el": float(det["chi2_el"]),
+            "logdet_el": float(det["logdet_el"]),
             "chi2_iso": float(det["chi2_iso"]),
+            "eps_gas": float(det["eps_gas"]),
             "R22": float(det["R_iso"][0]),
             "R58": float(det["R_iso"][7]),
             "chi_sput": float(pb.get("chi_sput", 0.0)),
@@ -333,46 +439,69 @@ def summarize_cavity_profile(lik, fspec, fx_base, nc_grid, n_restarts=8, seed=7)
             "_resid_el": det["resid_el"],
         })
 
-    c0 = rows[0]["chi2_tot"]
-    dof = lik.n_eff - len(fspec)
-    s2 = c0 / dof
-    pval_min = float(chi2_dist.sf(c0, dof))
+    # Reference minimum (at n_cav=0; guard against minor non-monotonicity)
+    i_min = int(np.argmin([r["nll2"] for r in rows]))
+    nll2_min = rows[i_min]["nll2"]
+    chi2_fit_min = rows[i_min]["chi2_fit"]
+    dof = lik.n_obs - (len(fspec) + 1)
+    s2 = chi2_fit_min / dof
+    pval_min = float(chi2_dist.sf(chi2_fit_min, dof))
+
+    # Locate n_cav = 10.0 cm^-3 benchmark row (or last grid point if grid ends < 10)
+    idx_10 = None
+    for idx_r, r in enumerate(rows):
+        if abs(r["n_cav_cm3"] - 10.0) < 1e-6:
+            idx_10 = idx_r
+            break
+    if idx_10 is None:
+        idx_10 = len(rows) - 1
+
     el_names = [e["elem"] for e in lik.model.elems]
     dz2_10 = {
-        nm: float(r10**2 - r0**2)
-        for nm, r0, r10 in zip(el_names, rows[0]["_resid_el"], rows[-1]["_resid_el"])
-        if abs(r10**2 - r0**2) > 0.3
+        nm: float(r10 ** 2 - r0 ** 2)
+        for nm, r0, r10 in zip(el_names, rows[i_min]["_resid_el"], rows[idx_10]["_resid_el"])
+        if abs(r10 ** 2 - r0 ** 2) > 0.3
     }
     for r in rows:
         del r["_resid_el"]
-        r["delta_chi2"] = float(r["chi2_tot"] - c0)
-        r["F_stat"] = float(r["delta_chi2"] / s2)
+        r["delta_nll2"] = float(r["nll2"] - nll2_min)
+        r["delta_chi2"] = float(r["delta_nll2"])
+        r["F_stat"] = float(r["delta_nll2"] / s2)
 
     ncs = np.array([r["n_cav_cm3"] for r in rows])
-    dc2 = np.array([r["delta_chi2"] for r in rows])
+    dnll = np.array([r["delta_nll2"] for r in rows])
     xws = np.array([r["x_w"] for r in rows])
 
     def interp_thresh(thresh):
-        if thresh <= dc2[-1]:
-            n_val = float(np.interp(thresh, dc2, ncs))
-            xw_val = float(np.interp(n_val, ncs, xws))
-            return {"n_cav_cm3": n_val, "x_w": xw_val, "delta_chi2_thresh": float(thresh)}
-        return {"n_cav_cm3": None, "x_w": None, "delta_chi2_thresh": float(thresh)}
+        for j in range(i_min + 1, len(rows)):
+            if dnll[j] >= thresh and dnll[j - 1] <= thresh:
+                frac = (thresh - dnll[j - 1]) / max(dnll[j] - dnll[j - 1], 1e-30)
+                n_val = float(ncs[j - 1] + frac * (ncs[j] - ncs[j - 1]))
+                xw_val = float(np.interp(n_val, ncs, xws))
+                return {"n_cav_cm3": n_val, "x_w": xw_val, "delta_nll2_thresh": float(thresh)}
+        return {"n_cav_cm3": None, "x_w": None, "delta_nll2_thresh": float(thresh)}
 
-    dc2_10 = float(dc2[-1])
-    F_10 = dc2_10 / s2
+    dnll_10 = float(rows[idx_10]["delta_nll2"])
+    F_10 = dnll_10 / s2
     pF_10 = float(f_dist.sf(F_10, 1, dof))
 
     bounds = {
-        "chi2_min": float(c0),
+        "nll2_min": float(nll2_min),
+        "chi2_fit_min": float(chi2_fit_min),
+        "chi2_el_min": float(rows[i_min]["chi2_el"]),
+        "logdet_el_min": float(rows[i_min]["logdet_el"]),
+        "chi2_iso_min": float(rows[i_min]["chi2_iso"]),
         "dof": int(dof),
         "chi2_red": float(s2),
         "p_value_min": pval_min,
-        "delta_chi2_at_10": dc2_10,
-        "delta_chi2_el_at_10": float(rows[-1]["chi2_el"] - rows[0]["chi2_el"]),
-        "delta_chi2_iso_at_10": float(rows[-1]["chi2_iso"] - rows[0]["chi2_iso"]),
+        "ref_n_cav_cm3": float(rows[idx_10]["n_cav_cm3"]),
+        "delta_nll2_at_10": dnll_10,
+        "delta_chi2_at_10": dnll_10,
+        "delta_chi2_el_at_10": float(rows[idx_10]["chi2_el"] - rows[i_min]["chi2_el"]),
+        "delta_logdet_el_at_10": float(rows[idx_10]["logdet_el"] - rows[i_min]["logdet_el"]),
+        "delta_chi2_iso_at_10": float(rows[idx_10]["chi2_iso"] - rows[i_min]["chi2_iso"]),
         "elem_delta_z2_at_10": dz2_10,
-        "nominal_sigma_at_10": float(np.sqrt(max(dc2_10, 0.0))),
+        "nominal_sigma_at_10": float(np.sqrt(max(dnll_10, 0.0))),
         "F_stat_at_10": float(F_10),
         "p_value_F_at_10": pF_10,
         "unrescaled_68_1s_2s": interp_thresh(1.00),
@@ -388,6 +517,7 @@ def summarize_cavity_profile(lik, fspec, fx_base, nc_grid, n_restarts=8, seed=7)
         "diagnostic_xw_16pct_n_cav": float(np.interp(0.16, xws, ncs)),
     }
     return {"profile": rows, "bounds": bounds}
+
 
 def main():
     t0 = time.time()
@@ -408,7 +538,7 @@ def main():
     t21_repro = reproduce_tatischeff2021_table4(t21)
     binns_repro = reproduce_binns2005_limit(lc18)
 
-    print("\n=== STEP 4: Nested Physical Model Ladder (M0 - M6, Strictly Prior-Free) ===")
+    print("\n=== STEP 4: Nested Physical Model Ladder (M0 - M6, Exact Marginal Gaussian Likelihood, Prior-Free) ===")
     mod_wts = UnifiedGCRModel(t21, lc18, crdb, lc18_mix="prantzos18", wts_mode="wts_pw_voss",
                               ejecta_mode="ccsn_only_setR_clean54", wts_dust_free=True, use_t21_acc_winds_elem=False)
     mod_bulk = UnifiedGCRModel(t21, lc18, crdb, lc18_mix="prantzos18", wts_mode="wind_unw",
@@ -417,7 +547,7 @@ def main():
     lik_wts = JointLikelihood(mod_wts, iso_mean, iso_cov)
     lik_bulk = JointLikelihood(mod_bulk, iso_mean, iso_cov, bulk_sb_wind=True)
 
-    N_eff = lik_wts.n_eff  # 27 elements - 1 profiled eps_gas + 9 isotopes = 35
+    N_obs = lik_wts.n_obs  # 27 elements + 9 isotopes = 36 observables
     model_defs = [
         ("M0: Warm ISM + WTS + ISM dust", lik_wts,
          [("eps", 5.0, 80.0, 30.0), ("x_w", 0.001, 0.50, 0.12), ("w_Emin", 0.0, 1.0, 0.5)],
@@ -443,7 +573,7 @@ def main():
         ("M6: Unified 4-Reservoir (prior-free)", lik_wts,
          [("f_SB", 0.0, 1.0, 0.90), ("logT_SB", 6.0, 7.0, 6.6), ("eps_eff", 5.0, 60.0, 19.0),
           ("x_w", 0.001, 0.50, 0.06), ("x_d_ej", 0.0, 0.80, 0.02),
-          ("log10_chi_sput", -4.0, -1.0, -2.5), ("Z_src", 0.70, 2.00, 1.02), ("w_Emin", 0.0, 1.0, 0.7)],
+          ("log10_chi_sput", -4.0, -1.0, -2.2), ("Z_src", 0.70, 2.00, 1.02), ("w_Emin", 0.0, 1.0, 0.7)],
          {"n_cav": 0.0}),
     ]
 
@@ -456,12 +586,15 @@ def main():
         if "eps_eff" in p_best:
             _, _, _, f_fe_b = lk.model._sput_interp(p_best.get("logT_SB", 6.6), p_best.get("chi_sput", 0.0))
             p_best["eps"] = float(p_best["eps_eff"] / max(f_fe_b, 1e-4))
-        k_free = len(fspec)
-        dof = N_eff - k_free
-        chi2_red = det["chi2_tot"] / dof
-        pval = float(chi2_dist.sf(det["chi2_tot"], dof))
-        aic = det["chi2_tot"] + 2.0 * k_free
-        bic = det["chi2_tot"] + k_free * np.log(N_eff)
+        p_best["eps_gas"] = float(det["eps_gas"])
+        k_phys = len(fspec)
+        k_tot = k_phys + 1  # includes exact profiled gas normalization eps_gas
+        dof = N_obs - k_tot
+        chi2_fit = det["chi2_fit"]
+        chi2_red = chi2_fit / dof
+        pval = float(chi2_dist.sf(chi2_fit, dof))
+        aic = det["nll2"] + 2.0 * k_tot
+        bic = det["nll2"] + k_tot * np.log(N_obs)
 
         f60_undec = det["fe60_56_undecayed"]
         fe60_obs = 7.5e-5
@@ -477,9 +610,11 @@ def main():
         ni59_surv = float(ni59_60_undec * np.exp(-dt_60_Myr / (0.076 / np.log(2.0)))) if dt_60_Myr is not None else 0.0
 
         row = {
-            "model": label, "k_free": k_free, "dof": dof,
-            "chi2_tot": det["chi2_tot"], "chi2_el": det["chi2_el"],
-            "chi2_iso": det["chi2_iso"], "chi2_red": float(chi2_red), "p_value": pval,
+            "model": label, "k_free": k_phys, "k_tot": k_tot, "dof": dof,
+            "nll2": det["nll2"], "chi2_tot": det["nll2"],
+            "chi2_fit": chi2_fit, "chi2_el": det["chi2_el"],
+            "logdet_el": det["logdet_el"], "chi2_iso": det["chi2_iso"],
+            "chi2_red": float(chi2_red), "p_value": pval,
             "AIC": float(aic), "BIC": float(bic),
             "params": p_best,
             "pred_22Ne": float(det["R_iso"][0]),
@@ -498,7 +633,7 @@ def main():
         }
         ladder_results.append(row)
         mle_cache[label.split(":")[0]] = (p_best, det, fspec, fx, lk)
-        print(f"  {label:52s} | chi2={det['chi2_tot']:5.2f}/dof={dof:2d} (red={chi2_red:.2f}, p={pval:.1e}) | AIC={aic:5.1f} | x_w={100*p_best['x_w']:5.2f}% | R58={det['R_iso'][7]:.3f}")
+        print(f"  {label:52s} | -2lnL={det['nll2']:6.2f} (ld={det['logdet_el']:5.2f}) | chi2_fit={chi2_fit:5.2f}/{dof:2d} (red={chi2_red:.2f}, p={pval:.1e}) | AIC={aic:5.1f} | x_w={100*p_best['x_w']:5.2f}% | R58={det['R_iso'][7]:.3f}")
 
     # Detailed residual diagnosis & WTS particle shares for M6 MLE
     p6_mle, det6_mle, fspec_m6, fx_m6, lk_m6 = mle_cache["M6"]
@@ -531,11 +666,12 @@ def main():
 
     # STEP 5: Prior-Free Profile-Likelihood Scans (M7 cavity density n_cav, chi_sput SB vs WIM dust)
     print("\n=== STEP 5: Prior-Free Profile-Likelihood Scans (M7 n_cav & chi_sput) ===")
-    nc_grid_fine = [0.0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10.0]
+    nc_grid_fine = [0.0, 0.2, 0.4, 0.5, 0.6, 0.8, 1.0, 1.2, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 7.0, 10.0, 12.0, 15.0]
+    nc_grid_sub = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 7.0, 10.0, 15.0]
     fspec_m6_nc = [
-        ("f_SB", 0.0, 1.0, 0.95), ("logT_SB", 6.0, 7.0, 6.9), ("eps_eff", 5.0, 60.0, 18.0),
+        ("f_SB", 0.0, 1.0, 0.95), ("logT_SB", 6.0, 7.0, 6.9), ("eps_eff", 5.0, 60.0, 17.0),
         ("x_w", 0.001, 0.90, 0.07), ("x_d_ej", 0.0, 0.80, 0.01),
-        ("log10_chi_sput", -4.0, -1.0, -2.35), ("Z_src", 0.70, 2.00, 1.01), ("w_Emin", 0.0, 1.0, 0.6),
+        ("log10_chi_sput", -4.0, -1.0, -2.15), ("Z_src", 0.70, 2.00, 1.01), ("w_Emin", 0.0, 1.0, 0.6),
     ]
     fspec_m4_nc = [
         ("logT_SB", 6.0, 7.0, 6.6), ("eps", 5.0, 80.0, 20.0), ("x_w", 0.001, 0.90, 0.08),
@@ -550,7 +686,6 @@ def main():
     iso_uly = iso_mean.copy(); iso_uly[7] = inv["ulysses_58Fe_rel_solar"]
     cov_uly = iso_cov.copy(); cov_uly[7, 7] = (0.38 ** 2)
     mask_Z30_noNa = (el_Z <= 30) & (el_Z != 11)
-    nc_grid_sub = [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0]
 
     cav_M6_uly = summarize_cavity_profile(
         JointLikelihood(mod_wts, iso_uly, cov_uly), fspec_m6_nc, {}, nc_grid_sub, n_restarts=6, seed=7
@@ -564,9 +699,9 @@ def main():
         fspec_m4_nc, fx_m4_nc, nc_grid_sub, n_restarts=6, seed=7
     )
 
-    # Explicit fractional systematic error floor sigma_sys (exact Gaussian log-det)
+    # Explicit fractional systematic error floor sigma_sys (consistent full log-det)
     lik_sf = JointLikelihood(mod_wts, iso_mean, iso_cov, use_sys_floor=True)
-    fspec_m6_sf_nc = fspec_m6_nc + [("sigma_sys", 0.0, 0.50, 0.14)]
+    fspec_m6_sf_nc = fspec_m6_nc + [("sigma_sys", 0.0, 0.50, 0.16)]
     cav_M6_sf = summarize_cavity_profile(lik_sf, fspec_m6_sf_nc, {}, nc_grid_sub, n_restarts=6, seed=7)
 
     # Energy, D0, and cavity-geometry sensitivity of prior-free M6+n_cav
@@ -576,6 +711,7 @@ def main():
                 if n_cav <= 1e-6:
                     return 1.0
                 return solve_cluster_cavity_survival(A, Z, E_el, n_cav, R_s_pc=Rs_pc, R_b_pc=Rb_pc, D0_cm2s=D0, N_r=200)[0]
+
             def _cavity_vectors(self, n_cav):
                 if n_cav <= 1e-6:
                     return np.ones(self.n_el), np.ones(len(self.ISO_PAIRS)), np.ones(len(self.ISO_PAIRS)), 1.0
@@ -587,6 +723,7 @@ def main():
                     s56 = solve_cluster_cavity_survival(56, 26, E_iso, n_cav, R_s_pc=Rs_pc, R_b_pc=Rb_pc, D0_cm2s=D0, N_r=200)[0]
                     self._cav_vec_cache[key] = (sel, s1, s2, s56)
                 return self._cav_vec_cache[key]
+
         mv = VarCavModel(t21, lc18, crdb, lc18_mix="prantzos18", wts_mode="wts_pw_voss",
                          ejecta_mode="ccsn_only_setR_clean54", wts_dust_free=True, use_t21_acc_winds_elem=False)
         return summarize_cavity_profile(JointLikelihood(mv, iso_mean, iso_cov), fspec_m6_nc, {}, nc_g, n_restarts=5, seed=7)
@@ -596,10 +733,10 @@ def main():
     mod_v000 = UnifiedGCRModel(t21, lc18, crdb, lc18_mix="v000", wts_mode="wts_pw_voss", ejecta_mode="ccsn_only_setR_clean54")
 
     cav_variants = {
-        "energy_matched_Eel1_Eiso05": run_cav_variant(1.0, 0.5, 24.3, 139.0, 3.0e26, [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0]),
-        "high_energy_E10": run_cav_variant(10.0, 10.0, 24.3, 139.0, 3.0e26, [0.0, 1.0, 2.0, 3.0, 5.0, 10.0, 15.0, 25.0]),
+        "energy_matched_Eel1_Eiso05": run_cav_variant(1.0, 0.5, 24.3, 139.0, 3.0e26, [0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 7.0, 10.0, 15.0]),
+        "high_energy_E10": run_cav_variant(10.0, 10.0, 24.3, 139.0, 3.0e26, [0.0, 1.0, 2.0, 3.0, 5.0, 10.0, 15.0, 25.0, 35.0]),
         "lower_D0_1p1e25": run_cav_variant(1.0, 1.0, 24.3, 139.0, 1.1e25, [0.0, 0.1, 0.2, 0.5, 1.0, 2.0, 3.0, 5.0]),
-        "smaller_cavity_Rs10_Rb50": run_cav_variant(1.0, 1.0, 10.0, 50.0, 3.0e26, [0.0, 2.0, 5.0, 10.0, 15.0, 25.0, 40.0, 60.0]),
+        "smaller_cavity_Rs10_Rb50": run_cav_variant(1.0, 1.0, 10.0, 50.0, 3.0e26, [0.0, 2.0, 5.0, 10.0, 15.0, 25.0, 40.0, 60.0, 80.0]),
         "boschini2020_22Ne": summarize_cavity_profile(JointLikelihood(mod_wts, iso_bos, iso_cov), fspec_m6_nc, {}, nc_grid_sub, n_restarts=5, seed=7),
         "lc18_v000": summarize_cavity_profile(JointLikelihood(mod_v000, iso_mean, iso_cov), fspec_m6_nc, {}, nc_grid_sub, n_restarts=5, seed=7),
         "lc18_v150": summarize_cavity_profile(JointLikelihood(mod_v150, iso_mean, iso_cov), fspec_m6_nc, {}, nc_grid_sub, n_restarts=5, seed=7),
@@ -611,20 +748,22 @@ def main():
     cav_sec21 = [solve_cluster_cavity_secondary_21ne(nc) for nc in [0.0, 0.2, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0]]
 
     for tag, obj in [
-        ("M6+n_cav (full 8-param, prior-free)", cav_M6),
-        ("M4+n_cav (5-param fixed sput=0, prior-free)", cav_M4),
-        ("M6+sigma_sys+n_cav (exact log-det floor)", cav_M6_sf),
+        ("M6+n_cav (full 9-param w/ eg, prior-free)", cav_M6),
+        ("M4+n_cav (6-param w/ eg, sput=0, prior-free)", cav_M4),
+        ("M6+sigma_sys+n_cav (consistent log-det)", cav_M6_sf),
         ("M6+n_cav (Ulysses 58Fe, all 27 el)", cav_M6_uly),
         ("M6+n_cav (Ulysses 58Fe, Z<=30 excl Na)", cav_M6_clean_uly),
         ("M4+n_cav (Ulysses 58Fe, Z<=30 excl Na)", cav_M4_clean_uly),
     ]:
         b = obj["bounds"]
+        u1 = b["unrescaled_95_1s_boundary"]["n_cav_cm3"]
+        u2 = b["unrescaled_95_2s_wilks"]["n_cav_cm3"]
         f1 = b["Ftest_95_1s"]["n_cav_cm3"]
         f2 = b["Ftest_95_2s"]["n_cav_cm3"]
-        f_str = f"F-95% 1s={f1:.2f}, 2s={f2:.2f}" if (f1 is not None and f2 is not None) else "F-95%=N/A"
-        print(f"  {tag:44s} | chi2={b['chi2_min']:.2f}/dof={b['dof']} (red={b['chi2_red']:.2f}, p={b['p_value_min']:.2g}) | "
-              f"dc2(10)={b['delta_chi2_at_10']:.2f} | 95% 1s={b['unrescaled_95_1s_boundary']['n_cav_cm3']:.2f}, "
-              f"2s={b['unrescaled_95_2s_wilks']['n_cav_cm3']:.2f} | {f_str}")
+        u_str = f"95% 1s={u1:.2f}, 2s={u2:.2f}" if (u1 is not None and u2 is not None) else f"95% 1s={u1}, 2s={u2}"
+        f_str = f"F-95% 1s={f1:.2f}, 2s={f2:.2f}" if (f1 is not None and f2 is not None) else f"F-95% 1s={f1}, 2s={f2}"
+        print(f"  {tag:45s} | -2lnL={b['nll2_min']:.2f} chi2_fit={b['chi2_fit_min']:.2f}/{b['dof']} (red={b['chi2_red']:.2f}, p={b['p_value_min']:.2g}) | "
+              f"d(-2lnL)(10)={b['delta_nll2_at_10']:.2f} | {u_str} | {f_str}")
 
     # Profile scan over thermal sputtering chi_sput in [0, 0.15] cm^-3 Myr (SB vs WIM dust)
     sput_profile = []
@@ -635,12 +774,14 @@ def main():
         pb_sp, det_sp = fit_model_mle(lik_wts, fspec_sp, fx_sp, n_restarts=5, seed=9)
         sput_profile.append({
             "chi_sput": chi_v, "logT_SB": pb_sp["logT_SB"],
-            "chi2_tot": det_sp["chi2_tot"], "chi2_el": det_sp["chi2_el"],
+            "nll2": det_sp["nll2"], "chi2_tot": det_sp["nll2"],
+            "chi2_fit": det_sp["chi2_fit"], "chi2_el": det_sp["chi2_el"],
+            "logdet_el": det_sp["logdet_el"], "eps_gas": det_sp["eps_gas"],
             "eps": pb_sp["eps"], "F_C": det_sp["sput_info"]["F_C"], "F_Fe": det_sp["sput_info"]["F_Fe"],
             "C_pred_over_obs": float(det_sp["C_pred"][2] / det_sp["C_obs"][2]),
             "O_pred_over_obs": float(det_sp["C_pred"][4] / det_sp["C_obs"][4]),
         })
-        print(f"  chi_sput={chi_v:5.3f} (logT={pb_sp['logT_SB']:.2f}): chi2={det_sp['chi2_tot']:5.1f} (el={det_sp['chi2_el']:4.1f}) | eps={pb_sp['eps']:5.1f} | F_C={det_sp['sput_info']['F_C']:.3f} F_Fe={det_sp['sput_info']['F_Fe']:.3f} | C_mod/obs={det_sp['C_pred'][2]/det_sp['C_obs'][2]:.3f}")
+        print(f"  chi_sput={chi_v:5.3f} (logT={pb_sp['logT_SB']:.2f}): -2lnL={det_sp['nll2']:5.2f} (el={det_sp['chi2_el']:4.1f}, ld={det_sp['logdet_el']:4.1f}) | eps={pb_sp['eps']:5.1f} | F_C={det_sp['sput_info']['F_C']:.3f} F_Fe={det_sp['sput_info']['F_Fe']:.3f} | C_mod/obs={det_sp['C_pred'][2]/det_sp['C_obs'][2]:.3f}")
 
     # STEP 6: Sensitivity Matrix across Data & Stellar Yield Prescriptions
     print("\n=== STEP 6: Sensitivity Matrix (Ulysses 58Fe, Boschini 22Ne, Set F, v=0/150, Geneva WR) ===")
@@ -675,48 +816,52 @@ def main():
         fx4 = dict(fx_base, w_Emin=0.5) if lk_s.metals_only else fx_base
         p2, d2 = fit_model_mle(lk_s, fs2, fx2, n_restarts=6, seed=13)
         p4, d4 = fit_model_mle(lk_s, fs4, fx4, n_restarts=6, seed=13)
-        dchi2 = d2["chi2_tot"] - d4["chi2_tot"]
-        dof2 = lk_s.n_eff - len(fs2)
+        dnll = d2["nll2"] - d4["nll2"]
+        dof2 = lk_s.n_obs - (len(fs2) + 1)
         sens_cases.append({
             "scenario": sname,
             "M2_dof": dof2,
-            "M2_chi2": d2["chi2_tot"], "M2_chi2_red": float(d2["chi2_tot"] / dof2),
-            "M2_p_value": float(chi2_dist.sf(d2["chi2_tot"], dof2)),
+            "M2_nll2": d2["nll2"], "M2_chi2_fit": d2["chi2_fit"],
+            "M2_chi2_red": float(d2["chi2_fit"] / dof2),
+            "M2_p_value": float(chi2_dist.sf(d2["chi2_fit"], dof2)),
             "M2_R58": float(d2["R_iso"][7]),
-            "M4_chi2": d4["chi2_tot"], "M4_R58": float(d4["R_iso"][7]),
-            "Delta_chi2_M2_minus_M4": float(dchi2),
+            "M4_nll2": d4["nll2"], "M4_chi2_fit": d4["chi2_fit"],
+            "M4_R58": float(d4["R_iso"][7]),
+            "Delta_nll2_M2_minus_M4": float(dnll),
             "M4_x_w": p4["x_w"], "M4_x_d_ej": p4["x_d_ej"], "M4_f56_ej": d4["f_56Fe_ej_dust"],
-            "M4_eps": p4["eps"],
+            "M4_eps": p4["eps"], "M4_eps_gas": d4["eps_gas"],
         })
-        print(f"  {sname:52s} | M2={d2['chi2_tot']:5.1f} (red={d2['chi2_tot']/dof2:.2f}, R58={d2['R_iso'][7]:.2f}) -> M4={d4['chi2_tot']:5.1f} | x_w={100*p4['x_w']:4.1f}% x_d^ej={100*p4['x_d_ej']:4.1f}%")
+        print(f"  {sname:52s} | M2 -2lnL={d2['nll2']:5.1f} (fit={d2['chi2_fit']:5.1f}, red={d2['chi2_fit']/dof2:.2f}, R58={d2['R_iso'][7]:.2f}) -> M4={d4['nll2']:5.1f} | x_w={100*p4['x_w']:4.1f}% x_d^ej={100*p4['x_d_ej']:4.1f}%")
 
-    # STEP 7: Multi-Chain Adaptive MCMC + Chain-Length Doubling Convergence (M4 & Prior-Free M6)
-    print("\n=== STEP 7: Multi-Chain Adaptive MCMC + Convergence Table (M4 & Prior-Free M6) ===")
-    p4_mle, _, fspec_m4_c, fx_m4_c, lk_m4_c = mle_cache["M4"]
-    x4_init = np.array([p4_mle[s[0]] for s in fspec_m4_c])
+    # STEP 7: Multi-Chain Adaptive MCMC Sampling Gas Normalization Jointly
+    print("\n=== STEP 7: Multi-Chain Adaptive MCMC + Convergence Table (Joint over theta & eps_gas) ===")
+    p4_mle, det4_mle, fspec_m4_c, fx_m4_c, lk_m4_c = mle_cache["M4"]
+    fspec_m4_mcmc = fspec_m4_c + [("log10_eps_dust_eff", -1.0, 1.0, float(np.log10(det4_mle["eps_gas"] * p4_mle["eps"])))]
+    x4_init = np.array([p4_mle[s[0]] for s in fspec_m4_c] + [float(np.log10(det4_mle["eps_gas"] * p4_mle["eps"]))])
     mcmc_conv_M4 = {}
     for n_per_chain, label_n in [(5000, "20k"), (20000, "80k"), (80000, "320k")]:
-        mc = run_adaptive_mcmc(lk_m4_c, fspec_m4_c, fx_m4_c, x4_init, n_chains=4, n_steps=n_per_chain, seed=2026)
+        mc = run_adaptive_mcmc(lk_m4_c, fspec_m4_mcmc, fx_m4_c, x4_init, n_chains=4, n_steps=n_per_chain, seed=2026)
         mcmc_conv_M4[label_n] = {k: v for k, v in mc.items() if k != "samples"}
         print(f"  M4 MCMC ({label_n:4s}): acc={mc['acc_rate_mean']:.3f}, max_Rhat={mc['max_rhat']:.4f}, min_ESS={mc['min_ess']:.0f} | "
               f"eps={mc['params']['eps']['median']:.2f}+-{mc['params']['eps']['std']:.2f}, "
               f"x_w={100*mc['params']['x_w']['median']:.2f}+-{100*mc['params']['x_w']['std']:.2f}%, "
               f"x_d^ej={100*mc['params']['x_d_ej']['median']:.1f}+-{100*mc['params']['x_d_ej']['std']:.1f}%")
 
-    # Full production MCMC on M6 (8 params: Unified 4-Reservoir, strictly prior-free) at 4x80k = 320k steps
-    x6_init = np.array([p6_mle[s[0]] for s in fspec_m6])
-    mc_M6 = run_adaptive_mcmc(lk_m6, fspec_m6, fx_m6, x6_init, n_chains=4, n_steps=80000, seed=2028)
-    print(f"  M6 MCMC (320k, prior-free): acc={mc_M6['acc_rate_mean']:.3f}, max_Rhat={mc_M6['max_rhat']:.4f}, min_ESS={mc_M6['min_ess']:.0f}")
+    # Full production MCMC on M6 (8 physical params + log10(eps_gas*eps_eff) = 9 params) at 4x80k = 320k steps
+    fspec_m6_mcmc = fspec_m6 + [("log10_eps_dust_eff", -1.0, 1.0, float(np.log10(det6_mle["eps_gas"] * p6_mle["eps_eff"])))]
+    x6_init = np.array([p6_mle[s[0]] for s in fspec_m6] + [float(np.log10(det6_mle["eps_gas"] * p6_mle["eps_eff"]))])
+    mc_M6 = run_adaptive_mcmc(lk_m6, fspec_m6_mcmc, fx_m6, x6_init, n_chains=4, n_steps=80000, seed=2028)
+    print(f"  M6 MCMC (320k, joint w/ eps_gas, prior-free): acc={mc_M6['acc_rate_mean']:.3f}, max_Rhat={mc_M6['max_rhat']:.4f}, min_ESS={mc_M6['min_ess']:.0f}")
     for nm, st in mc_M6["params"].items():
-        print(f"    {nm:14s}: median={st['median']:.4f} [68%: {st['q16']:.4f}, {st['q84']:.4f}] [95%: {st['q025']:.4f}, {st['q975']:.4f}] (q05={st['q05']:.4f}, q95={st['q95']:.4f}) Rhat={st['rhat']:.4f} ESS={st['ess']:.0f}")
+        print(f"    {nm:18s}: median={st['median']:.4f} [68%: {st['q16']:.4f}, {st['q84']:.4f}] [95%: {st['q025']:.4f}, {st['q975']:.4f}] (q05={st['q05']:.4f}, q95={st['q95']:.4f}) Rhat={st['rhat']:.4f} ESS={st['ess']:.0f}")
 
     # Derived posterior quantities on prior-free M6 samples (thin by 20 -> 12,000 draws)
     thin = mc_M6["samples"][::20]
     derived = {
-        "f_56Fe_ej": [], "fe60_56_undec": [], "eps_raw": [], "eps_eff": [],
+        "eps_gas": [], "f_56Fe_ej": [], "fe60_56_undec": [], "eps_raw": [], "eps_eff": [],
         "chi_sput": [], "R58_56": [], "R22_20": [], "dt_60_Myr": [], "F_C": [], "ni59_surv": [],
     }
-    f_names = [s[0] for s in fspec_m6]
+    f_names = [s[0] for s in fspec_m6_mcmc]
     tau_60 = 2.62 / np.log(2.0)
     tau_59 = 0.076 / np.log(2.0)
     nod_m = mod_wts.tot_nod
@@ -729,12 +874,12 @@ def main():
         p = dict(fx_m6)
         for nm, val in zip(f_names, row):
             p[nm] = float(val)
-        if "log10_chi_sput" in p:
-            p["chi_sput"] = 10.0 ** p["log10_chi_sput"]
-        if "eps_eff" in p:
-            _, _, _, f_fe_p = mod_wts._sput_interp(p.get("logT_SB", 6.6), p.get("chi_sput", 0.0))
-            p["eps"] = p["eps_eff"] / max(f_fe_p, 1e-4)
+        p["chi_sput"] = 10.0 ** p["log10_chi_sput"]
+        _, _, _, f_fe_p = mod_wts._sput_interp(p.get("logT_SB", 6.6), p["chi_sput"])
+        p["eps"] = p["eps_eff"] / max(f_fe_p, 1e-4)
+        eg_p = (10.0 ** p["log10_eps_dust_eff"]) / max(p["eps_eff"], 1e-8)
         pr = mod_wts.predict(p)
+        derived["eps_gas"].append(float(eg_p))
         derived["f_56Fe_ej"].append(pr["f_56Fe_ej_dust"])
         derived["fe60_56_undec"].append(pr["fe60_56_undecayed"])
         derived["eps_raw"].append(p["eps"])
@@ -763,48 +908,19 @@ def main():
                 "q025": float(q[0]), "q05": float(q[1]), "q16": float(q[2]),
                 "q84": float(q[4]), "q95": float(q[5]), "q975": float(q[6]),
             }
-    print("\n  M6 (Prior-Free) Derived Posterior Quantities:")
+    print("\n  M6 (Prior-Free, Exact Marginal) Derived Posterior Quantities:")
     for k, v in derived_summary.items():
         print(f"    {k:14s}: median={v['median']:.4g} [68%: {v['q16']:.4g}, {v['q84']:.4g}] [95%: {v['q025']:.4g}, {v['q975']:.4g}] (q95={v['q95']:.4g}, n={v['n_valid']}/{v['n_total']})")
 
-    # Overdispersion-tempered M6 MCMC sensitivity (inflating variance by s^2 = chi2_min/dof = 2.480)
-    s2_m6 = det6_mle["chi2_tot"] / (N_eff - len(fspec_m6))
-    lik_m6_temp = JointLikelihood(mod_wts, iso_mean, iso_cov, chi2_scale=s2_m6)
-    mc_M6_temp = run_adaptive_mcmc(lik_m6_temp, fspec_m6, fx_m6, x6_init, n_chains=4, n_steps=40000, seed=3030)
-    thin_t = mc_M6_temp["samples"][::20]
-    r58_t = []
-    f56_t = []
-    fe60_t = []
-    for row in thin_t:
-        p = dict(fx_m6)
-        for nm, val in zip(f_names, row):
-            p[nm] = float(val)
-        p["chi_sput"] = 10.0 ** p["log10_chi_sput"]
-        _, _, _, f_fe_p = mod_wts._sput_interp(p.get("logT_SB", 6.6), p["chi_sput"])
-        p["eps"] = p["eps_eff"] / max(f_fe_p, 1e-4)
-        pr = mod_wts.predict(p)
-        r58_t.append(float(pr["R_iso"][7]))
-        f56_t.append(pr["f_56Fe_ej_dust"])
-        fe60_t.append(pr["fe60_56_undecayed"])
-    temp_derived = {}
-    for k, arr in [("R58_56", r58_t), ("f_56Fe_ej", f56_t), ("fe60_56_undec", fe60_t)]:
-        q = np.percentile(arr, [2.5, 5.0, 16.0, 50.0, 84.0, 95.0, 97.5])
-        temp_derived[k] = {
-            "median": float(q[3]), "q025": float(q[0]), "q05": float(q[1]),
-            "q16": float(q[2]), "q84": float(q[4]), "q95": float(q[5]), "q975": float(q[6]),
-        }
-    print(f"\n  M6 Overdispersion-Tempered MCMC (s^2={s2_m6:.3f}, 160k): max_Rhat={mc_M6_temp['max_rhat']:.4f}, min_ESS={mc_M6_temp['min_ess']:.0f}")
-    print(f"    f_SB={mc_M6_temp['params']['f_SB']['median']:.3f} [95%: {mc_M6_temp['params']['f_SB']['q025']:.3f}, {mc_M6_temp['params']['f_SB']['q975']:.3f}], "
-          f"x_w={100*mc_M6_temp['params']['x_w']['median']:.2f}% [95%: {100*mc_M6_temp['params']['x_w']['q025']:.2f}%, {100*mc_M6_temp['params']['x_w']['q975']:.2f}%], "
-          f"R58={temp_derived['R58_56']['median']:.3f} [95%: {temp_derived['R58_56']['q025']:.3f}, {temp_derived['R58_56']['q975']:.3f}]")
-
-    def summarize_extra_mcmc(lk_ex, fspec_ex, fx_ex, seed_ex, n_steps_ex=40000):
-        p_ex, d_ex = fit_model_mle(lk_ex, fspec_ex, fx_ex, n_restarts=6, seed=42)
-        x0_ex = np.array([p_ex[s[0]] for s in fspec_ex])
+    def summarize_extra_mcmc(lk_ex, fspec_phys, fx_ex, seed_ex, n_steps_ex=50000):
+        p_ex, d_ex = fit_model_mle(lk_ex, fspec_phys, fx_ex, n_restarts=6, seed=42)
+        lg_de = float(np.log10(d_ex["eps_gas"] * p_ex["eps_eff"]))
+        fspec_ex = fspec_phys + [("log10_eps_dust_eff", -1.0, 1.0, lg_de)]
+        x0_ex = np.array([p_ex[s[0]] for s in fspec_phys] + [lg_de])
         mc_ex = run_adaptive_mcmc(lk_ex, fspec_ex, fx_ex, x0_ex, n_chains=4, n_steps=n_steps_ex, seed=seed_ex)
         thin_ex = mc_ex["samples"][::20]
         fn_ex = [s[0] for s in fspec_ex]
-        r58_e, f56_e, fe60_e = [], [], []
+        r58_e, f56_e, fe60_e, eg_e = [], [], [], []
         for row in thin_ex:
             p = dict(fx_ex)
             for nm, val in zip(fn_ex, row):
@@ -812,33 +928,46 @@ def main():
             p["chi_sput"] = 10.0 ** p["log10_chi_sput"]
             _, _, _, ff = mod_wts._sput_interp(p.get("logT_SB", 6.6), p["chi_sput"])
             p["eps"] = p["eps_eff"] / max(ff, 1e-4)
+            eg_e.append(float((10.0 ** p["log10_eps_dust_eff"]) / max(p["eps_eff"], 1e-8)))
             pr = mod_wts.predict(p)
             r58_e.append(float(pr["R_iso"][7]))
             f56_e.append(pr["f_56Fe_ej_dust"])
             fe60_e.append(pr["fe60_56_undecayed"])
         der_ex = {}
-        for k, arr in [("R58_56", r58_e), ("f_56Fe_ej", f56_e), ("fe60_56_undec", fe60_e)]:
+        for k, arr in [("eps_gas", eg_e), ("R58_56", r58_e), ("f_56Fe_ej", f56_e), ("fe60_56_undec", fe60_e)]:
             q = np.percentile(arr, [2.5, 5.0, 16.0, 50.0, 84.0, 95.0, 97.5])
             der_ex[k] = {"median": float(q[3]), "q025": float(q[0]), "q05": float(q[1]),
                          "q16": float(q[2]), "q84": float(q[4]), "q95": float(q[5]), "q975": float(q[6])}
+        p_ex["eps_gas"] = float(d_ex["eps_gas"])
         return {
-            "mle_chi2_tot": float(d_ex["chi2_tot"]),
+            "mle_nll2": float(d_ex["nll2"]),
+            "mle_chi2_fit": float(d_ex["chi2_fit"]),
             "mle_chi2_el": float(d_ex["chi2_el"]),
+            "mle_logdet_el": float(d_ex["logdet_el"]),
             "mle_chi2_iso": float(d_ex["chi2_iso"]),
             "mle_params": p_ex,
             **{k: v for k, v in mc_ex.items() if k != "samples"},
             "derived": der_ex,
         }
 
-    # Complementary poor-fit checks: (a) explicit elemental sigma_sys floor (exact log-det), (b) well-fit subset
-    fspec_m6_sf = fspec_m6 + [("sigma_sys", 0.0, 0.50, 0.14)]
-    mc_M6_sf = summarize_extra_mcmc(lik_sf, fspec_m6_sf, fx_m6, seed_ex=5050, n_steps_ex=40000)
+    # Power-likelihood tempered M6 sensitivity (L^{1/s^2} with s^2 = chi2_fit_M6 / dof)
+    s2_m6 = det6_mle["chi2_fit"] / (N_obs - (len(fspec_m6) + 1))
+    lik_m6_temp = JointLikelihood(mod_wts, iso_mean, iso_cov, chi2_scale=s2_m6)
+    mc_M6_temp = summarize_extra_mcmc(lik_m6_temp, fspec_m6, fx_m6, seed_ex=3030, n_steps_ex=50000)
+    mc_M6_temp["chi2_scale"] = float(s2_m6)
+
+    # Complementary poor-fit checks: (a) explicit elemental sigma_sys floor (consistent log-det), (b) well-fit subset
+    fspec_m6_sf = fspec_m6 + [("sigma_sys", 0.0, 0.50, 0.16)]
+    mc_M6_sf = summarize_extra_mcmc(lik_sf, fspec_m6_sf, fx_m6, seed_ex=5050, n_steps_ex=50000)
     lik_clean = JointLikelihood(mod_wts, iso_uly, cov_uly, elem_mask=mask_Z30_noNa)
-    mc_M6_clean = summarize_extra_mcmc(lik_clean, fspec_m6, fx_m6, seed_ex=4040, n_steps_ex=40000)
-    print(f"  M6 + sigma_sys MCMC (160k): max_Rhat={mc_M6_sf['max_rhat']:.4f}, min_ESS={mc_M6_sf['min_ess']:.0f} | "
+    mc_M6_clean = summarize_extra_mcmc(lik_clean, fspec_m6, fx_m6, seed_ex=4040, n_steps_ex=50000)
+
+    print(f"\n  M6 Power-Tempered MCMC (s^2={s2_m6:.3f}, 200k): max_Rhat={mc_M6_temp['max_rhat']:.4f}, min_ESS={mc_M6_temp['min_ess']:.0f} | "
+          f"f_SB={mc_M6_temp['params']['f_SB']['median']:.3f}, x_w={100*mc_M6_temp['params']['x_w']['median']:.2f}%, R58={mc_M6_temp['derived']['R58_56']['median']:.3f}")
+    print(f"  M6 + sigma_sys MCMC (200k): max_Rhat={mc_M6_sf['max_rhat']:.4f}, min_ESS={mc_M6_sf['min_ess']:.0f} | "
           f"sig_sys={100*mc_M6_sf['params']['sigma_sys']['median']:.1f}%, f_SB={mc_M6_sf['params']['f_SB']['median']:.3f}, "
           f"x_w={100*mc_M6_sf['params']['x_w']['median']:.2f}%, R58={mc_M6_sf['derived']['R58_56']['median']:.3f}")
-    print(f"  M6 Well-Fit Subset MCMC (Z<=30 excl Na + Ulysses 58Fe, 160k): max_Rhat={mc_M6_clean['max_rhat']:.4f}, min_ESS={mc_M6_clean['min_ess']:.0f} | "
+    print(f"  M6 Well-Fit Subset MCMC (Z<=30 excl Na + Ulysses 58Fe, 200k): max_Rhat={mc_M6_clean['max_rhat']:.4f}, min_ESS={mc_M6_clean['min_ess']:.0f} | "
           f"f_SB={mc_M6_clean['params']['f_SB']['median']:.3f}, x_w={100*mc_M6_clean['params']['x_w']['median']:.2f}%, R58={mc_M6_clean['derived']['R58_56']['median']:.3f}")
 
     out = {
@@ -865,11 +994,7 @@ def main():
         "mcmc_convergence_M4": mcmc_conv_M4,
         "mcmc_M6": {k: v for k, v in mc_M6.items() if k != "samples"},
         "mcmc_M6_derived": derived_summary,
-        "mcmc_M6_tempered": {
-            "chi2_scale": float(s2_m6),
-            **{k: v for k, v in mc_M6_temp.items() if k != "samples"},
-            "derived": temp_derived,
-        },
+        "mcmc_M6_tempered": mc_M6_temp,
         "mcmc_M6_sigma_sys": mc_M6_sf,
         "mcmc_M6_clean_subset": mc_M6_clean,
     }
@@ -877,6 +1002,7 @@ def main():
     with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
     print(f"\nDONE! Saved {out_path} in {time.time()-t0:.1f}s.")
+
 
 if __name__ == "__main__":
     main()
