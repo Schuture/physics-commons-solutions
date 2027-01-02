@@ -2,9 +2,10 @@
 Part 3 for PC-008073:
   Deterministic 2D Liouville Pushforward & Exact Inhomogeneous Poisson Population
   Likelihood on the Official ATNF Pulsar Catalogue v2.9.0 (N = 2,220 cleaned
-  isolated ordinary radio pulsars), jointly coupled via exact Bayes' chain rule
-  to the selection-free conditional kinematic-age likelihood of Tokareva & Biryukov
-  (Nov 2026, arXiv:2611.38210, 35 core pulsars).
+  isolated ordinary radio pulsars), jointly coupled via Bayes' chain rule to the
+  conditional kinematic-age likelihood of Tokareva & Biryukov (Nov 2026,
+  arXiv:2611.38210, 35 core pulsars, retaining the true-angle TM98 beaming factor
+  f_TM98(P, alpha) inside both alpha-integrals over sigma_alpha = 5 deg).
 
 Includes:
   - Exp 0: Exact analytic M0 (k2=0) CDF check (<1e-9), independent N=2e6 forward
@@ -633,7 +634,7 @@ def fit_population_model(
             ll_k_arr, _ = pp.conditional_kinematic_loglike(
                 P_k, Pd_k, al_k, ltm_k, ltl_k, lth_k, model_id, p1, p2,
                 muP, sigP, muB, sigB, alpha_prior_id, k2_align, t_max_yr,
-                SIG_A, eps_outlier, gx_u, gw_u, kx_u, kw_u
+                SIG_A, eps_outlier, gx_u, gw_u, kx_u, kw_u, (vis_mode != 0)
             )
             return -(ll_a + float(np.sum(ll_k_arr)))
         return obj
@@ -701,7 +702,7 @@ def fit_population_model(
     ll_k_arr, _ = pp.conditional_kinematic_loglike(
         P_k, Pd_k, al_k, ltm_k, ltl_k, lth_k, model_id, p1, p2,
         muP, sigP, muB, sigB, alpha_prior_id, k2_align, t_max_yr,
-        SIG_A, eps_outlier, gh_x, gh_w, gl_kin_x, gl_kin_w
+        SIG_A, eps_outlier, gh_x, gh_w, gl_kin_x, gl_kin_w, (vis_mode != 0)
     )
     ll_k = float(np.sum(ll_k_arr))
     ll_j = ll_a + ll_k
@@ -732,12 +733,12 @@ def fit_population_model(
 
 def compute_joint_tauO_profile(
     label, P_atnf, Pd_atnf, kin_data, quad_opt, quad_eval, gh_x, gh_w, gl_kx, gl_kw,
-    vis_name, alpha_prior_id, mle_rec, tau_grid, m0_rec=None, kin_fast=None
+    vis_name, alpha_prior_id, mle_rec, tau_grid, m0_rec=None, kin_fast=None, polish_profile=True
 ):
     """
     Compute exact Joint 1D Profile Likelihood over tau_O (optimizing all nuisance
     parameters at each fixed tau_O via outward continuation from the converged MLE),
-    and extract exact 68% (dlnL=-0.50) and 95% (dlnL=-1.92) profile-likelihood intervals.
+    and extract exact 68% (dlnL=-0.5000) and 95% (dlnL=-1.9207) profile-likelihood intervals.
     """
     tau_mle = float(mle_rec["params"]["tau_O_Myr"])
     x_mle = mle_rec["x_vec"]
@@ -760,7 +761,7 @@ def compute_joint_tauO_profile(
                 P_atnf, Pd_atnf, kin_data, quad_opt, quad_eval, gh_x, gh_w, gl_kx, gl_kw,
                 "M1", vis_name, alpha_prior_id=alpha_prior_id, k2_align=1, joint=True,
                 fixed_decay=(tm * 1.0e6, 0.0), x0_init=starts, maxiter=24,
-                polish_spline=False, polish_exact=False, kin_fast=kin_fast
+                polish_spline=polish_profile, polish_exact=False, kin_fast=kin_fast
             )
             prev_nuis = r["x_vec"]
             prof_map[tm] = {
@@ -817,8 +818,8 @@ def compute_joint_tauO_profile(
         return (None if lo_val is None else round(float(lo_val), 2),
                 None if hi_val is None else round(float(hi_val), 2))
 
-    ci68 = find_interval(-0.50)
-    ci95 = find_interval(-1.92)
+    ci68 = find_interval(-0.5000)
+    ci95 = find_interval(-1.920729)
     dll_8p3 = None
     for r in rows:
         if abs(r["tau_O_Myr"] - 8.3) < 0.05:
@@ -907,7 +908,7 @@ def main():
             P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
             "M0", vname, alpha_prior_id=0, k2_align=1, joint=False,
             fixed_decay=(0.0, 0.0), x0_init=m0_starts[:3], maxiter=35,
-            polish_spline=False, polish_exact=False, kin_fast=kin_fast
+            polish_spline=True, polish_exact=False, kin_fast=kin_fast
         )
         m0_atnf_cache[vname] = r_m0
         prev_x = r_m0["x_vec"]
@@ -963,9 +964,9 @@ def main():
                     extra = [fact_lookup[(vname, dname, False)]["x_vec"]] if (jflag and (vname, dname, False) in fact_lookup) else None
                     ns_use = 4 if (jflag and dname == "M1") else (3 if (jflag and dname in ("M0", "M2b")) else 2)
                     x_inits = _build_diverse_starts(dname, vname, x_m0=x_m0_ref, x_m1=x_m1_ref, extra_starts=extra, max_starts=ns_use)
-                    do_spl_polish = jflag and (dname in ("M0", "M1"))
-                    do_exact_polish = False
-                    mi_use = 16 if dname == "M2a" else (20 if dname == "M3b" else (42 if jflag else 28))
+                    do_spl_polish = (dname in ("M0", "M1"))
+                    do_exact_polish = jflag and (vname in ("V2", "V3")) and (dname in ("M0", "M1"))
+                    mi_use = 16 if dname == "M2a" else (20 if dname == "M3b" else (42 if jflag else 30))
                     r = fit_population_model(
                         P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
                         dname, vname, alpha_prior_id=0, k2_align=1, joint=jflag,
@@ -990,7 +991,8 @@ def main():
             r = fit_population_model(
                 P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
                 dname, vname, alpha_prior_id=1, k2_align=1, joint=True,
-                x0_init=x_inits, maxiter=20 if dname == "M3b" else 42, polish_spline=(dname in ("M0", "M1")), polish_exact=False,
+                x0_init=x_inits, maxiter=20 if dname == "M3b" else 42,
+                polish_spline=(dname in ("M0", "M1")), polish_exact=(dname in ("M0", "M1")),
                 kin_fast=kin_fast
             )
             a2_lookup[(vname, dname)] = r
@@ -1022,7 +1024,7 @@ def main():
                 P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
                 "M1", vname, alpha_prior_id=apid, k2_align=1, joint=True,
                 x0_init=[prof["best_x_full"], mle_r["x_vec"]], maxiter=40,
-                polish_spline=True, polish_exact=False, kin_fast=kin_fast
+                polish_spline=True, polish_exact=(vname in ("V2", "V3")), kin_fast=kin_fast
             )
             if r_new["lnL_joint"] > mle_r["lnL_joint"]:
                 if apid == 0:
@@ -1064,26 +1066,28 @@ def main():
         }
 
     # Finalize factorial_results and a2_results lists AFTER any profile-triggered refinement
-    # Also ensure M3b >= M1 strictly (if M1 was updated by profile)
+    # Also ensure M3b >= M1 strictly (both ATNF and Joint, A1 and A2)
     for vname in ["V1", "V2", "V3"]:
-        m1_r = fact_lookup[(vname, "M1", True)]
-        m3_r = fact_lookup[(vname, "M3b", True)]
-        if m3_r["lnL_joint"] < m1_r["lnL_joint"] - 0.02:
-            x_seed = m1_r["x_vec"][:4] + [min(m1_r["x_vec"][4], 2.45), 0.0] + m1_r["x_vec"][5:]
-            fact_lookup[(vname, "M3b", True)] = fit_population_model(
-                P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
-                "M3b", vname, alpha_prior_id=0, k2_align=1, joint=True,
-                x0_init=[x_seed, m3_r["x_vec"]], maxiter=40, polish_spline=False, polish_exact=False, kin_fast=kin_fast
-            )
+        for jflag in [False, True]:
+            k_ll = "lnL_joint" if jflag else "lnL_ATNF"
+            m1_r = fact_lookup[(vname, "M1", jflag)]
+            m3_r = fact_lookup[(vname, "M3b", jflag)]
+            if m3_r[k_ll] < m1_r[k_ll] - 0.01:
+                x_seed = m1_r["x_vec"][:4] + [min(m1_r["x_vec"][4], 2.45), 0.0] + m1_r["x_vec"][5:]
+                fact_lookup[(vname, "M3b", jflag)] = fit_population_model(
+                    P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+                    "M3b", vname, alpha_prior_id=0, k2_align=1, joint=jflag,
+                    x0_init=[x_seed, m3_r["x_vec"]], maxiter=24, polish_spline=False, polish_exact=False, kin_fast=kin_fast
+                )
     for vname in ["V2", "V3"]:
         m1_r = a2_lookup[(vname, "M1")]
         m3_r = a2_lookup[(vname, "M3b")]
-        if m3_r["lnL_joint"] < m1_r["lnL_joint"] - 0.02:
+        if m3_r["lnL_joint"] < m1_r["lnL_joint"] - 0.01:
             x_seed = m1_r["x_vec"][:4] + [min(m1_r["x_vec"][4], 2.45), 0.0] + m1_r["x_vec"][5:]
             a2_lookup[(vname, "M3b")] = fit_population_model(
                 P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
                 "M3b", vname, alpha_prior_id=1, k2_align=1, joint=True,
-                x0_init=[x_seed, m3_r["x_vec"]], maxiter=40, polish_spline=False, polish_exact=False, kin_fast=kin_fast
+                x0_init=[x_seed, m3_r["x_vec"]], maxiter=24, polish_spline=False, polish_exact=False, kin_fast=kin_fast
             )
 
     for vname in ["V1", "V2", "V3"]:
@@ -1124,7 +1128,7 @@ def main():
                 r = fit_population_model(
                     P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
                     "M3b", vname, alpha_prior_id=0, k2_align=1, joint=True,
-                    fixed_decay=(tau_myr * 1.0e6, fc), x0_init=[x_m0_j], maxiter=16,
+                    fixed_decay=(tau_myr * 1.0e6, fc), x0_init=[x_m0_j, nuis_m1], maxiter=24,
                     polish_spline=False, polish_exact=False, kin_fast=kin_fast
                 )
                 row = {
@@ -1167,7 +1171,8 @@ def main():
             r = fit_population_model(
                 P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
                 dname, vname, alpha_prior_id=0, k2_align=k2, joint=jf, x0_init=x_in,
-                maxiter=45, polish_spline=False, polish_exact=False
+                maxiter=45, polish_spline=(vname in ("V2", "V3")), polish_exact=False,
+                kin_fast=kin_fast
             )
         row = {
             "stage": lbl, "decay": dname, "vis": vname, "k2_align": k2, "joint": jf,
@@ -1180,6 +1185,7 @@ def main():
               f"mean_lP={r['pred_stats']['mean_logP']:+.3f}, mean_lPd={r['pred_stats']['mean_logPdot']:+.3f}", flush=True)
 
     # Subsample & Shklovskii Robustness (multi-start Joint M0, M1, M3b + profile CIs on M1 under V2 & V3)
+    # Include S0_full_clean_2220 directly from converged Part 3B fact_lookup so S0 matches §4.2 identically!
     idx_S2 = np.array([i for i, r in enumerate(ps) if r["S1400_mJy"] is not None and r["S1400_mJy"] >= 0.5], dtype=int)
     idx_S3 = np.array([i for i, r in enumerate(ps) if r["DM"] is not None and r["DM"] <= 150.0], dtype=int)
     subsamples = [
@@ -1189,19 +1195,48 @@ def main():
     ]
     subsample_robustness = []
     subsample_profiles = {}
+    subsample_summary = {}
     print("\n  --- Subsample & Shklovskii Robustness (Multi-Start Joint M0, M1, M3b + Profile CIs) ---")
+    # Record S0_full_clean_2220 directly from converged Part 3B & 3C results
+    subsample_summary["S0_full_clean_2220"] = {"N": int(P_all.shape[0])}
+    for vname in ["V2", "V3"]:
+        for dname in ["M0", "M1", "M3b"]:
+            r = fact_lookup[(vname, dname, True)]
+            subsample_robustness.append({
+                "subsample": "S0_full_clean_2220", "N": int(P_all.shape[0]), "vis": vname, "decay": dname,
+                "lnL_ATNF": r["lnL_ATNF"], "lnL_kin": r["lnL_kin"], "lnL_joint": r["lnL_joint"],
+                "BIC": r["BIC"], "params": r["params"], "slope_BT": r["pred_stats"]["slope_dlogB_dlogTau"],
+            })
+        r0_s0 = fact_lookup[(vname, "M0", True)]
+        r1_s0 = fact_lookup[(vname, "M1", True)]
+        p_s0 = joint_profiles[f"{vname}_M1_A1_Joint"]
+        subsample_summary["S0_full_clean_2220"][vname] = {
+            "tau_O_Myr": r1_s0["params"]["tau_O_Myr"],
+            "ci68_Myr": p_s0["ci68_Myr"],
+            "ci95_Myr": p_s0["ci95_Myr"],
+            "lnL_joint_M0": r0_s0["lnL_joint"],
+            "lnL_joint_M1": r1_s0["lnL_joint"],
+            "BIC_M0": r0_s0["BIC"],
+            "BIC_M1": r1_s0["BIC"],
+            "dBIC_M1_vs_M0": round(r1_s0["BIC"] - r0_s0["BIC"], 2),
+            "slope_BT_M1": r1_s0["pred_stats"]["slope_dlogB_dlogTau"],
+        }
+        print(f"    S0_full_clean_2220       [{vname} M1]: tau={r1_s0['params']['tau_O_Myr']:.2f} Myr, "
+              f"dBIC={r1_s0['BIC']-r0_s0['BIC']:+.2f}, slopeBT={r1_s0['pred_stats']['slope_dlogB_dlogTau']:+.4f}", flush=True)
+
     for sname, Ps, Pds in subsamples:
+        subsample_summary[sname] = {"N": int(Ps.shape[0])}
         for vname in ["V2", "V3"]:
             sub_local = {}
             for dname in ["M0", "M1", "M3b"]:
                 x_m0_s = sub_local["M0"]["x_vec"] if "M0" in sub_local else None
                 x_m1_s = sub_local["M1"]["x_vec"] if "M1" in sub_local else None
                 extra = [fact_lookup[(vname, dname, True)]["x_vec"]]
-                x_inits = _build_diverse_starts(dname, vname, x_m0=x_m0_s, x_m1=x_m1_s, extra_starts=extra, max_starts=1 if dname == "M3b" else (3 if dname == "M1" else 2))
+                x_inits = _build_diverse_starts(dname, vname, x_m0=x_m0_s, x_m1=x_m1_s, extra_starts=extra, max_starts=2 if dname == "M3b" else (3 if dname == "M1" else 2))
                 r = fit_population_model(
                     Ps, Pds, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
                     dname, vname, alpha_prior_id=0, k2_align=1, joint=True,
-                    x0_init=x_inits, maxiter=18 if dname == "M3b" else 34, polish_spline=(dname == "M1"), polish_exact=False,
+                    x0_init=x_inits, maxiter=18 if dname == "M3b" else 34, polish_spline=(dname in ("M0", "M1")), polish_exact=False,
                     kin_fast=kin_fast
                 )
                 sub_local[dname] = r
@@ -1217,9 +1252,41 @@ def main():
             plbl = f"{sname}_{vname}_M1"
             p_sub = compute_joint_tauO_profile(
                 plbl, Ps, Pds, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
-                vname, 0, sub_local["M1"], tau_grid_sub, m0_rec=sub_local["M0"], kin_fast=kin_fast
+                vname, 0, sub_local["M1"], tau_grid_sub, m0_rec=sub_local["M0"], kin_fast=kin_fast, polish_profile=False
             )
+            if p_sub["lnL_joint_peak"] > sub_local["M1"]["lnL_joint"] + 1.0e-3:
+                r_ref = fit_population_model(
+                    Ps, Pds, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+                    "M1", vname, alpha_prior_id=0, k2_align=1, joint=True,
+                    x0_init=[p_sub["best_x_full"], sub_local["M1"]["x_vec"]], maxiter=30,
+                    polish_spline=True, polish_exact=False, kin_fast=kin_fast
+                )
+                if r_ref["lnL_joint"] > sub_local["M1"]["lnL_joint"]:
+                    sub_local["M1"] = r_ref
+                    for rec in subsample_robustness:
+                        if rec["subsample"] == sname and rec["vis"] == vname and rec["decay"] == "M1":
+                            rec["lnL_ATNF"] = r_ref["lnL_ATNF"]
+                            rec["lnL_kin"] = r_ref["lnL_kin"]
+                            rec["lnL_joint"] = r_ref["lnL_joint"]
+                            rec["BIC"] = r_ref["BIC"]
+                            rec["params"] = r_ref["params"]
+                            rec["slope_BT"] = r_ref["pred_stats"]["slope_dlogB_dlogTau"]
+                    p_sub = compute_joint_tauO_profile(
+                        plbl, Ps, Pds, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+                        vname, 0, sub_local["M1"], tau_grid_sub, m0_rec=sub_local["M0"], kin_fast=kin_fast, polish_profile=False
+                    )
             subsample_profiles[plbl] = {k: v for k, v in p_sub.items() if k != "best_x_full"}
+            subsample_summary[sname][vname] = {
+                "tau_O_Myr": sub_local["M1"]["params"]["tau_O_Myr"],
+                "ci68_Myr": p_sub["ci68_Myr"],
+                "ci95_Myr": p_sub["ci95_Myr"],
+                "lnL_joint_M0": sub_local["M0"]["lnL_joint"],
+                "lnL_joint_M1": sub_local["M1"]["lnL_joint"],
+                "BIC_M0": sub_local["M0"]["BIC"],
+                "BIC_M1": sub_local["M1"]["BIC"],
+                "dBIC_M1_vs_M0": round(sub_local["M1"]["BIC"] - sub_local["M0"]["BIC"], 2),
+                "slope_BT_M1": sub_local["M1"]["pred_stats"]["slope_dlogB_dlogTau"],
+            }
 
     # Fine-grid (+1 size beyond!) verification of converged top Joint models (A1 & A2)
     print("\n  --- Fine-Grid (36x56x48x48) Verification of Top Converged Joint Models ---")
@@ -1265,6 +1332,7 @@ def main():
         "part3C_M3b_joint_surface": m3b_surface,
         "part3D_shape_attribution": attribution,
         "part3D_subsample_robustness": subsample_robustness,
+        "part3D_subsample_summary": subsample_summary,
         "part3D_subsample_tauO_profiles": subsample_profiles,
         "fine_grid_verification": fine_checks,
     }

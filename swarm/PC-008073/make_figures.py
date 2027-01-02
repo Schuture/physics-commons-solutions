@@ -69,15 +69,22 @@ for fc, col, mk in [(0.40, "#ff7f0e", "^"), (0.65, "#2ca02c", "D")]:
 ax.axvspan(5.3, 12.2, color="#d62728", alpha=0.10, label=r"Shi & Ng (2408.14786): $8.3^{+3.9}_{-3.0}$ Myr")
 ax.axvline(8.0, color="#1f77b4", lw=1.2, ls=":", label=r"Igoshev (2019) lower limit (8 Myr)")
 ax.axhline(0.0, color="black", lw=0.9, ls=":")
-ax.axhline(-1.92, color="#444444", lw=1.1, ls="--", label=r"95% CL vs. M0 ($\Delta\ln\mathcal{L}=-1.92$)")
+ax.axhline(-1.9207, color="#444444", lw=1.1, ls="--", label=r"Fixed-M0 crossing ($\Delta\ln\mathcal{L}_{\rm vs\,M0}=-1.92$, not CI)")
+m1_35_ci = kb["nominal_profile_intervals_vs_peak"]["M1_tauO_Myr"]["ci95_vs_peak"]
+m1_no_ci = kb["without_J2055_bounds"]["nominal_profile_intervals_vs_peak"]["M1_tauO_Myr"]["ci95_vs_peak"]
+ax.text(19.0, -21.5,
+        f"Nominal 95% intervals vs. peak:\n"
+        f"M1 (35 core): $[{m1_35_ci[0]:.1f}, \\infty)$ Myr\n"
+        f"M1 (w/o J2055): $[{m1_no_ci[0]:.1f}, {m1_no_ci[1]:.0f}]$ Myr",
+        bbox=dict(boxstyle="round,pad=0.30", fc="white", ec="#888888", alpha=0.92), fontsize=7.0)
 ax.set_xscale("log")
 ax.set_xlim(1.8, 220)
 ax.set_ylim(-55, 8)
 ax.set_xlabel(r"Decay timescale $\tau_O$ or $\tau_{H,12}$ (Myr)")
-ax.set_ylabel(r"Selection-free $\Delta\ln\mathcal{L}_{\rm kin}^{\rm cond}$ vs. Constant $B$ (M0)")
-ax.set_title("(a) Kinematic-Age Constraints & Single-Pulsar Sensitivity\n(35 Core Pulsars, Tokareva & Biryukov 2611.38210)")
+ax.set_ylabel(r"Conditional $\Delta\ln\mathcal{L}_{\rm kin}^{\rm cond}$ vs. Constant $B$ (M0)")
+ax.set_title("(a) Kinematic-Age Constraints & Single-Pulsar Sensitivity\n(35 Core Pulsars, Retaining $f_{\\rm TM98}(P,\\alpha)$ Over $\\sigma_\\alpha=5^\\circ$)")
 ax.grid(True, which="both", ls=":", alpha=0.45)
-ax.legend(loc="lower right", framealpha=0.94, fontsize=6.8)
+ax.legend(loc="lower right", framealpha=0.94, fontsize=6.6)
 
 # Right: M2a Power-Law beta scan (t_m=1e5, 1e6 yr)
 ax = axes[1]
@@ -89,21 +96,26 @@ for tm, col, mk, lbl in [(1.0e5, "#1f77b4", "o", r"M2a Power-law ($t_m=10^5$ yr)
             label=lbl + " (2% robust)")
 
 ax.axhline(0.0, color="black", lw=0.9, ls=":")
-ax.axhline(-1.92, color="#444444", lw=1.1, ls="--", label="95% CL threshold (-1.92)")
+ax.axhline(-1.9207, color="#444444", lw=1.1, ls="--", label=r"Fixed-M0 crossing ($\Delta\ln\mathcal{L}_{\rm vs\,M0}=-1.92$, not CI)")
 ax.axvspan(1.19, 1.85, color="#d62728", alpha=0.14, label=r"Graber+24 / Pardo-Araujo+25 ($|a_{\rm late}|=1.80^{+0.61}_{-0.65}$)")
-b95_5 = kb["exact_95_99_CL_bounds"]["M2a_tm1e5_beta_max_95CL"]
-b95_6 = kb["exact_95_99_CL_bounds"]["M2a_tm1e6_beta_max_95CL"]
-b95_5_no = kb["without_J2055_bounds"]["M2a_tm1e5_beta_max_95CL"]
-b95_6_no = kb["without_J2055_bounds"]["M2a_tm1e6_beta_max_95CL"]
-ax.annotate(f"95% CL upper bounds (35 core / w/o J2055):\n$\\beta\\leq {b95_5:.3f}$ / ${b95_5_no:.3f}$ ($10^5$ yr)\n$\\beta\\leq {b95_6:.3f}$ / ${b95_6_no:.3f}$ ($10^6$ yr)",
-            xy=(b95_6, -1.92), xytext=(0.38, -42),
-            arrowprops=dict(arrowstyle="->", color="#333333", lw=1.1),
-            bbox=dict(boxstyle="round,pad=0.35", fc="white", ec="#888888", alpha=0.94), fontsize=7.6)
+m2a5 = kb["nominal_profile_intervals_vs_peak"]["M2a_tm1e5_beta"]
+m2a6 = kb["nominal_profile_intervals_vs_peak"]["M2a_tm1e6_beta"]
+m2a5_no = kb["without_J2055_bounds"]["nominal_profile_intervals_vs_peak"]["M2a_tm1e5_beta"]
+m2a6_no = kb["without_J2055_bounds"]["nominal_profile_intervals_vs_peak"]["M2a_tm1e6_beta"]
+y_m2a6_ci = m2a6["mle_dlnL_vs_M0"] - 1.9207
+ax.annotate(
+    f"Nominal 95% intervals vs. peak (35 / w/o J2055):\n"
+    f"$\\beta\\in[0,{m2a5['ci95_vs_peak'][1]:.3f}]$ / $[{m2a5_no['ci95_vs_peak'][0]:.3f},{m2a5_no['ci95_vs_peak'][1]:.3f}]$ ($10^5$ yr)\n"
+    f"$\\beta\\in[0,{m2a6['ci95_vs_peak'][1]:.3f}]$ / $[{m2a6_no['ci95_vs_peak'][0]:.3f},{m2a6_no['ci95_vs_peak'][1]:.3f}]$ ($10^6$ yr)\n"
+    f"Fixed-M0 crossings (35): $\\beta={m2a5['fixed_M0_crossing_m1p92']:.3f}$ / ${m2a6['fixed_M0_crossing_m1p92']:.3f}$",
+    xy=(m2a6["ci95_vs_peak"][1], y_m2a6_ci), xytext=(0.35, -48),
+    arrowprops=dict(arrowstyle="->", color="#333333", lw=1.1),
+    bbox=dict(boxstyle="round,pad=0.35", fc="white", ec="#888888", alpha=0.94), fontsize=7.2)
 ax.set_xlim(0.0, 1.85)
 ax.set_ylim(-150, 10)
 ax.set_xlabel(r"Power-law decay index $\beta$ in $B(t)=B_0(1+t/t_m)^{-\beta}$")
-ax.set_ylabel(r"Selection-free $\Delta\ln\mathcal{L}_{\rm kin}^{\rm cond}$ vs. Constant $B$ (M0)")
-ax.set_title("(b) Multi-Pulsar Exclusion of Steep Power-Law Decay\n(M2a $\\beta=1.80$ Disfavored at $\\Delta\\ln\\mathcal{L}=-262$ to $-1188$)")
+ax.set_ylabel(r"Conditional $\Delta\ln\mathcal{L}_{\rm kin}^{\rm cond}$ vs. Constant $B$ (M0)")
+ax.set_title("(b) Multi-Pulsar Exclusion of Steep Power-Law Decay\n(M2a $\\beta=1.80$ Disfavored at $\\Delta\\ln\\mathcal{L}=-263$ to $-1189$)")
 ax.grid(True, ls=":", alpha=0.45)
 ax.legend(loc="lower left", framealpha=0.94, fontsize=7.1)
 
@@ -171,8 +183,8 @@ if has_profiles:
                 label=f"V3 M1 w/o J2055: {no2055_v3['tau_O_MLE_Myr']:.1f} [{no2055_v3['ci95_Myr'][0]:.1f}, {no2055_v3['ci95_Myr'][1]:.1f}]")
 
     ax.axvspan(5.3, 12.2, color="#d62728", alpha=0.10, label="Shi & Ng (5.3–12.2 Myr)")
-    ax.axhline(-0.50, color="#666666", lw=1.0, ls=":", label="68% CL ($-0.50$)")
-    ax.axhline(-1.92, color="#222222", lw=1.1, ls="--", label="95% CL ($-1.92$)")
+    ax.axhline(-0.50, color="#666666", lw=1.0, ls=":", label="68% profile CI ($-0.50$)")
+    ax.axhline(-1.9207, color="#222222", lw=1.1, ls="--", label="95% profile CI ($-1.92$)")
     ax.set_xscale("log")
     ax.set_xlim(5.0, 230)
     ax.set_ylim(-14.0, 0.8)

@@ -17,7 +17,10 @@ Implements:
     using the exact change-of-variable cancellation:
       * k2 = 1: J_tot dt = tau_ch * [(1 + sin^2 a)/(sin a cos a)] * [J_B / (dT/dt)] d(alpha_0)
       * k2 = 0: J_tot dt = tau_ch * [J_B / (dT/dt)] d(ln P_0)
-  - Exact selection-free conditional kinematic-age likelihood p(t_kin_obs | P, Pdot, alpha_obs, theta).
+  - Conditional kinematic-age likelihood p(t_kin_obs | P, Pdot, alpha_obs, theta)
+    retaining the true-angle TM98 beaming factor f_TM98(P, alpha) inside both
+    alpha-integrals over obliquity measurement errors while canceling all purely
+    (P, Pdot)-dependent visibility factors identically.
 """
 
 import numpy as np
@@ -591,18 +594,27 @@ def conditional_kinematic_loglike(
     mu_logP0, sig_logP0, mu_logB0, sig_logB0,
     alpha_prior_id, k2_align, t_max_yr,
     sigma_alpha_rad, eps_outlier,
-    gh_x, gh_w, gl_x, gl_w
+    gh_x, gh_w, gl_x, gl_w,
+    use_beam_factor=True
 ):
     """
-    Exact selection-free conditional kinematic-age log-likelihood:
-      L_i = [ int da p(a_obs|a) int dt p_obs(t_kin_i | t) n(ln P_i, ln Pdot_i, a | t) ]
-            / [ int da p(a_obs|a) int dt n(ln P_i, ln Pdot_i, a | t) ]
-    evaluated via exact Gauss-Hermite in alpha x singularity-free Gauss-Legendre in u = -ln(cos a0).
-    Returns (lnL_per_psr, mean_logt_pred, feas_prob_denom).
-    Notice:
-      - Radio visibility W_vis(P, Pdot, alpha) cancels identically (exact at fixed alpha, <0.01 over sigma_a=5 deg).
-      - Exact Bayes chain rule guarantees ZERO double counting when added to ATNF lnL(ln P, ln Pdot).
-      - eps_outlier in [0, 0.1]: optional uniform contaminant on log10(t) in [4.0, 8.5] for Huber-like outlier robustness.
+    Conditional kinematic-age log-likelihood:
+      L_i = [ int da p(a_obs|a) f_beam(P_i, a) int dt p_obs(t_kin_i | t) n(ln P_i, ln Pdot_i, a | t) ]
+            / [ int da p(a_obs|a) f_beam(P_i, a) int dt n(ln P_i, ln Pdot_i, a | t) ]
+    evaluated via Gauss-Hermite quadrature in alpha x singularity-free Gauss-Legendre in u = -ln(cos a0).
+    Returns (lnL_per_psr, mean_logt_pred).
+    Notes:
+      - For any separable present-day radio visibility W_vis(P, Pdot, alpha) = W_{P,Pdot}(P, Pdot) * f_beam(P, alpha),
+        the (P, Pdot)-dependent visibility factor W_{P,Pdot} (luminosity scaling, flux thresholds, death valley)
+        cancels identically between numerator and denominator.
+      - Because f_beam(P, alpha) = beam_fraction_tm98(P, alpha) depends on the true obliquity alpha, it does NOT
+        cancel when marginalizing over sigma_alpha > 0 (it cancels identically only in the sigma_alpha -> 0 limit);
+        setting use_beam_factor=True (default) retains f_TM98(P, alpha) in both numerator and denominator, while
+        use_beam_factor=False evaluates the beam-omitted approximation for sensitivity comparison.
+      - By Bayes' chain rule (assuming kinematic-age/obliquity measurement errors and sample selection introduce
+        no additional t-dependence given (P, Pdot, alpha_obs)), this factorizes without double-counting into
+        the Joint ATNF + Kinematic likelihood.
+      - eps_outlier in [0, 0.1]: optional uniform contaminant on log10(t) in [4.0, 8.5] for Huber-like robustness.
     """
     N = P_arr.shape[0]
     lnL = np.zeros(N)
@@ -634,6 +646,10 @@ def conditional_kinematic_loglike(
             if a <= 0.005 or a >= 0.5 * np.pi - 0.005:
                 continue
             wa = gh_w[ia] * inv_sqrt_pi
+            if use_beam_factor:
+                wa = wa * beam_fraction_tm98(P, a)
+                if wa <= 0.0:
+                    continue
 
             sa = np.sin(a)
             ca = np.cos(a)
