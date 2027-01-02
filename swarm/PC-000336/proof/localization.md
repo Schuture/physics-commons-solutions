@@ -145,7 +145,7 @@ For any solution of $(T-f)u=0$ in the interior of a box, multiply by the cutoff
 $$
  \phi(z')=\max(0,\min(1,r+1/2-|z'-z|_\infty)).
 $$
-It equals one on the central cell. Its gradient has norm at most one and is supported on $S_r(z)$. Extension of the product by zero across faces is in the torus curl domain when $u$ is defined through the faces, as it will be here. One can also shrink the cutoff within the faces and take the limit using bounded gradients and absolute continuity of the $L^2$ integral. Applying $R_B(f)$ to the commutator gives
+It equals one on the central cell. Its gradient has norm at most one and is supported on $S_r(z)$. Extension of the product by zero across faces is in the torus curl domain when $u$ is defined through the faces, as it will be here. One can also shrink the cutoff within the faces and take the limit using bounded gradients and absolute continuity of the $L^2$ integral. Since $C=(2\pi)^{-1}\operatorname{curl}$ and $W\ge I/2$, the commutator obeys $\|[T,\phi]\|_W\le 1/\pi\le 1$ (as in the conjugation bound above). Applying $R_B(f)$ to the commutator gives
 $$
  \|P_z u\|_W \le \|P_z R_B(f) S_r(z)\|\ \|S_r(z)u\|_W . \tag{15}
 $$
