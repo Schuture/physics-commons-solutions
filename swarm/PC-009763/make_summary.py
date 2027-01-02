@@ -4,11 +4,13 @@
 Reads raw simulation outputs from $REV_TMP (default: ./.tmp/rev) and writes:
   data/summary_harmonic_runs.csv
   data/harmonic_T60_c22_mean_profile.csv
+  data/harmonic_T60_c22_front_timeseries.csv
+  data/harmonic_T60_c22_mis_r1_timeseries.csv
   data/summary_nbc_runs.csv
   data/percolation_table.csv
-  figures/fig1_T60_c_scan_profiles.png
-  figures/fig2_T60_c22_3real_vs_spont_and_cscan.png
-  figures/fig3_nbc_rescaled_template.png
+  figures/fig1_harmonic_melting_vs_arrest.png
+  figures/fig2_T60_sensitivity_and_3real.png
+  figures/fig3_nbc_swap_vs_local.png
 """
 import csv
 import math
@@ -132,6 +134,19 @@ def linear_slope_se(x, y):
     return float(b), float(se)
 
 
+def theil_sen_slope(x, y):
+    m = np.isfinite(x) & np.isfinite(y)
+    x, y = x[m], y[m]
+    if len(x) < 2:
+        return float("nan")
+    slopes = []
+    for i in range(len(x)):
+        for j in range(i + 1, len(x)):
+            if x[j] != x[i]:
+                slopes.append((y[j] - y[i]) / (x[j] - x[i]))
+    return float(np.median(slopes)) if slopes else float("nan")
+
+
 def summarize_harm_run(label, path, kind="seed"):
     if not os.path.exists(path):
         return None
@@ -179,37 +194,46 @@ def summarize_harm_run(label, path, kind="seed"):
     core_m = rgrid <= max(1.0, Rs - 0.5)
     near_m = (rgrid > Rs) & (rgrid <= Rs + 1.5)
     far_m = (rgrid > Rs + 2.0) & (rgrid <= 0.5 * L - 0.25)
+    qc_0 = float(np.nanmean(Q[0, core_m])) if np.any(core_m) else float("nan")
     qc_e = float(np.nanmean(Q[i1][:, core_m])) if np.any(core_m) else float("nan")
     qc_l = float(np.nanmean(Q[i2][:, core_m])) if np.any(core_m) else float("nan")
     qn_e = float(np.nanmean(Q[i1][:, near_m])) if np.any(near_m) else float("nan")
     qn_l = float(np.nanmean(Q[i2][:, near_m])) if np.any(near_m) else float("nan")
     qf_e = float(np.nanmean(Q[i1][:, far_m])) if np.any(far_m) else float("nan")
     qf_l = float(np.nanmean(Q[i2][:, far_m])) if np.any(far_m) else float("nan")
-    q_mid = 0.5 * (qc_e + qf_e) if (math.isfinite(qc_e) and math.isfinite(qf_e)) else 0.45
-    R_ts = np.array([interp_half_radius(rgrid[np.isfinite(Q[k])], Q[k][np.isfinite(Q[k])], q_mid) for k in range(n)])
-    v_h, v_se = linear_slope_se(np.array(ts[1:]), R_ts[1:])
-    # Integrated excess width W(t) = int_0^(L/2) [q(z,t) - q_far(t)] dz / (q_core_e - q_far_e)
-    denom = max(0.1, qc_e - qf_e) if (math.isfinite(qc_e) and math.isfinite(qf_e)) else 0.5
-    in_b = rgrid <= 0.5 * L - 0.25
-    W_ts = np.array([
-        float(np.nansum((Q[k, in_b] - np.nanmean(Q[k, far_m])) * dr)) / denom
-        for k in range(n)
-    ])
-    v_int, v_int_se = linear_slope_se(np.array(ts[1:]), W_ts[1:])
+    mismatch = meta.get("mismatch", "")
+    if mismatch:
+        R_half_0 = R_half_early = R_half_late = float("nan")
+        v_h = v_se = v_int = v_int_se = float("nan")
+    else:
+        q_mid = 0.5 * (qc_e + qf_e) if (math.isfinite(qc_e) and math.isfinite(qf_e)) else 0.45
+        R_ts = np.array([interp_half_radius(rgrid[np.isfinite(Q[k])], Q[k][np.isfinite(Q[k])], q_mid) for k in range(n)])
+        R_half_0 = float(R_ts[0])
+        R_half_early = float(np.nanmean(R_ts[i1]))
+        R_half_late = float(np.nanmean(R_ts[i2]))
+        v_h, v_se = linear_slope_se(np.array(ts[1:]), R_ts[1:])
+        # Integrated excess width W(t) = int_0^(L/2) [q(z,t) - q_far(t)] dz / (q_core_e - q_far_e)
+        denom = max(0.1, qc_e - qf_e) if (math.isfinite(qc_e) and math.isfinite(qf_e)) else 0.5
+        in_b = rgrid <= 0.5 * L - 0.25
+        W_ts = np.array([
+            float(np.nansum((Q[k, in_b] - np.nanmean(Q[k, far_m])) * dr)) / denom
+            for k in range(n)
+        ])
+        v_int, v_int_se = linear_slope_se(np.array(ts[1:]), W_ts[1:])
     b_q, se_q = linear_slope_se(G[1:, 0], G[1:, 1])
     return dict(
         label=label, kind="seed", N=int(meta["N"]), L=L,
         T_rep=meta["T_rep"], c=meta["c"], pin_mode=meta["pin_mode"],
         pin_nn_mean=meta.get("pin_nn_mean", float("nan")),
         geom=geom, Rs=Rs, dt=meta["dt"], gamma=meta["gamma"],
-        thermo=meta.get("thermo", "baoab"), mismatch=meta.get("mismatch", ""),
+        thermo=meta.get("thermo", "baoab"), mismatch=mismatch,
         n_intruder=int(meta.get("n_intruder", -1)),
         t_end=ts[-1], pe_eq=meta["pe_eq"],
         q_all_0=G[0, 1], q_all_early=float(np.mean(G[i1, 1])), q_all_late=float(np.mean(G[i2, 1])),
         dq_all_tot=float(np.mean(G[i2, 1]) - G[0, 1]),
         q_kb_early=float(np.mean(G[i1, 2])), q_kb_late=float(np.mean(G[i2, 2])),
         q_core_early=qc_e, q_core_late=qc_l,
-        dq_core=qc_l - qc_e, dq_core_tot=qc_l - 1.0,
+        dq_core=qc_l - qc_e, dq_core_tot=qc_l - qc_0,
         q_near_early=qn_e, q_near_late=qn_l,
         q_far_early=qf_e, q_far_late=qf_l,
         dq_near=qn_l - qn_e, dq_far=qf_l - qf_e,
@@ -217,7 +241,7 @@ def summarize_harm_run(label, path, kind="seed"):
         msd_s_end=G[-1, 3], msd_e_end=G[-1, 4],
         pe_early=float(np.mean(G[i1, 5])), pe_late=float(np.mean(G[i2, 5])),
         perc_axes=int(meta["perc_axes"]), largest_frac=meta["largest_frac"], free_frac=meta["free_frac"],
-        R_half_0=float(R_ts[0]), R_half_early=float(np.nanmean(R_ts[i1])), R_half_late=float(np.nanmean(R_ts[i2])),
+        R_half_0=R_half_0, R_half_early=R_half_early, R_half_late=R_half_late,
         v_half=v_h, v_half_se=v_se,
         v_int=v_int, v_int_se=v_int_se,
     )
@@ -426,6 +450,77 @@ def main():
             ))
         write_csv(os.path.join(DATA_DIR, "harmonic_T60_c22_mean_profile.csv"), prof_rows)
 
+        # Time-resolved front position R_half(t) and integrated width W(t) for the 3 realizations
+        core_m = rgrid <= 2.0
+        far_m = (rgrid > 4.5) & (rgrid <= 5.45)
+        in_b = rgrid <= 5.45
+        ts_ref = None
+        R_list, W_list = [], []
+        for p in r_files:
+            _, _, pr = load_harm_seed(p)
+            ts = sorted(pr.keys())
+            ts_ref = ts
+            Q = profile_grid(pr, ts, rgrid, col=4)
+            qc_e = float(np.nanmean(Q[1:5][:, core_m]))
+            qf_e = float(np.nanmean(Q[1:5][:, far_m]))
+            q_mid = 0.5 * (qc_e + qf_e)
+            denom = max(0.1, qc_e - qf_e)
+            R_list.append([
+                float(interp_half_radius(rgrid[np.isfinite(Q[k])], Q[k][np.isfinite(Q[k])], q_mid))
+                for k in range(len(ts))
+            ])
+            W_list.append([
+                float(np.nansum((Q[k, in_b] - np.nanmean(Q[k, far_m])) * 0.5)) / denom
+                for k in range(len(ts))
+            ])
+        front_rows = []
+        for k, t in enumerate(ts_ref):
+            rs = [R_list[j][k] for j in range(3)]
+            ws = [W_list[j][k] for j in range(3)]
+            front_rows.append(dict(
+                t=t,
+                R_half_r1=rs[0], R_half_r2=rs[1], R_half_r3=rs[2],
+                R_half_mean=float(np.mean(rs)),
+                R_half_se=float(np.std(rs, ddof=1) / math.sqrt(3)),
+                W_r1=ws[0], W_r2=ws[1], W_r3=ws[2],
+                W_mean=float(np.mean(ws)),
+                W_se=float(np.std(ws, ddof=1) / math.sqrt(3)),
+            ))
+        write_csv(os.path.join(DATA_DIR, "harmonic_T60_c22_front_timeseries.csv"), front_rows)
+
+    # Time-resolved diagnostics for T=6.0, c=0.22 mismatched slab control (T60_c22_mis_r1)
+    pmis_raw = os.path.join(TMP_DIR, "mis_T60_c22_r1.dat")
+    if os.path.exists(pmis_raw):
+        meta_m, Gm, prm = load_harm_seed(pmis_raw)
+        ts_m = sorted(prm.keys())
+        L_m = meta_m["L"]
+        Rs_m = meta_m["Rs"]
+        rgrid_m = np.arange(0.25, min(0.5 * L_m, 7.5) + 0.01, 0.5)
+        core_m = rgrid_m <= max(1.0, Rs_m - 0.5)
+        far_m = (rgrid_m > Rs_m + 2.0) & (rgrid_m <= 0.5 * L_m - 0.25)
+        Q_same = profile_grid(prm, ts_m, rgrid_m, col=4)
+        Q_blind = profile_grid(prm, ts_m, rgrid_m, col=5)
+        Q_self = profile_grid(prm, ts_m, rgrid_m, col=6)
+        Q_kb = profile_grid(prm, ts_m, rgrid_m, col=7)
+        PE_m = profile_grid(prm, ts_m, rgrid_m, col=8)
+        mis_rows = []
+        for k, t in enumerate(ts_m):
+            mis_rows.append(dict(
+                t=t,
+                q_all_same=float(Gm[k, 1]),
+                q_all_kb=float(Gm[k, 2]),
+                q_core_same=float(np.nanmean(Q_same[k, core_m])),
+                q_core_blind=float(np.nanmean(Q_blind[k, core_m])),
+                q_core_self=float(np.nanmean(Q_self[k, core_m])),
+                q_core_kb=float(np.nanmean(Q_kb[k, core_m])),
+                q_far_same=float(np.nanmean(Q_same[k, far_m])),
+                pe_core=float(np.nanmean(PE_m[k, core_m])),
+                pe_all=float(Gm[k, 5]),
+                msd_s=float(Gm[k, 3]),
+                msd_e=float(Gm[k, 4]),
+            ))
+        write_csv(os.path.join(DATA_DIR, "harmonic_T60_c22_mis_r1_timeseries.csv"), mis_rows)
+
     # Print key paired stats for T=6.0 c=0.22 (3 realizations)
     by_lbl = {r["label"]: r for r in hrows}
     if all(f"T60_c22_slab_r{k}" in by_lbl for k in (1, 2, 3)):
@@ -434,9 +529,35 @@ def main():
         dqn = [by_lbl[f"T60_c22_slab_r{k}"]["dq_near"] for k in (1, 2, 3)]
         dqf = [by_lbl[f"T60_c22_slab_r{k}"]["dq_far"] for k in (1, 2, 3)]
         dqc = [by_lbl[f"T60_c22_slab_r{k}"]["dq_core"] for k in (1, 2, 3)]
+        t95_2, t95_1 = 4.302652729911275, 2.919985580355516  # Student-t quantiles for df = 2
+        vh_m, vh_se = float(np.mean(vs)) * 1e6, float(np.std(vs, ddof=1) / math.sqrt(3)) * 1e6
+        vi_m, vi_se = float(np.mean(vints)) * 1e6, float(np.std(vints, ddof=1) / math.sqrt(3)) * 1e6
         print("=== T=6.0 c=0.22 KB-template 3-realization stats ===")
-        print(f"  v_half (1e-6): {[round(v*1e6, 3) for v in vs]} -> mean={np.mean(vs)*1e6:+.3f} +/- {np.std(vs, ddof=1)/math.sqrt(3)*1e6:.3f}")
-        print(f"  v_int  (1e-6): {[round(v*1e6, 3) for v in vints]} -> mean={np.mean(vints)*1e6:+.3f} +/- {np.std(vints, ddof=1)/math.sqrt(3)*1e6:.3f}")
+        print(f"  v_half (1e-6): {[round(v*1e6, 3) for v in vs]} -> mean={vh_m:+.3f} +/- {vh_se:.3f} "
+              f"[95% Student-t CI (df=2): ({vh_m - t95_2*vh_se:+.2f}, {vh_m + t95_2*vh_se:+.2f}); "
+              f"one-sided 95% upper: {vh_m + t95_1*vh_se:+.2f}]")
+        print(f"  v_int  (1e-6): {[round(v*1e6, 3) for v in vints]} -> mean={vi_m:+.3f} +/- {vi_se:.3f} "
+              f"[95% Student-t CI (df=2): ({vi_m - t95_2*vi_se:+.2f}, {vi_m + t95_2*vi_se:+.2f}); "
+              f"one-sided 95% upper: {vi_m + t95_1*vi_se:+.2f}]")
+        if all(os.path.exists(p) for p in r_files):
+            ts_arr = np.array(ts_ref, dtype=float)
+            v_ts = [theil_sen_slope(ts_arr[1:], np.array(R_list[j][1:])) for j in range(3)]
+            m20 = ts_arr >= 20000.0
+            v_20 = [linear_slope_se(ts_arr[m20], np.array(R_list[j])[m20])[0] for j in range(3)]
+            rho1s = []
+            for j in range(3):
+                yj = np.array(R_list[j][1:])
+                xj = ts_arr[1:]
+                bj, _ = linear_slope_se(xj, yj)
+                resj = yj - (np.mean(yj) - bj * np.mean(xj) + bj * xj)
+                rho1s.append(float(np.corrcoef(resj[:-1], resj[1:])[0, 1]))
+            vts_m, vts_se = float(np.mean(v_ts)) * 1e6, float(np.std(v_ts, ddof=1) / math.sqrt(3)) * 1e6
+            v20_m, v20_se = float(np.mean(v_20)) * 1e6, float(np.std(v_20, ddof=1) / math.sqrt(3)) * 1e6
+            print(f"  v_half Theil-Sen (1e-6): {[round(v*1e6, 3) for v in v_ts]} -> mean={vts_m:+.3f} +/- {vts_se:.3f} "
+                  f"[95% CI: ({vts_m - t95_2*vts_se:+.2f}, {vts_m + t95_2*vts_se:+.2f})]")
+            print(f"  v_half t>=20k    (1e-6): {[round(v*1e6, 3) for v in v_20]} -> mean={v20_m:+.3f} +/- {v20_se:.3f} "
+                  f"[95% CI: ({v20_m - t95_2*v20_se:+.2f}, {v20_m + t95_2*v20_se:+.2f})]")
+            print(f"  v_half residual lag-1 r: {[round(r, 2) for r in rho1s]}")
         print(f"  dq_core      : {[round(x, 4) for x in dqc]} -> mean={np.mean(dqc):+.4f} +/- {np.std(dqc, ddof=1)/math.sqrt(3):.4f}")
         print(f"  dq_near      : {[round(x, 4) for x in dqn]} -> mean={np.mean(dqn):+.4f} +/- {np.std(dqn, ddof=1)/math.sqrt(3):.4f}")
         print(f"  dq_far       : {[round(x, 4) for x in dqf]} -> mean={np.mean(dqf):+.4f} +/- {np.std(dqf, ddof=1)/math.sqrt(3):.4f}")
