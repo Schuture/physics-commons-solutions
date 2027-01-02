@@ -8,8 +8,8 @@ Reproduces all revision checks for PC-014724 (Review Points 1, 2, and 3):
     dB0=0.60, and late-window regimes.
   - Point 2: E_b(t) evolution, sub-window tests ([0, 2.15], [0, 3.0], [1.5, 4.5],
     [2.2, 5.2], [4.5, 7.5]), multi-seed late windows (seeds 42, 101, 202), and
-    controlled initial-Alfven-ratio growing-E_b vs decaying-E_b tests at matched
-    window [1.5, 4.5] and matched b_rms.
+    initial-Alfven-ratio and spectral-band growing-E_b vs decaying-E_b comparisons
+    over [1.5, 4.5] at similar b_rms.
   - Updates data/ and figures/{fig5_entry_escape_causes,fig8_revision_checks}.png
     via make_report_assets.py.
 
@@ -170,7 +170,7 @@ def main():
                                           "--v0", "10", "--c", "100", "--alpha", "400", "--d_theta", "0.1",
                                           "--t_max", "3.0", "--ell", f"{eld:.6f}", "--no_res", "--save_ts"])
 
-        # Simultaneously b_rms- and J_rms-matched growing vs decaying E_b over [1.5, 4.5]
+        # b_rms- and J_rms-matched growing (k=[2,4]) vs decaying (k=[4,5]) E_b over [1.5, 4.5]
         mgj = ensure_mhd("d2_n128_grow_Jmatch", [
             "--dim", "2", "--N", "128", "--di", "0.06", "--nu", "8e-4", "--eta", "8e-4",
             "--db", "0.24", "--du", "0.42", "--kmin", "2", "--kmax", "4", "--dt", "0.004",

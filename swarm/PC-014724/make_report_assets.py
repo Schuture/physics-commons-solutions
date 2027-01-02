@@ -329,14 +329,14 @@ def main():
         ("d2_win22_s202_a400",  "d2_n128_db030_s202", 2.2, 5.20, "2.5D s202 post-peak decay"),
         ("d2_late_s202_a400",   "d2_n128_db030_s202", 4.5, 7.50, "2.5D s202 late decay"),
         ("d2_late_s202_nores",  "d2_n128_db030_s202", 4.5, 7.50, "2.5D s202 late decay (no_res)"),
-        ("d2_grow_Eb_a400",     "d2_n128_grow_Eb",    1.5, 4.50, "2.5D controlled growing E_b"),
-        ("d2_grow_Eb_nores",    "d2_n128_grow_Eb",    1.5, 4.50, "2.5D controlled growing E_b (no_res)"),
-        ("d2_decay_Eb_a400",     "d2_n128_decay_Eb",     1.5, 4.50, "2.5D controlled decaying E_b"),
-        ("d2_decay_Eb_nores",    "d2_n128_decay_Eb",     1.5, 4.50, "2.5D controlled decaying E_b (no_res)"),
-        ("d2_grow_Jmatch_a400",  "d2_n128_grow_Jmatch",  1.5, 4.50, "2.5D J_rms-matched growing E_b"),
-        ("d2_grow_Jmatch_nores", "d2_n128_grow_Jmatch",  1.5, 4.50, "2.5D J_rms-matched growing E_b (no_res)"),
-        ("d2_decay_Jmatch_a400", "d2_n128_decay_Jmatch", 1.5, 4.50, "2.5D J_rms-matched decaying E_b"),
-        ("d2_decay_Jmatch_nores","d2_n128_decay_Jmatch", 1.5, 4.50, "2.5D J_rms-matched decaying E_b (no_res)"),
+        ("d2_grow_Eb_a400",     "d2_n128_grow_Eb",    1.5, 4.50, "2.5D u0>b0 growing E_b"),
+        ("d2_grow_Eb_nores",    "d2_n128_grow_Eb",    1.5, 4.50, "2.5D u0>b0 growing E_b (no_res)"),
+        ("d2_decay_Eb_a400",     "d2_n128_decay_Eb",     1.5, 4.50, "2.5D b0>u0 decaying E_b"),
+        ("d2_decay_Eb_nores",    "d2_n128_decay_Eb",     1.5, 4.50, "2.5D b0>u0 decaying E_b (no_res)"),
+        ("d2_grow_Jmatch_a400",  "d2_n128_grow_Jmatch",  1.5, 4.50, "2.5D J_rms-matched growing E_b (k=2..4)"),
+        ("d2_grow_Jmatch_nores", "d2_n128_grow_Jmatch",  1.5, 4.50, "2.5D J_rms-matched growing E_b (k=2..4 no_res)"),
+        ("d2_decay_Jmatch_a400", "d2_n128_decay_Jmatch", 1.5, 4.50, "2.5D J_rms-matched decaying E_b (k=4..5)"),
+        ("d2_decay_Jmatch_nores","d2_n128_decay_Jmatch", 1.5, 4.50, "2.5D J_rms-matched decaying E_b (k=4..5 no_res)"),
         ("d2_amp060_a400",      "d2_n128_db060",      1.5, 4.50, "2.5D dB0=0.60"),
         ("d3_amp030_a400",      "d3_n64_db030",       1.5, 3.96, "3D s42 baseline"),
         ("d3_abl_nores",        "d3_n64_db030",       1.5, 3.96, "3D s42 baseline (no_res)"),
@@ -455,7 +455,7 @@ def main():
         ax.grid(alpha=0.3, axis="x")
         ax.legend(fontsize=7.2, loc="lower right")
 
-    # Panel (b): E_b(t) evolution in 2.5D baseline, 3D baseline, controlled grow/decay
+    # Panel (b): E_b(t) evolution in 2.5D baseline, 3D baseline, initial-r_A grow/decay
     ax = axes[1]
     curves_b = [
         ("d2_n128_db030_full", "2.5D s42 (baseline)", "#1f77b4", "-"),
@@ -480,7 +480,7 @@ def main():
     ax.grid(alpha=0.3)
     ax.legend(fontsize=7.0, loc="upper right")
 
-    # Panel (c): C1 f_trap_net (95% CI) across windows, seeds, and controlled E_b runs
+    # Panel (c): C1 f_trap_net (95% CI) across windows, seeds, and initial-r_A/k-band runs
     ax = axes[2]
     p2_items = [
         ("d2_win_00_215",     "s42 [0, 2.15] (grow)",   "#1f77b4"),
@@ -491,12 +491,12 @@ def main():
         ("d2_late_s101_a400", "s101 [4.5, 7.5] (late)", "#ff7f0e"),
         ("d2_seed202_a400",   "s202 [1.5, 4.5]",        "#8c564b"),
         ("d2_late_s202_a400", "s202 [4.5, 7.5] (late)", "#8c564b"),
-        ("d2_grow_Eb_a400",   "Ctrl growing E_b (res)", "#2ca02c"),
-        ("d2_grow_Eb_nores",  "Ctrl growing E_b (noE∥)","#2ca02c"),
-        ("d2_decay_Eb_a400",      "Ctrl decaying E_b (res)",  "#d62728"),
-        ("d2_decay_Eb_nores",     "Ctrl decaying E_b (noE∥)", "#d62728"),
-        ("d2_grow_Jmatch_a400",   "J-matched grow E_b (res)", "#17becf"),
-        ("d2_decay_Jmatch_a400",  "J-matched decay E_b (res)","#e377c2"),
+        ("d2_grow_Eb_a400",   "u0>b0 grow E_b (res)",   "#2ca02c"),
+        ("d2_grow_Eb_nores",  "u0>b0 grow E_b (noE∥)",  "#2ca02c"),
+        ("d2_decay_Eb_a400",      "b0>u0 decay E_b (res)",    "#d62728"),
+        ("d2_decay_Eb_nores",     "b0>u0 decay E_b (noE∥)",   "#d62728"),
+        ("d2_grow_Jmatch_a400",   "J-match grow k=2..4 (res)",  "#17becf"),
+        ("d2_decay_Jmatch_a400",  "J-match decay k=4..5 (res)", "#e377c2"),
         ("d3_amp030_a400",        "3D s42 [1.5, 4.0]",        "#9467bd"),
     ]
     lbls_c, vals_c, lo_c, hi_c, cols_c = [], [], [], [], []
