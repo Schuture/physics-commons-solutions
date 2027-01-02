@@ -1502,46 +1502,100 @@ def matched_discharge_analysis(mil):
         }
         out["regime_stratification"][tok] = reg
 
-    # Core density peaking mediation on N = 1,078 (AUG + AUGW + JETILW with both NESEP>0 and ne_peak finite)
+    # Separatrix-density slopes before and after adjustment for central-to-line-average density (NE0/NEL)
+    # on N = 1,078 discharges (AUG=815, JETILW=237, AUGW=26) and matched pairs with valid NE0.
+    # NOTE: Adjusting for n_e0/n_bar alone does NOT partition confinement degradation into edge/pedestal
+    # vs core percentages because other core transport changes and confounding can contribute to the adjusted slope.
     sub_pk = sub[sub["ne_peak"].notna()].copy()
-    x_f = np.log(sub_pk["f_sep_GW"].values)
-    x_p = np.log(sub_pk["ne_peak"].values)
-    y_h = np.log(sub_pk["H20"].values)
-    is_w = (sub_pk["TOK"] != "AUG").astype(float).values
-    # Controlling for wall indicator is_w:
-    # Total effect: y_h ~ 1 + is_w + x_f
-    b_tot = np.linalg.lstsq(np.column_stack([np.ones(len(x_f)), is_w, x_f]), y_h, rcond=None)[0]
-    # Direct effect controlling for peaking: y_h ~ 1 + is_w + x_f + x_p
-    b_dir = np.linalg.lstsq(np.column_stack([np.ones(len(x_f)), is_w, x_f, x_p]), y_h, rcond=None)[0]
-    # Path a: x_p ~ 1 + is_w + x_f
-    b_a = np.linalg.lstsq(np.column_stack([np.ones(len(x_f)), is_w, x_f]), x_p, rcond=None)[0]
-    indirect = float(b_a[2] * b_dir[3])
-    # Per-device mediation check for AUG (N=815) and JETILW (N=237)
-    per_tok_med = {}
-    for tk in ["AUG", "JETILW"]:
-        gt = sub_pk[sub_pk["TOK"] == tk]
-        xf_t, xp_t, yh_t = np.log(gt["f_sep_GW"].values), np.log(gt["ne_peak"].values), np.log(gt["H20"].values)
-        bt_ = np.linalg.lstsq(np.column_stack([np.ones(len(xf_t)), xf_t]), yh_t, rcond=None)[0]
-        bd_ = np.linalg.lstsq(np.column_stack([np.ones(len(xf_t)), xf_t, xp_t]), yh_t, rcond=None)[0]
-        ba_ = np.linalg.lstsq(np.column_stack([np.ones(len(xf_t)), xf_t]), xp_t, rcond=None)[0]
-        ind_t = float(ba_[1] * bd_[2])
-        per_tok_med[tk] = {
-            "N": int(len(gt)),
-            "total": float(bt_[1]),
-            "direct_edge": float(bd_[1]),
-            "indirect_peaking": ind_t,
-            "core_share_frac": float(ind_t / bt_[1]),
-            "edge_share_frac": float(bd_[1] / bt_[1]),
+
+    def _ols_cluster_se(X_, y_, shots_):
+        b_ = np.linalg.lstsq(X_, y_, rcond=None)[0]
+        res_ = y_ - X_ @ b_
+        XtX_inv_ = np.linalg.inv(X_.T @ X_)
+        codes_ = pd.factorize(shots_)[0]
+        G_ = int(codes_.max() + 1)
+        cs_ = np.zeros((G_, X_.shape[1]))
+        np.add.at(cs_, codes_, X_ * res_[:, None])
+        dfc_ = (G_ / max(G_ - 1, 1)) * ((len(y_) - 1) / max(len(y_) - X_.shape[1], 1))
+        cov_ = dfc_ * (XtX_inv_ @ (cs_.T @ cs_) @ XtX_inv_)
+        return b_, np.sqrt(np.diag(cov_)), G_
+
+    def _unmatched_ne0_nel_adj(df_, ind_arrays, seed_val, n_boot=2000):
+        assert df_["SHOT"].nunique() == df_.groupby(["TOK", "SHOT"]).ngroups
+        xf_ = np.log(df_["f_sep_GW"].values)
+        xp_ = np.log(df_["ne_peak"].values)
+        yh_ = np.log(df_["H20"].values)
+        sh_ = df_["SHOT"].values
+        X0_ = np.column_stack([np.ones(len(xf_))] + ind_arrays + [xf_])
+        X1_ = np.column_stack([np.ones(len(xf_))] + ind_arrays + [xf_, xp_])
+        ix_ = 1 + len(ind_arrays)
+        b0_, se0_, G_ = _ols_cluster_se(X0_, yh_, sh_)
+        b1_, se1_, _ = _ols_cluster_se(X1_, yh_, sh_)
+        ba_, sea_, _ = _ols_cluster_se(X0_, xp_, sh_)
+
+        uniq_sh_ = np.unique(sh_)
+        sh_map_ = {s: idx for idx, s in enumerate(uniq_sh_)}
+        sc_ = np.array([sh_map_[s] for s in sh_], dtype=np.int64)
+        S_ = len(uniq_sh_)
+        rng_ = np.random.default_rng(seed_val)
+        a0_, a1_, ad_, aa_ = [], [], [], []
+        for _ in range(n_boot):
+            cnt_ = np.bincount(rng_.integers(0, S_, size=S_), minlength=S_).astype(float)
+            sw_ = np.sqrt(cnt_[sc_])
+            if np.sum(sw_ > 0) <= X1_.shape[1] + 1:
+                continue
+            X0w_ = X0_ * sw_[:, None]
+            bb0_ = np.linalg.lstsq(X0w_, yh_ * sw_, rcond=None)[0]
+            bb1_ = np.linalg.lstsq(X1_ * sw_[:, None], yh_ * sw_, rcond=None)[0]
+            bba_ = np.linalg.lstsq(X0w_, xp_ * sw_, rcond=None)[0]
+            a0_.append(float(bb0_[ix_]))
+            a1_.append(float(bb1_[ix_]))
+            ad_.append(float(bb1_[ix_] - bb0_[ix_]))
+            aa_.append(float(bba_[ix_]))
+        _ci_u = lambda arr: [float(np.percentile(arr, 2.5)), float(np.percentile(arr, 97.5))] if len(arr) >= 20 else None
+        return {
+            "N": int(len(df_)),
+            "N_shots": int(G_),
+            "slope_before_ne0_nel_adj": float(b0_[ix_]),
+            "se_cluster_before": float(se0_[ix_]),
+            "ci95_boot_before": _ci_u(a0_),
+            "slope_after_ne0_nel_adj": float(b1_[ix_]),
+            "se_cluster_after": float(se1_[ix_]),
+            "ci95_boot_after": _ci_u(a1_),
+            "slope_change_after_minus_before": float(b1_[ix_] - b0_[ix_]),
+            "ci95_boot_change": _ci_u(ad_),
+            "ne0_nel_coeff_in_H20": float(b1_[ix_ + 1]),
+            "se_cluster_ne0_nel_coeff": float(se1_[ix_ + 1]),
+            "dln_ne0_nel_dln_fsepGW": float(ba_[ix_]),
+            "se_cluster_dln_ne0_nel_dln_fsepGW": float(sea_[ix_]),
+            "ci95_boot_dln_ne0_nel_dln_fsepGW": _ci_u(aa_),
+            "n_boot": int(n_boot),
         }
-    # Matched-pair core-peaking mediation (pairs where both discharges have valid NE0)
-    matched_med = {}
-    for tk in ["AUG", "JETILW"]:
-        gt = sub_pk[sub_pk["TOK"] == tk].reset_index(drop=True)
-        Zt = np.column_stack([np.log(np.abs(gt[c].values)) for c in match_cols])
+
+    is_w_pk = (sub_pk["TOK"] != "AUG").astype(float).values
+    is_augw_pk = (sub_pk["TOK"] == "AUGW").astype(float).values
+    is_jet_pk = (sub_pk["TOK"] == "JETILW").astype(float).values
+    unmatched_pooled_wall = _unmatched_ne0_nel_adj(sub_pk, [is_w_pk], seed_val=801, n_boot=2000)
+    unmatched_pooled_dev = _unmatched_ne0_nel_adj(sub_pk, [is_augw_pk, is_jet_pk], seed_val=804, n_boot=2000)
+
+    unmatched_by_dev = {}
+    for tk, sv in [("AUG", 802), ("JETILW", 803), ("AUGW", 805)]:
+        gt = sub_pk[sub_pk["TOK"] == tk]
+        unmatched_by_dev[tk] = _unmatched_ne0_nel_adj(gt, [], seed_val=sv, n_boot=2000)
+
+    # Matched-pair slopes before and after adjusting for dln(NE0/NEL) (pairs where both discharges have valid NE0)
+    # Using the exact same RNG seeds as within_device_nesep (AUG=123, AUGW=124, JETILW=125) with B=2,000 dyadic bootstrap,
+    # plus same-PFC-campaign AUG (seed=126) and pure all-C AUG (seed=127) checks for campaign-mixing confounding.
+    def _matched_ne0_nel_adj(gt_, sv_, same_campaign=False):
+        gt_ = gt_.reset_index(drop=True)
+        Zt = np.column_stack([np.log(np.abs(gt_[c].values)) for c in match_cols])
         D_inf = np.max(np.abs(Zt[:, None, :] - Zt[None, :, :]), axis=2)
-        fsep_t, h20_t, pk_t, sh_t = gt["f_sep_GW"].values, gt["H20"].values, gt["ne_peak"].values, gt["SHOT"].values
+        fsep_t, h20_t, pk_t, sh_t = gt_["f_sep_GW"].values, gt_["H20"].values, gt_["ne_peak"].values, gt_["SHOT"].values
         ii, jj = np.where(np.triu(D_inf <= 0.12, k=1))
         ds = sh_t[ii] != sh_t[jj]
+        if same_campaign:
+            camp_t = (gt_["WALMAT"].astype(str) + "/" + gt_["DIVMAT"].astype(str)).values
+            ds &= (camp_t[ii] == camp_t[jj])
         ii, jj = ii[ds], jj[ds]
         sw = fsep_t[ii] > fsep_t[jj]
         i0, j0 = np.where(sw, jj, ii), np.where(sw, ii, jj)
@@ -1550,31 +1604,81 @@ def matched_discharge_analysis(mil):
         i0, j0, df_ = i0[kp], j0[kp], df_[kp]
         dh_ = np.log(h20_t[j0] / h20_t[i0])
         dp_ = np.log(pk_t[j0] / pk_t[i0])
-        b_tot_m = float(np.sum(df_ * dh_) / np.sum(df_**2))
-        b_dir_m = np.linalg.lstsq(np.column_stack([df_, dp_]), dh_, rcond=None)[0]
-        b_a_m = float(np.sum(df_ * dp_) / np.sum(df_**2))
-        ind_m = float(b_a_m * b_dir_m[1])
-        matched_med[tk] = {
+        dZ_ = Zt[j0] - Zt[i0]
+        b_bef_m = float(np.sum(df_ * dh_) / np.sum(df_**2))
+        b_aft_m = np.linalg.lstsq(np.column_stack([df_, dp_]), dh_, rcond=None)[0]
+        b_pk_m = float(np.sum(df_ * dp_) / np.sum(df_**2))
+        bc_bef_m = float(np.linalg.lstsq(np.column_stack([df_, dZ_]), dh_, rcond=None)[0][0])
+        bc_aft_m = float(np.linalg.lstsq(np.column_stack([df_, dp_, dZ_]), dh_, rcond=None)[0][0])
+
+        uniq_sh_ = np.unique(sh_t)
+        sh_map_ = {s: idx for idx, s in enumerate(uniq_sh_)}
+        si_ = np.array([sh_map_[s] for s in sh_t[i0]], dtype=np.int64)
+        sj_ = np.array([sh_map_[s] for s in sh_t[j0]], dtype=np.int64)
+        S_ = len(uniq_sh_)
+        rng_m = np.random.default_rng(sv_)
+        f2_ = df_ * df_
+        fh_ = df_ * dh_
+        fp_ = df_ * dp_
+        p2_ = dp_ * dp_
+        ph_ = dp_ * dh_
+        bt_arr_, ba_arr_, bp_arr_, bpk_arr_, bdiff_arr_ = [], [], [], [], []
+        for _ in range(2000):
+            cnt_ = np.bincount(rng_m.integers(0, S_, size=S_), minlength=S_).astype(float)
+            w_ = cnt_[si_] * cnt_[sj_]
+            sf2_ = float(np.sum(w_ * f2_))
+            if sf2_ <= 0.0:
+                continue
+            sfh_ = float(np.sum(w_ * fh_))
+            bt_b = sfh_ / sf2_
+            bt_arr_.append(bt_b)
+            sfp_ = float(np.sum(w_ * fp_))
+            sp2_ = float(np.sum(w_ * p2_))
+            det_ = sf2_ * sp2_ - sfp_ * sfp_
+            if det_ > 1e-12 * sf2_ * sp2_ and sp2_ > 0.0:
+                sph_ = float(np.sum(w_ * ph_))
+                ba_b = (sp2_ * sfh_ - sfp_ * sph_) / det_
+                bp_b = (sf2_ * sph_ - sfp_ * sfh_) / det_
+                ba_arr_.append(ba_b)
+                bp_arr_.append(bp_b)
+                bpk_arr_.append(sfp_ / sf2_)
+                bdiff_arr_.append(ba_b - bt_b)
+        _ci_m = lambda arr: [float(np.percentile(arr, 2.5)), float(np.percentile(arr, 97.5))] if len(arr) >= 20 else None
+        return {
             "N_pairs_with_NE0": int(len(i0)),
-            "total": b_tot_m,
-            "direct_edge": float(b_dir_m[0]),
-            "indirect_peaking": ind_m,
-            "edge_share_frac": float(b_dir_m[0] / b_tot_m),
-            "core_share_frac": float(ind_m / b_tot_m),
+            "N_shots_involved": int(len(np.unique(np.concatenate([sh_t[i0], sh_t[j0]])))),
+            "slope_before_ne0_nel_adj": b_bef_m,
+            "ci95_before": _ci_m(bt_arr_),
+            "slope_after_ne0_nel_adj": float(b_aft_m[0]),
+            "ci95_after": _ci_m(ba_arr_),
+            "slope_change_after_minus_before": float(b_aft_m[0] - b_bef_m),
+            "ci95_change": _ci_m(bdiff_arr_),
+            "ne0_nel_coeff_in_H20": float(b_aft_m[1]),
+            "ci95_ne0_nel_coeff": _ci_m(bp_arr_),
+            "dln_ne0_nel_dln_fsepGW": b_pk_m,
+            "ci95_dln_ne0_nel_dln_fsepGW": _ci_m(bpk_arr_),
+            "bias_corrected_before": bc_bef_m,
+            "bias_corrected_after": bc_aft_m,
+            "n_boot": 2000,
         }
 
-    out["peaking_mediation"] = {
+    matched_adj = {}
+    for tk, sv in [("AUG", 123), ("JETILW", 125), ("AUGW", 124)]:
+        matched_adj[tk] = _matched_ne0_nel_adj(sub_pk[sub_pk["TOK"] == tk], sv, same_campaign=False)
+    aug_pk_df = sub_pk[sub_pk["TOK"] == "AUG"]
+    matched_adj["AUG_same_campaign"] = _matched_ne0_nel_adj(aug_pk_df, 126, same_campaign=True)
+    matched_adj["AUG_allC"] = _matched_ne0_nel_adj(
+        aug_pk_df[(aug_pk_df["WALMAT"] == "C") & (aug_pk_df["DIVMAT"] == "C")], 127, same_campaign=False
+    )
+
+    out["ne0_nel_adjustment"] = {
         "N": int(len(sub_pk)),
+        "N_shots": int(sub_pk["SHOT"].nunique()),
         "tok_counts": sub_pk["TOK"].value_counts().to_dict(),
-        "total_slope_fsepGW": float(b_tot[2]),
-        "direct_edge_pedestal_slope": float(b_dir[2]),
-        "peaking_coeff_in_H20": float(b_dir[3]),
-        "dln_peak_dln_fsepGW": float(b_a[2]),
-        "indirect_via_core_peaking": indirect,
-        "core_peaking_share_frac": float(indirect / b_tot[2]),
-        "edge_pedestal_share_frac": float(b_dir[2] / b_tot[2]),
-        "by_device": per_tok_med,
-        "matched_pairs_mediation": matched_med,
+        "unmatched_pooled_wall_ind": unmatched_pooled_wall,
+        "unmatched_pooled_device_ind": unmatched_pooled_dev,
+        "unmatched_by_device": unmatched_by_dev,
+        "matched_pairs_with_NE0": matched_adj,
     }
 
     # 4. Direct comparison metrics for Kotschenreuther et al. (arXiv:2406.15693):
@@ -2457,8 +2561,24 @@ def main():
         dt = matched["within_device_typeI_only"][tok]
         dj = matched["within_device_jackknife_and_disjoint"][tok]
         print(f"  {tok:6s}: Type-I all={dt['slope_dlnH20_dlnfsep']:+.3f}, hi-lo={dt['slope_high_minus_low']:+.3f} {[round(x,3) for x in dt['slope_high_minus_low_ci95']]}, b1={dt['quad_curvature_b1']:+.3f} | Disjoint(N={dj['disjoint_1to1_N_pairs']:3d}) all={dj['disjoint_1to1_all_slope']:+.3f}+/-{dj['disjoint_1to1_all_se']:.3f}, hi-lo t={dj['disjoint_1to1_high_minus_low_t']:+.2f}")
-    pm = matched["peaking_mediation"]
-    print(f"Core peaking mediation: unmatched (N={pm['N']})={100*pm['edge_pedestal_share_frac']:.1f}% edge / {100*pm['core_peaking_share_frac']:.1f}% core | matched AUG={100*pm['matched_pairs_mediation']['AUG']['edge_share_frac']:.1f}% edge, JETILW={100*pm['matched_pairs_mediation']['JETILW']['edge_share_frac']:.1f}% edge")
+    na = matched["ne0_nel_adjustment"]
+    up = na["unmatched_pooled_wall_ind"]
+    ua = na["unmatched_by_device"]["AUG"]
+    uj = na["unmatched_by_device"]["JETILW"]
+    ma = na["matched_pairs_with_NE0"]["AUG"]
+    mas = na["matched_pairs_with_NE0"]["AUG_same_campaign"]
+    mac = na["matched_pairs_with_NE0"]["AUG_allC"]
+    mj = na["matched_pairs_with_NE0"]["JETILW"]
+    print(
+        f"n_e0/n_bar-adjusted separatrix-density slopes (before -> after): "
+        f"unmatched pooled (N={na['N']}): {up['slope_before_ne0_nel_adj']:+.3f} -> {up['slope_after_ne0_nel_adj']:+.3f} "
+        f"(AUG {ua['slope_before_ne0_nel_adj']:+.3f} -> {ua['slope_after_ne0_nel_adj']:+.3f}, "
+        f"JETILW {uj['slope_before_ne0_nel_adj']:+.3f} -> {uj['slope_after_ne0_nel_adj']:+.3f}) | "
+        f"matched AUG all (N={ma['N_pairs_with_NE0']}): {ma['slope_before_ne0_nel_adj']:+.3f} -> {ma['slope_after_ne0_nel_adj']:+.3f}, "
+        f"AUG same-camp (N={mas['N_pairs_with_NE0']}): {mas['slope_before_ne0_nel_adj']:+.3f} -> {mas['slope_after_ne0_nel_adj']:+.3f}, "
+        f"AUG all-C (N={mac['N_pairs_with_NE0']}): {mac['slope_before_ne0_nel_adj']:+.3f} -> {mac['slope_after_ne0_nel_adj']:+.3f}, "
+        f"JETILW (N={mj['N_pairs_with_NE0']}): {mj['slope_before_ne0_nel_adj']:+.3f} -> {mj['slope_after_ne0_nel_adj']:+.3f}"
+    )
     print(f"Full STD5-IL + centered quad(f_GW) + metal: RMSE {sol_proxy['full_STD5IL_centered_quad_metal']['rmse_short']:.4f} -> {sol_proxy['full_STD5IL_centered_quad_metal']['rmse_ext']:.4f}")
     print(f"Saved full output to {OUT_JSON}")
 
