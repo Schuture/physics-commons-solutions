@@ -1,0 +1,4 @@
+tree telescoping, absolute error 1.5543e-15, worst Pinsker violation 0
+block covariance exact weight reconstruction, max error 1.1102e-16
+Pauli dilation spectral recurrence, max relative error 8e-16
+weak measurement fourth-order error coefficient 0.2915, smallest entropy ratio 1.095

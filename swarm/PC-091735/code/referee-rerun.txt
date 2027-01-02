@@ -1,0 +1,9 @@
+Rotations, 24 examples. Maximum errors in (8) and the full derivative, then maximum fraction of the quadratic bound used
+1.776e-15 5.666e-09 0.05577
+Records, 8 examples. Max absolute error (14), max ratio of total information to S
+1.11e-15 0.2377
+N samples cuts median_min_S_over_N min max max_residual
+6 6 25 0.201701 0.176359 0.238595 3.44e-11
+8 6 91 0.198306 0.180511 0.216564 6.95e-11
+10 6 336 0.178128 0.155450 0.188997 7.11e-11
+12 6 1749 0.163217 0.145584 0.200580 1.97e-10

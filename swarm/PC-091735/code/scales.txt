@@ -1,0 +1,28 @@
+pass matrix norm tail against net
+pass Hamming net constant
+pass basis overlap m=1
+pass absolute two-body Gaussian tilt error budget
+pass Taylor coefficient of small inverse square root
+pass two-body row union, worst m=1
+pass internal sign gain
+pass cross gain
+pass uniform gamma, small t
+pass uniform gamma, larger t
+pass controlled signal
+pass polarized signal
+pass feasibility
+pass two-body remainder
+pass rotation gain / mu^2
+pass net and grid losses
+pass gap 1e-57
+balanced half gap delta, entropy bound 9.6225044864938e-59 4.1229282147033e-125
+pass gap 1e-85
+balanced half gap delta, entropy bound 9.6225044864938e-87 4.1229282147033e-181
+pass explicit derivative coefficient 61
+pass size for Chebyshev 61
+pass prefactors 61
+pass explicit derivative coefficient 89
+pass size for Chebyshev 89
+pass prefactors 89
+pass row tail margin
+referee delta and s 2.0411335103899e-74 1.3393085758777e-306

@@ -1,0 +1,11 @@
+symmetric order 2 errors 1.9211e-6 2.4014e-7 3.0018e-8 observed exponent 2.9999893
+symmetric order 4 errors 5.4133e-10 1.6918e-11 5.2871e-13 observed exponent 4.9999634
+symmetric order 6 errors 2.5804e-13 2.0165e-15 1.5755e-17 observed exponent 6.9998978
+symmetric order 8 errors 1.6787e-16 3.2805e-19 6.4081e-22 observed exponent 8.9997981
+work-bit phases and exact release, max error 2.238e-16
+pair derivative -14.55606, error 0
+sine derivative -5.742782, linear -5.446258, cubic -0.2965237, error 9.048e-15
+log2(m) 10 per m wires, row copies 15056, roots 941, active copy trees 729
+log2(m) 20 per m wires, row copies 14072, roots 439.75, active copy trees 789.75
+log2(m) 50 per m wires, row copies 1316.56, roots 16.457, active copy trees 809.684
+log2(m) 100 per m wires, row copies 5.06775, roots 0.0316734, active copy trees 810

@@ -1,0 +1,116 @@
+https://arxiv.org/list/quant-ph/2026-11?show=2000 2000 / 2227 778de5b94ab8a8e192b7fc2c238afe7cab065c9ca59eea1f15b74cfceb7ecdbc
+https://arxiv.org/list/quant-ph/2026-11?skip=2000&show=2000 227 / 2227 8e76ce658305cd9edad4b8eedf34cc2397ac7b5d39dddf76b08ce957c88d195d
+https://arxiv.org/list/quant-ph/2026-12?show=2000 2000 / 2776 9914b3851a3f80966cf1118158c0a488302609905568608fb55411433206c4f8
+https://arxiv.org/list/quant-ph/2026-12?skip=2000&show=2000 776 / 2776 2d4d74716428d5b093fe3d79e5990b08b598ab07a3c2631f305173be52d841eb
+https://arxiv.org/list/cond-mat.dis-nn/2026-11?show=2000 196 / 196 1fa3016c2be4b6e026d0aae30c154a03f2c95723ba18dd81ddb0da06c0f5f9e5
+https://arxiv.org/list/cond-mat.dis-nn/2026-12?show=2000 235 / 235 92bfdd5d417abccb12b9b7626ab6dc9f850133bec689df0483e3293fcb12bf94
+https://arxiv.org/list/math.PR/2026-11?show=2000 983 / 983 7565f83c18122fd15caa4bc0ea38fd892a7a5c80995be4de10a4bf7884dd0d6a
+https://arxiv.org/list/math.PR/2026-12?show=2000 1132 / 1132 2326eee464f242ee780936a3c816611690a65113958fa98b6a5f17a3e2432ce5
+https://arxiv.org/list/math-ph/2026-11?show=2000 1091 / 1091 5a2885332d362fa49d2bbd327dd0bd469320df6013a1dbc543826e0b69540e2d
+https://arxiv.org/list/math-ph/2026-12?show=2000 1279 / 1279 1f3f12b610347bd833b4f75475024b92335e54f33a6c7ebbd524553457c7d3ab
+https://arxiv.org/list/cond-mat.stat-mech/2026-11?show=2000 623 / 623 a15aca3e1a82fbd0e6c37b2acb2dc01271ec3d9b4a6b029f7abdf69c8e1bced1
+https://arxiv.org/list/cond-mat.stat-mech/2026-12?show=2000 771 / 771 6736ecd4f75e6f5804ddfe8463d03ee3c558e8a31255e53570c5c833a03cd9f1
+https://arxiv.org/list/cs.CC/2026-11?show=2000 314 / 314 d639dd29c9f1fdda44b0ef099dbfad688d385f2d818e278e0317b081cd332322
+https://arxiv.org/list/cs.CC/2026-12?show=2000 407 / 407 16cfdccbdcd1f08abcbea0219547929a2d34d53576a8664e5e3e915eb0e126a0
+Base unique IDs 10380
+https://arxiv.org/list/cond-mat.str-el/2026-11?show=2000 566 / 566 5a779df4ad0f2998c063c7971af90f2aa170638c936fa30a821d9c6d2f3880aa
+https://arxiv.org/list/cond-mat.str-el/2026-12?show=2000 693 / 693 57a476d3b6802097e0479ac2740a6603a0d59d38fa8a42f29262eb0503ef2ea6
+https://arxiv.org/list/hep-th/2026-11?show=2000 1212 / 1212 d688d26c86badbda336da34d2d0ef8632d5f689e9aefe30b88614efb892a51af
+https://arxiv.org/list/hep-th/2026-12?show=2000 1675 / 1675 8c7a4869b5a1722b71e2a629c6327fb10381b608668d20bea24620c9dd7a10a1
+https://arxiv.org/list/math.FA/2026-11?show=2000 556 / 556 c4cc5bf6d9ff084968ad7e5599cee19890c0bc83fcb843333b65156b1d5cba22
+https://arxiv.org/list/math.FA/2026-12?show=2000 752 / 752 f1b03c2ea696ae6677de99ebe8af9d1fa3b45526900313f36985b66cf997948a
+https://arxiv.org/list/cs.IT/2026-11?show=2000 550 / 550 f66ee95e35e1d6171d3269052b4ef3abdc89ca630623eb01238010a2fcf85be0
+https://arxiv.org/list/cs.IT/2026-12?show=2000 800 / 800 9e3b0055a308cef63d0bb84590f3aa580b6ae74d3b2edb489d441d35c713d8de
+https://arxiv.org/list/cond-mat.mes-hall/2026-11?show=2000 570 / 570 47e9e308cfe57f00e1faa02b00257196121f413d75a379899ad05ad836592b88
+https://arxiv.org/list/cond-mat.mes-hall/2026-12?show=2000 676 / 676 5462cb18fe16c8f3fdeaf58c64bb315a7784f889bd45f5f982e105c01de794e6
+Total distinct 16189
+Title candidates 84
+2611.00710 Free energy of spherical vector spin glasses
+2611.00747 Free energy of 2-spin spherical vector spin glasses
+2611.01208 Density functionals for the Pauli-Fierz Hamiltonian
+2611.03148 Correlated Catalysis Removes the Strong Converse for Entanglement Distillation
+2611.03207 Spin SYK-dot chains: entanglement bound and resource estimates towards a quantum advantage
+2611.03587 Synchronization of Enriched Spin Glasses
+2611.04078 Glauber dynamics of the Sherrington--Kirkpatrick spin-glass model: a dynamical cavity method
+2611.05446 A Fully Polynomial Approximation Algorithm for the Sherrington-Kirkpatrick Model
+2611.05721 Topological localization in unentangled random braids
+2611.07115 Nonequilibrium Spin-Glass Order in a Long-Range Quantum Ising Glass and Its Sensitivity to Noise
+2611.07353 Observable-Based Learning of Effective Entanglement Hamiltonians
+2611.08374 A Simple Approach to the Complexity of Mean Field Ising Spin Glasses
+2611.11826 How Path Integral Diffusion Decides a Finite Spin Glass
+2611.11935 AI-Driven Discovery of Entanglement Witness in Spin Hamiltonians
+2611.13085 Time Direction Entanglement Entropy of Free Fermion Ground States
+2611.14109 Spin-glass order in a field requires magnetic-field chaos in XY gauge glasses for $d\leq 4$
+2611.14744 Beyond Ground States: Learning Many-Body Hamiltonians for p-Bit Invertible Arithmetic
+2611.15896 U(1)-Symmetric Spin SYK Models: Ordering, Chaos, and Transport
+2611.16765 Physical interpretation of spin-glass models with correlated disorder
+2611.17045 De Sitter Gravity and Emergent Time from Fusion Matrix Product States and SYK
+2611.17655 Foundation Tensor Networks Generalize Across Lattice Hamiltonians
+2611.18232 Maximally Entangled Mutually Unbiased Bases in Bipartite Systems of Unequal Prime Dimensions
+2611.18848 Flexible ground-state search algorithm on hybrid Clifford-tensor network manifolds
+2611.19301 Finding Low-Energy States of the Bernasconi Model via Simulated Transverse-Field Quantum Dynamics
+2611.21227 Low-energy states of a Su-Schrieffer-Heeger chain connected perpendicularly to a metallic lead
+2611.22621 Entanglement Lower Bounds for Symmetric Quantum Circuits
+2611.23062 Unique continuation for the Pauli-Fierz Hamiltonian
+2611.26315 All Non-Contextual Pauli Hamiltonians are Free-Fermion in Disguise
+2611.26430 Tunable Ground-State Entanglement in Fully Connected Quantum Systems: From Logarithmic to Volume-Law Scaling
+2611.26860 Artificial Spin-Glass of Antiferromagnetic Co3O4 Nanocubes Using Spin-Polarized Oxygen
+2611.27581 Disentangling Lengthscales in Disordered Fracture
+2611.31584 Absence of $σ$-criticality in Short-Range Spin Glasses
+2611.32322 Breaking Resonance: Square-root acceleration for Metropolis-adjusted randomized Hamiltonian Monte Carlo
+2611.32560 Quantum optimization beyond qubit count by low-energy subspace sampling
+2611.33128 Classical algorithms for sparse random Hamiltonians via free probability
+2611.34333 Critical exponents and near-critical limits for random matrix products
+2611.34713 From Spin Glass Theory to Optimization in High Dimensions and Modern Artificial Neural Networks
+2611.35170 Typical volume-law entanglement between particle species
+2611.40656 Fork Tensor Network Solver for Cluster Dynamical Mean-Field Theory
+2611.41113 Surface criticality in the low-energy entanglement spectrum of the (2+1)D transverse-field Ising model
+2612.00128 Depth-3 volume-law entanglement in many-body dynamics on graphs
+2612.04236 Efficient ground-state search of fully connected spin glasses with memcomputing
+2612.04256 Disentanglement speed in disordered spin chains under single-site measurements
+2612.06300 Compressibility of randomized quantum measurement records reveals entanglement and criticality
+2612.06309 Low-entanglement tensor-network reservoir computing with memory provided by width
+2612.07384 The convex structure of the Crisanti--Sommers formula for multi-species spin glasses
+2612.11980 Fast and shot-efficient Pauli-basis measurement design for Hamiltonian expectation values
+2612.12874 Entangled by Geometry: From Random Quantum Circuits to Random Tensor Networks
+2612.13849 Exact Entanglement Depth of Noisy GHZ States
+2612.16862 Bath-induced locality in random projected entangled pair states: classical simulability, sampling, and the sign problem
+2612.19258 Finite-size corrections to the quantum approximate optimization algorithm on arbitrary order spin glasses
+2612.20421 Beyond Bond Dimension: Neural Backflow String-Bond States for Chiral Topological Order
+2612.20820 Phase transitions from holography to spin glass via a spontaneous symmetry breaking in $d$-commuting SYK model
+2612.22408 Matrix Product Factorizations: Complexity and Randomness
+2612.22599 The Spherical Sherrington-Kirkpatrick Model at Complex Temperatures: Phase Diagram and Zero Density
+2612.22902 A Quantum de Finetti Theorem for Full LOCC
+2612.23434 Marginal all the way down to equilibrium: full replica symmetry breaking among excited metastable states in the landscape of the Sherrington-Kirkpatrick spin glass
+2612.24240 Interpolation is all you need: mean-field spin-glasses beyond convexity
+2612.25029 The Power of PPT in Quantum de Finetti Theorems
+2612.25533 Schmidt rank and the attainment of maximal Bell violations
+2612.26517 Violation of detailed balance and ground-state instability in heterogeneously retarded Hamiltonians
+2612.27376 Reflected Entropy in Random Tensor Networks IV: The Final Summit
+2612.28570 Revealing Entanglement Across Multiqubit Bipartitions with Two-Qubit Measurements
+2612.28761 Exact Reversibility of Bipartite Mixed-State Entanglement in Arbitrary Dimensions: Generic Classification and Sharp Thresholds
+2612.29228 Out-of-equilibrium entanglement Hamiltonian for free fermions with self-similar dynamics
+2612.29433 Imaging spin-glass formation one flip at a time
+2612.29881 Area-Law Embedding of Volume-Law Chaos in an Ergodic Sea
+2612.30208 Self-testing all two-qubit Pauli observables from fully nonlocal correlations, with applications to randomness and entanglement certification
+2612.30469 Accelerated quantum Zeno dragging for ground state preparation of frustration-free Hamiltonians
+2612.30571 Jastrow States on Graphs: Entanglement, Parent Hamiltonians, and Criticality
+2612.34520 Not All Bipartite Entangled States Are Useful for Classical Communication
+2612.34829 Separability and quantum concurrence in the two-spin dephasing model at various initial system preparations
+2612.35617 Error correction from sequentially emitted random matrix product codes
+2612.37712 Local determination of low-energy states and gap stability in quantum spin chains
+2612.39324 Optimal nonequilibrium state preparation for bipartite Gaussian entanglement
+2612.39641 Disorder-driven emergence of spin glass states in ZnFe$_{2}$O$_{4}$ particles
+2612.40486 Existence of a Spin-Glass Phase in Ising Spin Glasses with Long-Range Interactions in Arbitrary Dimensions
+2612.40655 Neural Network Prediction of Quantum Entanglement from Randomized Measurement Statistics
+2612.41795 What Survives a Weak Limit? Spin Glasses, Turbulent Transport and Large-$N$ Holography
+2612.43423 Phase transitions in 1D spin glass models with power law interactions with and without a random field
+2612.44297 How Many Balanced Bipartitions Can Be Maximally Entangled?
+2612.47081 Replica symmetry breaking in long-range spin glasses: the Dyson hierarchical model and the one-dimensional ring, with and without a random field
+2612.48229 Single and Two-Spin Excitations in a Mixed-Spin $1/2$-$1$-$1/2$ Trimer Chain
+2612.48408 Extensive entanglement depth in the quantum two-spin glass
+Abstracts 84 d258cb9c71a5808b34a1a3cd19eb60f3d7fa645f486891ba3e6918307d6e2a08
+Match spin.glass|Sherrington|quantum p.spin ['2611.00710', '2611.00747', '2611.04078', '2611.05446', '2611.07115', '2611.08374', '2611.11826', '2611.14109', '2611.16765', '2611.26860', '2611.31584', '2611.34713', '2612.04236', '2612.07384', '2612.19258', '2612.20820', '2612.22599', '2612.23434', '2612.24240', '2612.29433', '2612.39641', '2612.40486', '2612.41795', '2612.47081', '2612.48408']
+Match volume.law ['2611.03207', '2611.13085', '2611.26430', '2612.00128', '2612.12874', '2612.29881']
+Match entangl.{0,25}(ground|cut|low.energy)|(ground|cut|low.energy).{0,25}entangl ['2611.03207', '2611.18848', '2611.26430', '2611.41113', '2612.28570', '2612.30571']
+Match Schmidt|bond dimension|entanglement of formation|separable state ['2611.03207', '2611.11935', '2611.18848', '2612.06309', '2612.12874', '2612.16862', '2612.20421', '2612.22902', '2612.25533', '2612.27376', '2612.28570', '2612.35617']

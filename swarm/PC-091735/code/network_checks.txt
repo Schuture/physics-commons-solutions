@@ -1,0 +1,5 @@
+max ratios displacement, dual, Hessian 0.176483 0.999967 0.431348
+total energy and Holevo telescoping errors 8.33e-17 3.89e-16
+max normalized nuclear norm / rank (rank>1) 0.968026
+replacement energy error and minimum deficit-drop ratio 1.67e-16 6.894204
+largest error in conditional flip distribution 8.88e-16

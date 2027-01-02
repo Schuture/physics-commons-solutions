@@ -1,0 +1,558 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,microtype}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[colorlinks=true,linkcolor=MidnightBlue,citecolor=MidnightBlue,urlcolor=MidnightBlue]{hyperref}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.7em}
+\setlength{\emergencystretch}{2.5em}
+\allowdisplaybreaks[2]
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{prop}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\C}{\mathbb C}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\id}{\mathrm{Id}}
+\newcommand{\tr}{\operatorname{Tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\inj}{\mathrm{inj}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\F}{\mathrm{F}}
+\newcommand{\sep}{\mathrm{sep}}
+\newcommand{\prodmin}{e}
+\newcommand{\Ef}{E_{\mathrm F}}
+\newcommand{\Er}{E_{\mathrm R}}
+\newcommand{\x}{\boldsymbol x}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\av}[1]{\langle #1\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\Pa}{\mathcal P}
+\newcommand{\mcW}{\mathcal W}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\calG}{\mathcal G}
+\newcommand{\calC}{\mathcal C}
+\newcommand{\Lip}{\mathrm{Lip}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\begin{document}
+\title{\bfseries A volume law on every macroscopic cut\\of the quantum two-spin glass}
+\author{I38 \quad Short proof of the main result}
+\date{31 December 2026 \quad Private research draft}
+\maketitle
+\begin{abstract}
+We prove a positive entropy density for every pure state with sufficiently
+small excess energy per spin, on every split into two macroscopic pieces.
+The state and the cut may both depend on the couplings. A conditional
+Gaussian argument separates the two-factor energy from the spectral
+edge. For any signed two-body interaction matrix of norm $L>0$,
+a pure state improving on the best cut product by $v>0$ per spin
+must have at least $n v^2/(900^2L^2\ln 2)$ bits of entropy on that cut.
+\end{abstract}
+This note is a self-contained specialization of the longer manuscript,
+apart from standard elementary facts and monotonicity of quantum
+relative entropy \cite{Preskill}. It builds on the supplied unpublished referee argument,
+including its controlled rotations and uncertainty estimate, and on the
+commuting rotations of Mourrat \cite{Mourrat}. It is an AI-generated
+proof for review. All mathematical results below are claimed as proved.
+
+\section{Statement}
+On $n$ qubits let $\sigma_i^a$, $a=1,2,3$, be the Pauli operators
+acting on spin $i$. For independent standard real Gaussians set
+\[
+ H=\frac1{\sqrt n}\sum_{i<j}\sum_{a,b=1}^3
+               g_{ij}^{ab}\sigma_i^a\sigma_j^b.
+\]
+For either $H$ or $-H$ and a bipartition $D|F$ with $m=|F|\le n/2$,
+put $c=m/n$. Multiply internal bonds on each side by $0\le t\le1$,
+calling the resulting signed Hamiltonian $H(t)$.
+Write $E(t)$ for its minimum eigenvalue and $e(t)$ for its minimum
+on unit products $\phi_D\otimes\phi_F$. The factors can have arbitrary
+internal entanglement. By convexity the same minimum applies to mixtures
+of products. The Bloch vector of site $i$ is $(\tr\rho\,\sigma_i^a)_{a=1}^3$
+and has Euclidean length at most one. Use $\ln$ for natural
+logarithms and bits for entropy. Write $r_+=\max(0,r)$.
+
+\begin{theorem}[All cuts and all states, proved]
+With probability at least $1-Ce^{-\kappa n}$ for some $C,\kappa>0$,
+simultaneously for either sign, every cut with $m\ge1$, every $t$
+and every $\delta\ge0$,
+\begin{align}
+ e(t)-E(t)&\ge g c^{3/2}n,\label{eq:gshort}\\
+ \av{H(t)}_\psi\le E(t)+\delta n
+ &\quad\Longrightarrow\quad
+ S(\psi_F)\ge\frac{(g c^{3/2}-\delta)_+^2}{18000^2\ln2}\,n
+ \label{eq:sshort}
+\end{align}
+for every unit vector $\psi$, with $\psi_F$ its marginal.
+Use $g=10^{-57}$ at $t=1$ and $g=10^{-85}$ on the whole path.
+For a mixed state with the same mean bound, the same lower bound
+holds for its regularized relative entropy of entanglement and
+its entanglement of formation.
+\end{theorem}
+
+For the balanced cuts $c\ge1/3$ at full strength take
+$\delta=10^{-57}/(6\sqrt3)$ and $s=\delta^2/(18000^2\ln 2)$.
+Then \eqref{eq:sshort} gives at least $s n$ bits. These very small
+constants quantify existence only.
+The next section proves the deterministic conversion. The last
+section proves \eqref{eq:gshort} and completes the argument.
+\section{The sharp entropy power for two-body interactions}\label{sec:hs}
+
+Here is a deterministic result independent of spin-glass theory.
+Write $M$ for any symmetric $3n\times 3n$ matrix with zero on-site blocks and
+$\|M\|\le L$, and put
+\[
+ H=\tfrac12\sum_{ia,jb} M_{ia,jb}\sigma_i^a\sigma_j^b,\qquad
+ h(x)=\tfrac12 x^T M x .
+\]
+For a fixed partition into any number of blocks let $e$ be the minimum energy
+over products on those blocks. The same minimum holds over their convex hull.
+We use the independent one-qubit measurements
+\begin{equation}\label{eq:shots}
+ x_i=3s e_a,\qquad F_i(x_i)=(I+s\sigma_i^a)/6,\qquad
+ a\in\{1,2,3\},\quad s=\pm1 .
+\end{equation}
+Here $e_a$ is a coordinate vector. For a state $\rho$ call the joint law $P_\rho$.
+Since $\sum_{x_i}x_{ia}F_i(x_i)=\sigma_i^a$,
+$\E_{P_\rho} h(X)=\tr H\rho$. Let $D$ be relative entropy in nats.
+
+\begin{theorem}[A measured energy witness, proved]\label{thm:hs}
+For every block-separable state $\omega$, every state $\rho$, and $L>0$,
+\begin{align}
+ \ln\E_{P_\omega} e^{-t h(X)}
+ &\le -te+200000\, t^2 L^2 n,\qquad 0\le tL\le1, \label{eq:mgf}\\
+ (e-\tr H\rho)_+&\le 900 L\sqrt{nD(P_\rho\Vert P_\omega)}.\label{eq:meas}
+\end{align}
+In particular on a bipartition, for all pure states $\psi$ and all mixed states $\rho$,
+\begin{align}
+ e-\av{H}_\psi&\le 900 L\sqrt{n(\ln 2) S(\psi_A)},\label{eq:root}\\
+ e-\tr H\rho&\le 900 L\sqrt{n(\ln 2) \Er^\infty(\rho)}.\label{eq:rootreg}
+\end{align}
+The relative entropy of entanglement $\Er$ in bits is the infimum
+of $D(\rho\Vert\omega)/\ln2$ over separable $\omega$.
+Its regularization $\Er^\infty$ is the infimum of $\Er(\rho^{\otimes r})/r$
+over positive integers $r$ for the grouped bipartition. It is also the limit
+by subadditivity. The case $L=0$ is trivial.
+\end{theorem}
+
+\begin{proof}
+Let $Q=LI-M$, so $0\le Q\le 2LI$. For $t>0$ start with $X\sim P_\omega$
+and, independently, $v\sim N(0,tQ)$. Give their joint law density proportional
+to $\exp(v^T X)$. Write $\E_t$ for expectation after this change. Because
+$\|X\|^2=9n$, the $X$ marginal is exactly the tilt by $e^{-t h(X)}$.
+Conditionally on $X$ we have
+\begin{equation}\label{eq:condnormal}
+ v=m+z,\qquad m=tQX,\qquad z\sim N(0,tQ).
+\end{equation}
+These statements hold also for singular $Q$ by a Gaussian linear representation.
+
+For a one-site vector $w\in\R^3$, use the positive, invertible filter
+\[
+ R(w)=\sum_x e^{w^T x}F(x),\qquad
+ A_a(w)=R(w)^{-1/2}(\partial_a R(w))R(w)^{-1/2}.
+\]
+Conditionally on $v$, multiaffine moments of $X$ on distinct sites
+are exactly the corresponding moments of $A_{ia}=A_a(v_i)$ in
+\[
+ \omega_v=\frac{C_v\omega C_v}{\tr(C_v\omega C_v)},\qquad
+ C_v=\bigotimes_i R(v_i)^{1/2}.
+\]
+This follows by multiplying out the effects with the exponential weights.
+In particular the energy of the physical Pauli observables in $\omega_v$
+is at least $e$, since the filter preserves block separability.
+
+We record the local expansion with deliberately generous constants. For $r=\|w\|_2$,
+\begin{align}
+ \|A_a\|&\le 3,\qquad \|A_a-\sigma^a\|\le 50r,\nonumber\\
+ \|A_a-\sigma^a-2w_a I\|&\le600\min(r,r^2).\label{eq:localexp}
+\end{align}
+Indeed $-3R\le\partial_aR\le3R$. When $r\le 1/12$,
+write $U=w\cdot\sigma$. Taylor's formula and positivity of the effects give
+$\|R-I-U\|\le6r^2$ and $\|\partial_a R-\sigma^a-3w_aI\|\le18r^2$.
+Here $\sum x_ax_b F(x)=3\delta_{ab}I$. As $\|R-I\|\le3r/2$,
+functional calculus for $s^{-1/2}$ on $[7/8,9/8]$ gives
+$R^{-1/2}=I-U/2+D_0$ with $\|D_0\|\le5r^2$.
+Multiplication gives a remainder bounded by $50r^2$
+(use $\|R^{-1/2}-I\|\le r$). The linear term is
+$3w_aI-\{U,\sigma^a\}/2=2w_a I$.
+For $r\ge1/12$ use $4$ and $4+2r$ for the last two bounds before comparison.
+
+Let $D_{ia}=A_{ia}-\sigma_i^a$ and $B_{ia}=D_{ia}-2v_{ia}I$.
+Use $|B|_*^2=\sum_{ia}\|B_{ia}\|^2$ and likewise for other arrays.
+Writing $u=tL\le1$, \eqref{eq:condnormal} gives
+\[
+ \|m\|^2\le36u^2n,\qquad
+ \E_t\|z\|^2\le6un,\qquad
+ \sum_i\E_t\|z_i\|^4\le60u^2n .
+\]
+The last estimate compares each three-dimensional block with
+$\sqrt{2u}$ times a standard normal. Since
+$\min(\|v_i\|,\|v_i\|^2)\le2(\|m_i\|+\|z_i\|^2)$,
+\eqref{eq:localexp} yields
+\[
+ \E_t|D|_*^2\le315000un,\qquad
+ \E_t |B|_*^2\le 28800^2u^2 n,\qquad |A|_*^2\le27n.
+\]
+For self-adjoint operator arrays $V,W$, in any state
+$|\av{V^T M W}|\le L|V|_* |W|_*$ by applying $M\otimes I$
+to the arrays of vectors obtained from a purification.
+In the expansion
+\[
+ h(\sigma)=h(A)-2v^TMA-B^TMA+\tfrac12 D^TMD
+\]
+there is no ordering ambiguity because on-site blocks vanish. The scalar
+linear term is crucial. Its average is computed before taking absolute values,
+\[
+ \E_t \tr(\omega_v v^TMA)=\E_t v^TM X
+   = t\E_t X^T Q M X,\qquad
+ |t\E_t X^T Q M X|\le18uLn .
+\]
+Consequently
+\[
+ e\le\E_t\tr(H\omega_v)
+ \le\E_t h(X)+(36+28800\sqrt{27}+315000/2)uLn
+ \le\E_t h(X)+400000t L^2 n .
+\]
+The negative tilted mean is the derivative of the log moment generating
+function in \eqref{eq:mgf}. Integration gives that bound, including $t=0$.
+
+For $d=(e-\tr H\rho)_+$ positive, relative entropy against the tilted law gives
+$D(P_\rho\Vert P_\omega)\ge td-200000t^2 L^2 n$. Take
+$t=d/(400000 L^2 n)$, allowed because $\|H\|\le3Ln/2$ by the same
+array estimate. This proves \eqref{eq:meas}. Measurement decreases quantum
+relative entropy. For a pure state compare to its Schmidt decomposition
+dephased in the Schmidt basis, a separable state with relative entropy
+$(\ln2) S(\psi_A)$. For $r$ copies sum the Hamiltonians and group all the
+$A$ systems versus all the $B$ systems. The matrix is block diagonal of
+norm $L$ or less, and the product minimum is exactly $re$ by restriction
+to each copy and by tensoring optimizers. Apply \eqref{eq:meas}, data
+processing and the infimum over comparison states and $r$. This proves
+\eqref{eq:root} and \eqref{eq:rootreg}.
+\end{proof}
+
+\begin{prop}[Sharpness of the power, proved]\label{prop:sharp}
+In a uniform deterministic bound of the form
+$e-\av H\le C L n(S/n)^a$, no $a>1/2$ is possible.
+For $\Er^\infty$ the square-root dependence is optimal up to constants.
+\end{prop}
+\begin{proof}
+Take $n/2$ disjoint pairs across the cut, each with interaction $-ZZ-XX$.
+Here $L=1$ and the product minimum per pair is $-1$ by the Bloch ball,
+even with entanglement internal to each side. Use per pair
+$\sqrt{1-p}\ket{00}+\sqrt p\ket{11}$, then take the tensor power.
+The advantage per pair is $2\sqrt{p(1-p)}$ with entropy $h_2(p)$, the
+binary entropy in bits. As $p\downarrow0$, $h_2(p)=O(p\ln(1/p))$,
+which rules out every larger power. For the second claim take on the
+same span the density matrix with diagonal $1/2,1/2$ and real off-diagonals
+$\epsilon$. The advantage is $2\epsilon$ per pair and the dephased
+comparison gives at most $1-h_2(1/2+\epsilon)=O(\epsilon^2)$ bits per pair.
+The lower bound follows from \eqref{eq:rootreg}. This sharpness concerns
+the deterministic class. It need not be the optimal modulus for a particular
+random ensemble.
+\end{proof}
+\section{Separating the cut-product energy}
+
+Put $J_{ia,jb}=\pm g_{ij}^{ab}/\sqrt n$ for $i<j$, extend symmetrically
+and set the on-site blocks to zero. Write $M(t)$ for the corresponding
+matrix with internal bonds scaled. Use $L=20$ and $w=t+\sqrt c$.
+All probability bounds in this section are for large $n$.
+We may then increase the overall failure prefactor for bounded $n$.
+
+\subsection{A negative energy on the larger side}
+For any real unit vector $x$, $x^TJx$ has variance
+at most $2/n$. A $1/4$-net of size at most $9^{3n}$ detects at least
+half the norm, so $\Prob(\|J\|>20)\le2\cdot9^{3n}e^{-25n}$.
+On this norm event both principal blocks and the rectangular crossing block have norm
+at most $L$. The symmetric matrix with only crossing blocks has that
+same norm by squaring. By convexity, $\|M(t)\|\le L$ for the matrix
+of $H(t)$.
+
+Split $D$ deterministically as evenly as possible into $U_0,V_0$ with $V_0$ the
+larger, of size at least $n/4$. With exponentially high probability
+at least $n/10$ rows of the internal $ZZ$ rectangle have norm
+at least $1/4$ for every cut. Indeed a bad row has probability
+$\le(e/4)^{|V_0|/2}$ by $\Prob(\chi^2_d\le rd)\le(e r)^{d/2}$, obtained by the Laplace transform at $1/(2r)$, and failure needs at
+least $n/10$ independent bad rows for large $n$. A factor $4^n$
+covers cuts and row subsets. Also at least $n/5$ rows of the
+$D,F$ $ZZ$ rectangle have norm at least $10^{-4}\sqrt c$.
+Failure requires at least $n/4$ bad rows and costs at most
+$4^n(e\cdot10^{-8})^{mn/8}$ after the same union at a given $m$.
+Summing over $m$ is harmless.
+
+Write $H_D,H_F$ for the unscaled internal operators and $E_F(t)$ for
+the minimum eigenvalue of $tH_F$. Use random signs in the computational
+basis as product states. On $D$ alone, use fair signs on $V_0$, and conditionally independent
+signs on $U_0$ of mean $-\lambda\sgn h_i$ with $\lambda=1/2000$.
+Here $h_i$ is the $ZZ$ field from $V_0$. The mean internal energy
+of $V_0$ is zero, and that of $U_0$ is at most $10\lambda^2 n$ by
+the signed matrix bound and the absence of diagonal terms.
+For linear sums of fair signs the fourth moment is at most three
+times the squared second moment by pairing. Interpolation gives
+$\E|h_i|\ge\|J_{iZ,V_0 Z}\|_2/\sqrt3$. The unscaled internal
+energy achieved is at most
+$(-\lambda/(40\sqrt3)+10\lambda^2)n\le-4\cdot10^{-6}n$.
+Reverse all $D$ signs if necessary to make the crossing mean nonpositive
+against an $F$ minimizer. Thus $e(t)\le E_F(t)-4\cdot10^{-6}t n$.
+Alternatively, fair signs on $F$ and optimizing all $D$ signs against
+their fields give $e(t)\le-10^{-5}\sqrt c\,n+10tn$.
+Since $E_F(t)\ge-30tm$, these two trials prove
+\begin{equation}\label{eq:neg}
+ e(t)\le E_F(t)-\gamma w n
+\end{equation}
+for
+$\gamma=10^{-13}$ on the path, splitting at $t=2\cdot10^{-7}\sqrt c$.
+At $t=1$ use $\gamma=10^{-6}$.
+
+\subsection{A conditional variational list}
+Work at one cut, one sign and one $t$. Use $\lceil2/\epsilon\rceil$ closed intervals of width at most $\epsilon$ to grid each coordinate of the $m$ Bloch
+vectors on $F$. Each cell label fixes one local axis per site along
+the cell center, arbitrary for zero center. Two orthogonal transverse
+axes per site are denoted $T_j^0,T_j^1$. Compatible means have
+total transverse Euclidean length at most $2\epsilon\sqrt m$.
+Set aside all crossing couplings to these transverse axes.
+The remaining Hamiltonian is $H'$. For this label the change of
+axes is deterministic, so the reserved entries are independent
+scaled standard Gaussians, independent of $H'$.
+
+For each nonempty label choose a compatible product $\phi_D\otimes\phi_F$
+with energy for $H'$ within $\epsilon\sqrt c\,n$ of the minimum there.
+Use the first qualifying point in a fixed countable dense list
+of the closed preimage to ensure measurability. The count of labels
+is at most $(1+2/\epsilon)^{3m}$. On $\|J\|\le20$ the omitted
+energy of a compatible product is bounded by $40\epsilon\sqrt c\,n$
+by the rectangular norm and the joint Bloch-vector length at most $\sqrt n$
+on $D$. On this and the negative energy event, the label containing
+a minimizer of $e(t)$ therefore has a representative satisfying
+\begin{align}
+ \av{H(t)}_{\phi}&\le e(t)+81\epsilon\sqrt c\, n,\nonumber\\
+ \av{H'-tH_F}_{\phi}&\le-\gamma w n/2\qquad(\epsilon\le\gamma/100).
+ \label{eq:quickwinner}
+\end{align}
+For the second bound apply the comparison directly to $H'$ and use
+$\av{tH_F}_{\phi_F}\ge E_F(t)$.
+
+Call a representative eligible if it satisfies the second bound and
+the effective Hamiltonian on $D$ obtained by contracting
+$(H'-tH_F)/w$ with $\phi_F$ has internal matrix norm at most $20$
+and one-body field of Euclidean length at most $20\sqrt n$.
+The latter bounds hold on the norm event by $t\le w$ and
+$\sqrt m\le w\sqrt n$. Importantly, eligibility itself is determined
+by $H'$ and the label, before the set-aside entries are disclosed.
+
+\subsection{The two responses}
+On $D$ choose cyclic frames $X_i,Y_i,Z_i$ and a split $U,V$.
+We use commuting $O_i=Y_i f_i$ for $i\in U$, with $f_i$ real
+functions of $Z_V$ bounded by one and
+$d_i=2\av{Z_i f_i}_{\phi_D}$.
+In the effective Hamiltonian, if the field contributes at most $-\gamma n/4$,
+the squared Bloch length on $D$ is at least $\gamma^2n/80^2$.
+Use all of $D$ as $U$ with $f_i=1$ and $V=\emptyset$, and choose the largest absolute
+component as $Z_i$. Then $\sum|d_i|\ge 2\gamma^2 n/(\sqrt3\,80^2)$.
+Otherwise the internal energy is at most $-\gamma n/4$.
+Take a uniform split as equal as possible. It separates a pair with probability at least
+$1/2$, so the axis and split average is at most $-A n$ with
+$A=\gamma/72$, since retaining just $Z_i Z_j$ in independently
+chosen cyclic frames costs a factor $1/9$. Fix such a split and frames,
+writing the retained sum as $\sum_{i\in U} Z_i L_i$ with $L_i$
+the linear fields from the selected $Z_V$. Use
+$f_i=\sin(\eta L_i)$, $\eta=A/20^2$.
+The selected field matrix has norm at most $20$, so $\sum_i L_i^2\le20^2 n I$.
+Thus $|\sin x-x|\le x^2/2$ gives
+$\sum|d_i|\ge A^2 n/20^2$. In both cases use
+\[
+ b=10^{-7}\gamma^2,\qquad \sum_i |d_i|\ge b n,\qquad
+ \mu=10^{-6} b .
+\]
+One control flip changes $(f_i)_i$ by norm at most $40\eta\le2$.
+
+The following elementary estimate on the other side also applies with
+different local frames at every site.
+\begin{lemma}[Bounded second moments on many directions, proved]\label{lem:uncert}
+For one of the two product measurements $T^0,T^1$ on $F$, put
+$T=T^\lambda$ for the chosen $\lambda\in\{0,1\}$, $R_{jl}=\av{T_jT_l}_{\phi_F}$ and $P=\one_{[0,1000]}(R)$.
+Then
+\begin{equation}\label{eq:uncert}
+ \tr RP\ge 10^{-6}m,\qquad \|RP\|\le1000 .
+\end{equation}
+\end{lemma}
+\begin{proof}
+For the sign outcome $z$, $R=\E zz^T$, of trace $m$.
+If $\E\|Pz\|^2<10^{-6}m$, then with probability at least $0.99$
+the sign vector is within $0.01\sqrt m$ of the radius-$\sqrt m$
+ball of $\operatorname{ran}(I-P)$. This ball has dimension at most
+$m/1000$ and admits a net of the same mesh of cardinality at most
+$201^{m/1000}$. Signs within $0.02\sqrt m$ of a common center
+are within Hamming distance $0.0004m$ of one another.
+Thus at most $201^{m/1000}2^{m h_2(0.0004)}\le2^{m/10}$ outcomes
+carry probability at least $0.99$ in aggregate. The binomial bound
+follows by weighting the Hamming ball with Bernoulli parameter
+$0.0004$ and using its smallest mass. For the numerical inequality,
+$201<2^8$ and $h_2(x)\le x\log_2(e/x)$ suffice.
+If both bases failed, their high-probability projections $Q_0,Q_1$
+would satisfy $\|Q_0 Q_1\|\ge\sqrt{0.99}-0.1$ by applying them to
+$\phi_F$. But all basis overlaps have modulus $2^{-m/2}$, so the
+Frobenius bound gives at most $2^{-0.4m}$, a contradiction for $m\ge1$.
+\end{proof}
+
+\subsection{A uniform decrease}
+For the eligible representative, now disclose all remaining
+coefficients except those of $X_i T_j$ for $i\in U$, $j\in F$.
+They remain $G_{ij}/\sqrt n$ with independent standard normals,
+since our choices used only $H'$ and the label. Put
+\[
+   K(W)=\sum_{i\in U,j\in F} W_{ij} O_i T_j
+\]
+for real $W$. In the local $Y_U,Z_V,T_F$ basis this generator is
+diagonal. Write $D_v K$ for its diagonal difference after flipping
+site $v$. Since $i[Y_i,X_i]=2 Z_i$ and other active operators commute
+with $X_i$, the derivative of the energy of $e^{-iuK}\phi$ at $u=0$ is
+\[
+ \ell(W)=\av{i[K(W),H(t)]}_\phi
+ =\ell_0(W)+n^{-1/2}\av{\diag(d) G R,W}_{\F}.
+\]
+The inner product is real Frobenius. The shift $\ell_0$ is a fixed
+linear form. Let $B(G)$ be the supremum of $|\ell(W)|$ under
+\[
+ W=WP,\qquad \|W\|_{\F}\le4\sqrt m,\qquad
+ M_*:=\sum_v\av{(D_v K)^4}_\phi\le1024 m .
+\]
+This is a symmetric compact set, fixed under the conditioning.
+For measurability one may shrink admissible arrays towards zero
+and approximate by rational arrays times $P$ with strict inequalities.
+By duality $B$ is $8000\sqrt c$-Lipschitz since
+$\|\diag(d) W R\|_{\F}\le2\|W\|_{\F}\|PR\|$.
+For the centered supremum $B_0$ without the shift,
+$B(G)+B(-G)\ge2B_0(G)$ by testing each $W$ and using the triangle
+inequality. Thus $\E B\ge\E B_0$.
+
+Test the centered supremum at
+$W^*_{ij}=\sgn(d_i)(GP)_{ij}/\sqrt n$, choosing sign one at zero.
+Its mean squared norm is at most $m$. At any fixed string,
+changing a sign on $D$ changes the vector of $O_i$'s in length
+by at most two, and a sign flip on $F$ changes the vector of
+$T_j$'s by two. The variance of $r^T W^* s$ is
+$\|r\|^2\|Ps\|^2/n$. Thus the respective flip variances are at
+most $4c$ and $4$. The Gaussian fourth moment gives
+$\E M_*\le48(nc^2+m)\le96m$, and Markov bounds infeasibility
+by $1/16+96/1024<1/4$. The centered value is
+\[
+ Z=\frac1n\sum_i |d_i| G_{i,:}RP G_{i,:}^T .
+\]
+By diagonalizing $RP$, its mean is at least $\mu m$ and variance
+is $2n^{-2}\sum_i d_i^2\tr((RP)^2)\le8000m/n$.
+For $n\ge128000/\mu^2$ its probability of being below $\mu m/2$
+is at most $1/4$. Hence $\E B\ge\mu m/4$.
+
+For a $K_0$-Lipschitz function $f$ of standard normal $G$,
+$\Prob(f<\E f-h)\le\exp(-2h^2/(\pi^2 K_0^2))$ for $h>0$.
+Indeed replace $\E f$ in the exponential moment by $f(G')$ for
+an independent copy using Jensen. Integrate the derivative of
+$f(G\cos v+G'\sin v)$ from $0$ to $\pi/2$. Jensen over uniform
+$v$ and independence of position and standard normal velocity
+give moment at parameter $\lambda$ at most
+$\exp(\pi^2\lambda^2 K_0^2/8)$. Smooth by convolution and pass to
+the limit by linear growth for nonsmooth $f$, then optimize Markov.
+Thus, conditionally for this eligible label,
+\[
+ \Prob(B<\mu m/8)\le
+ \exp\left(-\frac{2\mu^2mn}{\pi^2 8^2\,8000^2}\right).
+\]
+This estimate precedes any restriction on the norm of the full
+matrix or selection of the winning product.
+
+When the estimate succeeds, use the sign of $W$ giving
+$\ell(W)\le-\mu m/8$. On the norm event, the quadratic loss is
+bounded using
+$v_{ia}(u)=e^{iuK}\sigma_i^a e^{-iuK}\phi$.
+Then $\av{H(t)}_{e^{-iuK}\phi}=\av{v(u),(M(t)\otimes I)v(u)}/2$.
+In the rotation basis use local Pauli frames with one diagonal
+axis per site, which keeps the matrix norm unchanged. Each of the
+other two axes multiplies its input by $e^{iuD_i K}$ before flipping.
+Consequently
+\[
+ \|v(u)-v(0)\|^2\le 2u^2\sqrt{nM_*},\qquad
+ \|v(u)-v(0)-uv'(0)\|^2\le u^4 M_*/2
+\]
+by the scalar exponential remainder. Since $\|v(0)\|=\sqrt{3n}$,
+expansion of the quadratic form costs at most
+$20(1+\sqrt{3/2})u^2\sqrt{nM_*}\le2000u^2\sqrt{nm}$.
+Choose $u=\mu\sqrt c/32000$ to gain at least
+$q_*c^{3/2}n$ with $q_*=10^{-6}\mu^2$.
+Take $\epsilon=q_*c/200$ and a grid of spacing at most
+$q_*c^{3/2}/240$ since the difference of minima is $60n$-Lipschitz.
+Indeed the internal matrix has norm at most 20 so both minima
+separately have Lipschitz constant at most $30n$.
+Integrating the conditional failures and summing over cuts, signs,
+grid points and eligible labels bounds their union by
+\[
+ C\sum_{m=1}^{\lfloor n/2\rfloor}
+     \binom nm c^{-3/2}(C/c)^{3m}e^{-b_0mn}
+     \le C'e^{-\kappa n}
+\]
+for fixed positive constants. The log prefactor at size $m$ is
+$O(m\ln(en/m))=o(mn)$ uniformly. No independence among the tests
+is used. Intersect with the common events. Equation~\eqref{eq:quickwinner}
+loses at most half the trial gain and the path mesh another quarter.
+This gives \eqref{eq:gshort} with $q_*/4$ in place of $g$,
+sufficient for both claimed constants. Use the grid including $t=1$
+and repeat the test there with the larger $\gamma$.
+By Theorem~\ref{thm:hs} with $L=20$, \eqref{eq:sshort} and the
+regularized relative entropy conclusion follow. The same entropy
+bound for formation follows by averaging the pure-state energy
+bound over any decomposition, applying Jensen to its square root,
+and taking the infimum. This completes the proof.\hfill$\square$
+
+\paragraph{Explicit probability budgets, proved.}
+For clarity one can remove all unspecified size and tail constants
+from the two-spin assertion. For full strength alone put $h=61$,
+and for both guarantees together put $h=89$.
+For $n\ge10^{h+5}$ the failure probability is at most
+$\exp(-10^{-h} n)$ on all cuts. If only balanced cuts are
+requested, it is at most $\exp(-n)$ at the same sizes.
+
+Indeed the smaller $\mu$ in use is $10^{-25}$ or $10^{-39}$
+respectively, and the size condition for Chebyshev is satisfied.
+The derivative exponent coefficient
+$2\mu^2/(\pi^2 8^2\,8000^2)$ is at least $4\cdot10^{-h}$ using
+$\pi^2<10$. With $q_*\ge10^{-84}$ and an equally spaced path grid
+with $\lceil240/(q_*c^{3/2})\rceil$ subintervals, the entire cost
+at size $m$, counting both signs and a separate full-strength test,
+is at most
+\[
+ 4 n^m(10^{87}n)^{3m}(10^{87}n^{3/2})
+ \le \exp\{m(1000+6\ln n)\}\le\exp(10^{-h} mn).
+\]
+For the last bound check the left endpoint using $\ln 10<3$ and
+then use monotonicity of $(1000+6\ln n)/n$.
+The derivative failures therefore total at most
+$n\exp(-3\cdot10^{-h} n)$, or $n\exp(-10^{-h} n^2)$ on balanced
+cuts. For the two row events the displayed counting bounds give
+at most $4^n(e/4)^{n^2/80}$ and
+$\sum_m4^n(e\cdot10^{-8})^{mn/8}$, with $m$ restricted as appropriate.
+The first uses $|V_0|\ge n/4$ and at least $n/10$ bad rows.
+The second is at most $n e^{-n/2}$, and with $m\ge n/3$ at most
+$n e^{-n^2/2}$ at the stated sizes. Adding the matrix norm failure
+$2\cdot9^{3n}e^{-25n}$ proves both bounds. These size conditions
+are only sufficient.
+\begin{thebibliography}{9}
+\bibitem{Mourrat} J.-C. Mourrat, \emph{Extensive entanglement depth in the quantum two-spin glass},
+\arx{2612.48408v1}, especially Section 3.
+\bibitem{Preskill} J. Preskill, \emph{Quantum Information, Chapter 10. Quantum Shannon Theory},
+\arx{1604.07450v5}, Eq.~(10.83) on data processing.
+\end{thebibliography}
+\end{document}

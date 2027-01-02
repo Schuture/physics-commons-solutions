@@ -1,0 +1,5 @@
+polarized max ||d|| 4 commutator, derivative errors, Taylor fraction 1.1546e-14 5.8936e-09 0.08447
+paired max ||d|| 0 commutator, derivative errors, Taylor fraction 0 1.1796e-11 0.0089543
+crossed max ||d|| 1.01179 commutator, derivative errors, Taylor fraction 2.2204e-16 3.1687e-11 0.046271
+complex max ||d|| 0.399522 commutator, derivative errors, Taylor fraction 2.498e-16 1.6967e-10 0.032106
+records: max error 6.106e-16, max info/S 0.23767273, signed deletion identity error 2.776e-16

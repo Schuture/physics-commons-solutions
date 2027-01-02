@@ -1,0 +1,5 @@
+flip expansion, max absolute error 7.683e-14
+spectator derivative, max absolute error 2.22e-15, lowest signed eigenvalue -1.895
+Gaussian product integral, max error 4.996e-16, lowest partial-transpose eigenvalue -1.193e-16
+selector mutual information identity, max error 1.11e-16
+localization operator identity, max error 1.897e-15

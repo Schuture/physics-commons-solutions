@@ -1,0 +1,121 @@
+{
+  "verdict": "proved",
+  "statement": "For the Gaussian Pauli two-spin glass with coefficient scale n^(-1/2), with probability 1-O(exp(-κn)) the product minimum across every nontrivial cut of smaller size m exceeds the ground energy by at least g n (m/n)^(3/2), simultaneously for both signs and the whole interpolation multiplying internal bonds by t in [0,1]. One can take g=10^(-57) at full strength and 10^(-85) throughout. At mean excess at most δn every pure state has cut entropy in bits at least n (g (m/n)^(3/2)-δ)_+^2/(18000^2 ln 2). This also bounds regularized relative entropy of entanglement, entanglement of formation and twice squashed entanglement for mixed states. We prove fixed-order and distributional extensions, cut-size laws, a variational threshold, a sharp transition in Rényi order and quantitative comparisons for tensor networks, block products and circuits.",
+  "reviewer_material": "verified",
+  "claims": [
+    {
+      "claim": "All steps of the supplied balanced proof including the conditional exp(-Ω(n²)) tail, simultaneous union, deterministic fourth-root energy estimate and ancillary tree implication are correct.",
+      "status": "proved",
+      "where": "proofs.tex §17, report.md audit"
+    },
+    {
+      "claim": "The full simultaneous statement, S1, S2 and S3, both edges, and explicit constants hold. A balanced pair is δ=10^(-57)/(6√3) and s=δ²/(18000² ln 2).",
+      "status": "proved",
+      "where": "core.tex Theorem 1.1, proofs.tex §§1–5, 8, 12"
+    },
+    {
+      "claim": "At n≥10^66 the full-strength result fails with probability at most exp(-10^(-61)n) for all cuts, or exp(-n) for balanced cuts. For the whole path use n≥10^94 and the corresponding bounds exp(-10^(-89)n) and exp(-n).",
+      "status": "proved",
+      "where": "proofs.tex §5, core.tex §3"
+    },
+    {
+      "claim": "For signed two-body matrices with norm at most L the block-product advantage is at most 900 L sqrt(n D) for Pauli-record relative entropy D in nats against any block-separable state. The entropy power 1/2 is optimal.",
+      "status": "proved",
+      "where": "proofs.tex §2"
+    },
+    {
+      "claim": "A full independent top-order k Gaussian component over a regular independent background suffices for the all-cut path gap. The entropy-to-advantage power is 1/(1+r) for maximal minority count r in crossing words.",
+      "status": "proved",
+      "where": "proofs.tex §§3–6"
+    },
+    {
+      "claim": "An analogous universal assertion with arbitrary k-local Gaussian support and axes is false, as shown by commuting Z words.",
+      "status": "refuted",
+      "where": "proofs.tex §1"
+    },
+    {
+      "claim": "At orders two and three the minimum entropy density at fixed small improvement v below the cut-product energy per spin on macroscopic cuts lies between constant multiples of v² and v² ln(e/v), including log Schmidt rank.",
+      "status": "proved",
+      "where": "proofs.tex §§6–7"
+    },
+    {
+      "claim": "For the original model the mean-window threshold for all fixed Rényi orders through one is the liminf of expected minimum gap densities. Equality fails. This does not evaluate the liminf.",
+      "status": "proved",
+      "where": "proofs.tex §8"
+    },
+    {
+      "claim": "Fixed positive mean slack forces a volume law for fixed Rényi orders above one.",
+      "status": "refuted",
+      "where": "proofs.tex §8, phase superposition"
+    },
+    {
+      "claim": "The minimum for fixed order α>1 in a subexponentially small or fixed positive mean allowance δ is α/(α−1) log2^+(Δ/δ)+o(1) for uniformly positive bounded gap density Δ, with prefactor one at infinity. Spectral support a fixed density below the cut-product threshold forces extensive min-entropy.",
+      "status": "proved",
+      "where": "proofs.tex §§8, 12"
+    },
+    {
+      "claim": "For full homogeneous Gaussian models put W=sqrt(ln(en/m)). The gap is at least b m/W, and entropy of formation is at least b' m/W^6 within half this gap bound, improved to b' m/W^3 for two spins per interaction. Both cut-fraction powers are sharp up to logarithms.",
+      "status": "proved",
+      "where": "proofs.tex §9"
+    },
+    {
+      "claim": "For two-spin crossing-only disorder the gap is Θ(m sqrt(m/n)) and the minimum entropy at a fixed fraction strictly between zero and one of the gap is Θ((m²/n) ln(en/m)), uniformly down to a single spin. This extends to a weak internal interaction regime.",
+      "status": "proved",
+      "where": "proofs.tex §10"
+    },
+    {
+      "claim": "The same crossing-only entropy upper bound extends to exact ground states at m=1 for even n.",
+      "status": "refuted",
+      "where": "proofs.tex §10, simple spectrum and spin reversal"
+    },
+    {
+      "claim": "Lindeberg disorder transfers the macroscopic-cut theorem and von Neumann threshold. For the stated Bernoulli models the property for each fixed cut fraction holds iff p_n n^(k−1) tends to infinity. A sufficiently large constant degree suffices for a single prescribed fraction.",
+      "status": "proved",
+      "where": "proofs.tex §11"
+    },
+    {
+      "claim": "A single round of Pauli measurements with a calibrated energy threshold separates spectral inputs from mixtures of products across varying macroscopic cuts with exponentially small errors. The product spectral overlap exponent has power two up to logarithms at orders two and three.",
+      "status": "proved",
+      "where": "proofs.tex §12"
+    },
+    {
+      "claim": "Subexponential tree or MPS bond yields o(n) improvement over site products, with Gaussian gain-density power 1/2 up to logs in the log bond per spin. Optimal block-product gain for size b≥2 is Θ(b+ln n) in homogeneous models.",
+      "status": "proved",
+      "where": "proofs.tex §§13–14"
+    },
+    {
+      "claim": "At entropy cap w in [1,n] the optimum site-product gain is Θ(sqrt(nw ln(en/w))) over binary trees and Θ(sqrt(nw)) for chains in the two-spin model. These rates also hold at log bond w≥K ln² n.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 15.1"
+    },
+    {
+      "claim": "For any fixed bond dimension at least two both gains have order ln n, and for polynomial bond n^(a+o(1)) at least two the gain has power min(a,1/2).",
+      "status": "proved",
+      "where": "proofs.tex Theorem 15.2"
+    },
+    {
+      "claim": "At crossing only, the minimum entropy at improvement d over the cut-product minimum is Θ((d²/m) ln(e+m/d)), for all d from arbitrarily close to zero up to any fixed fraction strictly below one of the instance gap, including formation and its regularization.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 15.3"
+    },
+    {
+      "claim": "At every fixed pure Gaussian order, size Θ(n²/ln n) and depth Θ(ln n+n²/(M ln n)) are necessary and jointly sufficient at width M≥n for any sufficiently small fixed gain density over site products.",
+      "status": "proved",
+      "where": "proofs.tex §16 with Al-Ghattas–Gamarnik–Kiani Corollary 1.3"
+    },
+    {
+      "claim": "Numerical checks reproduce the referee entropy medians and test nonzero controlled response, measurement identities, higher-order, tree, block, logarithmic-mean, low-rank, spectral and circuit calculations.",
+      "status": "numerical",
+      "where": "code/README.md and saved outputs"
+    },
+    {
+      "claim": "Interval checks of the constant budgets and finite algebraic lemmas for differences, localization, spectral filtering and quadratic contraction pass.",
+      "status": "computer-assisted",
+      "where": "code/scales.py, lean/CutLemmas.lean, lean/README.md"
+    }
+  ],
+  "weakest_step": "For the main theorem, maintaining conditional independence during the optimizer selection and taking the lower tail before common events or winners. See §§4–5 and the separate §17 derivation. The most delicate extension is §9's localization for higher-order one-flip fields, which the main result does not use.",
+  "strongest_prior": "Jean-Christophe Mourrat, Extensive entanglement depth in the quantum two-spin glass, arXiv:2612.48408v1, Theorems 1.1 and 1.2, Corollary 1.3. It proves an extensive site-product gap and linear depth, permitting two internally entangled macroscopic factors. We exclude products across every macroscopic cut and force entropy density for all pure states in the mean window. Al-Ghattas, Gamarnik and Kiani, arXiv:2610.02166v2, Theorem 1.2(ii) and Corollary 1.6, apply to MPS with χ² ln(nχ)=o(n). Here lnχ=o(n) suffices, even for trees.",
+  "novelty_check": "Read primary PDFs, reran the supplied six-category arXiv scan and independently screened 16,189 IDs from 11 categories for November–December 2026 including 84 title-selected abstracts. Google Scholar returned HTTP 429. No matching public simultaneous theorem located in this finite screen. Related public gate-count work and the private referee proof are credited in report.md.",
+  "next_step": "Independent publication review of §§2, 4–5 and 17. Determine convergence and a variational formula for the expected minimum cut-product gap density, and resolve remaining logarithmic factors."
+}

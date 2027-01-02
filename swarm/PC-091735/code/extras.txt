@@ -1,0 +1,72 @@
+https://hexagonmath.org/search?q=quantum+spin+glass 200
+ 0 works Order Best match Ne
+https://hexagonmath.org/search?q=quantum+p-spin 200
+ 0 works Order Best match Ne
+https://hexagonmath.org/search?q=two-spin+glass 200
+ 0 works Order Best match Ne
+https://hexagonmath.org/search?q=entanglement+depth 200
+ 0 works Order Best match Ne
+https://hexagonmath.org/search?q=volume+law 200
+ 3 works Order Best match Ne
+/2612.09605v2 The Simple-Cubic Spin-1/2 Heisenberg Ferromagnet: From Bloch's Law to Dyson's Two-Magnon Scattering Factor in the Static Spin Stiffness
+/2612.08044v1 Atoms and critical droplets of zero-temperature Edwards–Anderson metastates
+/2612.06572v1 The Constant in the One-Dimensional Area Law Is at Least Quadratic in the Logarithm of the Local Dimension
+https://hexagonmath.org/search?q=quantum+entanglement+spin 200
+ 0 works Order Best match Ne
+https://hexagonmath.org/search?q=bipartition+entanglement 200
+ 0 works Order Best match Ne
+https://hexagonmath.org/search?q=Pauli+Hamiltonians 200
+ 0 works Order Best match Ne
+https://api.crossref.org/works?query.bibliographic=quantum+spin+glass+pauli+entanglement+volume+law+ground+state&rows=25&select=title%2CDOI 200
+10.26421/qic4.1-4 Ground state entanglement in quantum spin chains
+10.1103/physreva.87.032313 Ground-state-entanglement bound for quantum energy teleportation of general spin-chain models
+10.1103/physreva.71.012307 Quantum phase transition of ground-state entanglement in a Heisenberg spin chain simulated in an NMR quantum computer
+10.1093/ptep/ptae164 Quantum Entanglement to Extract a True Ground State from an Approximate Ground State
+10.1103/physreve.78.061121 Reaching the ground state of a quantum spin glass using a zero-temperature quantum Monte Carlo method
+10.3390/e23121671 Ground State, Magnetization Process and Bipartite Quantum Entanglement of a Spin-1/2 Ising–Heisenberg Model on Planar Lattices of Interconnected Trigonal B
+10.1364/cleo_qels.2016.fm3c.2 Entanglement between Rydberg excited state and ground-state spin wave
+10.1103/prxquantum.3.030335 Boiling Quantum Vacuum: Thermal Subsystems from Ground-State Entanglement
+10.1016/j.ssc.2006.02.004 Spin bath decoherence of quantum entanglement
+10.2139/ssrn.6450458 Topological Dissipative Quantum Spin Glass: Protected Majorana Zero Modes and Filling-Driven Entanglement Transitions in Disordered Non-Hermitian Kitaev Ch
+10.1140/epjp/i2015-15095-3 Quantum ground-state entanglement for spin-1/2 alternating Heisenberg model in one spatial dimension
+10.1103/physreva.75.052109 Evolution of a quantum spin system to its ground state: Role of entanglement and interaction symmetry
+10.1007/978-3-319-00074-9_7 Entanglement Between a Single Quantum Dot Spin and a Single Photon
+10.22331/q-2021-07-01-490 Entanglement-Free Parameter Estimation of Generalized Pauli Channels
+10.1007/0-387-31143-2_38 Entanglement in quantum-critical spin systems
+10.1364/weqd.2008.asi3 Entanglement purification by natural spin-spin interactions and single spin measurements
+10.1364/weqd.2008.ed2 Non-Markovian Reduced Dynamics and Entanglement Evolution of Central Spin Models in Quantum Spin Environments
+10.21203/rs.3.rs-10403639/v1 Quantum Completion of the Flux-Gauge Area Law: From
+SU(N ) Spin Networks to Holographic Entanglement
+10.1021/jacs.7b09246.s001 Octa-Kagome Lattice Compounds Showing Quantum Critical Behaviors: Spin Gap Ground State versus Antiferromagnetic Ordering
+10.1021/jacs.7b09246.s003 Octa-Kagome Lattice Compounds Showing Quantum Critical Behaviors: Spin Gap Ground State versus Antiferromagnetic Ordering
+10.3390/quantum8040139 Pauli Frustration, Rotational Singlet Selection, and Two-Qubit Entanglement
+10.1021/jacs.7b09246.s002 Octa-Kagome Lattice Compounds Showing Quantum Critical Behaviors: Spin Gap Ground State versus Antiferromagnetic Ordering
+10.1021/acs.inorgchem.9b00212.s001 Synthesis and Characterization of SodiumIron Antimonate Na2FeSbO5: One-Dimensional Antiferromagnetic Chain Compound with a Spin-Glass Ground State
+10.1088/0022-3719/20/32/020 Pauli enhancement in spin-glass alloys
+10.3390/quantum8030071 Spin–Position Entanglement Entropy in Stern–Gerlach Dynamics: Exact Overlap Law and Gaussian Phase–Space Reductions
+https://api.crossref.org/works?query.bibliographic=Product+state+approximations+quantitative+entanglement+low+energy+Hamiltonian&rows=25&select=title%2CDOI 200
+10.22331/q-2024-07-10-1401 Matrix product state approximations to quantum states of low energy variance
+10.21203/rs.3.rs-150196/v1 Superconductor Qubits Hamiltonian Approximations Effect on Quantum State Evolution and Control
+10.21203/rs.3.rs-1017785/v1 Analytical solution for low energy state estimation by quantum annealing to arbitrary Ising spin Hamiltonian
+10.1038/s41598-021-92290-0 Superconductor qubits hamiltonian approximations effect on quantum state evolution and control
+10.1103/physreva.82.052317 Low-energy-state dynamics of entanglement for spin systems
+10.61686/sbuza74248 
+10.1109/qest.2008.23 Product Form Approximations for Communicating Markov Processes
+10.1103/yyvr-dtsb Entanglement scaling in matrix product state representation of smooth functions and their shallow quantum circuit approximations
+10.1088/1742-5468/2014/10/p10026 Entanglement Hamiltonian of the quantum Néel state
+10.1103/physrevb.92.115139 Ground-state entanglement constrains low-energy excitations
+10.1007/jhep02(2026)232 Entanglement Hamiltonian after a local quench
+10.22331/qv-2019-11-06-26 Matrix product state approximations: Bringing theory closer to practice
+10.1021/acs.jpca.7b07737.s001 Construction of Vibronic Diabatic Hamiltonian for Excited-State Electron and Energy Transfer Processes
+10.1103/ywk9-n2ds Sudden change in the entanglement Hamiltonian: Phase diagram of an Ising entanglement Hamiltonian
+10.1021/acs.jpclett.1c03445.s001 Low-Scaling Excited State Calculation Using the Block Interaction Product State
+10.70675/d6346323z14b8z41d3zae66z6768976bacf7 Experimental realization of the entanglement Hamiltonian of an atomic quantum Hall system
+10.1007/jhep10(2026)138 Local approximations of global Hamiltonian from inclusion of algebras
+10.1103/physrevlett.128.140502 Negativity Hamiltonian: An Operator Characterization of Mixed-State Entanglement
+10.1016/0370-2693(73)90614-x Perturbative approximations to the effective hamiltonian in the presence of an intruder state
+10.2139/ssrn.5267399 Low-Energy Effective Hamiltonian and End States of an Inverted Hgte Nanowire
+10.1103/physrevb.97.115408 Low eigenvalues of the entanglement Hamiltonian, localization length, and rare regions in one-dimensional disordered interacting systems
+10.1201/9781482285796 Quantitative Approximations
+10.1016/j.physleta.2024.129543 Quantum state transfer on 2D lattices: A low-energy effective Hamiltonian approach
+10.1103/physrevb.99.235109 Reconstructing entanglement Hamiltonian via entanglement eigenstates
+10.1201/9781482285796-6 Introduction

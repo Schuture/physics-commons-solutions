@@ -1,0 +1,5 @@
+'SpinCut.both_ends' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinCut.move_singleton' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinCut.localization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinCut.filter_transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'SpinCut.gaussian_trace' depends on axioms: [propext, Classical.choice, Quot.sound]
