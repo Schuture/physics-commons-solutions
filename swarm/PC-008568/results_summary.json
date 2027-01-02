@@ -234,6 +234,25 @@
             "p_ttest": 0.0
           }
         },
+        "additive_mean_decomposition": {
+          "mean_d_ln_R_pub": 0.3096,
+          "mean_d_ln_R_impl": 0.3997,
+          "mean_d_ln_Vc_impl": -0.0784,
+          "mean_neg_d_ln_Om": 0.2068,
+          "mean_neg_d_ln_Rbar": 0.2713,
+          "mean_d_ln_Rcr": 0.1284,
+          "mean_d_ln_MC_resid": -0.09,
+          "share_neg_d_ln_Rbar_of_pub_mean": 0.8761,
+          "share_neg_d_ln_Om_of_pub_mean": 0.6679,
+          "share_d_ln_Vc_of_pub_mean": -0.2533,
+          "share_d_ln_Rcr_of_pub_mean": 0.4146,
+          "share_d_ln_MC_of_pub_mean": -0.2907,
+          "share_neg_d_ln_Rbar_of_impl_mean": 0.6788,
+          "share_d_ln_Rcr_of_impl_mean": 0.3212,
+          "ratio_separate_medians_neg_dRbar_over_dRpub": 0.9294,
+          "sum_of_4_component_medians": 0.3195,
+          "median_nonadditivity_residual": -0.0423
+        },
         "variance_decomposition": {
           "var_d_ln_R_impl": 0.1851,
           "var_d_ln_Vc": 0.0472,
@@ -400,6 +419,25 @@
             "p_wilcoxon": 0.0001,
             "p_ttest": 3e-05
           }
+        },
+        "additive_mean_decomposition": {
+          "mean_d_ln_R_pub": 0.4002,
+          "mean_d_ln_R_impl": 0.5561,
+          "mean_d_ln_Vc_impl": 0.0327,
+          "mean_neg_d_ln_Om": 0.1227,
+          "mean_neg_d_ln_Rbar": 0.4008,
+          "mean_d_ln_Rcr": 0.1553,
+          "mean_d_ln_MC_resid": -0.1559,
+          "share_neg_d_ln_Rbar_of_pub_mean": 1.0014,
+          "share_neg_d_ln_Om_of_pub_mean": 0.3065,
+          "share_d_ln_Vc_of_pub_mean": 0.0816,
+          "share_d_ln_Rcr_of_pub_mean": 0.3882,
+          "share_d_ln_MC_of_pub_mean": -0.3896,
+          "share_neg_d_ln_Rbar_of_impl_mean": 0.7207,
+          "share_d_ln_Rcr_of_impl_mean": 0.2793,
+          "ratio_separate_medians_neg_dRbar_over_dRpub": 1.1435,
+          "sum_of_4_component_medians": 0.3096,
+          "median_nonadditivity_residual": 0.0312
         },
         "variance_decomposition": {
           "var_d_ln_R_impl": 0.4699,
@@ -568,6 +606,25 @@
             "p_ttest": 0.12745
           }
         },
+        "additive_mean_decomposition": {
+          "mean_d_ln_R_pub": -0.0328,
+          "mean_d_ln_R_impl": 0.0096,
+          "mean_d_ln_Vc_impl": 0.3467,
+          "mean_neg_d_ln_Om": -0.331,
+          "mean_neg_d_ln_Rbar": -0.0061,
+          "mean_d_ln_Rcr": 0.0156,
+          "mean_d_ln_MC_resid": -0.0424,
+          "share_neg_d_ln_Rbar_of_pub_mean": 0.1846,
+          "share_neg_d_ln_Om_of_pub_mean": 10.0993,
+          "share_d_ln_Vc_of_pub_mean": -10.5766,
+          "share_d_ln_Rcr_of_pub_mean": -0.4774,
+          "share_d_ln_MC_of_pub_mean": 1.2928,
+          "share_neg_d_ln_Rbar_of_impl_mean": -0.6305,
+          "share_d_ln_Rcr_of_impl_mean": 1.6305,
+          "ratio_separate_medians_neg_dRbar_over_dRpub": -0.0078,
+          "sum_of_4_component_medians": 0.1602,
+          "median_nonadditivity_residual": -0.0401
+        },
         "variance_decomposition": {
           "var_d_ln_R_impl": 0.3562,
           "var_d_ln_Vc": 0.6662,
@@ -734,6 +791,25 @@
             "p_wilcoxon": 0.00781,
             "p_ttest": 0.00058
           }
+        },
+        "additive_mean_decomposition": {
+          "mean_d_ln_R_pub": 0.2088,
+          "mean_d_ln_R_impl": 0.3497,
+          "mean_d_ln_Vc_impl": -0.1469,
+          "mean_neg_d_ln_Om": 0.069,
+          "mean_neg_d_ln_Rbar": 0.4276,
+          "mean_d_ln_Rcr": -0.0779,
+          "mean_d_ln_MC_resid": -0.1409,
+          "share_neg_d_ln_Rbar_of_pub_mean": 2.0475,
+          "share_neg_d_ln_Om_of_pub_mean": 0.3306,
+          "share_d_ln_Vc_of_pub_mean": -0.7037,
+          "share_d_ln_Rcr_of_pub_mean": -0.373,
+          "share_d_ln_MC_of_pub_mean": -0.6745,
+          "share_neg_d_ln_Rbar_of_impl_mean": 1.2228,
+          "share_d_ln_Rcr_of_impl_mean": -0.2228,
+          "ratio_separate_medians_neg_dRbar_over_dRpub": 1.3706,
+          "sum_of_4_component_medians": 0.2772,
+          "median_nonadditivity_residual": 0.0375
         },
         "variance_decomposition": {
           "var_d_ln_R_impl": 0.3007,
@@ -902,6 +978,25 @@
             "p_ttest": 0.2711
           }
         },
+        "additive_mean_decomposition": {
+          "mean_d_ln_R_pub": 0.2428,
+          "mean_d_ln_R_impl": 0.2646,
+          "mean_d_ln_Vc_impl": 0.1054,
+          "mean_neg_d_ln_Om": 0.0614,
+          "mean_neg_d_ln_Rbar": 0.0977,
+          "mean_d_ln_Rcr": 0.1668,
+          "mean_d_ln_MC_resid": -0.0217,
+          "share_neg_d_ln_Rbar_of_pub_mean": 0.4024,
+          "share_neg_d_ln_Om_of_pub_mean": 0.2529,
+          "share_d_ln_Vc_of_pub_mean": 0.4342,
+          "share_d_ln_Rcr_of_pub_mean": 0.6871,
+          "share_d_ln_MC_of_pub_mean": -0.0895,
+          "share_neg_d_ln_Rbar_of_impl_mean": 0.3694,
+          "share_d_ln_Rcr_of_impl_mean": 0.6306,
+          "ratio_separate_medians_neg_dRbar_over_dRpub": 0.3398,
+          "sum_of_4_component_medians": 0.2952,
+          "median_nonadditivity_residual": 0.0324
+        },
         "variance_decomposition": {
           "var_d_ln_R_impl": 0.4283,
           "var_d_ln_Vc": 0.05,
@@ -1068,6 +1163,25 @@
             "p_wilcoxon": null,
             "p_ttest": null
           }
+        },
+        "additive_mean_decomposition": {
+          "mean_d_ln_R_pub": 0.3466,
+          "mean_d_ln_R_impl": 0.3428,
+          "mean_d_ln_Vc_impl": -0.0582,
+          "mean_neg_d_ln_Om": 0.2732,
+          "mean_neg_d_ln_Rbar": 0.1278,
+          "mean_d_ln_Rcr": 0.215,
+          "mean_d_ln_MC_resid": 0.0038,
+          "share_neg_d_ln_Rbar_of_pub_mean": 0.3688,
+          "share_neg_d_ln_Om_of_pub_mean": 0.7881,
+          "share_d_ln_Vc_of_pub_mean": -0.1679,
+          "share_d_ln_Rcr_of_pub_mean": 0.6202,
+          "share_d_ln_MC_of_pub_mean": 0.0109,
+          "share_neg_d_ln_Rbar_of_impl_mean": 0.3729,
+          "share_d_ln_Rcr_of_impl_mean": 0.6271,
+          "ratio_separate_medians_neg_dRbar_over_dRpub": 0.2985,
+          "sum_of_4_component_medians": 0.3321,
+          "median_nonadditivity_residual": 0.0192
         },
         "variance_decomposition": {
           "var_d_ln_R_impl": 0.0417,
@@ -1236,6 +1350,25 @@
             "p_ttest": null
           }
         },
+        "additive_mean_decomposition": {
+          "mean_d_ln_R_pub": 0.6864,
+          "mean_d_ln_R_impl": 0.6194,
+          "mean_d_ln_Vc_impl": 0.0252,
+          "mean_neg_d_ln_Om": 0.8163,
+          "mean_neg_d_ln_Rbar": -0.2221,
+          "mean_d_ln_Rcr": 0.8415,
+          "mean_d_ln_MC_resid": 0.067,
+          "share_neg_d_ln_Rbar_of_pub_mean": -0.3236,
+          "share_neg_d_ln_Om_of_pub_mean": 1.1893,
+          "share_d_ln_Vc_of_pub_mean": 0.0367,
+          "share_d_ln_Rcr_of_pub_mean": 1.226,
+          "share_d_ln_MC_of_pub_mean": 0.0976,
+          "share_neg_d_ln_Rbar_of_impl_mean": -0.3587,
+          "share_d_ln_Rcr_of_impl_mean": 1.3587,
+          "ratio_separate_medians_neg_dRbar_over_dRpub": -0.5979,
+          "sum_of_4_component_medians": 0.6789,
+          "median_nonadditivity_residual": -0.2869
+        },
         "variance_decomposition": {}
       },
       "Geron23_vs_Cuomo20": {
@@ -1391,6 +1524,25 @@
             "p_wilcoxon": 0.0001,
             "p_ttest": 3e-05
           }
+        },
+        "additive_mean_decomposition": {
+          "mean_d_ln_R_pub": 0.4002,
+          "mean_d_ln_R_impl": 0.5564,
+          "mean_d_ln_Vc_impl": 0.034,
+          "mean_neg_d_ln_Om": 0.0597,
+          "mean_neg_d_ln_Rbar": 0.4627,
+          "mean_d_ln_Rcr": 0.0937,
+          "mean_d_ln_MC_resid": -0.1562,
+          "share_neg_d_ln_Rbar_of_pub_mean": 1.1561,
+          "share_neg_d_ln_Om_of_pub_mean": 0.1492,
+          "share_d_ln_Vc_of_pub_mean": 0.085,
+          "share_d_ln_Rcr_of_pub_mean": 0.2342,
+          "share_d_ln_MC_of_pub_mean": -0.3903,
+          "share_neg_d_ln_Rbar_of_impl_mean": 0.8316,
+          "share_d_ln_Rcr_of_impl_mean": 0.1684,
+          "ratio_separate_medians_neg_dRbar_over_dRpub": 1.3444,
+          "sum_of_4_component_medians": 0.3135,
+          "median_nonadditivity_residual": 0.0272
         },
         "variance_decomposition": {
           "var_d_ln_R_impl": 0.4706,
@@ -1559,6 +1711,25 @@
             "p_ttest": 0.30427
           }
         },
+        "additive_mean_decomposition": {
+          "mean_d_ln_R_pub": 0.2217,
+          "mean_d_ln_R_impl": 0.2359,
+          "mean_d_ln_Vc_impl": 0.0531,
+          "mean_neg_d_ln_Om": 0.0566,
+          "mean_neg_d_ln_Rbar": 0.1262,
+          "mean_d_ln_Rcr": 0.1097,
+          "mean_d_ln_MC_resid": -0.0142,
+          "share_neg_d_ln_Rbar_of_pub_mean": 0.5693,
+          "share_neg_d_ln_Om_of_pub_mean": 0.2553,
+          "share_d_ln_Vc_of_pub_mean": 0.2397,
+          "share_d_ln_Rcr_of_pub_mean": 0.495,
+          "share_d_ln_MC_of_pub_mean": -0.0643,
+          "share_neg_d_ln_Rbar_of_impl_mean": 0.5349,
+          "share_d_ln_Rcr_of_impl_mean": 0.4651,
+          "ratio_separate_medians_neg_dRbar_over_dRpub": 0.7871,
+          "sum_of_4_component_medians": 0.2972,
+          "median_nonadditivity_residual": -0.1067
+        },
         "variance_decomposition": {
           "var_d_ln_R_impl": 0.2879,
           "var_d_ln_Vc": 0.0449,
@@ -1669,7 +1840,12 @@
         "p_wilcoxon_dlnR": 0.04013,
         "med_neg_dlnRbar": 0.2955,
         "med_neg_dlnRbar_dex": 0.1283,
-        "p_wilcoxon_Rbar": 1.1e-05
+        "p_wilcoxon_Rbar": 1.1e-05,
+        "mean_dlnR": 0.2404,
+        "mean_neg_dlnRbar": 0.2632,
+        "mean_neg_dlnOm": 0.1951,
+        "mean_dlnVc": -0.1195,
+        "mean_dMC": -0.0984
       }
     },
     "paired_loo_and_covariates": {
@@ -1715,6 +1891,61 @@
         "med_Om_ratio": 0.9336,
         "med_R_ratio": 1.0,
         "med_ratio_over_70_678_1pz": 0.9995
+      },
+      "geron23_vs_guo19_bar_definitions_N19": {
+        "N": 19,
+        "med_scale_ratio_g23_over_g19": 1.0009,
+        "neg_dln_g23_vs_ab_ell_kpc": {
+          "tab1_med": 0.2592,
+          "tab1_mean": 0.236,
+          "kin_nom_med": 0.1772
+        },
+        "neg_dln_g23_vs_Rbar_kpc": {
+          "tab1_med": 0.3897,
+          "tab1_mean": 0.4008,
+          "kin_nom_med": 0.3603
+        },
+        "neg_dln_g23_vs_ab_fourier_kpc": {
+          "tab1_med": 0.495,
+          "tab1_mean": 0.4225,
+          "kin_nom_med": 0.3729
+        },
+        "neg_dln_g23_vs_ab_pa_kpc": {
+          "tab1_med": 0.4453,
+          "tab1_mean": 0.5051,
+          "kin_nom_med": 0.3944
+        }
+      },
+      "geron23_vs_garma22_Rbar_subdecomposition_N37": {
+        "N": 37,
+        "total_neg_dln_Rbar_kpc": {
+          "med": 0.2576,
+          "mean": 0.2713
+        },
+        "sky_plane_neg_dln_Rbar_as": {
+          "med": 0.1959,
+          "mean": 0.2173,
+          "p_wilcoxon": 1.02e-09
+        },
+        "deproj_geom_neg_dln_f23_over_f22": {
+          "med": -0.0315,
+          "mean": -0.0506
+        },
+        "g23_tab1_phot_vs_kin_offset": {
+          "med": 0.0037,
+          "mean": 0.0342
+        },
+        "g22_scale_vs_f22_da70": {
+          "med": 0.0657,
+          "mean": 0.0704,
+          "log1pz_slope_given_logseci": 2.122
+        },
+        "cosmology_free_deproj_angular_neg_dln": {
+          "med": 0.1723,
+          "mean": 0.1667,
+          "p_wilcoxon": 1.89e-07
+        },
+        "mean_sum_residual": -0.0
       },
       "exact_hodges_lehmann_and_perm": {
         "N37_dlnR": {
@@ -2733,6 +2964,8 @@
         19.78
       ],
       "frac_e_pabar_gt_20deg": 0.8333,
+      "frac_e_pabar_gt_90deg": 0.4143,
+      "frac_e_pabar_gt_180deg": 0.1762,
       "spearman_Rpub_over_Rtab1_vs_inc": {
         "rho": -0.6843,
         "p": 2.37e-30
@@ -2755,78 +2988,78 @@
         "frac_slow": 0.667,
         "frac_ultra": 0.119
       },
-      "pop_fixed_mult": {
+      "pop_rescaled_mult": {
         "med_R": 1.688,
         "logmean_R": 1.759,
         "frac_slow": 0.695,
         "frac_ultra": 0.11
       },
-      "pop_fixed_direct": {
+      "pop_rescaled_direct": {
         "med_R": 1.757,
         "logmean_R": 1.787,
         "frac_slow": 0.714,
         "frac_ultra": 0.119
       },
-      "pop_fixed_mult_strong_med": 1.637,
-      "pop_fixed_mult_weak_med": 1.894,
-      "pop_fixed_direct_strong_med": 1.668,
-      "pop_fixed_direct_weak_med": 1.951,
+      "pop_rescaled_mult_strong_med": 1.637,
+      "pop_rescaled_mult_weak_med": 1.894,
+      "pop_rescaled_direct_strong_med": 1.668,
+      "pop_rescaled_direct_weak_med": 1.951,
       "high_i_gt55": {
         "N": 64,
         "med_R_pub": 1.461,
-        "med_R_fix_mult": 1.649,
-        "med_R_fix_direct": 1.714,
+        "med_R_resc_mult": 1.649,
+        "med_R_resc_direct": 1.714,
         "med_ratio_pub_nom": 0.9338
       },
       "high_i_gt55_aligned_lt30": {
         "N": 32,
         "med_R_pub": 1.593,
-        "med_R_fix_mult": 1.885,
-        "med_R_fix_direct": 1.953,
+        "med_R_resc_mult": 1.885,
+        "med_R_resc_direct": 1.953,
         "med_ratio_pub_nom": 0.8495,
-        "pred_ratio_bug_nom": 0.8598
+        "pred_ratio_pub_mc_nom": 0.8598
       },
       "inclination_invariance": {
         "spearman_Rpub_vs_inc": {
           "rho": -0.129,
           "p": 0.0621
         },
-        "spearman_Rfix_mult_vs_inc": {
+        "spearman_Rresc_mult_vs_inc": {
           "rho": -0.0707,
           "p": 0.3081
         },
-        "spearman_Rfix_direct_vs_inc": {
+        "spearman_Rresc_direct_vs_inc": {
           "rho": -0.0556,
           "p": 0.4227
         }
       },
       "mc_convergence": {
         "1000": {
-          "med_R_fix_mult": 1.6918,
-          "logmean_R_fix_mult": 1.7589,
-          "med_R_fix_direct": 1.7523,
-          "logmean_R_fix_direct": 1.7866,
-          "spearman_pub_vs_bug_over_nom": 0.8846
+          "med_R_resc_mult": 1.6918,
+          "logmean_R_resc_mult": 1.7589,
+          "med_R_resc_direct": 1.7523,
+          "logmean_R_resc_direct": 1.7866,
+          "spearman_pub_vs_pubmc_over_nom": 0.8846
         },
         "5000": {
-          "med_R_fix_mult": 1.6877,
-          "logmean_R_fix_mult": 1.759,
-          "med_R_fix_direct": 1.7568,
-          "logmean_R_fix_direct": 1.7871,
-          "spearman_pub_vs_bug_over_nom": 0.8885
+          "med_R_resc_mult": 1.6877,
+          "logmean_R_resc_mult": 1.759,
+          "med_R_resc_direct": 1.7568,
+          "logmean_R_resc_direct": 1.7871,
+          "spearman_pub_vs_pubmc_over_nom": 0.8885
         },
         "10000": {
-          "med_R_fix_mult": 1.6854,
-          "logmean_R_fix_mult": 1.758,
-          "med_R_fix_direct": 1.756,
-          "logmean_R_fix_direct": 1.7866,
-          "spearman_pub_vs_bug_over_nom": 0.8941
+          "med_R_resc_mult": 1.6854,
+          "logmean_R_resc_mult": 1.758,
+          "med_R_resc_direct": 1.756,
+          "logmean_R_resc_direct": 1.7866,
+          "spearman_pub_vs_pubmc_over_nom": 0.8941
         }
       },
       "error_inflation_and_slit_channel": {
         "med_eR_over_R_pub": 0.354,
         "med_alpha_tab1": 0.29,
-        "med_alpha_pred_bug": 0.35,
+        "med_alpha_pred_pub_mc": 0.35,
         "spearman_excess_eR_vs_pred": {
           "rho": 0.3589,
           "p": 8.87e-08
@@ -2839,9 +3072,246 @@
           "r": 0.2045,
           "p": 0.0029
         },
+        "partial_corr_eOm_vs_ePAbar_expanded_covs": {
+          "r": 0.2009,
+          "p": 0.0035
+        },
+        "partial_corr_eOm_vs_ePAbar_angsize_sin_covs": {
+          "r": 0.2128,
+          "p": 0.0019
+        },
+        "confounding_diagnostics": {
+          "spearman_ePAbar_vs_Rbar_as": {
+            "rho": -0.3197,
+            "p": 2.24e-06
+          },
+          "spearman_ePAbar_vs_frac_eRbar_as": {
+            "rho": 0.2343,
+            "p": 0.000621
+          },
+          "spearman_eOm_vs_Rbar_as": {
+            "rho": -0.2583,
+            "p": 0.000154
+          },
+          "weak_bar_frac_q1_vs_q4_ePAbar": [
+            0.358,
+            0.66
+          ],
+          "med_frac_eRbar_as": 0.0474,
+          "isotropic_ds9_pred_ePAbar_deg_med": 2.72
+        },
         "spearman_37gal_absdlnOm_vs_ePAbar": {
           "rho": -0.2788,
           "p": 0.0947
+        },
+        "interpretation_note": "Indirect cross-galaxy association consistent with either slit perturbation or shared bar-morphology/angular-size/SN confounders; not a direct test of get_pseudo_slits (which requires spaxel-level reruns on raw MaNGA datacubes).",
+        "slit_saturation_diagnostic": {
+          "method": "exact_fourier_analytical_6dp_ties",
+          "uniform_sd_sin_limit": 0.3078,
+          "quartile_edges_deg": [
+            0.2,
+            32.2,
+            75.3,
+            149.0,
+            1133.2
+          ],
+          "quartile_med_eOm_over_Om": [
+            0.152,
+            0.178,
+            0.195,
+            0.23
+          ],
+          "quartile_med_Rbar_as": [
+            6.18,
+            5.88,
+            5.48,
+            4.19
+          ],
+          "quartile_weak_bar_frac": [
+            0.358,
+            0.423,
+            0.404,
+            0.66
+          ],
+          "quartile_med_sd_sin_dpa": [
+            0.157,
+            0.307,
+            0.308,
+            0.308
+          ],
+          "partial_corr_eOm_vs_sd_sin_dpa_given_Rbar_btype": {
+            "r": 0.0903,
+            "p": 0.1924
+          },
+          "partial_corr_eOm_vs_ePAbar_given_sd_sin_dpa_Rbar_btype": {
+            "r": 0.1902,
+            "p": 0.0057
+          },
+          "partial_corr_eOm_vs_sd_sin_dpa_given_ePAbar_Rbar_btype": {
+            "r": -0.0481,
+            "p": 0.4879
+          },
+          "partial_corr_eOm_vs_ePAbar_given_sd_sin_dpa_expanded": {
+            "r": 0.1832,
+            "p": 0.0078
+          },
+          "partial_corr_eOm_vs_sd_sin_dpa_given_ePAbar_expanded": {
+            "r": -0.0428,
+            "p": 0.5378
+          },
+          "unsat_lt90_partial_given_Rbar_btype": {
+            "N": 123,
+            "r": 0.2502,
+            "p": 0.0053
+          },
+          "sat_ge90_partial_given_Rbar_btype": {
+            "N": 87,
+            "r": -0.1408,
+            "p": 0.1932
+          }
+        }
+      },
+      "angle_regime_opposite_sign_check": {
+        "frac_abs_dphi_lt_45": 0.6286,
+        "isotropic_expected_frac_lt_45": 0.6353,
+        "inflection_angle_deg_at_i60": 35.26,
+        "convex_core_lt_phistar": {
+          "N": 110,
+          "med_ratio_pub_nom": 0.9089,
+          "frac_lt_1": 0.8909,
+          "p_wilcoxon": 1.53e-17,
+          "pred_ratio_pub_mc_nom": 0.9327,
+          "med_R_pub": 1.644,
+          "med_R_resc_mult": 1.817,
+          "med_R_resc_direct": 1.849
+        },
+        "concave_strip_phistar_to_45": {
+          "N": 22,
+          "med_ratio_pub_nom": 0.9472,
+          "frac_lt_1": 0.9545,
+          "p_wilcoxon": 9.87e-05,
+          "pred_ratio_pub_mc_nom": 0.9929,
+          "med_R_pub": 1.842,
+          "med_R_resc_mult": 1.848,
+          "med_R_resc_direct": 1.91,
+          "pure_folded_f_nom_over_f_medpsi_med": 0.9825,
+          "obs_over_pub_mc_med": 0.9615
+        },
+        "abs_dphi_lt_45": {
+          "N": 132,
+          "med_ratio_pub_nom": 0.9205,
+          "frac_lt_1": 0.9015,
+          "p_wilcoxon": 2.64e-20,
+          "pred_ratio_pub_mc_nom": 0.9384,
+          "med_R_pub": 1.668,
+          "med_R_resc_mult": 1.829,
+          "med_R_resc_direct": 1.868
+        },
+        "abs_dphi_gt_45": {
+          "N": 78,
+          "med_ratio_pub_nom": 1.0265,
+          "frac_lt_1": 0.1795,
+          "p_wilcoxon": 1.86e-09,
+          "pred_ratio_pub_mc_nom": 1.0388,
+          "med_R_pub": 1.657,
+          "med_R_resc_mult": 1.555,
+          "med_R_resc_direct": 1.593
+        },
+        "high_i_gt55_minor_gt45": {
+          "N": 16,
+          "med_ratio_pub_nom": 1.0584,
+          "frac_lt_1": 0.0625,
+          "p_wilcoxon": 0.000763,
+          "pred_ratio_pub_mc_nom": 1.0966,
+          "med_R_pub": 1.42,
+          "med_R_resc_mult": 1.34,
+          "med_R_resc_direct": 1.421
+        },
+        "high_i_gt55_minor_gt60": {
+          "N": 9,
+          "med_ratio_pub_nom": 1.1219,
+          "frac_lt_1": 0.0,
+          "p_wilcoxon": 0.00391,
+          "pred_ratio_pub_mc_nom": 1.1994,
+          "med_R_pub": 1.345,
+          "med_R_resc_mult": 1.338,
+          "med_R_resc_direct": 1.327
+        },
+        "spearman_Rpub_over_Rnom_vs_inc_all": {
+          "rho": -0.1845,
+          "p": 0.0074
+        },
+        "spearman_Rpub_over_Rnom_vs_inc_lt45": {
+          "rho": -0.2789,
+          "p": 0.0012
+        },
+        "spearman_Rpub_over_Rnom_vs_inc_gt45": {
+          "rho": 0.2384,
+          "p": 0.0355
+        },
+        "spearman_RbarTab1_over_RbarNom_vs_inc": {
+          "rho": -0.6192,
+          "p": 0.0
+        },
+        "joint_mc_vs_pure_folded_angle_median_rel_diff": {
+          "median": -0.0041,
+          "iqr": [
+            -0.0118,
+            -0.0007
+          ]
+        },
+        "all_obs_over_pub_mc_med": 0.9837,
+        "exact_wrapped_normal_cdf_check": {
+          "spearman_vs_Rpub_over_Rnom": {
+            "rho": 0.9026,
+            "p": 4.6e-78
+          },
+          "med_all210": 0.9983,
+          "med_convex_lt_phistar": 0.9273,
+          "med_concave_strip_phistar_to_45": 0.9822,
+          "med_major_lt45": 0.9337,
+          "med_minor_gt45": 1.0282
+        }
+      },
+      "cross_catalog_e_pabar_vs_garma22_N37": {
+        "N": 37,
+        "g23_e_pabar_med_deg": 79.63,
+        "g23_e_pabar_div_rad2deg_med_deg": 1.39,
+        "g22_e_pabar_med_deg": 1.96,
+        "abs_dPA_bar_g23_vs_g22_med_deg": 5.04,
+        "med_ratio_g23_over_g22": 42.61,
+        "med_ratio_g23_div_rad2deg_over_g22": 0.74
+      },
+      "rescaling_sensitivity_grid": {
+        "div_rad2deg": {
+          "mult_med_R": 1.682,
+          "mult_logmean_R": 1.76,
+          "direct_med_R": 1.756,
+          "direct_logmean_R": 1.787
+        },
+        "uniform_0deg": {
+          "mult_med_R": 1.685,
+          "mult_logmean_R": 1.76,
+          "direct_med_R": 1.757,
+          "direct_logmean_R": 1.786
+        },
+        "uniform_2deg": {
+          "mult_med_R": 1.686,
+          "mult_logmean_R": 1.76,
+          "direct_med_R": 1.756,
+          "direct_logmean_R": 1.787
+        },
+        "uniform_5deg": {
+          "mult_med_R": 1.684,
+          "mult_logmean_R": 1.761,
+          "direct_med_R": 1.757,
+          "direct_logmean_R": 1.787
+        },
+        "uniform_10deg": {
+          "mult_med_R": 1.681,
+          "mult_logmean_R": 1.761,
+          "direct_med_R": 1.755,
+          "direct_logmean_R": 1.788
         }
       },
       "nan_R_fov_right_censoring_audit": {
@@ -7836,13 +8306,13 @@
         "mu_post_mean": 0.2278,
         "mu_post_sd": 0.0235
       },
-      "Geron23_mult_alpha_fix_lt_third": {
+      "Geron23_mult_alpha_resc_lt_third": {
         "N": 121,
         "R_geom_post": 1.619,
         "mu_post_mean": 0.2092,
         "mu_post_sd": 0.0162
       },
-      "Geron23_direct_alpha_fix_lt_third": {
+      "Geron23_direct_alpha_resc_lt_third": {
         "N": 121,
         "R_geom_post": 1.651,
         "mu_post_mean": 0.2178,
@@ -8476,7 +8946,7 @@
         }
       }
     },
-    "gof_and_deinflated_g23": {
+    "gof_and_rescaled_err_g23": {
       "hierarchical_gof_alpha_lt_third": {
         "Cuomo+20": {
           "N": 39,
@@ -8523,9 +8993,9 @@
           "h1_ppc_frac_ultra": 0.1408
         }
       },
-      "geron23_direct_deinflated_err_alpha_lt_third": {
+      "geron23_direct_rescaled_err_alpha_lt_third": {
         "N": 122,
-        "med_sig_log_deinf": 0.0891,
+        "med_sig_log_rescaled": 0.0891,
         "R_geom_post": 1.68,
         "mu_post_mean": 0.2252,
         "mu_post_sd": 0.0153,
@@ -8887,5 +9357,5 @@
       }
     }
   },
-  "runtime_sec": 24.5
+  "runtime_sec": 25.88
 }

@@ -10,7 +10,8 @@ Modules:
   1. Multi-pipeline paired galaxy-by-galaxy decomposition of
        Delta ln(R) = Delta ln(V_c) - Delta ln(Omega_p) - Delta ln(R_bar) + delta_MC
      across all 9 overlapping MaNGA/CALIFA catalog pairs, internal Guo+19/Garma+20/
-     Garma+22 switches, Geron+23 e_PAbar double-rad2deg forensic audit, exact
+     Garma+22 switches, Geron+23 e_PAbar error-propagation audit and
+     hypothesized extra-rad2deg rescaling sensitivity test, exact
      overlap-bridge separation, and joint 4-pipeline MaNGA TWFE network with
      Huber/LOO robustness and empirical inter-pipeline sigma_sys.
   2. Empirical error-scaling (sigma_Om ~ Om^beta), quality-cut censoring audit
@@ -524,6 +525,38 @@ def paired_decomp_stats(pairs, label, rng, B_boot=10000):
             p_ttest=round(p_t, 5) if math.isfinite(p_t) else None,
         )
 
+    # Exact additive mean decomposition (including delta_MC) vs non-additive separate medians
+    m_pub = float(np.mean(d_Rpub))
+    m_imp = float(np.mean(d_Rimp))
+    m_vc = float(np.mean(d_Vc))
+    m_nom = float(np.mean(-d_Om))
+    m_nrb = float(np.mean(-d_Rbar))
+    m_rcr = float(np.mean(d_Rcr))
+    m_mc = float(np.mean(d_MC))
+    assert abs(m_pub - (m_vc + m_nom + m_nrb + m_mc)) < 1e-12
+    assert abs(m_imp - (m_vc + m_nom + m_nrb)) < 1e-12
+    med_pub = float(np.median(d_Rpub))
+    med_sum4 = float(np.median(d_Vc) + np.median(-d_Om) + np.median(-d_Rbar) + np.median(d_MC))
+    additive_decomp = dict(
+        mean_d_ln_R_pub=round(m_pub, 4),
+        mean_d_ln_R_impl=round(m_imp, 4),
+        mean_d_ln_Vc_impl=round(m_vc, 4),
+        mean_neg_d_ln_Om=round(m_nom, 4),
+        mean_neg_d_ln_Rbar=round(m_nrb, 4),
+        mean_d_ln_Rcr=round(m_rcr, 4),
+        mean_d_ln_MC_resid=round(m_mc, 4),
+        share_neg_d_ln_Rbar_of_pub_mean=round(m_nrb / m_pub, 4) if abs(m_pub) > 1e-9 else None,
+        share_neg_d_ln_Om_of_pub_mean=round(m_nom / m_pub, 4) if abs(m_pub) > 1e-9 else None,
+        share_d_ln_Vc_of_pub_mean=round(m_vc / m_pub, 4) if abs(m_pub) > 1e-9 else None,
+        share_d_ln_Rcr_of_pub_mean=round(m_rcr / m_pub, 4) if abs(m_pub) > 1e-9 else None,
+        share_d_ln_MC_of_pub_mean=round(m_mc / m_pub, 4) if abs(m_pub) > 1e-9 else None,
+        share_neg_d_ln_Rbar_of_impl_mean=round(m_nrb / m_imp, 4) if abs(m_imp) > 1e-9 else None,
+        share_d_ln_Rcr_of_impl_mean=round(m_rcr / m_imp, 4) if abs(m_imp) > 1e-9 else None,
+        ratio_separate_medians_neg_dRbar_over_dRpub=round(float(np.median(-d_Rbar)) / med_pub, 4) if abs(med_pub) > 1e-9 else None,
+        sum_of_4_component_medians=round(med_sum4, 4),
+        median_nonadditivity_residual=round(med_pub - med_sum4, 4),
+    )
+
     # Exact variance/covariance decomposition of d_Rimp = d_Vc + (-d_Om) + (-d_Rbar)
     var_decomp = {}
     if N >= 4:
@@ -558,6 +591,7 @@ def paired_decomp_stats(pairs, label, rng, B_boot=10000):
         A_med_Vc=round(float(np.median(Vca)), 1), B_med_Vc=round(float(np.median(Vcb)), 1),
         A_med_Rcr=round(float(np.median(Rca)), 2), B_med_Rcr=round(float(np.median(Rcb)), 2),
         components=comps,
+        additive_mean_decomposition=additive_decomp,
         variance_decomposition=var_decomp,
     )
     c = comps
@@ -762,8 +796,8 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
         ),
     )
 
-    # Forensic Audit of Geron+23 Table 1 e_PAbar double-rad2deg bug & MC reconstruction
-    print("\n  --- Forensic Audit: Geron+23 Table 1 e_PAbar Unit-Conversion Bug (N=210) ---")
+    # Audit of Geron+23 Table 1 e_PAbar error propagation & hypothesized extra-rad2deg rescaling sensitivity test
+    print("\n  --- Audit: Geron+23 Table 1 e_PAbar Error Propagation & Rescaling Sensitivity Test (N=210) ---")
     g23_valid = [r for r in geron if math.isfinite(r["R"]) and r["R"] > 0]
     epab_arr = np.array([r["e_pa_bar_deg"] for r in g23_valid])
     R_pub_g = np.array([r["R"] for r in g23_valid])
@@ -779,48 +813,48 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
     R_nom_g = rcr_g / rbar_nom_g
 
     def run_geron_mc_recon(n_iter):
-        R_bug = np.empty(len(g23_valid))
-        R_fix_direct = np.empty(len(g23_valid))
-        R_fix_mult = np.empty(len(g23_valid))
-        frac_eRb_fix = np.empty(len(g23_valid))
-        frac_eRb_bug = np.empty(len(g23_valid))
+        R_pub_mc = np.empty(len(g23_valid))
+        R_resc_direct = np.empty(len(g23_valid))
+        R_resc_mult = np.empty(len(g23_valid))
+        frac_eRb_resc = np.empty(len(g23_valid))
+        frac_eRb_pub_mc = np.empty(len(g23_valid))
         for k, r in enumerate(g23_valid):
             inc_s = np.deg2rad(np.clip(rng.normal(r["inc_deg"], r["e_inc_deg"], n_iter), 1.0, 88.0))
             pa_s = rng.normal(r["pa_disc_deg"], r["e_pa_disc_deg"], n_iter)
             rb_s = np.maximum(0.1, rng.normal(r["Rbar_as"], r["e_Rbar_as"], n_iter))
-            dphi_bug = np.deg2rad(rng.normal(r["pa_bar_deg"], r["e_pa_bar_deg"], n_iter) - pa_s)
-            dphi_fix = np.deg2rad(rng.normal(r["pa_bar_deg"], r["e_pa_bar_deg"] / (180.0 / math.pi), n_iter) - pa_s)
-            dep_bug = np.sqrt(np.cos(dphi_bug) ** 2 + (np.sin(dphi_bug) / np.cos(inc_s)) ** 2)
-            dep_fix = np.sqrt(np.cos(dphi_fix) ** 2 + (np.sin(dphi_fix) / np.cos(inc_s)) ** 2)
-            rb_bug_arr = rb_s * scale_g[k] * dep_bug
-            rb_fix_arr = rb_s * scale_g[k] * dep_fix
-            med_rb_bug = float(np.median(rb_bug_arr))
-            med_rb_fix = float(np.median(rb_fix_arr))
-            frac_eRb_bug[k] = 0.5 * (float(np.percentile(rb_bug_arr, 84)) - float(np.percentile(rb_bug_arr, 16))) / med_rb_bug
-            frac_eRb_fix[k] = 0.5 * (float(np.percentile(rb_fix_arr, 84)) - float(np.percentile(rb_fix_arr, 16))) / med_rb_fix
-            R_bug[k] = r["Rcr_kpc"] / med_rb_bug
-            R_fix_direct[k] = r["Rcr_kpc"] / med_rb_fix
-            # Pure multiplicative deprojection-only correction removing ratio-of-medians offset
-            R_fix_mult[k] = r["R"] * (med_rb_bug / med_rb_fix)
-        return R_bug, R_fix_direct, R_fix_mult, frac_eRb_fix, frac_eRb_bug
+            dphi_pub = np.deg2rad(rng.normal(r["pa_bar_deg"], r["e_pa_bar_deg"], n_iter) - pa_s)
+            dphi_resc = np.deg2rad(rng.normal(r["pa_bar_deg"], r["e_pa_bar_deg"] / (180.0 / math.pi), n_iter) - pa_s)
+            dep_pub = np.sqrt(np.cos(dphi_pub) ** 2 + (np.sin(dphi_pub) / np.cos(inc_s)) ** 2)
+            dep_resc = np.sqrt(np.cos(dphi_resc) ** 2 + (np.sin(dphi_resc) / np.cos(inc_s)) ** 2)
+            rb_pub_arr = rb_s * scale_g[k] * dep_pub
+            rb_resc_arr = rb_s * scale_g[k] * dep_resc
+            med_rb_pub = float(np.median(rb_pub_arr))
+            med_rb_resc = float(np.median(rb_resc_arr))
+            frac_eRb_pub_mc[k] = 0.5 * (float(np.percentile(rb_pub_arr, 84)) - float(np.percentile(rb_pub_arr, 16))) / med_rb_pub
+            frac_eRb_resc[k] = 0.5 * (float(np.percentile(rb_resc_arr, 84)) - float(np.percentile(rb_resc_arr, 16))) / med_rb_resc
+            R_pub_mc[k] = r["Rcr_kpc"] / med_rb_pub
+            R_resc_direct[k] = r["Rcr_kpc"] / med_rb_resc
+            # Pure multiplicative deprojection-only sensitivity scaling removing ratio-of-medians offset
+            R_resc_mult[k] = r["R"] * (med_rb_pub / med_rb_resc)
+        return R_pub_mc, R_resc_direct, R_resc_mult, frac_eRb_resc, frac_eRb_pub_mc
 
     # Convergence check across n_iter = 1000, 5000, 10000
     g23_mc_conv = {}
-    R_mc_bug, R_mc_fix_direct, R_mc_fix_mult, frac_eRb_fix_5k, frac_eRb_bug_5k = None, None, None, None, None
+    R_mc_pub, R_mc_resc_direct, R_mc_resc_mult, frac_eRb_resc_5k, frac_eRb_pub_5k = None, None, None, None, None
     for ni in (1000, 5000, 10000):
         rb_i, rfd_i, rfm_i, ferb_i, ferb_b_i = run_geron_mc_recon(ni)
         g23_mc_conv[str(ni)] = dict(
-            med_R_fix_mult=round(float(np.median(rfm_i)), 4),
-            logmean_R_fix_mult=round(float(10.0 ** np.mean(np.log10(rfm_i))), 4),
-            med_R_fix_direct=round(float(np.median(rfd_i)), 4),
-            logmean_R_fix_direct=round(float(10.0 ** np.mean(np.log10(rfd_i))), 4),
-            spearman_pub_vs_bug_over_nom=round(float(stats.spearmanr(R_pub_g / R_nom_g, rb_i / R_nom_g).statistic), 4),
+            med_R_resc_mult=round(float(np.median(rfm_i)), 4),
+            logmean_R_resc_mult=round(float(10.0 ** np.mean(np.log10(rfm_i))), 4),
+            med_R_resc_direct=round(float(np.median(rfd_i)), 4),
+            logmean_R_resc_direct=round(float(10.0 ** np.mean(np.log10(rfd_i))), 4),
+            spearman_pub_vs_pubmc_over_nom=round(float(stats.spearmanr(R_pub_g / R_nom_g, rb_i / R_nom_g).statistic), 4),
         )
         if ni == 5000:
-            R_mc_bug, R_mc_fix_direct, R_mc_fix_mult, frac_eRb_fix_5k, frac_eRb_bug_5k = rb_i, rfd_i, rfm_i, ferb_i, ferb_b_i
+            R_mc_pub, R_mc_resc_direct, R_mc_resc_mult, frac_eRb_resc_5k, frac_eRb_pub_5k = rb_i, rfd_i, rfm_i, ferb_i, ferb_b_i
 
-    rho_nom, p_nom = stats.spearmanr(R_pub_g / R_nom_g, R_mc_bug / R_nom_g)
-    rho_tab1, p_tab1 = stats.spearmanr(R_pub_g / (rcr_g / rbardp_tab1_g), R_mc_bug / (rcr_g / rbardp_tab1_g))
+    rho_nom, p_nom = stats.spearmanr(R_pub_g / R_nom_g, R_mc_pub / R_nom_g)
+    rho_tab1, p_tab1 = stats.spearmanr(R_pub_g / (rcr_g / rbardp_tab1_g), R_mc_pub / (rcr_g / rbardp_tab1_g))
     rho_inc, p_inc = stats.spearmanr(R_pub_g / (rcr_g / rbardp_tab1_g), np.rad2deg(inc_g))
     hi_i = np.rad2deg(inc_g) > 55.0
     hi_align = hi_i & (dphi_g_deg < 30.0)
@@ -831,39 +865,42 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
         e_pabar_percentiles_deg=[round(float(x), 2) for x in np.percentile(epab_arr, [5, 25, 50, 75, 90, 95, 100])],
         e_pabar_div_rad2deg=[round(float(x), 2) for x in np.percentile(epab_arr / (180.0 / math.pi), [5, 25, 50, 75, 90, 95, 100])],
         frac_e_pabar_gt_20deg=round(float(np.mean(epab_arr > 20.0)), 4),
+        frac_e_pabar_gt_90deg=round(float(np.mean(epab_arr > 90.0)), 4),
+        frac_e_pabar_gt_180deg=round(float(np.mean(epab_arr > 180.0)), 4),
         spearman_Rpub_over_Rtab1_vs_inc=dict(rho=round(float(rho_inc), 4), p=float(f"{p_inc:.2e}")),
         spearman_recon_vs_Rnom=dict(rho=round(float(rho_nom), 4), p=float(f"{p_nom:.2e}")),
         spearman_recon_vs_Rtab1_combined=dict(rho=round(float(rho_tab1), 4), p=float(f"{p_tab1:.2e}")),
-        med_abs_resid_vs_Rnom=round(float(np.median(np.abs(R_pub_g / R_nom_g - R_mc_bug / R_nom_g))), 4),
-        med_abs_resid_vs_Rtab1=round(float(np.median(np.abs(R_pub_g / (rcr_g / rbardp_tab1_g) - R_mc_bug / (rcr_g / rbardp_tab1_g)))), 4),
+        med_abs_resid_vs_Rnom=round(float(np.median(np.abs(R_pub_g / R_nom_g - R_mc_pub / R_nom_g))), 4),
+        med_abs_resid_vs_Rtab1=round(float(np.median(np.abs(R_pub_g / (rcr_g / rbardp_tab1_g) - R_mc_pub / (rcr_g / rbardp_tab1_g)))), 4),
         med_R_pub_over_Rnom=round(float(np.median(R_pub_g / R_nom_g)), 4),
         med_R_pub_over_Rtab1=round(float(np.median(R_pub_g / (rcr_g / rbardp_tab1_g))), 4),
         pop_published=dict(med_R=round(float(np.median(R_pub_g)), 3), logmean_R=round(float(10.0 ** np.mean(np.log10(R_pub_g))), 3), frac_slow=round(float(np.mean(R_pub_g > 1.4)), 3), frac_ultra=round(float(np.mean(R_pub_g < 1.0)), 3)),
-        pop_fixed_mult=dict(med_R=round(float(np.median(R_mc_fix_mult)), 3), logmean_R=round(float(10.0 ** np.mean(np.log10(R_mc_fix_mult))), 3), frac_slow=round(float(np.mean(R_mc_fix_mult > 1.4)), 3), frac_ultra=round(float(np.mean(R_mc_fix_mult < 1.0)), 3)),
-        pop_fixed_direct=dict(med_R=round(float(np.median(R_mc_fix_direct)), 3), logmean_R=round(float(10.0 ** np.mean(np.log10(R_mc_fix_direct))), 3), frac_slow=round(float(np.mean(R_mc_fix_direct > 1.4)), 3), frac_ultra=round(float(np.mean(R_mc_fix_direct < 1.0)), 3)),
-        pop_fixed_mult_strong_med=round(float(np.median(R_mc_fix_mult[strong_g])), 3),
-        pop_fixed_mult_weak_med=round(float(np.median(R_mc_fix_mult[~strong_g])), 3),
-        pop_fixed_direct_strong_med=round(float(np.median(R_mc_fix_direct[strong_g])), 3),
-        pop_fixed_direct_weak_med=round(float(np.median(R_mc_fix_direct[~strong_g])), 3),
-        high_i_gt55=dict(N=int(np.sum(hi_i)), med_R_pub=round(float(np.median(R_pub_g[hi_i])), 3), med_R_fix_mult=round(float(np.median(R_mc_fix_mult[hi_i])), 3), med_R_fix_direct=round(float(np.median(R_mc_fix_direct[hi_i])), 3), med_ratio_pub_nom=round(float(np.median((R_pub_g / R_nom_g)[hi_i])), 4)),
-        high_i_gt55_aligned_lt30=dict(N=int(np.sum(hi_align)), med_R_pub=round(float(np.median(R_pub_g[hi_align])), 3), med_R_fix_mult=round(float(np.median(R_mc_fix_mult[hi_align])), 3), med_R_fix_direct=round(float(np.median(R_mc_fix_direct[hi_align])), 3), med_ratio_pub_nom=round(float(np.median((R_pub_g / R_nom_g)[hi_align])), 4), pred_ratio_bug_nom=round(float(np.median((R_mc_bug / R_nom_g)[hi_align])), 4)),
+        pop_rescaled_mult=dict(med_R=round(float(np.median(R_mc_resc_mult)), 3), logmean_R=round(float(10.0 ** np.mean(np.log10(R_mc_resc_mult))), 3), frac_slow=round(float(np.mean(R_mc_resc_mult > 1.4)), 3), frac_ultra=round(float(np.mean(R_mc_resc_mult < 1.0)), 3)),
+        pop_rescaled_direct=dict(med_R=round(float(np.median(R_mc_resc_direct)), 3), logmean_R=round(float(10.0 ** np.mean(np.log10(R_mc_resc_direct))), 3), frac_slow=round(float(np.mean(R_mc_resc_direct > 1.4)), 3), frac_ultra=round(float(np.mean(R_mc_resc_direct < 1.0)), 3)),
+        pop_rescaled_mult_strong_med=round(float(np.median(R_mc_resc_mult[strong_g])), 3),
+        pop_rescaled_mult_weak_med=round(float(np.median(R_mc_resc_mult[~strong_g])), 3),
+        pop_rescaled_direct_strong_med=round(float(np.median(R_mc_resc_direct[strong_g])), 3),
+        pop_rescaled_direct_weak_med=round(float(np.median(R_mc_resc_direct[~strong_g])), 3),
+        high_i_gt55=dict(N=int(np.sum(hi_i)), med_R_pub=round(float(np.median(R_pub_g[hi_i])), 3), med_R_resc_mult=round(float(np.median(R_mc_resc_mult[hi_i])), 3), med_R_resc_direct=round(float(np.median(R_mc_resc_direct[hi_i])), 3), med_ratio_pub_nom=round(float(np.median((R_pub_g / R_nom_g)[hi_i])), 4)),
+        high_i_gt55_aligned_lt30=dict(N=int(np.sum(hi_align)), med_R_pub=round(float(np.median(R_pub_g[hi_align])), 3), med_R_resc_mult=round(float(np.median(R_mc_resc_mult[hi_align])), 3), med_R_resc_direct=round(float(np.median(R_mc_resc_direct[hi_align])), 3), med_ratio_pub_nom=round(float(np.median((R_pub_g / R_nom_g)[hi_align])), 4), pred_ratio_pub_mc_nom=round(float(np.median((R_mc_pub / R_nom_g)[hi_align])), 4)),
         inclination_invariance=dict(
             spearman_Rpub_vs_inc=sp_corr(R_pub_g, np.rad2deg(inc_g)),
-            spearman_Rfix_mult_vs_inc=sp_corr(R_mc_fix_mult, np.rad2deg(inc_g)),
-            spearman_Rfix_direct_vs_inc=sp_corr(R_mc_fix_direct, np.rad2deg(inc_g)),
+            spearman_Rresc_mult_vs_inc=sp_corr(R_mc_resc_mult, np.rad2deg(inc_g)),
+            spearman_Rresc_direct_vs_inc=sp_corr(R_mc_resc_direct, np.rad2deg(inc_g)),
         ),
         mc_convergence=g23_mc_conv,
     )
-    # Empirical confirmation of both e_PAbar error-inflation channels:
-    # (1) e_R/R inflation from bugged Gadotti deprojection; (2) partial corr(eOm/Om, e_PAbar | Rbar, bar_type) via get_pseudo_slits
+    # Diagnostics of e_PAbar propagation channels:
+    # (1) e_R/R inflation from MC Gadotti deprojection;
+    # (2) indirect cross-galaxy partial correlation of (eOm/Om, e_PAbar) -- distinct from a direct get_pseudo_slits rerun test
     eR_over_R_g = np.array([0.5 * (r["e_R_lo"] + r["e_R_hi"]) / r["R"] for r in g23_valid])
     f_rc_g = np.array([0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"]) / r["Rcr_kpc"] for r in g23_valid])
     f_rb_t1_g = np.array([r["e_Rbar_kpc"] / r["Rbar_kpc"] for r in g23_valid])
     f_om_g = np.array([0.5 * (r["e_Om_lo"] + r["e_Om_hi"]) / r["Om_kms_kpc"] for r in g23_valid])
     alpha_t1_g = np.hypot(f_rb_t1_g, f_rc_g)
-    alpha_bug_g = np.hypot(frac_eRb_bug_5k, f_rc_g)
-    rho_ex, p_ex = stats.spearmanr(eR_over_R_g - alpha_t1_g, alpha_bug_g - alpha_t1_g)
-    # Partial rank correlation of (eOm/Om, e_PAbar) controlling for (Rbar_kpc, bar_type)
+    alpha_pub_mc_g = np.hypot(frac_eRb_pub_5k, f_rc_g)
+    rho_ex, p_ex = stats.spearmanr(eR_over_R_g - alpha_t1_g, alpha_pub_mc_g - alpha_t1_g)
+    # Indirect partial rank correlation of (eOm/Om, e_PAbar) controlling for (Rbar_kpc, bar_type) and expanded covariates
     def rank_resid(y_v, covs):
         yr = stats.rankdata(y_v)
         Xr = np.column_stack([np.ones(len(y_v))] + [stats.rankdata(c) for c in covs])
@@ -871,34 +908,219 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
     r_fom = rank_resid(f_om_g, [rbardp_tab1_g, (~strong_g).astype(float)])
     r_epab = rank_resid(epab_arr, [rbardp_tab1_g, (~strong_g).astype(float)])
     pr_slit, pp_slit = stats.pearsonr(r_fom, r_epab)
+    z_g23 = np.array([r["z"] for r in g23_valid])
+    epa_disc_g23 = np.array([r["e_pa_disc_deg"] for r in g23_valid])
+    einc_g23 = np.array([r["e_inc_deg"] for r in g23_valid])
+    rbar_as_g23 = np.array([r["Rbar_as"] for r in g23_valid])
+    frb_as_g23 = np.array([r["e_Rbar_as"] / r["Rbar_as"] for r in g23_valid])
+    sin_dphi_g23 = np.abs(np.sin(np.deg2rad(dphi_g_deg)))
+    covs_exp = [rbardp_tab1_g, (~strong_g).astype(float), np.rad2deg(inc_g), dphi_g_deg, z_g23, epa_disc_g23, einc_g23, frb_as_g23]
+    pr_slit_exp, pp_slit_exp = stats.pearsonr(rank_resid(f_om_g, covs_exp), rank_resid(epab_arr, covs_exp))
+    covs_ang = [rbar_as_g23, sin_dphi_g23, (~strong_g).astype(float), np.rad2deg(inc_g), epa_disc_g23]
+    pr_slit_ang, pp_slit_ang = stats.pearsonr(rank_resid(f_om_g, covs_ang), rank_resid(epab_arr, covs_ang))
+    q25_ep, q75_ep = np.percentile(epab_arr, [25, 75])
     rho_37_slit, p_37_slit = stats.spearmanr(np.abs(d_Om37), np.array([g23_m[g]["e_pa_bar_deg"] for g in ids37]))
     geron_forensic["error_inflation_and_slit_channel"] = dict(
         med_eR_over_R_pub=round(float(np.median(eR_over_R_g)), 3),
         med_alpha_tab1=round(float(np.median(alpha_t1_g)), 3),
-        med_alpha_pred_bug=round(float(np.median(alpha_bug_g)), 3),
+        med_alpha_pred_pub_mc=round(float(np.median(alpha_pub_mc_g)), 3),
         spearman_excess_eR_vs_pred=dict(rho=round(float(rho_ex), 4), p=float(f"{p_ex:.2e}")),
         spearman_eOm_vs_ePAbar=dict(rho=round(float(stats.spearmanr(f_om_g, epab_arr).statistic), 4), p=float(f"{stats.spearmanr(f_om_g, epab_arr).pvalue:.2e}")),
         partial_corr_eOm_vs_ePAbar_given_Rbar_btype=dict(r=round(float(pr_slit), 4), p=round(float(pp_slit), 4)),
+        partial_corr_eOm_vs_ePAbar_expanded_covs=dict(r=round(float(pr_slit_exp), 4), p=round(float(pp_slit_exp), 4)),
+        partial_corr_eOm_vs_ePAbar_angsize_sin_covs=dict(r=round(float(pr_slit_ang), 4), p=round(float(pp_slit_ang), 4)),
+        confounding_diagnostics=dict(
+            spearman_ePAbar_vs_Rbar_as=dict(rho=round(float(stats.spearmanr(epab_arr, rbar_as_g23).statistic), 4), p=float(f"{stats.spearmanr(epab_arr, rbar_as_g23).pvalue:.2e}")),
+            spearman_ePAbar_vs_frac_eRbar_as=dict(rho=round(float(stats.spearmanr(epab_arr, frb_as_g23).statistic), 4), p=float(f"{stats.spearmanr(epab_arr, frb_as_g23).pvalue:.2e}")),
+            spearman_eOm_vs_Rbar_as=dict(rho=round(float(stats.spearmanr(f_om_g, rbar_as_g23).statistic), 4), p=float(f"{stats.spearmanr(f_om_g, rbar_as_g23).pvalue:.2e}")),
+            weak_bar_frac_q1_vs_q4_ePAbar=[round(float(np.mean(~strong_g[epab_arr <= q25_ep])), 3), round(float(np.mean(~strong_g[epab_arr >= q75_ep])), 3)],
+            med_frac_eRbar_as=round(float(np.median(frb_as_g23)), 4),
+            isotropic_ds9_pred_ePAbar_deg_med=round(float(np.median((180.0 / math.pi) * frb_as_g23)), 2),
+        ),
         spearman_37gal_absdlnOm_vs_ePAbar=dict(rho=round(float(rho_37_slit), 4), p=round(float(p_37_slit), 4)),
+        interpretation_note="Indirect cross-galaxy association consistent with either slit perturbation or shared bar-morphology/angular-size/SN confounders; not a direct test of get_pseudo_slits (which requires spaxel-level reruns on raw MaNGA datacubes).",
     )
+    # Periodic slit-perturbation saturation diagnostic: exact analytical Fourier SD(|sin(PA_bar_temp - PA_disc)|) vs e_PAbar (zero MC noise)
+    dphi_raw_rad = np.deg2rad([r["pa_bar_deg"] - r["pa_disc_deg"] for r in g23_valid])
+    sig_epab_rad = np.deg2rad(epab_arr)
+    ks_f = np.arange(1, 200, dtype=float)[:, None]
+    e_abs_sin = (2.0 / math.pi) - (4.0 / math.pi) * np.sum(
+        np.exp(-2.0 * (ks_f ** 2) * (sig_epab_rad[None, :] ** 2)) * np.cos(2.0 * ks_f * dphi_raw_rad[None, :]) / (4.0 * ks_f ** 2 - 1.0),
+        axis=0,
+    )
+    e_sq_sin = 0.5 * (1.0 - np.exp(-2.0 * sig_epab_rad ** 2) * np.cos(2.0 * dphi_raw_rad))
+    sd_sin_dpa = np.round(np.sqrt(np.maximum(0.0, e_sq_sin - e_abs_sin ** 2)), 6)
+    pr_sd, pp_sd = stats.pearsonr(rank_resid(f_om_g, [rbardp_tab1_g, (~strong_g).astype(float)]), rank_resid(sd_sin_dpa, [rbardp_tab1_g, (~strong_g).astype(float)]))
+    pr_ep_g_sd, pp_ep_g_sd = stats.pearsonr(rank_resid(f_om_g, [sd_sin_dpa, rbardp_tab1_g, (~strong_g).astype(float)]), rank_resid(epab_arr, [sd_sin_dpa, rbardp_tab1_g, (~strong_g).astype(float)]))
+    pr_sd_g_ep, pp_sd_g_ep = stats.pearsonr(rank_resid(f_om_g, [epab_arr, rbardp_tab1_g, (~strong_g).astype(float)]), rank_resid(sd_sin_dpa, [epab_arr, rbardp_tab1_g, (~strong_g).astype(float)]))
+    pr_ep_g_sd_exp, pp_ep_g_sd_exp = stats.pearsonr(rank_resid(f_om_g, [sd_sin_dpa] + covs_exp), rank_resid(epab_arr, [sd_sin_dpa] + covs_exp))
+    pr_sd_g_ep_exp, pp_sd_g_ep_exp = stats.pearsonr(rank_resid(f_om_g, [epab_arr] + covs_exp), rank_resid(sd_sin_dpa, [epab_arr] + covs_exp))
+    m_unsat90 = epab_arr < 90.0
+    m_sat90 = epab_arr >= 90.0
+    pr_u90, pp_u90 = stats.pearsonr(rank_resid(f_om_g[m_unsat90], [rbardp_tab1_g[m_unsat90], (~strong_g[m_unsat90]).astype(float)]), rank_resid(epab_arr[m_unsat90], [rbardp_tab1_g[m_unsat90], (~strong_g[m_unsat90]).astype(float)]))
+    pr_s90, pp_s90 = stats.pearsonr(rank_resid(f_om_g[m_sat90], [rbardp_tab1_g[m_sat90], (~strong_g[m_sat90]).astype(float)]), rank_resid(epab_arr[m_sat90], [rbardp_tab1_g[m_sat90], (~strong_g[m_sat90]).astype(float)]))
+    q_edges = np.percentile(epab_arr, [0, 25, 50, 75, 100])
+    q_med_fom, q_med_rbas, q_weak_fr, q_med_sd = [], [], [], []
+    for qi in range(4):
+        mq = (epab_arr >= q_edges[qi]) & (epab_arr <= q_edges[qi + 1] if qi == 3 else epab_arr < q_edges[qi + 1])
+        q_med_fom.append(round(float(np.median(f_om_g[mq])), 3))
+        q_med_rbas.append(round(float(np.median(rbar_as_g23[mq])), 2))
+        q_weak_fr.append(round(float(np.mean(~strong_g[mq])), 3))
+        q_med_sd.append(round(float(np.median(sd_sin_dpa[mq])), 3))
+    geron_forensic["error_inflation_and_slit_channel"]["slit_saturation_diagnostic"] = dict(
+        method="exact_fourier_analytical_6dp_ties",
+        uniform_sd_sin_limit=round(math.sqrt(0.5 - (2.0 / math.pi) ** 2), 4),
+        quartile_edges_deg=[round(float(x), 1) for x in q_edges],
+        quartile_med_eOm_over_Om=q_med_fom,
+        quartile_med_Rbar_as=q_med_rbas,
+        quartile_weak_bar_frac=q_weak_fr,
+        quartile_med_sd_sin_dpa=q_med_sd,
+        partial_corr_eOm_vs_sd_sin_dpa_given_Rbar_btype=dict(r=round(float(pr_sd), 4), p=round(float(pp_sd), 4)),
+        partial_corr_eOm_vs_ePAbar_given_sd_sin_dpa_Rbar_btype=dict(r=round(float(pr_ep_g_sd), 4), p=round(float(pp_ep_g_sd), 4)),
+        partial_corr_eOm_vs_sd_sin_dpa_given_ePAbar_Rbar_btype=dict(r=round(float(pr_sd_g_ep), 4), p=round(float(pp_sd_g_ep), 4)),
+        partial_corr_eOm_vs_ePAbar_given_sd_sin_dpa_expanded=dict(r=round(float(pr_ep_g_sd_exp), 4), p=round(float(pp_ep_g_sd_exp), 4)),
+        partial_corr_eOm_vs_sd_sin_dpa_given_ePAbar_expanded=dict(r=round(float(pr_sd_g_ep_exp), 4), p=round(float(pp_sd_g_ep_exp), 4)),
+        unsat_lt90_partial_given_Rbar_btype=dict(N=int(np.sum(m_unsat90)), r=round(float(pr_u90), 4), p=round(float(pp_u90), 4)),
+        sat_ge90_partial_given_Rbar_btype=dict(N=int(np.sum(m_sat90)), r=round(float(pr_s90), 4), p=round(float(pp_s90), 4)),
+    )
+
+    # Opposite-sign bias & concave-strip check (folded-angle median identity vs local convexity) & rescaling sensitivity grid
+    phi_star_deg = np.rad2deg(np.arcsin(np.sqrt(np.cos(inc_g) / (1.0 + np.cos(inc_g)))))
+    m_convex = dphi_g_deg < phi_star_deg
+    m_concave_lt45 = (dphi_g_deg >= phi_star_deg) & (dphi_g_deg < 45.0)
+    m_lt45 = dphi_g_deg < 45.0
+    m_gt45 = dphi_g_deg > 45.0
+    hi_min45 = hi_i & m_gt45
+    hi_min60 = hi_i & (dphi_g_deg > 60.0)
+    def _regime_summ(mask):
+        obs = (R_pub_g / R_nom_g)[mask]
+        pred = (R_mc_pub / R_nom_g)[mask]
+        pw = float(stats.wilcoxon(np.log(obs), alternative="two-sided").pvalue) if int(np.sum(mask)) >= 5 else float("nan")
+        return dict(
+            N=int(np.sum(mask)),
+            med_ratio_pub_nom=round(float(np.median(obs)), 4),
+            frac_lt_1=round(float(np.mean(obs < 1.0)), 4),
+            p_wilcoxon=float(f"{pw:.2e}") if math.isfinite(pw) else None,
+            pred_ratio_pub_mc_nom=round(float(np.median(pred)), 4),
+            med_R_pub=round(float(np.median(R_pub_g[mask])), 3),
+            med_R_resc_mult=round(float(np.median(R_mc_resc_mult[mask])), 3),
+            med_R_resc_direct=round(float(np.median(R_mc_resc_direct[mask])), 3),
+        )
+    geron_forensic["angle_regime_opposite_sign_check"] = dict(
+        frac_abs_dphi_lt_45=round(float(np.mean(m_lt45)), 4),
+        isotropic_expected_frac_lt_45=round(float(np.mean((2.0 / math.pi) * np.arctan(1.0 / np.cos(inc_g)))), 4),
+        inflection_angle_deg_at_i60=round(math.degrees(math.asin(math.sqrt(0.5 / 1.5))), 2),
+        convex_core_lt_phistar=_regime_summ(m_convex),
+        concave_strip_phistar_to_45=_regime_summ(m_concave_lt45),
+        abs_dphi_lt_45=_regime_summ(m_lt45),
+        abs_dphi_gt_45=_regime_summ(m_gt45),
+        high_i_gt55_minor_gt45=_regime_summ(hi_min45),
+        high_i_gt55_minor_gt60=_regime_summ(hi_min60),
+        spearman_Rpub_over_Rnom_vs_inc_all=sp_corr(R_pub_g / R_nom_g, np.rad2deg(inc_g)),
+        spearman_Rpub_over_Rnom_vs_inc_lt45=sp_corr((R_pub_g / R_nom_g)[m_lt45], np.rad2deg(inc_g)[m_lt45]),
+        spearman_Rpub_over_Rnom_vs_inc_gt45=sp_corr((R_pub_g / R_nom_g)[m_gt45], np.rad2deg(inc_g)[m_gt45]),
+        spearman_RbarTab1_over_RbarNom_vs_inc=sp_corr(rbardp_tab1_g / rbar_nom_g, np.rad2deg(inc_g)),
+    )
+    # Sensitivity grid over alternative assumed small true e_PAbar & folded-angle median agreement (independent local RNG)
+    rng_g23_sens = np.random.default_rng(20270101)
+    sens_grid = {}
+    med_rb_pub_s = np.empty(len(g23_valid))
+    fold_diff_s = np.empty(len(g23_valid))
+    pure_fold_rat_s = np.empty(len(g23_valid))
+    for k, r in enumerate(g23_valid):
+        inc_s = np.deg2rad(np.clip(rng_g23_sens.normal(r["inc_deg"], r["e_inc_deg"], 5000), 1.0, 88.0))
+        pa_s = rng_g23_sens.normal(r["pa_disc_deg"], r["e_pa_disc_deg"], 5000)
+        rb_s = np.maximum(0.1, rng_g23_sens.normal(r["Rbar_as"], r["e_Rbar_as"], 5000))
+        dp_deg_s = rng_g23_sens.normal(r["pa_bar_deg"], r["e_pa_bar_deg"], 5000) - pa_s
+        psi_s = np.deg2rad(np.minimum(np.mod(dp_deg_s, 180.0), 180.0 - np.mod(dp_deg_s, 180.0)))
+        med_rb_pub_s[k] = float(np.median(rb_s * scale_g[k] * np.sqrt(np.cos(psi_s) ** 2 + (np.sin(psi_s) / np.cos(inc_s)) ** 2)))
+        f_med_psi = math.sqrt(math.cos(float(np.median(psi_s))) ** 2 + (math.sin(float(np.median(psi_s))) / math.cos(inc_g[k])) ** 2)
+        med_fold_only = r["Rbar_as"] * scale_g[k] * f_med_psi
+        fold_diff_s[k] = med_rb_pub_s[k] / med_fold_only - 1.0
+        pure_fold_rat_s[k] = dep_nom_g[k] / f_med_psi
+    geron_forensic["angle_regime_opposite_sign_check"]["joint_mc_vs_pure_folded_angle_median_rel_diff"] = dict(
+        median=round(float(np.median(fold_diff_s)), 4),
+        iqr=[round(float(np.percentile(fold_diff_s, 25)), 4), round(float(np.percentile(fold_diff_s, 75)), 4)],
+    )
+    geron_forensic["angle_regime_opposite_sign_check"]["concave_strip_phistar_to_45"]["pure_folded_f_nom_over_f_medpsi_med"] = round(float(np.median(pure_fold_rat_s[m_concave_lt45])), 4)
+    geron_forensic["angle_regime_opposite_sign_check"]["concave_strip_phistar_to_45"]["obs_over_pub_mc_med"] = round(float(np.median((R_pub_g / R_mc_pub)[m_concave_lt45])), 4)
+    geron_forensic["angle_regime_opposite_sign_check"]["all_obs_over_pub_mc_med"] = round(float(np.median(R_pub_g / R_mc_pub)), 4)
+    # Exact zero-MC-noise wrapped-normal CDF median check across all 210 galaxies
+    sig_eff_deg = np.hypot(epab_arr, epa_disc_g23)
+    psi_med_exact = np.empty(len(g23_valid))
+    for k in range(len(g23_valid)):
+        sd_k = float(sig_eff_deg[k])
+        ph_k = float(dphi_g_deg[k])
+        if sd_k <= 1e-9:
+            psi_med_exact[k] = ph_k
+        else:
+            K_w = max(10, int(math.ceil((8.0 * sd_k + 180.0) / 180.0)))
+            ks_w = np.arange(-K_w, K_w + 1, dtype=float) * 180.0
+            psi_med_exact[k] = optimize.brentq(
+                lambda m: float(np.sum(stats.norm.cdf((ks_w + m - ph_k) / sd_k) - stats.norm.cdf((ks_w - m - ph_k) / sd_k))) - 0.5,
+                0.0, 90.0, xtol=1e-13,
+            )
+    f_med_exact = np.sqrt(np.cos(np.deg2rad(psi_med_exact)) ** 2 + (np.sin(np.deg2rad(psi_med_exact)) / np.cos(inc_g)) ** 2)
+    rat_exact_wn = dep_nom_g / f_med_exact
+    rho_wn, p_wn = stats.spearmanr(R_pub_g / R_nom_g, rat_exact_wn)
+    geron_forensic["angle_regime_opposite_sign_check"]["exact_wrapped_normal_cdf_check"] = dict(
+        spearman_vs_Rpub_over_Rnom=dict(rho=round(float(rho_wn), 4), p=float(f"{p_wn:.2e}")),
+        med_all210=round(float(np.median(rat_exact_wn)), 4),
+        med_convex_lt_phistar=round(float(np.median(rat_exact_wn[m_convex])), 4),
+        med_concave_strip_phistar_to_45=round(float(np.median(rat_exact_wn[m_concave_lt45])), 4),
+        med_major_lt45=round(float(np.median(rat_exact_wn[m_lt45])), 4),
+        med_minor_gt45=round(float(np.median(rat_exact_wn[m_gt45])), 4),
+    )
+    # Direct cross-catalog e_PAbar benchmark against Garma+22 on the 37 identical shared MaNGA galaxies
+    ep23_37 = np.array([g23_m[g]["e_pa_bar_deg"] for g in ids37])
+    ep22_37 = np.array([g22_m[g]["e_pa_bar_deg"] for g in ids37])
+    dpbar_37 = np.abs(((np.array([g23_m[g]["pa_bar_deg"] - g22_m[g]["pa_bar_deg"] for g in ids37]) + 90.0) % 180.0) - 90.0)
+    geron_forensic["cross_catalog_e_pabar_vs_garma22_N37"] = dict(
+        N=len(ids37),
+        g23_e_pabar_med_deg=round(float(np.median(ep23_37)), 2),
+        g23_e_pabar_div_rad2deg_med_deg=round(float(np.median(ep23_37 / (180.0 / math.pi))), 2),
+        g22_e_pabar_med_deg=round(float(np.median(ep22_37)), 2),
+        abs_dPA_bar_g23_vs_g22_med_deg=round(float(np.median(dpbar_37)), 2),
+        med_ratio_g23_over_g22=round(float(np.median(ep23_37 / ep22_37)), 2),
+        med_ratio_g23_div_rad2deg_over_g22=round(float(np.median((ep23_37 / (180.0 / math.pi)) / ep22_37)), 2),
+    )
+    for slbl, ep_val in [("div_rad2deg", None), ("uniform_0deg", 0.0), ("uniform_2deg", 2.0), ("uniform_5deg", 5.0), ("uniform_10deg", 10.0)]:
+        med_rb_s = np.empty(len(g23_valid))
+        for k, r in enumerate(g23_valid):
+            inc_s = np.deg2rad(np.clip(rng_g23_sens.normal(r["inc_deg"], r["e_inc_deg"], 5000), 1.0, 88.0))
+            pa_s = rng_g23_sens.normal(r["pa_disc_deg"], r["e_pa_disc_deg"], 5000)
+            rb_s = np.maximum(0.1, rng_g23_sens.normal(r["Rbar_as"], r["e_Rbar_as"], 5000))
+            sig_p = (r["e_pa_bar_deg"] / (180.0 / math.pi)) if ep_val is None else ep_val
+            dp_s = np.deg2rad(rng_g23_sens.normal(r["pa_bar_deg"], sig_p, 5000) - pa_s)
+            med_rb_s[k] = float(np.median(rb_s * scale_g[k] * np.sqrt(np.cos(dp_s) ** 2 + (np.sin(dp_s) / np.cos(inc_s)) ** 2)))
+        R_m_s = R_pub_g * (med_rb_pub_s / med_rb_s)
+        R_d_s = rcr_g / med_rb_s
+        sens_grid[slbl] = dict(
+            mult_med_R=round(float(np.median(R_m_s)), 3),
+            mult_logmean_R=round(float(10.0 ** np.mean(np.log10(R_m_s))), 3),
+            direct_med_R=round(float(np.median(R_d_s)), 3),
+            direct_logmean_R=round(float(10.0 ** np.mean(np.log10(R_d_s))), 3),
+        )
+    geron_forensic["rescaling_sensitivity_grid"] = sens_grid
     print(f"    e_PAbar median={geron_forensic['e_pabar_percentiles_deg'][2]} deg (max {geron_forensic['e_pabar_percentiles_deg'][-1]} deg); /57.3 -> med={geron_forensic['e_pabar_div_rad2deg'][2]} deg (max {geron_forensic['e_pabar_div_rad2deg'][-1]} deg)")
     print(f"    Unconfounded MC recon Spearman rho(vs R_nom)={rho_nom:.4f} (p={p_nom:.2e}); combined vs R_tab1 rho={rho_tab1:.4f} (p={p_tab1:.2e})")
-    print(f"    Population shift: pub med={geron_forensic['pop_published']['med_R']:.3f} (logm={geron_forensic['pop_published']['logmean_R']:.3f}, slow={geron_forensic['pop_published']['frac_slow']:.3f}) -> "
-          f"mult-fix med={geron_forensic['pop_fixed_mult']['med_R']:.3f} (logm={geron_forensic['pop_fixed_mult']['logmean_R']:.3f}, slow={geron_forensic['pop_fixed_mult']['frac_slow']:.3f}) | "
-          f"direct-fix med={geron_forensic['pop_fixed_direct']['med_R']:.3f} (logm={geron_forensic['pop_fixed_direct']['logmean_R']:.3f}, slow={geron_forensic['pop_fixed_direct']['frac_slow']:.3f})")
-    print(f"    High-i (>55 deg) & aligned (<30 deg, N={geron_forensic['high_i_gt55_aligned_lt30']['N']}): med R {geron_forensic['high_i_gt55_aligned_lt30']['med_R_pub']:.3f} -> mult {geron_forensic['high_i_gt55_aligned_lt30']['med_R_fix_mult']:.3f} / direct {geron_forensic['high_i_gt55_aligned_lt30']['med_R_fix_direct']:.3f} (obs ratio {geron_forensic['high_i_gt55_aligned_lt30']['med_ratio_pub_nom']:.3f} vs pred {geron_forensic['high_i_gt55_aligned_lt30']['pred_ratio_bug_nom']:.3f})")
+    print(f"    Folded-angle check: convex(<phi*, N={geron_forensic['angle_regime_opposite_sign_check']['convex_core_lt_phistar']['N']})={geron_forensic['angle_regime_opposite_sign_check']['convex_core_lt_phistar']['med_ratio_pub_nom']:.4f}, concave-strip(phi*..45, N={geron_forensic['angle_regime_opposite_sign_check']['concave_strip_phistar_to_45']['N']})={geron_forensic['angle_regime_opposite_sign_check']['concave_strip_phistar_to_45']['med_ratio_pub_nom']:.4f}, minor(>45, N={geron_forensic['angle_regime_opposite_sign_check']['abs_dphi_gt_45']['N']})={geron_forensic['angle_regime_opposite_sign_check']['abs_dphi_gt_45']['med_ratio_pub_nom']:.4f}")
+    print(f"    Rescaling sensitivity shift: pub med={geron_forensic['pop_published']['med_R']:.3f} (logm={geron_forensic['pop_published']['logmean_R']:.3f}, slow={geron_forensic['pop_published']['frac_slow']:.3f}) -> "
+          f"mult-resc med={geron_forensic['pop_rescaled_mult']['med_R']:.3f} (logm={geron_forensic['pop_rescaled_mult']['logmean_R']:.3f}, slow={geron_forensic['pop_rescaled_mult']['frac_slow']:.3f}) | "
+          f"direct-resc med={geron_forensic['pop_rescaled_direct']['med_R']:.3f} (logm={geron_forensic['pop_rescaled_direct']['logmean_R']:.3f}, slow={geron_forensic['pop_rescaled_direct']['frac_slow']:.3f})")
+    print(f"    High-i (>55 deg) & aligned (<30 deg, N={geron_forensic['high_i_gt55_aligned_lt30']['N']}): med R {geron_forensic['high_i_gt55_aligned_lt30']['med_R_pub']:.3f} -> mult {geron_forensic['high_i_gt55_aligned_lt30']['med_R_resc_mult']:.3f} / direct {geron_forensic['high_i_gt55_aligned_lt30']['med_R_resc_direct']:.3f} (obs ratio {geron_forensic['high_i_gt55_aligned_lt30']['med_ratio_pub_nom']:.3f} vs pred {geron_forensic['high_i_gt55_aligned_lt30']['pred_ratio_pub_mc_nom']:.3f})")
 
-    # Store both multiplicative-only and direct bug-fixed R maps for Module 3 check
-    g23_fixed_maps = dict(
-        mult={r["manga_id"]: float(R_mc_fix_mult[k]) for k, r in enumerate(g23_valid)},
-        direct={r["manga_id"]: float(R_mc_fix_direct[k]) for k, r in enumerate(g23_valid)},
-        frac_eRb_fix={r["manga_id"]: float(frac_eRb_fix_5k[k]) for k, r in enumerate(g23_valid)},
+    # Store both multiplicative-only and direct rescaling sensitivity maps for Module 3 check
+    g23_resc_maps = dict(
+        mult={r["manga_id"]: float(R_mc_resc_mult[k]) for k, r in enumerate(g23_valid)},
+        direct={r["manga_id"]: float(R_mc_resc_direct[k]) for k, r in enumerate(g23_valid)},
+        frac_eRb_resc={r["manga_id"]: float(frac_eRb_resc_5k[k]) for k, r in enumerate(g23_valid)},
     )
 
-    # Quality-cut & e_PAbar-fix robustness check on the 37-galaxy Geron23 vs Garma22 overlap
+    # Quality-cut & e_PAbar-rescaling robustness check on the 37-galaxy Geron23 vs Garma22 overlap
     ln10 = math.log(10.0)
-    dR37_mult = np.log(np.array([g23_fixed_maps["mult"][g] / g22_m[g]["R"] for g in ids37]))
-    dR37_dir = np.log(np.array([g23_fixed_maps["direct"][g] / g22_m[g]["R"] for g in ids37]))
+    dR37_mult = np.log(np.array([g23_resc_maps["mult"][g] / g22_m[g]["R"] for g in ids37]))
+    dR37_dir = np.log(np.array([g23_resc_maps["direct"][g] / g22_m[g]["R"] for g in ids37]))
     ids37_cut = []
     for g in ids37:
         a, b = g23_m[g], g22_m[g]
@@ -908,6 +1130,9 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
             ids37_cut.append(g)
     dR37_cut = np.log(np.array([g23_m[g]["R"] / g22_m[g]["R"] for g in ids37_cut]))
     dRb37_cut = -np.log(np.array([g23_m[g]["Rbar_kpc"] / g22_m[g]["Rbar_kpc"] for g in ids37_cut]))
+    dOm37_cut = -np.log(np.array([g23_m[g]["Om_kms_kpc"] / g22_m[g]["Om_kms_kpc"] for g in ids37_cut]))
+    dVc37_cut = np.log(np.array([g23_m[g]["Vc_impl_kms"] / g22_m[g]["Vc_impl_kms"] for g in ids37_cut]))
+    dMC37_cut = dR37_cut - (dVc37_cut + dOm37_cut + dRb37_cut)
     paired_N37_robustness = dict(
         ePAbar_mult_med_dlnR=round(float(np.median(dR37_mult)), 4),
         ePAbar_mult_med_dex=round(float(np.median(dR37_mult) / ln10), 4),
@@ -923,6 +1148,11 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
             med_neg_dlnRbar=round(float(np.median(dRb37_cut)), 4),
             med_neg_dlnRbar_dex=round(float(np.median(dRb37_cut) / ln10), 4),
             p_wilcoxon_Rbar=round(float(stats.wilcoxon(dRb37_cut, alternative="two-sided").pvalue), 6),
+            mean_dlnR=round(float(np.mean(dR37_cut)), 4),
+            mean_neg_dlnRbar=round(float(np.mean(dRb37_cut)), 4),
+            mean_neg_dlnOm=round(float(np.mean(dOm37_cut)), 4),
+            mean_dlnVc=round(float(np.mean(dVc37_cut)), 4),
+            mean_dMC=round(float(np.mean(dMC37_cut)), 4),
         ),
     )
     print(f"  37-gal robustness: ePAbar-mult dlnR={paired_N37_robustness['ePAbar_mult_med_dlnR']:+.4f} ({paired_N37_robustness['ePAbar_mult_med_dex']:+.4f} dex), "
@@ -1253,6 +1483,55 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
             med_R_ratio=round(float(np.median([c20_m[k]["R"] / g19_m[k]["R_ph_l"] for k in sorted(set(c20_m) & set(g19_m))])), 4),
             med_ratio_over_70_678_1pz=round(float(np.median([(c20_m[k]["Rbar_kpc"] / g19_m[k]["Rbar_kpc"]) / ((70.0 / 67.8) * (1.0 + g19_m[k]["z"])) for k in sorted(set(c20_m) & set(g19_m))])), 5),
         ),
+        geron23_vs_guo19_bar_definitions_N19=dict(
+            N=len(p19),
+            med_scale_ratio_g23_over_g19=round(float(np.median([(g23_m[p["id"]]["Rcr_kpc"] / g23_m[p["id"]]["Rcr_as"]) / g19_m[p["id"]]["kpc_per_as"] for p in p19])), 5),
+            **{
+                f"neg_dln_g23_vs_{col}": dict(
+                    tab1_med=round(float(np.median([-math.log(g23_m[p["id"]]["Rbar_kpc"] / g19_m[p["id"]][col]) for p in p19])), 4),
+                    tab1_mean=round(float(np.mean([-math.log(g23_m[p["id"]]["Rbar_kpc"] / g19_m[p["id"]][col]) for p in p19])), 4),
+                    kin_nom_med=round(float(np.median([
+                        -math.log((g23_m[p["id"]]["Rbar_as"] * (g23_m[p["id"]]["Rcr_kpc"] / g23_m[p["id"]]["Rcr_as"]) *
+                                   math.sqrt(math.cos(math.radians(g23_m[p["id"]]["pa_bar_deg"] - g23_m[p["id"]]["pa_disc_deg"])) ** 2 +
+                                             (math.sin(math.radians(g23_m[p["id"]]["pa_bar_deg"] - g23_m[p["id"]]["pa_disc_deg"])) /
+                                              math.cos(math.radians(g23_m[p["id"]]["inc_deg"]))) ** 2)) / g19_m[p["id"]][col])
+                        for p in p19
+                    ])), 4),
+                )
+                for col in ("ab_ell_kpc", "Rbar_kpc", "ab_fourier_kpc", "ab_pa_kpc")
+            },
+        ),
+        geron23_vs_garma22_Rbar_subdecomposition_N37=(lambda _ids: (
+            lambda _k23, _f23, _f22, _d_sky, _d_geom, _d_t1kn, _d_sc, _d_dpas, _d_tot, _z37, _i22: dict(
+                N=len(_ids),
+                total_neg_dln_Rbar_kpc=dict(med=round(float(np.median(_d_tot)), 4), mean=round(float(np.mean(_d_tot)), 4)),
+                sky_plane_neg_dln_Rbar_as=dict(med=round(float(np.median(_d_sky)), 4), mean=round(float(np.mean(_d_sky)), 4), p_wilcoxon=float(f"{stats.wilcoxon(_d_sky, alternative='two-sided').pvalue:.2e}")),
+                deproj_geom_neg_dln_f23_over_f22=dict(med=round(float(np.median(_d_geom)), 4), mean=round(float(np.mean(_d_geom)), 4)),
+                g23_tab1_phot_vs_kin_offset=dict(med=round(float(np.median(_d_t1kn)), 4), mean=round(float(np.mean(_d_t1kn)), 4)),
+                g22_scale_vs_f22_da70=dict(med=round(float(np.median(_d_sc)), 4), mean=round(float(np.mean(_d_sc)), 4),
+                                           log1pz_slope_given_logseci=round(float(np.linalg.lstsq(np.column_stack([np.ones(len(_ids)), np.log(1.0 + _z37), np.log(1.0 / np.cos(_i22))]), _d_sc, rcond=None)[0][1]), 3)),
+                cosmology_free_deproj_angular_neg_dln=dict(med=round(float(np.median(_d_dpas)), 4), mean=round(float(np.mean(_d_dpas)), 4), p_wilcoxon=float(f"{stats.wilcoxon(_d_dpas, alternative='two-sided').pvalue:.2e}")),
+                mean_sum_residual=round(float(np.mean(_d_tot) - (np.mean(_d_sky) + np.mean(_d_geom) + np.mean(_d_t1kn) + np.mean(_d_sc))), 12),
+            )
+        )(
+            np.array([g23_m[g]["Rcr_kpc"] / g23_m[g]["Rcr_as"] for g in _ids]),
+            np.array([math.sqrt(math.cos(math.radians(g23_m[g]["pa_bar_deg"] - g23_m[g]["pa_disc_deg"])) ** 2 + (math.sin(math.radians(g23_m[g]["pa_bar_deg"] - g23_m[g]["pa_disc_deg"])) / math.cos(math.radians(g23_m[g]["inc_deg"]))) ** 2) for g in _ids]),
+            np.array([math.sqrt(math.cos(math.radians(g22_m[g]["pa_bar_deg"] - g22_m[g]["pa_disc_deg"])) ** 2 + (math.sin(math.radians(g22_m[g]["pa_bar_deg"] - g22_m[g]["pa_disc_deg"])) / math.cos(math.radians(g22_m[g]["inc_deg"]))) ** 2) for g in _ids]),
+            np.array([-math.log(g23_m[g]["Rbar_as"] / g22_m[g]["Rbar_as"]) for g in _ids]),
+            np.array([-math.log(
+                math.sqrt(math.cos(math.radians(g23_m[g]["pa_bar_deg"] - g23_m[g]["pa_disc_deg"])) ** 2 + (math.sin(math.radians(g23_m[g]["pa_bar_deg"] - g23_m[g]["pa_disc_deg"])) / math.cos(math.radians(g23_m[g]["inc_deg"]))) ** 2) /
+                math.sqrt(math.cos(math.radians(g22_m[g]["pa_bar_deg"] - g22_m[g]["pa_disc_deg"])) ** 2 + (math.sin(math.radians(g22_m[g]["pa_bar_deg"] - g22_m[g]["pa_disc_deg"])) / math.cos(math.radians(g22_m[g]["inc_deg"]))) ** 2)
+            ) for g in _ids]),
+            np.array([-math.log(g23_m[g]["Rbar_kpc"] / (g23_m[g]["Rbar_as"] * (g23_m[g]["Rcr_kpc"] / g23_m[g]["Rcr_as"]) * math.sqrt(math.cos(math.radians(g23_m[g]["pa_bar_deg"] - g23_m[g]["pa_disc_deg"])) ** 2 + (math.sin(math.radians(g23_m[g]["pa_bar_deg"] - g23_m[g]["pa_disc_deg"])) / math.cos(math.radians(g23_m[g]["inc_deg"]))) ** 2))) for g in _ids]),
+            np.array([math.log((g22_m[g]["Rbar_kpc"] / (g22_m[g]["Rbar_as"] * math.sqrt(math.cos(math.radians(g22_m[g]["pa_bar_deg"] - g22_m[g]["pa_disc_deg"])) ** 2 + (math.sin(math.radians(g22_m[g]["pa_bar_deg"] - g22_m[g]["pa_disc_deg"])) / math.cos(math.radians(g22_m[g]["inc_deg"]))) ** 2))) / (g23_m[g]["Rcr_kpc"] / g23_m[g]["Rcr_as"])) for g in _ids]),
+            np.array([-math.log(
+                (g23_m[g]["Rbar_as"] * math.sqrt(math.cos(math.radians(g23_m[g]["pa_bar_deg"] - g23_m[g]["pa_disc_deg"])) ** 2 + (math.sin(math.radians(g23_m[g]["pa_bar_deg"] - g23_m[g]["pa_disc_deg"])) / math.cos(math.radians(g23_m[g]["inc_deg"]))) ** 2)) /
+                (g22_m[g]["Rbar_as"] * math.sqrt(math.cos(math.radians(g22_m[g]["pa_bar_deg"] - g22_m[g]["pa_disc_deg"])) ** 2 + (math.sin(math.radians(g22_m[g]["pa_bar_deg"] - g22_m[g]["pa_disc_deg"])) / math.cos(math.radians(g22_m[g]["inc_deg"]))) ** 2))
+            ) for g in _ids]),
+            np.array([-math.log(g23_m[g]["Rbar_kpc"] / g22_m[g]["Rbar_kpc"]) for g in _ids]),
+            np.array([g23_m[g]["z"] for g in _ids]),
+            np.deg2rad([g22_m[g]["inc_deg"] for g in _ids]),
+        ))(ids37),
     )
 
     # Exact Hodges-Lehmann pseudomedian & 100k sign-flip permutation tests on N=37 and N=19 flagship overlaps
@@ -1387,7 +1666,7 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
         triple_overlap_3gal=triple,
         internal_method_switches=internal,
         geron23_epabar_forensic=geron_forensic,
-    ), g23_fixed_maps
+    ), g23_resc_maps
 
 
 # ---------------------------------------------------------------------------
@@ -1753,7 +2032,7 @@ def run_module2(cuomo, geron, garma22, guo19, rng):
 # MODULE 3: Quality-Cut-Matched & Uncut Hierarchical Fits & Tension Budget
 # ---------------------------------------------------------------------------
 
-def run_module3(cuomo, geron, garma22, guo19, garma20, g23_fixed_maps):
+def run_module3(cuomo, geron, garma22, guo19, garma20, g23_resc_maps):
     print("\n=== MODULE 3: QUALITY-CUT-MATCHED HIERARCHICAL FITS & TENSION BUDGET ===")
 
     def std_record(src, r, g23_mode="pub"):
@@ -1765,8 +2044,8 @@ def run_module3(cuomo, geron, garma22, guo19, garma20, g23_fixed_maps):
             key = "MANGA:" + r["manga_id"]
         else:
             R, elo, ehi = r["R"], r["e_R_lo"], r["e_R_hi"]
-            if src == "geron23" and g23_mode != "pub" and r["manga_id"] in g23_fixed_maps[g23_mode]:
-                Rn = g23_fixed_maps[g23_mode][r["manga_id"]]
+            if src == "geron23" and g23_mode != "pub" and r["manga_id"] in g23_resc_maps[g23_mode]:
+                Rn = g23_resc_maps[g23_mode][r["manga_id"]]
                 fac = Rn / R
                 R, elo, ehi = Rn, elo * fac, ehi * fac
             Om, eOm = r["Om_kms_kpc"], 0.5 * (r["e_Om_lo"] + r["e_Om_hi"])
@@ -2046,7 +2325,7 @@ def run_module3(cuomo, geron, garma22, guo19, garma20, g23_fixed_maps):
         )
     print(f"\n  Roshan+21 Eq.(4) & 2D (mu, sig_int) sensitivity vs TNG50: {roshan_method_sens}")
 
-    # Additional covariate-matching & fixed-MC alpha_fix<1/3 & Roshan+21 v_phi^rms rotation-curve sensitivity checks
+    # Additional covariate-matching & rescaled-MC alpha_resc<1/3 & Roshan+21 v_phi^rms rotation-curve sensitivity checks
     extra_sens = {}
     for lbl, sub in [
         ("Geron23_Rbar_ge25_alpha", [rec for rec in catalog_records["Geron+23 (pub)"] if rec["Rb"] >= 2.5 and math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0]),
@@ -2055,20 +2334,20 @@ def run_module3(cuomo, geron, garma22, guo19, garma20, g23_fixed_maps):
     ]:
         h_s = hierarchical_lognormal_fit([math.log10(x["R"]) for x in sub], [x["sig_log"] for x in sub], n_grid=201)
         extra_sens[lbl] = dict(N=h_s["N"], R_geom_post=h_s["R_geom_post"], mu_post_mean=h_s["mu_post_mean"], mu_post_sd=h_s["mu_post_sd"])
-    # Check Geron+23 alpha_fix < 1/3 using fixed-MC bar-length uncertainty
+    # Check Geron+23 alpha_resc < 1/3 using rescaled-MC bar-length uncertainty
     for mode in ("mult", "direct"):
         sub_fx = []
         for r in geron:
             mid = r["manga_id"]
-            if mid not in g23_fixed_maps[mode]:
+            if mid not in g23_resc_maps[mode]:
                 continue
             f_rc = 0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"]) / r["Rcr_kpc"]
-            if math.hypot(g23_fixed_maps["frac_eRb_fix"][mid], f_rc) < 1.0 / 3.0:
-                Rn = g23_fixed_maps[mode][mid]
+            if math.hypot(g23_resc_maps["frac_eRb_resc"][mid], f_rc) < 1.0 / 3.0:
+                Rn = g23_resc_maps[mode][mid]
                 fac = Rn / r["R"]
                 sub_fx.append((math.log10(Rn), float(log10_err_asym(Rn, r["e_R_lo"] * fac, r["e_R_hi"] * fac))))
         h_fx = hierarchical_lognormal_fit([x[0] for x in sub_fx], [x[1] for x in sub_fx], n_grid=201)
-        extra_sens[f"Geron23_{mode}_alpha_fix_lt_third"] = dict(N=h_fx["N"], R_geom_post=h_fx["R_geom_post"], mu_post_mean=h_fx["mu_post_mean"], mu_post_sd=h_fx["mu_post_sd"])
+        extra_sens[f"Geron23_{mode}_alpha_resc_lt_third"] = dict(N=h_fx["N"], R_geom_post=h_fx["R_geom_post"], mu_post_mean=h_fx["mu_post_mean"], mu_post_sd=h_fx["mu_post_sd"])
     # Roshan+21 TNG50 v_phi^rms (R=2.74 vs nominal v_c 3.03: -0.0437 dex) rotation-curve sensitivity
     extra_sens["TNG50_vphi_rms_vs_vc_dex"] = round(math.log10(2.74 / 3.03), 4)
     c14_ref = math.log10(1.4)
@@ -2087,7 +2366,7 @@ def run_module3(cuomo, geron, garma22, guo19, garma20, g23_fixed_maps):
             sigma_stat_only=round(d_vp / se0, 2),
             sigma_with_006dex_sys=round(d_vp / math.hypot(se0, 0.06), 2),
         )
-    print(f"  Extra covariate/alpha_fix/vphi_rms sensitivity: {extra_sens}")
+    print(f"  Extra covariate/alpha_resc/vphi_rms sensitivity: {extra_sens}")
 
     # Exact Closed-Form Bayesian Contopoulos (1980) Physical-Bound (R_true >= 1.0) Audit
     # Analytical convolution of TruncNormal(mu, sig^2; theta >= 0) with N(0, s_i^2)
@@ -2296,7 +2575,7 @@ def run_module3(cuomo, geron, garma22, guo19, garma20, g23_fixed_maps):
             resid_above_f22_vphi_dex=round(g_vp - f22_bar_dex, 4),
         )
 
-    # Hierarchical log-normal goodness-of-fit (standardized PIT residuals & sig_int=0 test) + Geron+23 de-inflated error check
+    # Hierarchical log-normal goodness-of-fit (standardized PIT residuals & sig_int=0 test) + Geron+23 rescaled-error check
     hier_gof = {}
     for clabel in ("Cuomo+20", "Guo+19 (phot, L)", "Garma+22 (97 MWAs)", "Geron+23 (pub)"):
         sub = [rec for rec in catalog_records[clabel] if math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0]
@@ -2320,37 +2599,37 @@ def run_module3(cuomo, geron, garma22, guo19, garma20, g23_fixed_maps):
             obs_frac_ultra=round(float(np.mean(yv < 0.0)), 4),
             h1_ppc_frac_ultra=round(float(np.mean(stats.norm.cdf((0.0 - mu_c) / np.sqrt(sg_c ** 2 + sv ** 2)))), 4),
         )
-    # Geron+23 direct fix with bug-de-inflated fractional error sqrt(frac_eRb_fix^2 + f_rc^2)
-    y_g23_de, s_g23_de = [], []
+    # Geron+23 direct rescaling sensitivity test with rescaled-MC fractional error sqrt(frac_eRb_resc^2 + f_rc^2)
+    y_g23_re, s_g23_re = [], []
     for r in geron:
         mid = r["manga_id"]
-        if mid not in g23_fixed_maps["direct"]:
+        if mid not in g23_resc_maps["direct"]:
             continue
         f_rc = 0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"]) / r["Rcr_kpc"]
         if math.hypot(r["e_Rbar_kpc"] / r["Rbar_kpc"], f_rc) >= 1.0 / 3.0:
             continue
-        f_de = math.hypot(g23_fixed_maps["frac_eRb_fix"][mid], f_rc)
-        y_g23_de.append(math.log10(g23_fixed_maps["direct"][mid]))
-        s_g23_de.append(0.5 * math.log10((1.0 + min(0.9, f_de)) / (1.0 - min(0.9, f_de))))
-    h_de = hierarchical_lognormal_fit(y_g23_de, s_g23_de, n_grid=201)
-    c_de = contopoulos_bayes_test(y_g23_de, s_g23_de)
-    gap_de = mu_t50 - h_de["mu_post_mean"]
-    se_de0 = math.hypot(se_mu_t50, h_de["mu_post_sd"])
-    g23_deinf = dict(
-        N=len(y_g23_de),
-        med_sig_log_deinf=round(float(np.median(s_g23_de)), 4),
-        R_geom_post=h_de["R_geom_post"],
-        mu_post_mean=h_de["mu_post_mean"],
-        mu_post_sd=h_de["mu_post_sd"],
-        sig_int_post_mean=h_de["sig_int_post_mean"],
-        tng50_gap_dex=round(gap_de, 4),
-        tng50_sigma_stat=round(gap_de / se_de0, 2),
-        tng50_sigma_006sys=round(gap_de / math.hypot(se_de0, 0.06), 2),
-        contopoulos_dlnZ=c_de["delta_lnZ_phys_minus_unc"],
+        f_re = math.hypot(g23_resc_maps["frac_eRb_resc"][mid], f_rc)
+        y_g23_re.append(math.log10(g23_resc_maps["direct"][mid]))
+        s_g23_re.append(0.5 * math.log10((1.0 + min(0.9, f_re)) / (1.0 - min(0.9, f_re))))
+    h_re = hierarchical_lognormal_fit(y_g23_re, s_g23_re, n_grid=201)
+    c_re = contopoulos_bayes_test(y_g23_re, s_g23_re)
+    gap_re = mu_t50 - h_re["mu_post_mean"]
+    se_re0 = math.hypot(se_mu_t50, h_re["mu_post_sd"])
+    g23_rescerr = dict(
+        N=len(y_g23_re),
+        med_sig_log_rescaled=round(float(np.median(s_g23_re)), 4),
+        R_geom_post=h_re["R_geom_post"],
+        mu_post_mean=h_re["mu_post_mean"],
+        mu_post_sd=h_re["mu_post_sd"],
+        sig_int_post_mean=h_re["sig_int_post_mean"],
+        tng50_gap_dex=round(gap_re, 4),
+        tng50_sigma_stat=round(gap_re / se_re0, 2),
+        tng50_sigma_006sys=round(gap_re / math.hypot(se_re0, 0.06), 2),
+        contopoulos_dlnZ=c_re["delta_lnZ_phys_minus_unc"],
     )
-    gof_and_deinf = dict(hierarchical_gof_alpha_lt_third=hier_gof, geron23_direct_deinflated_err_alpha_lt_third=g23_deinf)
+    gof_and_rescerr = dict(hierarchical_gof_alpha_lt_third=hier_gof, geron23_direct_rescaled_err_alpha_lt_third=g23_rescerr)
     print(f"  Hierarchical GoF [a<1/3]: { {k: (v['sig0_chi2_red'], v['fitted_chi2_red'], v['shapiro_p']) for k, v in hier_gof.items()} }")
-    print(f"  Geron+23 direct de-inflated err [a<1/3]: {g23_deinf}")
+    print(f"  Geron+23 direct rescaled-MC err [a<1/3]: {g23_rescerr}")
 
     # Cuomo+20 alpha<1/3 implementation sensitivity (N=39 strict vs N=40 fallback vs N=41 eRb=0 vs N=45 eR/R)
     cuomo_cut_sens = {}
@@ -2492,7 +2771,7 @@ def run_module3(cuomo, geron, garma22, guo19, garma20, g23_fixed_maps):
         nonparam_and_vc_matched=nonparam_and_vc,
         shapley_tension_attribution=shapley_attr,
         frankel22_quantitative_bridge=frankel22_bridge,
-        gof_and_deinflated_g23=gof_and_deinf,
+        gof_and_rescaled_err_g23=gof_and_rescerr,
         cuomo_cut_variant_sensitivity=cuomo_cut_sens,
         critical_systematic_thresholds=crit_thresholds,
         distribution_overlap_and_w2=dist_ovl_w2,
@@ -2510,9 +2789,9 @@ def main():
     cuomo = load_csv("cuomo20.csv")
 
     m0_res = run_module0(cuomo, geron, garma22, rng)
-    m1_res, g23_fixed_maps = run_module1(geron, garma22, guo19, garma20, cuomo, rng)
+    m1_res, g23_resc_maps = run_module1(geron, garma22, guo19, garma20, cuomo, rng)
     m2_res = run_module2(cuomo, geron, garma22, guo19, rng)
-    m3_res = run_module3(cuomo, geron, garma22, guo19, garma20, g23_fixed_maps)
+    m3_res = run_module3(cuomo, geron, garma22, guo19, garma20, g23_resc_maps)
     res = dict(
         module0_tests=m0_res,
         module1_paired=m1_res,
