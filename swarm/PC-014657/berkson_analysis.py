@@ -304,5 +304,83 @@ def verify_berkson_mc_and_nonlinear(n_mc=500000, seed=42):
     ))
 
 
+def verify_berkson_monotonicity_theorem(n_check=50000, seed=20270104):
+    """
+    Verify the exact derivative identity dr/dgamma = (1-rho0^2)*P(gamma) / (2*V_Z^2*(D_a*D_c)^(3/2)),
+    the sufficient condition rho0 >= -min(a/b, b/a) (c_a >= 0, c_c >= 0) for r_in < rho0 < r_out,
+    its coverage of the CMIP6 prior grid [-0.7, +0.7], and the reversal counterexample when rho0 < -min(a/b, b/a).
+    """
+    rng = np.random.default_rng(seed)
+    # 1. Derivative identity against central finite differences
+    max_rel = 0.0
+    for _ in range(1000):
+        a = float(np.exp(rng.uniform(-3.0, 3.0)))
+        b = float(np.exp(rng.uniform(-3.0, 3.0)))
+        rho0 = float(rng.uniform(-0.95, 0.95))
+        soth = float(rng.uniform(0.0, 3.0))
+        g = float(rng.uniform(0.01, 5.0))
+        V0 = a**2 + 2.0 * rho0 * a * b + b**2
+        VZ = V0 + soth**2
+        ra = (a + rho0 * b) / np.sqrt(VZ)
+        rc = (b + rho0 * a) / np.sqrt(VZ)
+
+        def r_of_g(gv):
+            t = 1.0 - gv
+            return (rho0 - t * ra * rc) / np.sqrt((1.0 - t * ra**2) * (1.0 - t * rc**2))
+
+        eps = 1e-6
+        dr_num = (r_of_g(g + eps) - r_of_g(g - eps)) / (2.0 * eps)
+        P_g = a * b * (1.0 - rho0**2) * V0 + (soth**2) * (2.0 * a * b + rho0 * (a**2 + b**2)) + g * (a + rho0 * b) * (b + rho0 * a) * V0
+        Da = 1.0 - (1.0 - g) * ra**2
+        Dc = 1.0 - (1.0 - g) * rc**2
+        dr_ana = (1.0 - rho0**2) * P_g / (2.0 * (VZ**2) * ((Da * Dc) ** 1.5))
+        max_rel = max(max_rel, abs(dr_num - dr_ana) / max(1.0, abs(dr_ana)))
+    assert max_rel < 1e-8, f"Derivative identity mismatch: {max_rel}"
+
+    # 2. Zero violations of r(0) < r_in < rho0 < r_out under rho0 >= -min(a/b, b/a),
+    #    testing interior draws, boundary rho0 = -m, sigma_oth = 0, a = b, and multiple quantiles q
+    aa = np.exp(rng.uniform(-4.0, 4.0, n_check))
+    bb = np.exp(rng.uniform(-4.0, 4.0, n_check))
+    so = np.exp(rng.uniform(-6.0, 4.0, n_check))
+    rh = rng.uniform(-0.999, 0.999, n_check)
+    m_bal = np.minimum(aa / bb, bb / aa)
+    keep = rh >= -m_bal
+    aa, bb, so, rh = aa[keep], bb[keep], so[keep], rh[keep]
+    # Append explicit boundary edge cases (sigma_oth=0, rho0=-m, a=b)
+    aa_e = np.array([1.0, 1.0, 0.5, 1.0, 0.34, 0.304])
+    bb_e = np.array([0.5, 0.5, 1.0, 1.0, 0.87 * 0.31, 0.87 * 0.250])
+    so_e = np.array([0.0, 0.25, 0.0, 0.0, 0.0, 0.0])
+    rh_e = np.array([-0.5, -0.5, -0.5, -0.9, -0.87 * 0.31 / 0.34, -0.87 * 0.250 / 0.304])
+    aa = np.concatenate([aa, aa_e])
+    bb = np.concatenate([bb, bb_e])
+    so = np.concatenate([so, so_e])
+    rh = np.concatenate([rh, rh_e])
+    VZ = aa**2 + bb**2 + 2.0 * rh * aa * bb + so**2
+    ra = (aa + rh * bb) / np.sqrt(VZ)
+    rc = (bb + rh * aa) / np.sqrt(VZ)
+    r_0 = (rh - ra * rc) / np.sqrt((1.0 - ra**2) * (1.0 - rc**2))
+    assert np.all(r_0 < rh), "Partial-correlation limit gamma=0 violated!"
+    for q_val in (0.1, 0.25, 0.5, 0.75, 0.9):
+        zq = stats.norm.ppf(0.5 * (1.0 + q_val))
+        phi_q = stats.norm.pdf(zq)
+        g_in = 1.0 - 2.0 * zq * phi_q / q_val
+        g_out = 1.0 + 2.0 * zq * phi_q / (1.0 - q_val)
+        r_in = (rh - (1.0 - g_in) * ra * rc) / np.sqrt((1.0 - (1.0 - g_in) * ra**2) * (1.0 - (1.0 - g_in) * rc**2))
+        r_out = (rh - (1.0 - g_out) * ra * rc) / np.sqrt((1.0 - (1.0 - g_out) * ra**2) * (1.0 - (1.0 - g_out) * rc**2))
+        assert np.all(r_0 < r_in) and np.all(r_in < rh) and np.all(rh < r_out), f"Sufficient condition violated at q={q_val}!"
+
+    # 3. Verify reversal regime counterexample (sigma_a=1, T0*sigma_c=0.1, sigma_oth=0.25, rho0=-0.5)
+    cex = analytical_berkson_gaussian(sigma_a=1.0, sigma_c=0.1 / 0.87, T0=0.87, sigma_oth=0.25, rho0=-0.5, q_split=0.5)
+    assert cex["r_in_band"] > -0.5 > cex["r_out_band"], "Counterexample did not reverse both inequalities!"
+    print("\n=== Berkson Monotonicity Sufficient Condition & Reversal Verification ===")
+    print(f"  dr/dgamma identity max rel. err (1000 random draws) = {max_rel:.2e}")
+    print(f"  Sufficient condition rho0 >= -min(a/b,b/a) tested on {len(rh)} draws: 0 violations")
+    print(f"  CMIP6 thresholds: with HAM -m={-min(0.34/(0.87*0.31), (0.87*0.31)/0.34):.4f}, "
+          f"without HAM -m={-min(0.304/(0.87*0.250), (0.87*0.250)/0.304):.4f} (both cover [-0.7, +0.7])")
+    print(f"  Reversal check (a=1, b=0.1, s_oth=0.25, rho0=-0.5; -m=-0.10): "
+          f"r_in={cex['r_in_band']:+.4f} > -0.5000 > r_out={cex['r_out_band']:+.4f}")
+
+
 if __name__ == "__main__":
     verify_berkson_mc_and_nonlinear()
+    verify_berkson_monotonicity_theorem()

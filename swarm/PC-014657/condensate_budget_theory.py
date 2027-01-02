@@ -433,8 +433,8 @@ def run_1d_ode_and_0d_phase_diagram():
     explicitly separate:
       - Pure r_A accretion buffering (GCM_no_ent r_A=0.50-0.75 -> eta=0, r_A=0.05-0.20)
       - Full GCM_no_ent -> Obs_ent shift (including opposing +eta*dPE/dlnk effect!)
-      - Exact 0D vs 1D ODE sign behavior (showing 1D ODE eliminates 0D lumped sign reversal
-        for Obs_ent across delta in [0.0, 0.85]!)
+      - Exact 0D vs 1D ODE sign behavior (showing 1D ODE stays negative across delta in [0.0, 0.85]
+        at the Obs_ent benchmark Ac=0.50, e_T=0, while sign reversal can still occur off-benchmark!)
     """
     # 1. Exact 1D ODE vs 0D lumped precipitation exponents
     ode_rows = []
@@ -494,7 +494,7 @@ def run_1d_ode_and_0d_phase_diagram():
     print("\n=== Exact 0D Lumped Sign-Reversal Threshold delta_crit (Obs_ent, PE=0.35, eta=0.45) ===")
     for rA_t in [0.05, 0.12, 0.20]:
         dc = brentq(lambda d: analytical_susceptibilities(0.35, rA_t, alpha, beta, gamma, d, mu, 0.45, c_T, 0.0)["dgammaT_dlnk"], 0.40, 0.88)
-        print(f"  r_A = {rA_t:.2f} -> 0D delta_crit = {dc:.4f} (whereas 1D ODE stays negative for all delta <= 0.85!)")
+        print(f"  r_A = {rA_t:.2f} -> 0D delta_crit = {dc:.4f} (whereas the 1D ODE Obs_ent benchmark at Ac=0.50, e_T=0 stays negative for all delta <= 0.85)")
 
     # Explicit GCM_no_ent -> Obs_ent vs pure r_A (GCM_no_ent -> GCM_no_ent low r_A) attenuation ratios!
     print("\n=== Explicit Attenuation Ratios: GCM_no_ent (r_A=0.50..0.75) vs Obs (r_A=0.05..0.20) ===")
@@ -690,7 +690,7 @@ def run_mc_regime_comparison(seed=20261227):
     df_conv.to_csv(os.path.join(OUT_DIR, "theory_mc_convergence.csv"), index=False)
 
     # Dedicated 1D-ODE stress checks (separate RNG to preserve existing bounds & convergence CSVs):
-    # (a) 1D ODE MC under high-delta prior [0.75, 0.90] where 0D reverses sign (23% -> 95%!)
+    # (a) 1D ODE MC under high-delta prior [0.75, 0.90] where 0D median reverses sign (23.1% -> 95.9% negative; 4.1% positive)
     # (b) 1D ODE validation on Feng et al. (2026) Table 3 CESM2 sweep & Ac operating-point sensitivity
     rng_st = np.random.default_rng(20270103)
     st_rows = []
@@ -758,9 +758,20 @@ def run_mc_regime_comparison(seed=20261227):
             "coupling_p95": np.nan, "frac_anticorr": float(ra["coupling_tot"] < 0.0),
             "aux_metric": ra["coupling_tot"] / ra["coupling_micro"],
         })
+    # 1D ODE admissible off-benchmark sign-change check (Ac=0.64, e_T=0.013, passing Mulmenstadt & Ma 2026 filter)
+    for d_sc in [0.76, 0.84]:
+        rs = compute_1d_ode_coupling_at_state(0.35, 0.12, 2.5, 1.5, 1.15, d_sc, 0.85, 0.65, 0.05, 0.013, 0.55, 155.0, 0.64, 0.30)
+        rL_sc = float(np.exp(rs["beta_LWP"] * 0.30))
+        assert 0.958 <= rL_sc <= 0.994 and rs["gamma_T"] > 0.0, f"Filter failed at delta={d_sc}: rL={rL_sc}"
+        st_rows.append({
+            "check": f"1D_ODE_sign_change_delta_{d_sc:.2f}_Ac064_eT0013", "n_tried": 1, "n_kept": 1,
+            "param_val": d_sc, "coupling_p05": rs["coupling_micro"], "coupling_p50": rs["coupling_tot"],
+            "coupling_p95": np.nan, "frac_anticorr": float(rs["coupling_tot"] < 0.0),
+            "aux_metric": rL_sc,
+        })
     df_st = pd.DataFrame(st_rows)
     df_st.to_csv(os.path.join(OUT_DIR, "theory_1d_ode_stress_checks.csv"), index=False)
-    print("\n=== 1D ODE Stress Checks (High-delta [0.75,0.90] MC, Feng 2026 Sweep, Cloud Albedo Ac) ===")
+    print("\n=== 1D ODE Stress Checks (High-delta [0.75,0.90] MC, Feng 2026, Cloud Albedo Ac, Off-Benchmark Sign Change) ===")
     print(df_st[["check", "n_kept", "param_val", "coupling_p05", "coupling_p50", "coupling_p95", "frac_anticorr", "aux_metric"]].to_string(
         index=False, float_format=lambda x: f"{x:+.4f}"
     ))

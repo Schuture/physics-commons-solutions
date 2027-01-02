@@ -337,7 +337,7 @@ def make_fig3():
                     color="white" if abs(v) > 0.17 else "black")
     ax.set_xlabel(r"Autoconversion Rain Fraction $r_A$ (Obs: 0.05–0.20 | GCM: 0.50–0.75)")
     ax.set_ylabel(r"Accretion Rain-Flux Exponent $\delta$")
-    ax.set_title(r"(c) 1D Column ODE Coupling (Obs_ent: No Sign Reversal!)")
+    ax.set_title(r"(c) 1D ODE Benchmark (Obs_ent; $A_c=0.50, e_T=0$)")
     plt.colorbar(im, ax=ax, fraction=0.046, pad=0.04, label="Signed coupling")
 
     # (d) Multi-Prior 0D vs Full 1D-ODE Monte Carlo Regime Bounds
