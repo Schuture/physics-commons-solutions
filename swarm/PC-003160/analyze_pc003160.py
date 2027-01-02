@@ -23,9 +23,10 @@ import pandas as pd
 SUB_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(SUB_DIR, ".."))
 SEARCH_DIRS = [
-    os.path.join(REPO_ROOT, ".tmp", "runs"),
-    os.path.join(REPO_ROOT, ".tmp", "PC-003160"),
     SUB_DIR,
+    os.path.join(REPO_ROOT, ".tmp", "runs"),
+    os.path.join(REPO_ROOT, ".tmp", "cmhd_runs"),
+    os.path.join(REPO_ROOT, ".tmp", "PC-003160"),
 ]
 
 
@@ -48,6 +49,35 @@ def pdf_ks_distance(df_pdf, val_col, v1, v2, pdf_col, grid_col, excl=1):
     c1 = np.cumsum(p1) / p1.sum()
     c2 = np.cumsum(p2) / p2.sum()
     return float(np.max(np.abs(c1 - c2)))
+
+
+def pdf_pairwise_ks(df_pdf, val_col, vals, labels, pdf_col, grid_col, excl=1):
+    """Compute endpoint KS, all-pair maximum KS (with achieving scale pair), and median pairwise KS."""
+    if pdf_col not in df_pdf.columns or len(vals) < 2:
+        return None
+    cdfs = []
+    for v in vals:
+        s = df_pdf[(np.isclose(df_pdf[val_col], v, rtol=1e-3)) & (df_pdf["exclude_kz0"] == excl)].sort_values(grid_col)
+        if len(s) == 0:
+            return None
+        p = s[pdf_col].values
+        if p.sum() <= 0:
+            return None
+        cdfs.append(np.cumsum(p) / p.sum())
+    n = len(cdfs)
+    M = np.zeros((n, n))
+    for i in range(n):
+        for j in range(i + 1, n):
+            d = float(np.max(np.abs(cdfs[i] - cdfs[j])))
+            M[i, j] = M[j, i] = d
+    tri = M[np.triu_indices(n, 1)]
+    ij = np.unravel_index(np.argmax(M), M.shape)
+    return {
+        "endpoint": round(float(M[0, -1]), 4),
+        "max_pair": round(float(M[ij]), 4),
+        "max_pair_scales": [round(float(labels[ij[0]]), 3), round(float(labels[ij[1]]), 3)],
+        "med_pair": round(float(np.median(tri)), 4),
+    }
 
 
 def summarize_rmhd_run(prefix, snap_tag="a4.00"):
@@ -135,16 +165,34 @@ def summarize_rmhd_run(prefix, snap_tag="a4.00"):
             s_in = sub[(sub["k_eff"] >= 5.0) & (sub["k_eff"] <= khi_m15)].reset_index(drop=True)
             if len(s_in) < 2:
                 s_in = sub.iloc[max(0, len(sub)//2 - 1):min(len(sub), len(sub)//2 + 2)].reset_index(drop=True)
-            m15_ks = {}
+            m15_ks_ep, m15_ks_max, m15_ks_max_pair, m15_ks_med = {}, {}, {}, {}
+            core_ks_ep, core_ks_max, core_ks_max_pair, core_ks_med = {}, {}, {}, {}
+            core_keff = None
             if m15_pdf_p and len(s_in) >= 2:
                 dfmp = pd.read_csv(m15_pdf_p)
-                l1, l2 = s_in["lambda"].iloc[0], s_in["lambda"].iloc[-1]
-                for col in ["p_tauA_m", "p_taunl_m_al", "p_chi_m_al", "p_chi_m_bare",
-                            "p_tauA_p", "p_taunl_p_al", "p_chi_p_al", "p_chi_p_bare"]:
-                    v = pdf_ks_distance(dfmp, "lambda", l1, l2, col, "log10_center", excl=excl_flag)
-                    if v is not None:
-                        m15_ks[col] = round(v, 4)
-            m15_summary[tag_e] = {
+                lams = list(s_in["lambda"].values)
+                keffs = list(s_in["k_eff"].values)
+                cols = ["p_tauA_m", "p_taunl_m_al", "p_chi_m_al", "p_chi_m_bare",
+                        "p_tauA_p", "p_taunl_p_al", "p_chi_p_al", "p_chi_p_bare"]
+                for col in cols:
+                    pw = pdf_pairwise_ks(dfmp, "lambda", lams, keffs, col, "log10_center", excl=excl_flag)
+                    if pw is not None:
+                        m15_ks_ep[col] = pw["endpoint"]
+                        m15_ks_max[col] = pw["max_pair"]
+                        m15_ks_max_pair[col] = pw["max_pair_scales"]
+                        m15_ks_med[col] = pw["med_pair"]
+                if len(s_in) >= 6:
+                    c_lams = lams[1:-1]
+                    c_keffs = keffs[1:-1]
+                    core_keff = [round(float(x), 2) for x in c_keffs]
+                    for col in cols:
+                        pw = pdf_pairwise_ks(dfmp, "lambda", c_lams, c_keffs, col, "log10_center", excl=excl_flag)
+                        if pw is not None:
+                            core_ks_ep[col] = pw["endpoint"]
+                            core_ks_max[col] = pw["max_pair"]
+                            core_ks_max_pair[col] = pw["max_pair_scales"]
+                            core_ks_med[col] = pw["med_pair"]
+            m15_entry = {
                 "inertial_k_eff": [round(float(x), 2) for x in s_in["k_eff"]],
                 "inertial_lambda": [round(float(x), 4) for x in s_in["lambda"]],
                 "chi_m_al_range": [round(float(s_in["med_chi_m_al"].min()), 4), round(float(s_in["med_chi_m_al"].max()), 4)],
@@ -153,9 +201,20 @@ def summarize_rmhd_run(prefix, snap_tag="a4.00"):
                 "chi_p_al_range": [round(float(s_in["med_chi_p_al"].min()), 4), round(float(s_in["med_chi_p_al"].max()), 4)],
                 "chi_p_al_med": round(float(s_in["med_chi_p_al"].median()), 4),
                 "asymmetry_ratio_m_over_p": round(float((s_in["med_chi_m_al"] / s_in["med_chi_p_al"]).median()), 2),
-                "ks_across_inertial_span": m15_ks,
+                "ks_endpoint_inertial_span": m15_ks_ep,
                 "scales": sub.to_dict(orient="records"),
             }
+            if m15_ks_max:
+                m15_entry["ks_max_pairwise_inertial_span"] = m15_ks_max
+                m15_entry["ks_max_pair_scales_inertial_span"] = m15_ks_max_pair
+                m15_entry["ks_med_pairwise_inertial_span"] = m15_ks_med
+            if core_keff is not None:
+                m15_entry["core_k_eff"] = core_keff
+                m15_entry["ks_endpoint_core_span"] = core_ks_ep
+                m15_entry["ks_max_pairwise_core_span"] = core_ks_max
+                m15_entry["ks_max_pair_scales_core_span"] = core_ks_max_pair
+                m15_entry["ks_med_pairwise_core_span"] = core_ks_med
+            m15_summary[tag_e] = m15_entry
 
     val_snap = float(snap_tag[1:])
     coord_col = "a" if snap_tag.startswith("a") else "t"
@@ -212,12 +271,149 @@ def summarize_rmhd_run(prefix, snap_tag="a4.00"):
     }
 
 
+def summarize_cmhd_run(prefix, snap_tag, existing_snap=None, nmin=30):
+    """Summarize 3D Compressible EBM-MHD structure functions with inversions bounded
+    strictly by the populated parallel lags (n_par >= nmin and S2_par > 0) used in each fit."""
+    sf_p = find_file(f"{prefix}_sf_{snap_tag}.csv")
+    mod_p = find_file(f"{prefix}_modes_{snap_tag}.csv")
+    if not sf_p:
+        return existing_snap
+
+    df = pd.read_csv(sf_p)
+    if mod_p:
+        modes = pd.read_csv(mod_p).iloc[0].to_dict()
+        modes = {k: float(v) for k, v in modes.items()}
+    elif existing_snap and "modes" in existing_snap:
+        modes = existing_snap["modes"]
+    else:
+        modes = {}
+
+    by_cut = {}
+    for (cdeg, clean), g in df.groupby(["cut_deg", "clean_alf"]):
+        ck = f"{'outer' if cdeg < 0 else 'cut'}{int(abs(cdeg))}_clean{int(clean)}"
+        g = g.sort_values("ell_mid").reset_index(drop=True)
+        vA = float(g["vA_mean"].iloc[0])
+
+        def fit_alpha(col, cnt_col):
+            ok = (g[cnt_col] >= nmin) & (g[col] > 0)
+            if ok.sum() < 3:
+                return None
+            sl = float(np.polyfit(np.log(g.loc[ok, "ell_mid"]), np.log(g.loc[ok, col]), 1)[0])
+            return round(-(1.0 + sl), 3)
+
+        def eval_inv(sp, spe, adv):
+            ok = (g["n_par"] >= nmin) & (g[sp] > 0)
+            if ok.sum() < 3:
+                return None
+            ells_pop = g.loc[ok, "ell_mid"].values.astype(float)
+            lmin, lmax = float(ells_pop.min()), float(ells_pop.max())
+            sl, ic = np.polyfit(np.log(ells_pop), np.log(g.loc[ok, sp].values.astype(float)), 1)
+            if sl <= 0.1:
+                return None
+            all_al, all_ba, all_rat = [], [], []
+            in_al, in_ba, in_rat = [], [], []
+            out_lags = []
+            max_ext, min_rat = 0.0, 1e9
+            for _, r in g.iterrows():
+                if r["n_perp"] >= nmin and r[spe] > 0 and r[adv] > 0:
+                    ep = math.exp((math.log(float(r[spe])) - ic) / sl)
+                    st = float(r["sin_th_perp"]) if r["sin_th_perp"] > 0 else 1.0
+                    el = float(r["ell_mid"])
+                    chi_ba = (ep / vA) / (el / math.sqrt(float(r[adv])))
+                    chi_al = chi_ba * st
+                    rat = ep / el
+                    in_r = (lmin <= ep <= lmax)
+                    max_ext = max(max_ext, ep / lmax)
+                    min_rat = min(min_rat, ep / lmin)
+                    all_al.append(chi_al); all_ba.append(chi_ba); all_rat.append(rat)
+                    if in_r:
+                        in_al.append(chi_al); in_ba.append(chi_ba); in_rat.append(rat)
+                    else:
+                        out_lags.append({
+                            "ell_perp": round(el, 6),
+                            "ell_par": round(ep, 6),
+                            "ratio_to_lmin": round(ep / lmin, 3),
+                            "ratio_to_lmax": round(ep / lmax, 3),
+                            "chi_al": round(chi_al, 4),
+                        })
+            if not all_al:
+                return None
+            return {
+                "fit_par_ell_range": [round(lmin, 6), round(lmax, 6)],
+                "n_par_fit_lags": int(ok.sum()),
+                "n_total": len(all_al),
+                "n_inrange": len(in_al),
+                "med_chi_al_all": round(float(np.median(all_al)), 3),
+                "med_chi_bare_all": round(float(np.median(all_ba)), 3),
+                "med_chi_al_inrange": round(float(np.median(in_al)), 3) if in_al else None,
+                "med_chi_bare_inrange": round(float(np.median(in_ba)), 3) if in_ba else None,
+                "ell_par_over_perp_all": round(float(np.median(all_rat)), 3),
+                "ell_par_over_perp_inrange": round(float(np.median(in_rat)), 3) if in_rat else None,
+                "min_ratio_to_lmin": round(min_rat, 3),
+                "max_extrap_ratio": round(max_ext, 3),
+                "out_of_range_lags": out_lags,
+            }
+
+        im = eval_inv("S2m_par", "S2m_perp", "S2p_perp")
+        ip = eval_inv("S2p_par", "S2p_perp", "S2m_perp")
+        by_cut[ck] = {
+            "cut_deg": float(cdeg),
+            "clean_alf": int(clean),
+            "n_par_tot": int(g["n_par"].sum()),
+            "n_perp_tot": int(g["n_perp"].sum()),
+            "alpha_B_par": fit_alpha("S2b_par", "n_par"),
+            "alpha_B_perp": fit_alpha("S2b_perp", "n_perp"),
+            "alpha_zp_par": fit_alpha("S2p_par", "n_par"),
+            "alpha_zp_perp": fit_alpha("S2p_perp", "n_perp"),
+            "alpha_zm_par": fit_alpha("S2m_par", "n_par"),
+            "alpha_zm_perp": fit_alpha("S2m_perp", "n_perp"),
+            "med_chi_m_al": im["med_chi_al_inrange"] if im else None,
+            "med_chi_m_al_inrange": im["med_chi_al_inrange"] if im else None,
+            "med_chi_m_al_all": im["med_chi_al_all"] if im else None,
+            "med_chi_m_bare": im["med_chi_bare_inrange"] if im else None,
+            "med_chi_m_bare_all": im["med_chi_bare_all"] if im else None,
+            "ell_par_over_perp_m": im["ell_par_over_perp_inrange"] if im else None,
+            "n_inrange_m": im["n_inrange"] if im else 0,
+            "n_total_m": im["n_total"] if im else 0,
+            "fit_par_ell_range_m": im["fit_par_ell_range"] if im else None,
+            "min_ratio_to_lmin_m": im["min_ratio_to_lmin"] if im else None,
+            "max_extrap_m": im["max_extrap_ratio"] if im else None,
+            "out_of_range_m": im["out_of_range_lags"] if im else [],
+            "med_chi_p_al": ip["med_chi_al_inrange"] if ip else None,
+            "med_chi_p_al_inrange": ip["med_chi_al_inrange"] if ip else None,
+            "med_chi_p_al_all": ip["med_chi_al_all"] if ip else None,
+            "med_chi_p_bare": ip["med_chi_bare_inrange"] if ip else None,
+            "med_chi_p_bare_all": ip["med_chi_bare_all"] if ip else None,
+            "ell_par_over_perp_p": ip["ell_par_over_perp_inrange"] if ip else None,
+            "n_inrange_p": ip["n_inrange"] if ip else 0,
+            "n_total_p": ip["n_total"] if ip else 0,
+            "fit_par_ell_range_p": ip["fit_par_ell_range"] if ip else None,
+            "min_ratio_to_lmin_p": ip["min_ratio_to_lmin"] if ip else None,
+            "max_extrap_p": ip["max_extrap_ratio"] if ip else None,
+            "out_of_range_p": ip["out_of_range_lags"] if ip else [],
+        }
+
+    return {"prefix": prefix, "snap": snap_tag, "modes": modes, "by_cut": by_cut}
+
+
 def main():
     out_json = os.path.join(SUB_DIR, "dns_cb_summary.json")
     if os.path.exists(out_json):
         out = json.load(open(out_json))
     else:
         out = {"suite_a_rmhd": {}, "suite_b_cmhd": {}}
+
+    # Relabel any legacy endpoint-only KS dicts in suite_a_rmhd so every KS is labeled unambiguously
+    for pref, snaps in out.get("suite_a_rmhd", {}).items():
+        for tg, rec in snaps.items():
+            m15 = rec.get("mallet15")
+            if isinstance(m15, dict):
+                for tag_e in ("excl2d", "incl2d"):
+                    if tag_e in m15 and "ks_across_inertial_span" in m15[tag_e]:
+                        m15[tag_e]["ks_endpoint_inertial_span"] = m15[tag_e].pop("ks_across_inertial_span")
+            icb = rec.get("inertial_cb_excl2d")
+            if isinstance(icb, dict) and "ks_shells" in icb:
+                icb["ks_shells_endpoint"] = icb.pop("ks_shells")
 
     new_rmhd_specs = [
         ("rmhd_imb_128x64_p8", ["a1.80", "a3.00", "a4.00"]),
@@ -227,13 +423,45 @@ def main():
         ("rmhd_supercrit_64_p8", ["a1.20", "a2.00", "a4.00"]),
     ]
     for pref, tags in new_rmhd_specs:
-        d = {}
+        d = out.get("suite_a_rmhd", {}).get(pref, {})
         for tg in tags:
             r = summarize_rmhd_run(pref, tg)
             if r is not None:
+                # Preserve archived endpoint KS if raw pdf CSV is not present locally
+                if tg in d:
+                    if d[tg].get("mallet15") and r.get("mallet15"):
+                        for tag_e in ("excl2d", "incl2d"):
+                            if not r["mallet15"][tag_e]["ks_endpoint_inertial_span"]:
+                                old_ep = d[tg]["mallet15"].get(tag_e, {}).get("ks_endpoint_inertial_span")
+                                if old_ep:
+                                    r["mallet15"][tag_e]["ks_endpoint_inertial_span"] = old_ep
+                    old_sh = d[tg].get("inertial_cb_excl2d", {}).get("ks_shells_endpoint")
+                    if "ks_shells" in r.get("inertial_cb_excl2d", {}):
+                        sh_new = r["inertial_cb_excl2d"].pop("ks_shells")
+                        r["inertial_cb_excl2d"]["ks_shells_endpoint"] = sh_new if sh_new else (old_sh or {})
+                    if not r.get("spec_powerlaw_fits") and d[tg].get("spec_powerlaw_fits"):
+                        r["spec_powerlaw_fits"] = d[tg]["spec_powerlaw_fits"]
                 d[tg] = r
         if d:
             out["suite_a_rmhd"][pref] = d
+
+    # Update Suite B compressible EBM-MHD with populated-parallel-lag inversion bounds
+    cmhd_specs = [
+        ("cmhd_imb_64", ["a1.50", "a2.00", "a2.50", "a4.00"]),
+        ("cmhd_imb_64_dt2", ["a1.50", "a2.00", "a2.50", "a4.00"]),
+        ("cmhd_imb_96", ["a1.50", "a2.00", "a2.50", "a3.00"]),
+        ("cmhd_imb_128", ["a1.50"]),
+        ("cmhd_bal_64", ["a1.50", "a2.00", "a2.50", "a4.00"]),
+        ("cmhd_mix_96", ["a1.50", "a2.00", "a2.50"]),
+    ]
+    for pref, tags in cmhd_specs:
+        d = out.get("suite_b_cmhd", {}).get(pref, {})
+        for tg in tags:
+            r = summarize_cmhd_run(pref, tg, existing_snap=d.get(tg))
+            if r is not None:
+                d[tg] = r
+        if d:
+            out["suite_b_cmhd"][pref] = d
 
     with open(out_json, "w") as f:
         json.dump(out, f, indent=2)
@@ -243,12 +471,21 @@ def main():
     for fn in [
         "rmhd_imb_128x64_p8_ts.csv", "rmhd_imb_128x64_p8_spec_a4.00.csv",
         "rmhd_imb_128x64_p8_cb_a4.00.csv", "rmhd_imb_128x64_p8_m15_a4.00.csv",
-        "rmhd_imb_128x128_p8_m15_a4.00.csv",
+        "rmhd_imb_128x64_p8_m15_pdf_a4.00.csv",
+        "rmhd_imb_128x128_p8_ts.csv", "rmhd_imb_128x128_p8_spec_a4.00.csv",
+        "rmhd_imb_128x128_p8_cb_a4.00.csv", "rmhd_imb_128x128_p8_m15_a4.00.csv",
+        "rmhd_imb_128x128_p8_m15_pdf_a4.00.csv",
         "rmhd_imb_256x64_p8_ts.csv", "rmhd_imb_256x64_p8_spec_a4.00.csv",
         "rmhd_imb_256x64_p8_cb_a4.00.csv", "rmhd_imb_256x64_p8_m15_a4.00.csv",
         "rmhd_imb_256x64_p8_m15_pdf_a4.00.csv", "rmhd_imb_256x64_p8_tau_pdf_a4.00.csv",
-        "rmhd_hom_bal_128x64_p8_spec_t3.50.csv", "rmhd_hom_bal_128x64_p8_m15_t3.50.csv",
+        "rmhd_hom_bal_128x64_p8_ts.csv", "rmhd_hom_bal_128x64_p8_spec_t3.50.csv",
+        "rmhd_hom_bal_128x64_p8_cb_t3.50.csv", "rmhd_hom_bal_128x64_p8_m15_t3.50.csv",
+        "rmhd_hom_bal_128x64_p8_m15_pdf_t3.50.csv",
         "rmhd_supercrit_64_p8_ts.csv", "rmhd_supercrit_64_p8_cb_a4.00.csv", "rmhd_supercrit_64_p8_m15_a4.00.csv",
+        "cmhd_imb_64_sf_a1.50.csv", "cmhd_imb_64_sf_a4.00.csv", "cmhd_imb_64_dt2_sf_a1.50.csv",
+        "cmhd_bal_64_sf_a2.00.csv", "cmhd_imb_96_sf_a1.50.csv", "cmhd_imb_96_sf_a3.00.csv",
+        "cmhd_imb_128_sf_a1.50.csv", "cmhd_imb_128_modes_a1.50.csv",
+        "cmhd_mix_96_sf_a1.50.csv", "cmhd_mix_96_sf_a2.00.csv", "cmhd_mix_96_sf_a2.50.csv",
     ]:
         src = find_file(fn)
         if src and os.path.abspath(src) != os.path.abspath(os.path.join(SUB_DIR, fn)):
@@ -265,7 +502,8 @@ def main():
             print(f"  {pref:24s} ({tg}): sc={g['sigma_c']:+.3f} sr={g['sigma_r']:+.3f} 2D={g['frac_2d_E']:.3f} | fits={fits}")
             if m15:
                 print(f"     M15 excl2d k_eff={m15['inertial_k_eff']}: chi-_al={m15['chi_m_al_range']} (med={m15['chi_m_al_med']}) | "
-                      f"chi+_al={m15['chi_p_al_range']} (med={m15['chi_p_al_med']}, asym={m15['asymmetry_ratio_m_over_p']}x) | KS={m15['ks_across_inertial_span']}")
+                      f"chi+_al={m15['chi_p_al_range']} (med={m15['chi_p_al_med']}, asym={m15['asymmetry_ratio_m_over_p']}x) | "
+                      f"KS_ep={m15.get('ks_endpoint_inertial_span')} | KS_max={m15.get('ks_max_pairwise_inertial_span')}")
 
 
 if __name__ == "__main__":
