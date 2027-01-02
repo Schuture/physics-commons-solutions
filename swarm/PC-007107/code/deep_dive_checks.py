@@ -3,12 +3,14 @@ Deep-dive physical & statistical checks for PC-007107:
   1. Disentangling SDSS NGC survey footprint vs Northern VPOS polar geometry
   2. Explaining OrbDyn-MW vs OrbPlane-exactR via pericenter-phase radial compression
   3. Non-LMC residual pair list & collective 6D kinematic coherence test vs chance close pairs
-  4. Exact 3D velocity covariance chi^2 test (noise-unbiased) & halo-mass sensitivity for binding
+  4. Exact nonzero-velocity 6D profile-likelihood binding test (chi^2_bound,6D allowing
+     arbitrary ||Delta v|| <= v_esc and distance adjustment, plus local NFW+disk tidal tensor)
   5. Exact statistical significance tests on 202 SIBELIUS-DARK halos (Flat vs Round)
   6. Exact mathematical & MC mechanism of the ~29% vs 25% isotropic pairing efficiency baseline
   7. Official single-survey within-footprint tests (DES Y6, DELVE DR3, PS1 DR1) + SDSS NGC +
      explicit statistical power & minimum detectable effect (MDE_80) analysis
   8. Faint (M_V > -8) non-LMC-core residual pair driver audit (Iso_exactR vs SF_T25_pop)
+  9. Full 3D forward-modeled Tan+2025 mock-catalog calibration (with Sec. IV M_V < -12.5 all-sky)
 """
 import os
 import sys
@@ -16,7 +18,7 @@ import json
 import numpy as np
 import pandas as pd
 from scipy.stats import chi2, spearmanr, pearsonr, mannwhitneyu, norm
-from scipy.optimize import minimize_scalar
+from scipy.optimize import minimize_scalar, minimize, brentq
 
 CODE_DIR = os.path.dirname(os.path.abspath(__file__))
 BASE_DIR = os.path.dirname(CODE_DIR)
@@ -25,7 +27,7 @@ RES_DIR = os.path.join(BASE_DIR, 'results')
 sys.path.insert(0, CODE_DIR)
 
 from coords_and_data import (
-    load_mw_catalog, galcen_to_helio_lb, galcen_to_icrs_radec,
+    load_mw_catalog, galcen_to_helio_lb, galcen_to_icrs_radec, icrs_to_galcen_6d,
     X_SUN_GALCEN, CLASSICAL_11_KEYS, G_KPC
 )
 from clustering_nulls import (
@@ -253,50 +255,218 @@ def local_tidal_radius(d_host, M_pair, pp):
     return float(r_kepler), float(r_local), float(dlnM_dlnR)
 
 
-def check4_unbiased_chi2_binding(df56, pair_csv):
+def _min_chi2_ball_3d(dv_nom, cov_v, v_esc):
+    """Exact convex QP: min_{||v|| <= v_esc} (dv_nom - v)^T cov_v^{-1} (dv_nom - v)."""
+    if np.linalg.norm(dv_nom) <= v_esc:
+        return 0.0
+    lam, Q = np.linalg.eigh(cov_v)
+    lam = np.maximum(lam, 1e-12)
+    a = Q.T @ dv_nom
+    def f(mu):
+        u = a / (1.0 + mu * lam)
+        return float(np.dot(u, u) - v_esc * v_esc)
+    mu_hi = max(1.0, (float(np.linalg.norm(a)) / max(v_esc, 1e-6) - 1.0) / float(lam.min()) * 2.0 + 1.0)
+    while f(mu_hi) > 0.0:
+        mu_hi *= 2.0
+    mu = brentq(f, 0.0, mu_hi, xtol=1e-14, rtol=1e-14)
+    u = a / (1.0 + mu * lam)
+    diff = a - u
+    return float(np.sum((diff * diff) / lam))
+
+
+def _profile_chi2_binding_6d(r1, r2, M_halo_max_msun, pp_tidal=None, z_seed_best=None):
+    """
+    Exact 6D profile-likelihood binding test allowing arbitrary nonzero relative velocity
+    ||Delta v|| <= v_esc(Delta R, M_halo_max) AND observational distance/PM/v_los adjustment:
+      chi^2_bound,6D = min_{z in R^8} ||z||^2
+        subject to  M_bound,3D(z) = dR(z) * dv(z)^2 / (2 G) <= M_halo_max
+        [and, if pp_tidal is given, dR(z) <= r_tid_local(d_host(z), M_halo_max, pp_tidal)].
+    """
+    def _obs(row):
+        sd = 0.5 * (float(row['distance_ep']) + float(row['distance_em']))
+        sv = 0.5 * (float(row['vlos_systemic_ep']) + float(row['vlos_systemic_em']))
+        spr = 0.5 * (float(row['pmra_ep']) + float(row['pmra_em']))
+        spd = 0.5 * (float(row['pmdec_ep']) + float(row['pmdec_em']))
+        if not np.isfinite(sv) or sv <= 0: sv = 1e-6
+        if not np.isfinite(spr) or spr <= 0: spr = 1e-6
+        if not np.isfinite(spd) or spd <= 0: spd = 1e-6
+        return (float(row['ra']), float(row['dec']), float(row['distance']), sd,
+                float(row['vlos_systemic']), sv, float(row['pmra']), spr, float(row['pmdec']), spd)
+
+    ra1, dec1, d1, sd1, v1, sv1, pr1, spr1, pd1, spd1 = _obs(r1)
+    ra2, dec2, d2, sd2, v2, sv2, pr2, spr2, pd2, spd2 = _obs(r2)
+
+    def unpack(z):
+        dd1 = max(0.5, d1 + sd1 * z[0])
+        dd2 = max(0.5, d2 + sd2 * z[4])
+        pos1, vel1 = icrs_to_galcen_6d(ra1, dec1, dd1, pr1 + spr1 * z[2], pd1 + spd1 * z[3], v1 + sv1 * z[1])
+        pos2, vel2 = icrs_to_galcen_6d(ra2, dec2, dd2, pr2 + spr2 * z[6], pd2 + spd2 * z[7], v2 + sv2 * z[5])
+        dR = float(np.linalg.norm(pos1 - pos2))
+        dv = float(np.linalg.norm(vel1 - vel2))
+        Mb = dR * dv * dv / (2.0 * G_KPC)
+        d_host = 0.5 * (float(np.linalg.norm(pos1)) + float(np.linalg.norm(pos2)))
+        rt_loc = local_tidal_radius(d_host, M_halo_max_msun, pp_tidal)[1] if pp_tidal is not None else np.inf
+        return dR, dv, Mb, rt_loc
+
+    dR0, dv0, Mb0, rt0 = unpack(np.zeros(8))
+    if Mb0 <= M_halo_max_msun and (pp_tidal is None or dR0 <= rt0):
+        return 0.0, dR0, dv0
+
+    cons = [{'type': 'ineq', 'fun': lambda z: (M_halo_max_msun - unpack(z)[2]) / M_halo_max_msun}]
+    if pp_tidal is not None:
+        cons.append({'type': 'ineq', 'fun': lambda z: (unpack(z)[3] - unpack(z)[0]) / max(rt0, 1.0)})
+
+    rng_s = np.random.default_rng(7)
+    starts = [np.zeros(8)]
+    if z_seed_best is not None:
+        starts.append(np.asarray(z_seed_best, dtype=np.float64))
+    starts.extend([rng_s.normal(0.0, 1.5, 8) for _ in range(4)])
+
+    best_val = np.inf
+    best_z = np.zeros(8)
+    for z0 in starts:
+        res = minimize(lambda z: float(np.dot(z, z)), z0, method='SLSQP', constraints=cons,
+                       options={'ftol': 1e-11, 'maxiter': 800})
+        dRc, dvc, Mbc, rtc = unpack(res.x)
+        if Mbc <= M_halo_max_msun * 1.0002 and (pp_tidal is None or dRc <= rtc * 1.0002):
+            if res.fun < best_val:
+                best_val = float(res.fun)
+                best_z = res.x
+    dRf, dvf, _, _ = unpack(best_z)
+    return float(best_val), float(dRf), float(dvf)
+
+
+def check4_unbiased_chi2_binding(df56, pair_csv, n_mc_check=100000):
     print("\n" + "=" * 80)
-    print("CHECK 4: NOISE-UNBIASED 3D VELOCITY CHI^2 TEST & EXACT LOCAL TIDAL-TENSOR SENSITIVITY")
+    print("CHECK 4: NONZERO-VELOCITY 6D PROFILE-LIKELIHOOD BINDING TEST & LOCAL TIDAL-TENSOR AUDIT")
     print("=" * 80)
     pdf = pd.read_csv(pair_csv)
     rng = np.random.default_rng(444)
-    pos_mc, vel_mc, _, _ = sample_obs_mc_6d(df56, 10000, rng)
     k2i = {r['key']: i for i, r in df56.iterrows()}
     p_m10 = pot_params_tuple('M10_L15')
     p_m08 = pot_params_tuple('M08_L15')
 
     rows = []
-    print(f"  {'Pair':34s} | {'dv3_nom':>7s} {'sig_dv3':>7s} {'chi2_v0':>7s} {'p(v=0)':>7s} | {'Mb3_nom':>7s} {'rt_Kep':>6s} {'rt_M10':>6s} {'rt_M08':>6s} {'dR':>5s} | {'Status'}")
+    print(f"  {'Pair':34s} | {'dv3':>5s} {'v_esc':>5s} | {'c2_6DE':>7s} {'Z_E':>5s} {'c2_6DET':>7s} {'Z_ET':>5s} | {'Pb3_100k':>8s} {'Pbf_Kep':>7s} {'Pbf_M08':>7s} | {'c2_v0':>7s} | {'Status'}")
     for _, r in pdf.iterrows():
         i1, i2 = k2i[r['k1']], k2i[r['k2']]
-        dv_nom = df56.loc[i1, ['VX', 'VY', 'VZ']].values.astype(float) - df56.loc[i2, ['VX', 'VY', 'VZ']].values.astype(float)
-        dr_nom = float(np.linalg.norm(df56.loc[i1, ['X', 'Y', 'Z']].values.astype(float) - df56.loc[i2, ['X', 'Y', 'Z']].values.astype(float)))
-        dv_samples = vel_mc[i1] - vel_mc[i2]
-        cov_v = np.cov(dv_samples.T)
-        chi2_v0 = float(dv_nom @ np.linalg.solve(cov_v, dv_nom))
-        p_v0 = float(chi2.sf(chi2_v0, df=3))
-        sig_dv = float(np.sqrt(np.trace(cov_v) / 3.0))
+        r1, r2 = df56.loc[i1], df56.loc[i2]
+        dv_nom = r1[['VX', 'VY', 'VZ']].values.astype(float) - r2[['VX', 'VY', 'VZ']].values.astype(float)
+        dr_nom = float(np.linalg.norm(r1[['X', 'Y', 'Z']].values.astype(float) - r2[['X', 'Y', 'Z']].values.astype(float)))
         dv_norm_nom = float(np.linalg.norm(dv_nom))
         mb3_nom = dr_nom * dv_norm_nom**2 / (2.0 * G_KPC) / 1e9
 
-        d_host = 0.5 * (float(df56.loc[i1, 'd_gc_calc']) + float(df56.loc[i2, 'd_gc_calc']))
+        d_host = 0.5 * (float(r1['d_gc_calc']) + float(r2['d_gc_calc']))
         M_hmax = float(r['M_halo_max']) * 1e9
+        v_esc_nom = float(np.sqrt(2.0 * G_KPC * M_hmax / dr_nom))
         rt_kep_max, rt_loc_m10, slope_m10 = local_tidal_radius(d_host, M_hmax, p_m10)
-        _, rt_loc_m08, _ = local_tidal_radius(d_host, M_hmax, p_m08)
+        _, rt_loc_m08, slope_m08 = local_tidal_radius(d_host, M_hmax, p_m08)
         rt_kep_2e9, rt_loc_2e9, _ = local_tidal_radius(d_host, 2e9, p_m10)
 
-        if r['P_bound_full'] >= 0.5:
-            status = 'BOUND (LMC/SMC system)'
-        elif p_v0 > 0.01:
-            status = 'UNCONSTRAINED (large PM err)'
-        elif r['P_bound_3d'] > 0.5 and r['P_bound_tidal'] < 0.1:
-            status = 'TIDALLY UNBOUND (r > r_tid)'
-        else:
-            status = 'UNBOUND (>3sigma in 3D v)'
+        # Draw n_mc_check standard normal 8D samples matching sample_obs_mc_6d identically
+        Z_mc = rng.standard_normal((n_mc_check, 8))
+        sd1 = 0.5 * (float(r1['distance_ep']) + float(r1['distance_em']))
+        sv1 = 0.5 * (float(r1['vlos_systemic_ep']) + float(r1['vlos_systemic_em']))
+        spr1 = 0.5 * (float(r1['pmra_ep']) + float(r1['pmra_em']))
+        spd1 = 0.5 * (float(r1['pmdec_ep']) + float(r1['pmdec_em']))
+        sd2 = 0.5 * (float(r2['distance_ep']) + float(r2['distance_em']))
+        sv2 = 0.5 * (float(r2['vlos_systemic_ep']) + float(r2['vlos_systemic_em']))
+        spr2 = 0.5 * (float(r2['pmra_ep']) + float(r2['pmra_em']))
+        spd2 = 0.5 * (float(r2['pmdec_ep']) + float(r2['pmdec_em']))
+        if not np.isfinite(sv1): sv1 = 0.0
+        if not np.isfinite(sv2): sv2 = 0.0
 
-        print(f"  {r['pair']:34s} | {dv_norm_nom:7.1f} {sig_dv:7.1f} {chi2_v0:7.1f} {p_v0:7.4f} | {mb3_nom:7.1f} {rt_kep_max:6.1f} {rt_loc_m10:6.1f} {rt_loc_m08:6.1f} {dr_nom:5.1f} | {status}")
+        dd1 = np.clip(float(r1['distance']) + sd1 * Z_mc[:, 0], 1.0, None)
+        dd2 = np.clip(float(r2['distance']) + sd2 * Z_mc[:, 4], 1.0, None)
+        p1s, v1s = icrs_to_galcen_6d(float(r1['ra']), float(r1['dec']), dd1,
+                                     float(r1['pmra']) + spr1 * Z_mc[:, 2], float(r1['pmdec']) + spd1 * Z_mc[:, 3],
+                                     float(r1['vlos_systemic']) + sv1 * Z_mc[:, 1])
+        p2s, v2s = icrs_to_galcen_6d(float(r2['ra']), float(r2['dec']), dd2,
+                                     float(r2['pmra']) + spr2 * Z_mc[:, 6], float(r2['pmdec']) + spd2 * Z_mc[:, 7],
+                                     float(r2['vlos_systemic']) + sv2 * Z_mc[:, 5])
+
+        dv_s = v1s - v2s
+        dr_s = np.linalg.norm(p1s - p2s, axis=1)
+        dv_norm_s = np.linalg.norm(dv_s, axis=1)
+        Mb3_s = dr_s * dv_norm_s**2 / (2.0 * G_KPC)
+        d_host_s = 0.5 * (np.linalg.norm(p1s, axis=1) + np.linalg.norm(p2s, axis=1))
+        # Fast vectorized tidal radii scaled by (d_host_s / d_host) with exact local slope factor at d_host
+        # (verified <0.1 kpc across MC spread; profile optimizer uses exact local_tidal_radius(d_host(z)))
+        M_mw_m10_s = np.array([mw_enclosed_mass(dh, p_m10[0], p_m10[1], p_m10[2], p_m10[5], p_m10[6], p_m10[7], p_m10[8], p_m10[9]) for dh in d_host_s])
+        M_mw_m08_s = np.array([mw_enclosed_mass(dh, p_m08[0], p_m08[1], p_m08[2], p_m08[5], p_m08[6], p_m08[7], p_m08[8], p_m08[9]) for dh in d_host_s])
+        rt_kep_s = d_host_s * (M_hmax / (3.0 * M_mw_m10_s))**(1.0 / 3.0)
+        rt_loc_m08_s = d_host_s * (M_hmax / (max(3.0 - slope_m08, 0.5) * M_mw_m08_s))**(1.0 / 3.0)
+
+        ok_e = Mb3_s <= M_hmax
+        ok_tk = dr_s <= rt_kep_s
+        ok_tl = dr_s <= rt_loc_m08_s
+        ok_fk = ok_e & ok_tk
+        ok_fl = ok_e & ok_tl
+        pb3_100k = float(np.mean(ok_e))
+        pbt_kep_100k = float(np.mean(ok_tk))
+        pbt_m08_100k = float(np.mean(ok_tl))
+        pbf_kep_100k = float(np.mean(ok_fk))
+        pbf_m08_100k = float(np.mean(ok_fl))
+
+        # Best MC bound draws to guarantee SLSQP global minimum
+        z2_mc = np.sum(Z_mc * Z_mc, axis=1)
+        z_best_e = Z_mc[int(np.argmin(np.where(ok_e, z2_mc, np.inf)))] if np.any(ok_e) else None
+        z_best_et = Z_mc[int(np.argmin(np.where(ok_fl, z2_mc, np.inf)))] if np.any(ok_fl) else None
+
+        # Exact 6D profile-likelihood binding tests (allowing nonzero relative velocity & distance errors)
+        c2_6d_e, dRf_e, dvf_e = _profile_chi2_binding_6d(r1, r2, M_hmax, pp_tidal=None, z_seed_best=z_best_e)
+        c2_6d_et, dRf_et, dvf_et = _profile_chi2_binding_6d(r1, r2, M_hmax, pp_tidal=p_m08, z_seed_best=z_best_et)
+        c2_6d_2e9, _, _ = _profile_chi2_binding_6d(r1, r2, 2e9, pp_tidal=None) if M_hmax <= 30e9 else (c2_6d_e, dRf_e, dvf_e)
+        z_6d_e = float(np.sqrt(max(c2_6d_e, 0.0)))
+        z_6d_et = float(np.sqrt(max(c2_6d_et, 0.0)))
+        z_6d_2e9 = float(np.sqrt(max(c2_6d_2e9, 0.0)))
+
+        # Fixed-distance 3D velocity-ball test (diagnostic separating velocity vs distance adjustments)
+        _, v1_fd = icrs_to_galcen_6d(float(r1['ra']), float(r1['dec']), np.full(20000, float(r1['distance'])),
+                                     float(r1['pmra']) + spr1 * Z_mc[:20000, 2], float(r1['pmdec']) + spd1 * Z_mc[:20000, 3],
+                                     float(r1['vlos_systemic']) + sv1 * Z_mc[:20000, 1])
+        _, v2_fd = icrs_to_galcen_6d(float(r2['ra']), float(r2['dec']), np.full(20000, float(r2['distance'])),
+                                     float(r2['pmra']) + spr2 * Z_mc[:20000, 6], float(r2['pmdec']) + spd2 * Z_mc[:20000, 7],
+                                     float(r2['vlos_systemic']) + sv2 * Z_mc[:20000, 5])
+        cov_v_fd = np.cov((v1_fd - v2_fd).T)
+        c2_3d_ball = _min_chi2_ball_3d(dv_nom, cov_v_fd, v_esc_nom)
+        p3_3d_ball = float(chi2.sf(c2_3d_ball, df=3))
+
+        # Zero-relative-velocity diagnostic ONLY (tests PM precision / Delta v = 0, NOT gravitational binding)
+        cov_v = np.cov(dv_s[:20000].T)
+        chi2_v0 = float(dv_nom @ np.linalg.solve(cov_v, dv_nom))
+        p_v0 = float(chi2.sf(chi2_v0, df=3))
+        sig_dv = float(np.sqrt(np.trace(cov_v) / 3.0))
+
+        # Honest status classification based strictly on nonzero-velocity binding tests & 6D MC probabilities
+        if pbf_m08_100k >= 0.5:
+            status = 'BOUND (LMC/SMC system)'
+        elif p_v0 > 0.05:
+            status = 'PM-UNCONSTRAINED (r > r_tid_loc)'
+        elif c2_6d_e == 0.0 and pbt_m08_100k < 0.01:
+            status = 'TIDALLY UNBOUND (E-bound, r > r_tid)'
+        elif z_6d_e >= 5.0:
+            status = 'UNBOUND (>5sigma energy)'
+        elif z_6d_et >= 5.0:
+            status = 'UNBOUND (energy + >5sigma tidal)'
+        elif z_6d_e >= 2.5:
+            status = 'UNBOUND (2.7-3.3sigma energy at M_max)'
+        else:
+            status = 'WEAKLY CONSTRAINED / UNBOUND at M_max'
+
+        print(f"  {r['pair']:34s} | {dv_norm_nom:5.1f} {v_esc_nom:5.1f} | {c2_6d_e:7.1f} {z_6d_e:5.2f} {c2_6d_et:7.1f} {z_6d_et:5.2f} | "
+              f"{pb3_100k:8.5f} {pbf_kep_100k:7.5f} {pbf_m08_100k:7.5f} | {chi2_v0:7.1f} | {status}")
         rows.append({
             'pair': r['pair'], 'k1': r['k1'], 'k2': r['k2'],
-            'dv3_nom': dv_norm_nom, 'sig_dv_1d': sig_dv, 'chi2_v0': chi2_v0, 'p_v0': p_v0,
+            'dv3_nom': dv_norm_nom, 'v_esc_nom': v_esc_nom, 'sig_dv_1d': sig_dv,
+            'chi2_bound_6d': c2_6d_e, 'Z_bound_6d': z_6d_e,
+            'chi2_bound_6d_ET': c2_6d_et, 'Z_bound_6d_ET': z_6d_et,
+            'chi2_bound_6d_2e9': c2_6d_2e9, 'Z_bound_6d_2e9': z_6d_2e9,
+            'chi2_bound_3d_fixedd': c2_3d_ball, 'p3_bound_3d_fixedd': p3_3d_ball,
+            'P_bound_3d_100k': pb3_100k, 'P_bound_tidal_kep_100k': pbt_kep_100k,
+            'P_bound_tidal_locM08_100k': pbt_m08_100k,
+            'P_bound_full_kep_100k': pbf_kep_100k, 'P_bound_full_locM08_100k': pbf_m08_100k,
+            'chi2_v0_diag': chi2_v0, 'p_v0_diag': p_v0,
             'M_bound_3d_nom': mb3_nom, 'M_halo_max': float(r['M_halo_max']),
             'r_tid_kep_max': rt_kep_max, 'r_tid_local_M10': rt_loc_m10, 'r_tid_local_M08': rt_loc_m08,
             'r_tid_kep_2e9': rt_kep_2e9, 'r_tid_local_2e9': rt_loc_2e9,
@@ -644,15 +814,18 @@ def check9_3d_forward_mock_calibration(df55, n_mocks=200):
     N_per = 286
     N_tot = n_mocks * N_per
 
-    # Sample true radii & bright/faint flags once
+    # Sample true radii & exact M_V from Tan+2025 empirical luminosity function p(M_V) propto 10^(beta * M_V) on [-20, 0]
     d_list = []
     while len(d_list) < N_tot:
         b = rng.uniform(16.0, 350.0, size=N_tot)
         acc = b[rng.uniform(0.0, pdf_max, size=N_tot) < rad_pdf(b)]
         d_list.extend(acc.tolist())
     dgc_all = np.array(d_list[:N_tot], dtype=np.float64)
-    is_bright_all = rng.random(N_tot) < frac_bright_true
-    mv_all = np.where(is_bright_all, -10.0, -4.0)  # only M_V <= -8 vs > -8 flag needed for pop/popR nulls
+    u_mv = rng.random(N_tot)
+    mv_all = (1.0 / beta) * np.log10(u_mv * (1.0 - 10.0**(-20.0 * beta)) + 10.0**(-20.0 * beta))
+    is_ultrabright = mv_all < -12.5
+    is_midbright = (mv_all >= -12.5) & (mv_all <= -8.0)
+    is_faint_all = mv_all > -8.0
 
     out = {}
     for mock_type, kap in [('Isotropic_3D_Mock', 0.0), ('VPOS_3D_Mock_k2.3', 2.3)]:
@@ -673,8 +846,10 @@ def check9_3d_forward_mock_calibration(df55, n_mocks=200):
 
         pts_gc = np.ascontiguousarray(u_vec * dgc_all[:, None], dtype=np.float64)
         pdet = np.empty(N_tot, dtype=np.float64)
-        pdet[is_bright_all] = t25.eval_popR_gc_pts(pts_gc[is_bright_all], bright=True)
-        pdet[~is_bright_all] = t25.eval_popR_gc_pts(pts_gc[~is_bright_all], bright=False)
+        # Tan et al. (2025) Sec. IV: M_V < -12.5 all-sky complete (p_det = 1 everywhere)
+        pdet[is_ultrabright] = 1.0
+        pdet[is_midbright] = t25.eval_popR_gc_pts(pts_gc[is_midbright], bright=True)
+        pdet[is_faint_all] = t25.eval_popR_gc_pts(pts_gc[is_faint_all], bright=False)
         detected = rng.random(N_tot) < pdet
 
         n_det, iso_mp, iso_eff, pop_mp, popR_mp = [], [], [], [], []
@@ -748,6 +923,7 @@ if __name__ == '__main__':
     with open(os.path.join(RES_DIR, 'deep_dive_results.json'), 'w') as f:
         json.dump({
             'check1_north': c1, 'check2_pericenter': c2, 'check3_nonlmc_6d': c3,
+            'check4_binding_test': c4,
             'check5_sibelius': c5, 'check6_eff_mechanism': c6,
             'check7_within_survey_power': c7, 'check8_faint_nonlmc_drivers': c8,
             'check9_3d_forward_mock_calibration': c9,

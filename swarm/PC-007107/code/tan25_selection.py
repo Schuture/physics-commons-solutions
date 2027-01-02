@@ -10,7 +10,7 @@ import math
 import numpy as np
 from numba import njit
 
-from coords_and_data import X_SUN_GALCEN, R_ICRS_TO_GALCEN
+from coords_and_data import X_SUN_GALCEN, R_ICRS_TO_GALCEN, galcen_to_helio_lb
 from clustering_nulls import compute_vpos_inertia
 
 R_GC_TO_ICRS = np.ascontiguousarray(R_ICRS_TO_GALCEN.T, dtype=np.float64)
@@ -266,29 +266,67 @@ class Tan25SelectionTable:
         tbl = self.popR_bright_tbl if bright else self.popR_faint_tbl
         return eval_popR_bilinear_numba(pix, dsun, self.fracs_3, self.dens_3, self.popR_logd_grid, self.popR_qs, tbl)
 
-    def gc_weight_matrix(self, sub, mode):
+    def gc_weight_matrix(self, sub, mode, allsky_mv_cut=-12.5, antlia2_mode='allsky'):
         """
         Return per-satellite unnormalized Galactocentric pixel weights W (N, Npix).
         Modes:
           - 'mask'     : uniform inside unmasked DES Y6 + DELVE DR3 + PS1 DR1 footprint
           - 'pop'      : faint (M_V > -8) weighted by Tan+2025 empirical-model faint detectability;
-                         bright (M_V <= -8) unweighted inside Mask_T25
+                         bright (-12.5 <= M_V <= -8) unweighted inside Mask_T25; ultra-bright
+                         (M_V < allsky_mv_cut, default -12.5 per Tan et al. 2025 Sec. IV: LMC, SMC,
+                         Sagittarius, Fornax) all-sky complete (p_det = 1 over 4*pi sr)
           - 'popR'     : radius-conditioned independent Tan+2025 empirical faint detectability at each
-                         satellite's exact heliocentric distance d_sun(u, r_i); bright unweighted in Mask_T25
+                         satellite's exact heliocentric distance d_sun(u, r_i); bright rule as in 'pop'
           - 'pop_all'  : all satellites weighted by w_pop_faint (diagnostic only)
-          - 'pop_cens' : faint weighted by 33-faint-census-properties detectability; bright in Mask_T25
-          - 'sat'      : exact per-satellite Tan+2025 XGBoost p_det(alpha, delta; d_sun, M_V, r_1/2)
+          - 'pop_cens' : faint weighted by 33-faint-census-properties detectability; bright rule as in 'pop'
+          - 'sat'      : exact per-satellite Tan+2025 XGBoost p_det(alpha, delta; d_sun, M_V, r_1/2),
+                         with M_V < allsky_mv_cut all-sky complete (or Mask_T25 when allsky_mv_cut=None
+                         for strict footprint-only samples)
           - 'des_only' / 'delve_only' / 'ps1_only': uniform inside the single official survey mask
+
+        Parameters:
+          - allsky_mv_cut : float or None (default -12.5). Implements Tan et al. (2025) Sec. IV
+                            all-sky completeness exception for M_V < -12.5 in multi-survey modes.
+                            Set to None for strict footprint-only samples (e.g., DELVE_Footprint_43).
+          - antlia2_mode  : 'allsky' (default), 'bgt10' (|b| > 10 deg Gaia avoidance sensitivity), or 'mask'.
+                            Accounts separately for Antlia II (M_V = -9.73, b = +11.3 deg, Gaia DR2
+                            discovery outside Mask_T25) when Antlia II is retained in the full catalog.
         """
         N = len(sub)
         W = np.empty((N, self.npix), dtype=np.float64)
+        single_survey = mode in ('des_only', 'delve_only', 'ps1_only')
         for i, (_, r) in enumerate(sub.iterrows()):
-            if mode == 'sat':
-                W[i] = self.sat_pdet_gc[self.k2i[r['key']]]
-                continue
+            mv = float(r['M_V'])
+            key = str(r['key']) if 'key' in r.index else ''
             pts_gc = self.u_pix * float(r['d_gc_calc'])
+
+            # Tan et al. (2025) Sec. IV all-sky completeness exception for M_V < -12.5
+            if (not single_survey) and (allsky_mv_cut is not None) and (mv < allsky_mv_cut):
+                W[i] = 1.0
+                continue
+
+            # Separate handling for Antlia II (outside Mask_T25, Gaia DR2 discovery at b=+11.3 deg)
+            if (not single_survey) and (key == 'antlia_2') and (antlia2_mode != 'mask'):
+                if antlia2_mode == 'allsky':
+                    W[i] = 1.0
+                elif antlia2_mode == 'bgt10':
+                    _, b_deg, _ = galcen_to_helio_lb(pts_gc)
+                    W[i] = (np.abs(b_deg) > 10.0).astype(np.float64)
+                else:
+                    raise ValueError(f"Unknown antlia2_mode: {antlia2_mode}")
+                continue
+
+            if mode == 'sat':
+                # In strict footprint-only mode (allsky_mv_cut is None), M_V < -12.5 (Fornax)
+                # has p_det = 1 inside Mask_T25 and 0 outside.
+                if allsky_mv_cut is None and mv < -12.5:
+                    pix_icrs = gc_pts_to_icrs_pix_ring(self.nside, pts_gc, X_SUN_GALCEN, R_GC_TO_ICRS)
+                    W[i] = self.tot_frac[pix_icrs]
+                else:
+                    W[i] = self.sat_pdet_gc[self.k2i[key]]
+                continue
             if mode == 'popR':
-                if float(r['M_V']) > -8.0:
+                if mv > -8.0:
                     W[i] = self.eval_popR_gc_pts(pts_gc, bright=False)
                 else:
                     pix_icrs = gc_pts_to_icrs_pix_ring(self.nside, pts_gc, X_SUN_GALCEN, R_GC_TO_ICRS)
@@ -298,11 +336,11 @@ class Tan25SelectionTable:
             if mode == 'mask':
                 W[i] = self.tot_frac[pix_icrs]
             elif mode == 'pop':
-                W[i] = self.w_pop_faint[pix_icrs] if float(r['M_V']) > -8.0 else self.tot_frac[pix_icrs]
+                W[i] = self.w_pop_faint[pix_icrs] if mv > -8.0 else self.tot_frac[pix_icrs]
             elif mode == 'pop_all':
                 W[i] = self.w_pop_faint[pix_icrs]
             elif mode == 'pop_cens':
-                W[i] = self.w_pop_faint_censprop[pix_icrs] if float(r['M_V']) > -8.0 else self.tot_frac[pix_icrs]
+                W[i] = self.w_pop_faint_censprop[pix_icrs] if mv > -8.0 else self.tot_frac[pix_icrs]
             elif mode == 'des_only':
                 W[i] = self.desy6_frac[pix_icrs]
             elif mode == 'delve_only':
@@ -313,8 +351,10 @@ class Tan25SelectionTable:
                 raise ValueError(f"Unknown mode: {mode}")
         return W
 
-    def sample_sky(self, sub, mode, M=20000, seed=701, kappa=0.0, basis=None, W_precomp=None):
-        W = self.gc_weight_matrix(sub, mode) if W_precomp is None else W_precomp.copy()
+    def sample_sky(self, sub, mode, M=20000, seed=701, kappa=0.0, basis=None, W_precomp=None,
+                   allsky_mv_cut=-12.5, antlia2_mode='allsky'):
+        W = (self.gc_weight_matrix(sub, mode, allsky_mv_cut=allsky_mv_cut, antlia2_mode=antlia2_mode)
+             if W_precomp is None else W_precomp.copy())
         if kappa > 0.0 and basis is not None:
             cz = self.u_pix @ basis[2]
             W *= np.exp(-kappa * cz * cz)[None, :]
@@ -325,11 +365,11 @@ class Tan25SelectionTable:
         radii = np.linalg.norm(sub[['X', 'Y', 'Z']].values.astype(np.float64), axis=1)
         return sample_from_cdf_maps(cdfs, self.u_pix, radii, M, seed)
 
-    def calibrate_kappa(self, sub, mode, seed=709):
+    def calibrate_kappa(self, sub, mode, seed=709, allsky_mv_cut=-12.5, antlia2_mode='allsky'):
         """Bisection-calibrate Watson girdle kappa INSIDE Tan+2025 mode to match observed c/a_red."""
         coords = sub[['X', 'Y', 'Z']].values.astype(np.float64)
         target_ca, _, basis = compute_vpos_inertia(coords, reduced=True)
-        W0 = self.gc_weight_matrix(sub, mode)
+        W0 = self.gc_weight_matrix(sub, mode, allsky_mv_cut=allsky_mv_cut, antlia2_mode=antlia2_mode)
         radii = np.linalg.norm(coords, axis=1)
         cz2 = (self.u_pix @ basis[2]) ** 2
 
@@ -359,10 +399,12 @@ class Tan25SelectionTable:
         k_star = 0.5 * (lo + hi)
         return k_star, target_ca, med_ca(k_star), basis, W0
 
-    def sample_orbplane(self, sub, mode, M=20000, seed=706, n_phi=720):
+    def sample_orbplane(self, sub, mode, M=20000, seed=706, n_phi=720,
+                        allsky_mv_cut=-12.5, antlia2_mode='allsky'):
         """
         Sample each satellite strictly in its own observed orbital plane (perp to Lhat_i) at
-        exact Galactocentric radius r_i, weighted along the orbital circle by Tan+2025 mode.
+        exact Galactocentric radius r_i, weighted along the orbital circle by Tan+2025 mode
+        (respecting Tan+2025 Sec. IV M_V < -12.5 all-sky completeness and separate Antlia II handling).
         """
         coords = sub[['X', 'Y', 'Z']].values.astype(np.float64)
         Lhat = sub[['Lhat_x', 'Lhat_y', 'Lhat_z']].values.astype(np.float64)
@@ -379,11 +421,28 @@ class Tan25SelectionTable:
             v /= max(np.linalg.norm(v), 1e-12)
             pts = np.ascontiguousarray(r * (np.cos(phis)[:, None] * u[None, :] + np.sin(phis)[:, None] * v[None, :]))
             ring_pts[i] = pts
-            if mode == 'sat':
-                pix_gc = vec_array_to_pix_ring(self.nside, np.ascontiguousarray(pts / r))
-                w = self.sat_pdet_gc[self.k2i[sub.loc[i, 'key']], pix_gc]
+            mv = float(sub.iloc[i]['M_V'])
+            key = str(sub.iloc[i]['key']) if 'key' in sub.columns else ''
+
+            if (allsky_mv_cut is not None) and (mv < allsky_mv_cut):
+                w = np.ones(n_phi, dtype=np.float64)
+            elif (key == 'antlia_2') and (antlia2_mode != 'mask'):
+                if antlia2_mode == 'allsky':
+                    w = np.ones(n_phi, dtype=np.float64)
+                elif antlia2_mode == 'bgt10':
+                    _, b_deg, _ = galcen_to_helio_lb(pts)
+                    w = (np.abs(b_deg) > 10.0).astype(np.float64)
+                else:
+                    raise ValueError(f"Unknown antlia2_mode: {antlia2_mode}")
+            elif mode == 'sat':
+                if allsky_mv_cut is None and mv < -12.5:
+                    pix_icrs = gc_pts_to_icrs_pix_ring(self.nside, pts, X_SUN_GALCEN, R_GC_TO_ICRS)
+                    w = self.tot_frac[pix_icrs]
+                else:
+                    pix_gc = vec_array_to_pix_ring(self.nside, np.ascontiguousarray(pts / r))
+                    w = self.sat_pdet_gc[self.k2i[key], pix_gc]
             elif mode == 'popR':
-                if float(sub.loc[i, 'M_V']) > -8.0:
+                if mv > -8.0:
                     w = self.eval_popR_gc_pts(pts, bright=False)
                 else:
                     pix_icrs = gc_pts_to_icrs_pix_ring(self.nside, pts, X_SUN_GALCEN, R_GC_TO_ICRS)
@@ -393,9 +452,9 @@ class Tan25SelectionTable:
                 if mode == 'mask':
                     w = self.tot_frac[pix_icrs]
                 elif mode == 'pop':
-                    w = self.w_pop_faint[pix_icrs] if float(sub.loc[i, 'M_V']) > -8.0 else self.tot_frac[pix_icrs]
+                    w = self.w_pop_faint[pix_icrs] if mv > -8.0 else self.tot_frac[pix_icrs]
                 elif mode == 'pop_cens':
-                    w = self.w_pop_faint_censprop[pix_icrs] if float(sub.loc[i, 'M_V']) > -8.0 else self.tot_frac[pix_icrs]
+                    w = self.w_pop_faint_censprop[pix_icrs] if mv > -8.0 else self.tot_frac[pix_icrs]
                 else:
                     raise ValueError(f"Unknown orbplane mode: {mode}")
             s = float(w.sum())

@@ -240,7 +240,9 @@ def build_table_for_nside(raw_dir, cfg, models, df56, ref_df, pop_params, nside_
         p_tot = np.zeros(npix, dtype=np.float64)
 
         if mv < -12.5:
-            p_tot = fd + fl + fp
+            # Tan et al. (2025, arXiv:2509.12313) Sec. IV: all bright satellites with M_V < -12.5
+            # (LMC, SMC, Sagittarius, Fornax) are assumed all-sky complete (p_det = 1 everywhere).
+            p_tot = np.ones(npix, dtype=np.float64)
         else:
             logr = np.log10(rpc / 1000.0)
             logd = np.log10(np.clip(d_sun_p, 1.0, None))

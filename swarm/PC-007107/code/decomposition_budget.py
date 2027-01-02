@@ -1,12 +1,21 @@
 """
-Unified decomposition budget on MW_LVDB55_6D (N=55), MW_J26_51 (N=51), and DELVE_Census_46 (N=46),
-including:
+Unified decomposition budget on MW_LVDB55_6D (N=55), MW_LVDB54_noAntII (N=54), MW_J26_51 (N=51),
+MW_J26_50_noAntII (N=50), DELVE_Census_46 (N=46), and DELVE_Footprint_43 (N=43), including:
   - Plane-only nulls (zero survey-depth weighting): Iso_exactR, OrbPlane_exR, VPOS_spatial
   - Independent observational selection-function nulls from Tan, Drlica-Wagner, Pace, Cerny,
     Nadler et al. (2025, arXiv:2509.12313; DES Y6 + DELVE DR3 + PS1 DR1):
-      * Mask_T25             : uniform inside unmasked survey footprint (27,726 deg^2)
+      * Bright-satellite selection (Tan et al. 2025 Sec. IV): satellites with M_V < -12.5
+        (LMC, SMC, Sagittarius, Fornax) are all-sky complete (p_det = 1 over 4*pi sr) in BOTH
+        population-averaged and per-satellite modes (with DELVE_Footprint_43 also tested strictly
+        footprint-only with allsky_mv_cut=None). Bright dwarfs with -12.5 <= M_V <= -8 inside the
+        footprint remain unweighted in Mask_T25 (pop) or use exact XGBoost p_det,i (sat).
+      * Antlia II (M_V = -9.73, b = +11.3 deg, Gaia DR2 discovery outside Mask_T25) is excluded
+        from DELVE_Census_46 / DELVE_Footprint_43 and handled separately in the full catalog via
+        both (a) separate all-sky Gaia-like support on MW_LVDB55_6D (with |b| > 10 deg sensitivity
+        check) and (b) explicit exclusion in MW_LVDB54_noAntII / MW_J26_50_noAntII.
+      * Mask_T25             : uniform inside unmasked survey footprint (27,726 deg^2) + bright rule
       * SF_T25_pop           : faint (M_V > -8) weighted by Tan+2025 empirical-model detectability
-                               (DES:DELVE:PS1 = 4.29:2.46:1.00); bright (M_V <= -8) unweighted in Mask_T25
+                               (DES:DELVE:PS1 = 4.29:2.46:1.00) + bright rule above
       * OrbP+SF_T25_pop      : individual exact-radius 6D orbital planes + SF_T25_pop
       * VPOS+SF_T25_pop_rec  : jointly recalibrated Watson VPOS + SF_T25_pop (matching obs c/a_red)
       * SF_T25_sat / OrbP+SF_T25_sat / VPOS+SF_T25_sat_rec : exact per-satellite p_det,i(alpha, delta)
@@ -14,9 +23,9 @@ including:
   - ONE single consistent definition of '% of Delta P_bar explained' in every row:
       pct_explained_self = 100 * (P_bar_self - P_bar_Full_Iso) / (0.500 - P_bar_Full_Iso)
                          = 100 * (1 - (0.500 - P_bar_self) / (0.500 - P_bar_Full_Iso))
-  - Bright-14 (M_V <= -8) non-circularity control test (Iso vs SF_T25_pop vs SF_T25_sat vs FP2_sens)
+  - Bright-end non-circularity control tests (Bright_14, Bright_13_noAntII, Bright_10_footprint)
   - Tan+2025 selection-function convergence & sensitivity checks (nside=32 vs 64, empirical prior
-    vs faint-census-properties average, M_null = 5k -> 20k -> 50k)
+    vs faint-census-properties average, radius-conditioned popR, Antlia II |b|>10, M_null = 5k->50k)
   - LMC observational 6D uncertainty propagation check on LMC membership probabilities.
 """
 import os
@@ -140,7 +149,8 @@ def null_geometry_diagnostics(pts_batch, xsun, R_gc2gal, R_gc2icrs):
     return float(np.median(ca_arr)), in_sdss_cnt / float(tot_cnt)
 
 
-def eval_subset_nulls(sub, t25, wd, ws, wsd, wn, M=20000, include_fp2=True, p0_ref=None):
+def eval_subset_nulls(sub, t25, wd, ws, wsd, wn, M=20000, include_fp2=True, p0_ref=None,
+                      allsky_mv_cut=-12.5, antlia2_mode='allsky'):
     """Evaluate the complete hierarchy of plane-only, Tan+2025 independent SF, and FP2 sensitivity nulls."""
     eye = np.eye(3)
     coords = sub[['X', 'Y', 'Z']].values.astype(np.float64)
@@ -158,16 +168,17 @@ def eval_subset_nulls(sub, t25, wd, ws, wsd, wn, M=20000, include_fp2=True, p0_r
     n_orbp = sample_orbplane_exact_radius(coords, Lhat, M, 15.0, X_SUN_GALCEN, R_GC_TO_GAL, 704)
 
     # 2. Independent Tan et al. (2025, arXiv:2509.12313) selection-function nulls
-    n_mask = t25.sample_sky(sub, 'mask', M=M, seed=710)
-    n_sf_pop = t25.sample_sky(sub, 'pop', M=M, seed=711)
-    n_orbp_pop = t25.sample_orbplane(sub, 'pop', M=M, seed=712)
-    k_pop, _, _, bas_pop, W_pop = t25.calibrate_kappa(sub, 'pop', seed=713)
-    n_vpos_pop = t25.sample_sky(sub, 'pop', M=M, seed=714, kappa=k_pop, basis=bas_pop, W_precomp=W_pop)
+    kw = dict(allsky_mv_cut=allsky_mv_cut, antlia2_mode=antlia2_mode)
+    n_mask = t25.sample_sky(sub, 'mask', M=M, seed=710, **kw)
+    n_sf_pop = t25.sample_sky(sub, 'pop', M=M, seed=711, **kw)
+    n_orbp_pop = t25.sample_orbplane(sub, 'pop', M=M, seed=712, **kw)
+    k_pop, _, _, bas_pop, W_pop = t25.calibrate_kappa(sub, 'pop', seed=713, **kw)
+    n_vpos_pop = t25.sample_sky(sub, 'pop', M=M, seed=714, kappa=k_pop, basis=bas_pop, W_precomp=W_pop, **kw)
 
-    n_sf_sat = t25.sample_sky(sub, 'sat', M=M, seed=715)
-    n_orbp_sat = t25.sample_orbplane(sub, 'sat', M=M, seed=716)
-    k_sat, _, _, bas_sat, W_sat = t25.calibrate_kappa(sub, 'sat', seed=717)
-    n_vpos_sat = t25.sample_sky(sub, 'sat', M=M, seed=718, kappa=k_sat, basis=bas_sat, W_precomp=W_sat)
+    n_sf_sat = t25.sample_sky(sub, 'sat', M=M, seed=715, **kw)
+    n_orbp_sat = t25.sample_orbplane(sub, 'sat', M=M, seed=716, **kw)
+    k_sat, _, _, bas_sat, W_sat = t25.calibrate_kappa(sub, 'sat', seed=717, **kw)
+    n_vpos_sat = t25.sample_sky(sub, 'sat', M=M, seed=718, kappa=k_sat, basis=bas_sat, W_precomp=W_sat, **kw)
 
     nulls = [
         ('Iso_exactR',          n_iso),
@@ -248,7 +259,11 @@ def run_unified_budget(M=20000):
 
     t25_64 = Tan25SelectionTable(os.path.join(DATA_DIR, 'tan25_selection_nside64.npz'))
     t25_32 = Tan25SelectionTable(os.path.join(DATA_DIR, 'tan25_selection_nside32.npz'))
+    df54_noAntII = df55[df55['key'] != 'antlia_2'].reset_index(drop=True)
+    df50_noAntII = df51[df51['key'] != 'antlia_2'].reset_index(drop=True)
     df_cens = df55[df55['key'].isin(t25_64.delve_census_keys)].reset_index(drop=True)
+    pix_cens = t25_64.icrs_pix_for_radec(df_cens['ra'].values, df_cens['dec'].values)
+    df_fp43 = df_cens[t25_64.tot_frac[pix_cens] > 0.0].reset_index(drop=True)
 
     with open(os.path.join(RES_DIR, 'full_results.json')) as f:
         full = json.load(f)
@@ -287,13 +302,19 @@ def run_unified_budget(M=20000):
         },
     }
 
-    for base_name, df_base in [
-        ('MW_LVDB55_6D', df55),
-        ('MW_J26_51', df51),
-        ('DELVE_Census_46', df_cens),
-    ]:
-        print(f"\n================ UNIFIED BUDGET: {base_name} (N={len(df_base)}, M={M}) ================")
-        budget[base_name] = {}
+    base_configs = [
+        # (name, df, allsky_mv_cut, antlia2_mode, run_faint, run_bright)
+        ('MW_LVDB55_6D',      df55,         -12.5, 'allsky', True,  True),
+        ('MW_LVDB54_noAntII', df54_noAntII, -12.5, 'allsky', False, True),
+        ('MW_J26_51',         df51,         -12.5, 'allsky', True,  False),
+        ('MW_J26_50_noAntII', df50_noAntII, -12.5, 'allsky', False, False),
+        ('DELVE_Census_46',   df_cens,      -12.5, 'allsky', True,  True),
+        ('DELVE_Footprint_43',df_fp43,       None, 'mask',   False, True),
+    ]
+
+    for base_name, df_base, mv_cut, ant2_m, run_faint, run_bright in base_configs:
+        print(f"\n================ UNIFIED BUDGET: {base_name} (N={len(df_base)}, M={M}, mv_cut={mv_cut}, ant2={ant2_m}) ================")
+        budget[base_name] = {'allsky_mv_cut': mv_cut, 'antlia2_mode': ant2_m}
 
         # Primary decomposition subsets (all referenced to Full + Iso_exactR of this base sample)
         main_subs = [
@@ -304,27 +325,34 @@ def run_unified_budget(M=20000):
         p0_full = None
         for sub_name, sub in main_subs:
             print(f"\n  [{base_name} / {sub_name} (N={len(sub)})]")
-            rec, p0_used = eval_subset_nulls(sub, t25_64, wd, ws, wsd, wn, M=M, include_fp2=True, p0_ref=p0_full)
+            rec, p0_used = eval_subset_nulls(
+                sub, t25_64, wd, ws, wsd, wn, M=M, include_fp2=True, p0_ref=p0_full,
+                allsky_mv_cut=mv_cut, antlia2_mode=ant2_m
+            )
             if sub_name == 'Full':
                 p0_full = p0_used
             budget[base_name][sub_name] = rec
 
         # Magnitude-split subsets (Faint referenced to Faint_all Iso_exactR; Bright referenced to Bright_all Iso_exactR)
-        faint_subs = [
-            ('Faint_all',         df_base[df_base['M_V'] > -8.0].reset_index(drop=True)),
-            ('Faint_nonLMC_core', df_base[(df_base['M_V'] > -8.0) & (~df_base['key'].isin(lmc_core))].reset_index(drop=True)),
-            ('Faint_nonLMC_ext',  df_base[(df_base['M_V'] > -8.0) & (~df_base['key'].isin(lmc_ext))].reset_index(drop=True)),
-        ]
-        p0_faint = None
-        for sub_name, sub in faint_subs:
-            print(f"\n  [{base_name} / {sub_name} (N={len(sub)})]")
-            rec, p0_used = eval_subset_nulls(sub, t25_64, wd, ws, wsd, wn, M=M, include_fp2=True, p0_ref=p0_faint)
-            if sub_name == 'Faint_all':
-                p0_faint = p0_used
-            budget[base_name][sub_name] = rec
+        if run_faint:
+            faint_subs = [
+                ('Faint_all',         df_base[df_base['M_V'] > -8.0].reset_index(drop=True)),
+                ('Faint_nonLMC_core', df_base[(df_base['M_V'] > -8.0) & (~df_base['key'].isin(lmc_core))].reset_index(drop=True)),
+                ('Faint_nonLMC_ext',  df_base[(df_base['M_V'] > -8.0) & (~df_base['key'].isin(lmc_ext))].reset_index(drop=True)),
+            ]
+            p0_faint = None
+            for sub_name, sub in faint_subs:
+                print(f"\n  [{base_name} / {sub_name} (N={len(sub)})]")
+                rec, p0_used = eval_subset_nulls(
+                    sub, t25_64, wd, ws, wsd, wn, M=M, include_fp2=True, p0_ref=p0_faint,
+                    allsky_mv_cut=mv_cut, antlia2_mode=ant2_m
+                )
+                if sub_name == 'Faint_all':
+                    p0_faint = p0_used
+                budget[base_name][sub_name] = rec
 
-        # Bright-end non-circularity control check (on MW_LVDB55_6D & DELVE_Census_46)
-        if base_name in ('MW_LVDB55_6D', 'DELVE_Census_46'):
+        # Bright-end non-circularity control check
+        if run_bright:
             bright_subs = [
                 ('Bright_all',    df_base[df_base['M_V'] <= -8.0].reset_index(drop=True)),
                 ('Bright_nonLMC', df_base[(df_base['M_V'] <= -8.0) & (~df_base['key'].isin(lmc_core))].reset_index(drop=True)),
@@ -332,7 +360,10 @@ def run_unified_budget(M=20000):
             p0_br = None
             for sub_name, sub in bright_subs:
                 print(f"\n  [{base_name} / {sub_name} (N={len(sub)}) -- Non-Circularity Control]")
-                rec, p0_used = eval_subset_nulls(sub, t25_64, wd, ws, wsd, wn, M=M, include_fp2=True, p0_ref=p0_br)
+                rec, p0_used = eval_subset_nulls(
+                    sub, t25_64, wd, ws, wsd, wn, M=M, include_fp2=True, p0_ref=p0_br,
+                    allsky_mv_cut=mv_cut, antlia2_mode=ant2_m
+                )
                 if sub_name == 'Bright_all':
                     p0_br = p0_used
                 budget[base_name][sub_name] = rec
@@ -407,6 +438,29 @@ def run_unified_budget(M=20000):
         }
         print(f"  Radius-cond popR {tag}/{slbl:20s}: SF_popR mP={e_pr['mean_p']['obs']:.4f} (p={e_pr['mean_p']['p_emp']:.4f}) | "
               f"OrbP+SF_popR mP={e_opr['mean_p']['obs']:.4f} (p={e_opr['mean_p']['p_emp']:.4f})")
+
+    # 2c. Antlia II separate-support sensitivity on MW_LVDB55_6D (all-sky vs |b| > 10 deg Gaia avoidance)
+    conv_sf['antlia2_bgt10_sensitivity'] = {}
+    for slbl, sub in [
+        ('Full_55', df55),
+        ('NonLMC_core_45', df55[~df55['key'].isin(lmc_core)].reset_index(drop=True)),
+        ('NonLMC_ext_41', df55[~df55['key'].isin(lmc_ext)].reset_index(drop=True)),
+    ]:
+        coords = sub[['X', 'Y', 'Z']].values.astype(np.float64)
+        e_m = evaluate_obs_vs_null(coords, t25_64.sample_sky(sub, 'mask', M=M, seed=827, antlia2_mode='bgt10'))['self_calibrated']
+        e_p = evaluate_obs_vs_null(coords, t25_64.sample_sky(sub, 'pop', M=M, seed=828, antlia2_mode='bgt10'))['self_calibrated']
+        e_op = evaluate_obs_vs_null(coords, t25_64.sample_orbplane(sub, 'pop', M=M, seed=829, antlia2_mode='bgt10'))['self_calibrated']
+        k_b, _, _, bas_b, W_b = t25_64.calibrate_kappa(sub, 'pop', seed=829, antlia2_mode='bgt10')
+        e_vp = evaluate_obs_vs_null(coords, t25_64.sample_sky(sub, 'pop', M=M, seed=829, kappa=k_b, basis=bas_b, W_precomp=W_b, antlia2_mode='bgt10'))['self_calibrated']
+        conv_sf['antlia2_bgt10_sensitivity'][slbl] = {
+            'Mask_T25': {'mean_p': e_m['mean_p']['obs'], 'pct_self': 100.0 * (e_m['mean_p']['obs'] - p0_55) / (0.5 - p0_55)},
+            'SF_T25_pop': {'mean_p': e_p['mean_p']['obs'], 'p_mP': e_p['mean_p']['p_emp'], 'pct_self': 100.0 * (e_p['mean_p']['obs'] - p0_55) / (0.5 - p0_55)},
+            'OrbP+SF_T25_pop': {'mean_p': e_op['mean_p']['obs'], 'p_mP': e_op['mean_p']['p_emp'], 'pct_self': 100.0 * (e_op['mean_p']['obs'] - p0_55) / (0.5 - p0_55)},
+            'VPOS+SF_T25_pop_rec': {'mean_p': e_vp['mean_p']['obs'], 'p_mP': e_vp['mean_p']['p_emp'], 'pct_self': 100.0 * (e_vp['mean_p']['obs'] - p0_55) / (0.5 - p0_55)},
+        }
+        print(f"  Antlia II |b|>10 {slbl:18s}: SF_pop={e_p['mean_p']['obs']:.3f} ({100*(e_p['mean_p']['obs']-p0_55)/(0.5-p0_55):.1f}%), "
+              f"OrbP+SF={e_op['mean_p']['obs']:.3f} ({100*(e_op['mean_p']['obs']-p0_55)/(0.5-p0_55):.1f}%), "
+              f"VPOS+SF={e_vp['mean_p']['obs']:.3f} ({100*(e_vp['mean_p']['obs']-p0_55)/(0.5-p0_55):.1f}%)")
 
     # 3. M_null convergence on SF_T25_pop & OrbP+SF_T25_pop (5,000 -> 20,000 -> 50,000)
     conv_sf['M_null_tan25'] = {}
