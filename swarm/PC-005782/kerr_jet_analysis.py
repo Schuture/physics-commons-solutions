@@ -29,6 +29,8 @@ G_CGS = 6.67430e-8
 C_CGS = 2.99792458e10
 M_SUN = 1.98847e33
 M_P = 1.67262192369e-24
+M_E = 9.1093837015e-28
+ME_OVER_MP = M_E / M_P                                                   # 5.44617e-4
 SIGMA_T = 6.6524587321e-25
 SIGMA_SB = 5.670374419e-5
 K_B = 1.380649e-16
@@ -513,28 +515,83 @@ def analyze_blazars_composition_squeeze(df_blz):
     Prad = 10.0**df_blz['log_Prad'].values
     Pe = 10.0**df_blz['log_Pe'].values
     PB = 10.0**df_blz['log_PB'].values
-    Pp = 10.0**df_blz['log_Pp'].values
+    Pp_cat = 10.0**df_blz['log_Pp'].values
     Ldisk = 10.0**df_blz['log_Ldisk'].values
     Gamma = df_blz['Gamma'].values
+    beta = np.sqrt(1.0 - 1.0 / Gamma**2)
     has_M = df_blz['log_MBH'].notna().values
     Ledd = np.where(has_M, 10.0**df_blz['log_MBH'].values * L_EDD_PER_MSUN, np.nan)
 
-    Pjet_ep = Prad + Pe + PB + Pp
-    Pjet_ep_cons = np.maximum(Prad, Pe + PB + Pp)
+    # Put Ghisellini+2014 catalog powers on the exact Theorem 1 net (rest-mass-subtracted) Killing energy basis:
+    #   - P_rad: angle-integrated two-sided lab-frame radiative power (zero rest mass) -> unchanged.
+    #   - P_p: catalog cold-proton energy flux P_p = 2 pi R^2 Gamma^2 (beta) c n'_p m_p c^2 includes the
+    #     advected rest-mass energy flux Mdot_p c^2 = P_p / Gamma of disk-supplied protons; their charge-neutralizing
+    #     disk electrons carry advected rest-mass flux (m_e/m_p) * P_p / Gamma. Newly created e+- pairs
+    #     (fraction 1 - f_p of leptons) are created from engine energy, so their rest mass is NOT subtracted.
+    #     Hence the net (rest-mass-subtracted) disk-plasma contribution per proton fraction f_p = n_p/n_e is:
+    #       f_p * P_p_net,   where P_p_net = [1 - (1 + m_e/m_p) / Gamma] * P_p_cat.
+    #   - P_e and P_B: kept at catalog values as strictly conservative lower bounds on relativistic enthalpy /
+    #     Poynting flux (omitting positive comoving pressure terms +p'_e ~ +(1/3)U'_e and +p'_{B,perp} in [1/3,1]U'_B).
+    #   Alternative bases (with explicit beta factor, and full ideal-RMHD 4/3 tangled / 2 toroidal enthalpy/Poynting
+    #   fluxes) are evaluated explicitly in energy_basis_sensitivity below.
+    Pp_net = Pp_cat * (1.0 - (1.0 + ME_OVER_MP) / Gamma)
+    Pjet_ep = Prad + Pe + PB + Pp_net
+    Pjet_ep_cons = np.maximum(Prad, Pe + PB + Pp_net)
     Pjet_pair = Prad + Pe + PB
     Pjet_rad_only = Prad
+    # Pair cap alone: Compton-rocket braking cap n_pm / n_p <= 20 <=> f_p = 1/(1 + 2 n_pm/n_p) >= 1/41 (all N=217)
+    fp_cap20_val = 1.0 / 41.0
+    Pjet_cap20 = Prad + Pe + PB + fp_cap20_val * Pp_net
 
-    # Two explicit physical lower bounds on proton fraction f_p = n_p / n_e:
-    # (1) Survival floor: jet cannot radiate >50% of total power (P_e + P_B + f_p P_p >= P_rad)
-    fp_surv = np.clip((Prad - Pe - PB) / Pp, 0.0, 1.0)
-    # (2) Compton-rocket braking cap (Sikora & Madejski 2000; Ghisellini & Tavecchio 2010):
-    #     n_pm / n_p <= 20 <=> f_p = 1 / (1 + 2 n_pm/n_p) >= 1/41 = 0.0244, combined with survival floor
-    fp_CR20 = np.maximum(fp_surv, 1.0 / 41.0)
+    # Additional jet-survival cut (evaluated separately without clipping):
+    # Downstream surviving non-rest-mass power must match or exceed emitted radiation:
+    #   P_e + P_B + f_p * P_p_net >= P_rad  <=>  f_p >= f_p_surv_raw = (P_rad - P_e - P_B) / P_p_net.
+    # Sources with f_p_surv_raw > 1 are INFEASIBLE under this cut within f_p in [0, 1] and are flagged explicitly!
+    fp_surv_raw = (Prad - Pe - PB) / Pp_net
+    fp_surv_raw_cat = (Prad - Pe - PB) / Pp_cat
+    surv_infeas_mask = fp_surv_raw > 1.0
+    surv_feas_mask = ~surv_infeas_mask
+    infeas_records = []
+    for idx_inf in np.where(surv_infeas_mask)[0]:
+        row_inf = df_blz.iloc[idx_inf]
+        infeas_records.append({
+            'name': str(row_inf['name']),
+            'Gamma': float(Gamma[idx_inf]),
+            'log_Prad': float(row_inf['log_Prad']),
+            'log_Pe': float(row_inf['log_Pe']),
+            'log_PB': float(row_inf['log_PB']),
+            'log_Pp': float(row_inf['log_Pp']),
+            'fp_surv_required_net': float(fp_surv_raw[idx_inf]),
+            'fp_surv_required_raw_catalog': float(fp_surv_raw_cat[idx_inf]),
+            'R_ep_net': float(Pjet_ep[idx_inf] / Ldisk[idx_inf]),
+            'has_MBH': bool(has_M[idx_inf]),
+            'Ldisk_plus_Pep_over_Ledd': float((Ldisk[idx_inf] + Pjet_ep[idx_inf]) / Ledd[idx_inf]) if has_M[idx_inf] else None,
+        })
+
+    # Survival-feasible subset (N=215 overall; N=190 with verified M_BH)
+    fp_surv_feas = np.maximum(0.0, fp_surv_raw[surv_feas_mask])
+    fp_both_feas = np.maximum(fp_surv_feas, fp_cap20_val)
+    Ldisk_feas = Ldisk[surv_feas_mask]
+    Pjet_surv_feas = Prad[surv_feas_mask] + Pe[surv_feas_mask] + PB[surv_feas_mask] + fp_surv_feas * Pp_net[surv_feas_mask]
+    Pjet_both_feas = Prad[surv_feas_mask] + Pe[surv_feas_mask] + PB[surv_feas_mask] + fp_both_feas * Pp_net[surv_feas_mask]
 
     R_ep = Pjet_ep / Ldisk
     R_ep_cons = Pjet_ep_cons / Ldisk
     R_pair = Pjet_pair / Ldisk
     R_rad = Pjet_rad_only / Ldisk
+    R_cap20 = Pjet_cap20 / Ldisk
+    R_surv_feas = Pjet_surv_feas / Ldisk_feas
+    R_both_feas = Pjet_both_feas / Ldisk_feas
+
+    # Exact 50%-exceedance critical f_rad thresholds f_rad,50 = 1 / (1 + median(R))
+    frad_50_thresholds = {
+        'ep': float(1.0 / (1.0 + np.median(R_ep))),
+        'cap20_alone': float(1.0 / (1.0 + np.median(R_cap20))),
+        'surv_alone_feas': float(1.0 / (1.0 + np.median(R_surv_feas))),
+        'cap20_plus_surv_feas': float(1.0 / (1.0 + np.median(R_both_feas))),
+        'pair': float(1.0 / (1.0 + np.median(R_pair))),
+        'rad': float(1.0 / (1.0 + np.median(R_rad))),
+    }
 
     det_results = {}
     for label, a_val, eta_rad in [
@@ -547,7 +604,7 @@ def analyze_blazars_composition_squeeze(df_blz):
     ]:
         eps_b = float(kerr_circular_orbit(r_isco(a_val), a_val)[4])
         R_ceil = max(0.0, eps_b / eta_rad - 1.0)
-        fp_disk_max = (R_ceil * Ldisk - (Prad + Pe + PB)) / Pp
+        fp_disk_max = (R_ceil * Ldisk - (Prad + Pe + PB)) / Pp_net
         viol_mask = fp_disk_max < 1.0
         pos_fp = fp_disk_max[viol_mask & (fp_disk_max > 0)]
         med_npm_np = float(np.median((1.0 - pos_fp) / (2.0 * pos_fp))) if len(pos_fp) > 0 else None
@@ -557,43 +614,63 @@ def analyze_blazars_composition_squeeze(df_blz):
             'frac_viol_ep_cons': float(np.mean(R_ep_cons > R_ceil)),
             'frac_viol_pair_floor': float(np.mean(R_pair > R_ceil)),
             'frac_viol_rad_only': float(np.mean(R_rad > R_ceil)),
-            'frac_strict_BZ_surv': float(np.mean(fp_disk_max < fp_surv)),
-            'frac_strict_BZ_CR20': float(np.mean(fp_disk_max < fp_CR20)),
+            'frac_exceeds_cap20_alone': float(np.mean(R_cap20 > R_ceil)),
+            'frac_exceeds_surv_alone_feas': float(np.mean(R_surv_feas > R_ceil)),
+            'frac_exceeds_cap20_and_surv_feas': float(np.mean(R_both_feas > R_ceil)),
+            'n_surv_infeasible': int(np.sum(surv_infeas_mask)),
             'median_req_pairs_per_proton_if_viable': med_npm_np
         }
 
-    # Spin-independent sub-Eddington pure-disk bound on VERIFIED Nature VizieR M_BH (N=191)
-    # Note: (L_disk + P_jet) / L_Edd <= 1 is independent of BOTH black-hole spin a* AND f_rad!
-    Pjet_CR20 = Prad + Pe + PB + fp_CR20 * Pp
+    # Spin- & f_rad-independent sub-Eddington pure-disk bound on VERIFIED Nature VizieR M_BH (N=191; N=190 surv-feasible)
+    # (L_disk + P_jet^net) / L_Edd <= 1 is independent of BOTH black-hole spin a* AND f_rad!
     sub_Ld = Ldisk[has_M]; sub_Ledd = Ledd[has_M]
     sub_Pep = Pjet_ep[has_M]; sub_Pep_c = Pjet_ep_cons[has_M]
-    sub_Pcr20 = Pjet_CR20[has_M]
+    sub_Pcap20 = Pjet_cap20[has_M]
     sub_Ppair = Pjet_pair[has_M]; sub_Prad = Pjet_rad_only[has_M]
+    has_M_feas = has_M & surv_feas_mask
+    sub_Ld_feas = Ldisk[has_M_feas]; sub_Ledd_feas = Ledd[has_M_feas]
+    fp_surv_mf = np.maximum(0.0, fp_surv_raw[has_M_feas])
+    fp_both_mf = np.maximum(fp_surv_mf, fp_cap20_val)
+    sub_Psurv_feas = Prad[has_M_feas] + Pe[has_M_feas] + PB[has_M_feas] + fp_surv_mf * Pp_net[has_M_feas]
+    sub_Pboth_feas = Prad[has_M_feas] + Pe[has_M_feas] + PB[has_M_feas] + fp_both_mf * Pp_net[has_M_feas]
+
     lam_Edd_disk = sub_Ld / sub_Ledd
+    lam_Edd_disk_feas = sub_Ld_feas / sub_Ledd_feas
     mdot_req_ep = (sub_Ld + sub_Pep) / sub_Ledd
     mdot_req_ep_cons = (sub_Ld + sub_Pep_c) / sub_Ledd
-    mdot_req_cr20 = (sub_Ld + sub_Pcr20) / sub_Ledd
+    mdot_req_cap20 = (sub_Ld + sub_Pcap20) / sub_Ledd
     mdot_req_pair = (sub_Ld + sub_Ppair) / sub_Ledd
     mdot_req_rad = (sub_Ld + sub_Prad) / sub_Ledd
-    # Two-sided feasible f_rad window for sub-Eddington pure-disk viability: lambda_Edd <= f_rad <= L_disk / (L_disk + P_jet)
+    mdot_req_surv_feas = (sub_Ld_feas + sub_Psurv_feas) / sub_Ledd_feas
+    mdot_req_both_feas = (sub_Ld_feas + sub_Pboth_feas) / sub_Ledd_feas
+
+    # Two-sided feasible f_rad window for sub-Eddington pure-disk viability: lambda_Edd <= f_rad <= L_disk / (L_disk + P_jet^net)
     frad_max_ep_sub = sub_Ld / (sub_Ld + sub_Pep)
-    frad_max_cr20_sub = sub_Ld / (sub_Ld + sub_Pcr20)
+    frad_max_cap20_sub = sub_Ld / (sub_Ld + sub_Pcap20)
     frad_max_pair_sub = sub_Ld / (sub_Ld + sub_Ppair)
+    frad_max_surv_sub_feas = sub_Ld_feas / (sub_Ld_feas + sub_Psurv_feas)
+    frad_max_both_sub_feas = sub_Ld_feas / (sub_Ld_feas + sub_Pboth_feas)
     three_region_partition = {}
-    for p_lbl, fm_arr in [('ep', frad_max_ep_sub), ('CR20', frad_max_cr20_sub), ('pair', frad_max_pair_sub)]:
+    for p_lbl, fm_arr, lam_arr in [
+        ('ep', frad_max_ep_sub, lam_Edd_disk),
+        ('cap20_alone', frad_max_cap20_sub, lam_Edd_disk),
+        ('surv_alone_feas', frad_max_surv_sub_feas, lam_Edd_disk_feas),
+        ('cap20_plus_surv_feas', frad_max_both_sub_feas, lam_Edd_disk_feas),
+        ('pair', frad_max_pair_sub, lam_Edd_disk),
+    ]:
         three_region_partition[p_lbl] = {
-            'frac_thin_disk_subEdd_viable_frad_ge03': float(np.mean((fm_arr >= lam_Edd_disk) & (fm_arr >= 0.30))),
-            'frac_suppressed_frad_lt03_subEdd_only': float(np.mean((fm_arr >= lam_Edd_disk) & (fm_arr < 0.30))),
-            'frac_no_subEdd_pure_disk_any_spin_frad': float(np.mean(fm_arr < lam_Edd_disk)),
+            'N': int(len(fm_arr)),
+            'frac_thin_disk_subEdd_viable_frad_ge03': float(np.mean((fm_arr >= lam_arr) & (fm_arr >= 0.30))),
+            'frac_suppressed_frad_lt03_subEdd_only': float(np.mean((fm_arr >= lam_arr) & (fm_arr < 0.30))),
+            'frac_no_subEdd_pure_disk_any_spin_frad': float(np.mean(fm_arr < lam_arr)),
         }
 
     # Explicit spin-independent deterministic scan over disk radiative fraction f_rad in [0.01, 0.90]
     # Because R_ceil = (1 - f_rad) / f_rad depends ONLY on f_rad, black-hole spin does not enter this ceiling.
-    # For N=191 sources with verified M_BH, also compute implied Mdot_in / Mdot_Edd^NT = lambda_Edd / f_rad.
     det_frad_grid = []
     for fr_val in [0.90, 0.50, 0.30, 0.20, 0.10, 0.05, 0.02, 0.01]:
         R_ceil_f = (1.0 - fr_val) / fr_val
-        fp_disk_max_f = (R_ceil_f * Ldisk - (Prad + Pe + PB)) / Pp
+        fp_disk_max_f = (R_ceil_f * Ldisk - (Prad + Pe + PB)) / Pp_net
         viol_mask_f = fp_disk_max_f < 1.0
         pos_fp_f = fp_disk_max_f[viol_mask_f & (fp_disk_max_f > 0)]
         med_npm_f = float(np.median((1.0 - pos_fp_f) / (2.0 * pos_fp_f))) if len(pos_fp_f) > 0 else None
@@ -604,12 +681,49 @@ def analyze_blazars_composition_squeeze(df_blz):
             'frac_viol_ep_cons': float(np.mean(R_ep_cons > R_ceil_f)),
             'frac_viol_pair_floor': float(np.mean(R_pair > R_ceil_f)),
             'frac_viol_rad_only': float(np.mean(R_rad > R_ceil_f)),
-            'frac_strict_BZ_surv': float(np.mean(fp_disk_max_f < fp_surv)),
-            'frac_strict_BZ_CR20': float(np.mean(fp_disk_max_f < fp_CR20)),
+            'frac_exceeds_cap20_alone': float(np.mean(R_cap20 > R_ceil_f)),
+            'frac_exceeds_surv_alone_feas': float(np.mean(R_surv_feas > R_ceil_f)),
+            'frac_exceeds_cap20_and_surv_feas': float(np.mean(R_both_feas > R_ceil_f)),
+            'n_exceeds_cap20_alone': int(np.sum(R_cap20 > R_ceil_f)),
+            'n_exceeds_surv_alone_feas': int(np.sum(R_surv_feas > R_ceil_f)),
+            'n_exceeds_cap20_and_surv_feas': int(np.sum(R_both_feas > R_ceil_f)),
             'median_req_pairs_per_proton_if_viable': med_npm_f,
             'median_Mdot_disk_over_EddNT': float(np.median(mdot_disk_f)),
             'frac_Mdot_disk_superEdd': float(np.mean(mdot_disk_f > 1.0)),
         })
+
+    # Explicit energy-basis conversion sensitivity audit (raw catalog vs conservative net vs beta vs full RMHD enthalpy/Poynting)
+    energy_basis_sensitivity = {}
+    for b_lbl, Pe_b, PB_b, Pp_b in [
+        ('raw_catalog_no_rest_sub', Pe, PB, Pp_cat),
+        ('net_conservative_nobeta_baseline', Pe, PB, Pp_net),
+        ('net_conservative_with_beta', beta * Pe, beta * PB, beta * Pp_net),
+        ('net_rmhd_tangled_B', beta * ((4.0 / 3.0) * Pe - (1.0 / 3.0) * ME_OVER_MP * Pp_cat), (4.0 / 3.0) * beta * PB, beta * Pp_net),
+        ('net_rmhd_toroidal_B', beta * ((4.0 / 3.0) * Pe - (1.0 / 3.0) * ME_OVER_MP * Pp_cat), 2.0 * beta * PB, beta * Pp_net),
+    ]:
+        Pep_b = Prad + Pe_b + PB_b + Pp_b
+        Ppair_b = Prad + Pe_b + PB_b
+        Pcap20_b = Prad + Pe_b + PB_b + fp_cap20_val * Pp_b
+        fps_b = (Prad - Pe_b - PB_b) / Pp_b
+        inf_b = fps_b > 1.0
+        feas_b = ~inf_b
+        Pboth_b = Prad[feas_b] + Pe_b[feas_b] + PB_b[feas_b] + np.maximum(np.maximum(0.0, fps_b[feas_b]), fp_cap20_val) * Pp_b[feas_b]
+        energy_basis_sensitivity[b_lbl] = {
+            'n_subEdd_ep_of_191': int(np.sum((Ldisk[has_M] + Pep_b[has_M]) > Ledd[has_M])),
+            'frac_subEdd_ep': float(np.mean((Ldisk[has_M] + Pep_b[has_M]) > Ledd[has_M])),
+            'n_subEdd_cap20_of_191': int(np.sum((Ldisk[has_M] + Pcap20_b[has_M]) > Ledd[has_M])),
+            'frac_subEdd_cap20': float(np.mean((Ldisk[has_M] + Pcap20_b[has_M]) > Ledd[has_M])),
+            'n_surv_infeasible': int(np.sum(inf_b)),
+            'surv_infeasible_names': [str(nm) for nm in df_blz.loc[inf_b, 'name'].tolist()],
+            'frad050_ep': float(np.mean(Pep_b / Ldisk > 1.0)),
+            'frad050_pair': float(np.mean(Ppair_b / Ldisk > 1.0)),
+            'frad050_cap20': float(np.mean(Pcap20_b / Ldisk > 1.0)),
+            'frad020_ep': float(np.mean(Pep_b / Ldisk > 4.0)),
+            'frad020_cap20': float(np.mean(Pcap20_b / Ldisk > 4.0)),
+            'frad020_both_feas': float(np.mean(Pboth_b / Ldisk[feas_b] > 4.0)),
+            'frad010_ep': float(np.mean(Pep_b / Ldisk > 9.0)),
+            'frad010_cap20': float(np.mean(Pcap20_b / Ldisk > 9.0)),
+        }
 
     # Exact Kerr lever arm & kinetic boost
     lam_998_s0 = kerr_bp_required_lambda(r_isco(0.998), 0.998, Gamma, sigma_inf=0.0)
@@ -623,7 +737,11 @@ def analyze_blazars_composition_squeeze(df_blz):
     # Hierarchical MC uncertainty propagation + explicit convergence table (N_MC = 1k..100k; rely on 50k, verify at 100k)
     # Note: In the baseline U(0.3, 0.9) run, R_ceil = (1 - f_rad) / f_rad depends solely on f_rad;
     # spin a* ~ U(0.5, 0.998) enters med_K (and fixed-eta_rad scenarios below) but does NOT enter R_ceil.
+    # Pair cap alone is evaluated over all N=217 (N=191 with M_BH); survival cut alone and combined pair-cap + survival
+    # are evaluated on the survival-feasible subset (N=215; N=190 with M_BH) with the 2 infeasible sources flagged.
     N = len(df_blz)
+    N_feas = int(np.sum(surv_feas_mask))
+    N_m_feas = int(np.sum(has_M_feas))
 
     def _run_blazar_mc(prior_name, nmc, seed=42):
         rng_c = np.random.default_rng(seed)
@@ -652,37 +770,47 @@ def analyze_blazars_composition_squeeze(df_blz):
         dP = rng_c.normal(0.0, 0.30, size=nmc)  # factor 2 uncertainty on P_jet
         dM = rng_c.normal(0.0, 0.40, size=nmc)  # virial M_BH dispersion ~0.4-0.5 dex
 
-        Ld_mc = Ldisk[idx] * 10.0**dL
-        Pr_mc = Prad[idx] * 10.0**dP
-        Pe_mc = Pe[idx] * 10.0**dP
-        PB_mc = PB[idx] * 10.0**dP
-        Pp_mc = Pp[idx] * 10.0**dP
-        P_ep_mc = Pr_mc + Pe_mc + PB_mc + Pp_mc
-        P_pair_mc = Pr_mc + Pe_mc + PB_mc
-
+        fL = 10.0**dL
+        fP = 10.0**dP
+        fM = 10.0**dM
         R_ceil_mc = (1.0 - frad_draw) / frad_draw
-        fp_surv_mc = np.clip((Pr_mc - Pe_mc - PB_mc) / Pp_mc, 0.0, 1.0)
-        fp_cr20_mc = np.maximum(fp_surv_mc, 1.0 / 41.0)
-        fp_max_mc = (R_ceil_mc * Ld_mc - (Pr_mc + Pe_mc + PB_mc)) / Pp_mc
 
+        # All N=217: e-p, pure pair, P_rad only, and pair cap alone (n_pm/n_p <= 20)
+        p_viol_ep = float(np.mean((R_ep[idx] * fP / fL) > R_ceil_mc))
+        p_viol_pair = float(np.mean((R_pair[idx] * fP / fL) > R_ceil_mc))
+        p_viol_rad = float(np.mean((R_rad[idx] * fP / fL) > R_ceil_mc))
+        p_exceeds_cap20 = float(np.mean((R_cap20[idx] * fP / fL) > R_ceil_mc))
+
+        # Spin- and f_rad-independent sub-Eddington check (N=191; N=190 survival-feasible)
         idx_m = rng_c.integers(0, len(sub_Ld), size=nmc)
-        mdot_ep_mc = (sub_Ld[idx_m]*10.0**dL + sub_Pep[idx_m]*10.0**dP) / (sub_Ledd[idx_m]*10.0**dM)
-        mdot_cr20_mc = (sub_Ld[idx_m]*10.0**dL + sub_Pcr20[idx_m]*10.0**dP) / (sub_Ledd[idx_m]*10.0**dM)
-        mdot_pair_mc = (sub_Ld[idx_m]*10.0**dL + sub_Ppair[idx_m]*10.0**dP) / (sub_Ledd[idx_m]*10.0**dM)
-        mdot_disk_mc = (sub_Ld[idx_m]*10.0**dL) / (frad_draw * sub_Ledd[idx_m]*10.0**dM)
+        mdot_ep_mc = (sub_Ld[idx_m] * fL + sub_Pep[idx_m] * fP) / (sub_Ledd[idx_m] * fM)
+        mdot_cap20_mc = (sub_Ld[idx_m] * fL + sub_Pcap20[idx_m] * fP) / (sub_Ledd[idx_m] * fM)
+        mdot_pair_mc = (sub_Ld[idx_m] * fL + sub_Ppair[idx_m] * fP) / (sub_Ledd[idx_m] * fM)
+        mdot_disk_mc = (sub_Ld[idx_m] * fL) / (frad_draw * sub_Ledd[idx_m] * fM)
+
+        # Survival-feasible N=215 (and N=190 with verified M_BH): drawn after original streams for invariance
+        idx_f = rng_c.integers(0, N_feas, size=nmc)
+        idx_mf = rng_c.integers(0, N_m_feas, size=nmc)
+        p_exceeds_surv_feas = float(np.mean((R_surv_feas[idx_f] * fP / fL) > R_ceil_mc))
+        p_exceeds_both_feas = float(np.mean((R_both_feas[idx_f] * fP / fL) > R_ceil_mc))
+        mdot_surv_mc = (sub_Ld_feas[idx_mf] * fL + sub_Psurv_feas[idx_mf] * fP) / (sub_Ledd_feas[idx_mf] * fM)
+        mdot_both_mc = (sub_Ld_feas[idx_mf] * fL + sub_Pboth_feas[idx_mf] * fP) / (sub_Ledd_feas[idx_mf] * fM)
         return {
             'prior': prior_name, 'n_mc': nmc, 'spin_enters_R_ceil': spin_enters_ceil,
-            'p_viol_ep': float(np.mean((P_ep_mc / Ld_mc) > R_ceil_mc)),
-            'p_viol_pair': float(np.mean((P_pair_mc / Ld_mc) > R_ceil_mc)),
-            'p_viol_rad': float(np.mean((Pr_mc / Ld_mc) > R_ceil_mc)),
-            'p_strict_bz_surv': float(np.mean(fp_max_mc < fp_surv_mc)),
-            'p_strict_bz_CR20': float(np.mean(fp_max_mc < fp_cr20_mc)),
+            'p_viol_ep': p_viol_ep,
+            'p_viol_pair': p_viol_pair,
+            'p_viol_rad': p_viol_rad,
+            'p_exceeds_cap20_alone': p_exceeds_cap20,
+            'p_exceeds_surv_alone_feas': p_exceeds_surv_feas,
+            'p_exceeds_cap20_and_surv_feas': p_exceeds_both_feas,
             'p_superEdd_ep': float(np.mean(mdot_ep_mc > 1.0)),
-            'p_superEdd_CR20': float(np.mean(mdot_cr20_mc > 1.0)),
+            'p_superEdd_cap20_alone': float(np.mean(mdot_cap20_mc > 1.0)),
+            'p_superEdd_surv_alone_feas': float(np.mean(mdot_surv_mc > 1.0)),
+            'p_superEdd_cap20_and_surv_feas': float(np.mean(mdot_both_mc > 1.0)),
             'p_superEdd_pair': float(np.mean(mdot_pair_mc > 1.0)),
             'med_Mdot_disk_over_EddNT': float(np.median(mdot_disk_mc)),
             'p_Mdot_disk_superEdd': float(np.mean(mdot_disk_mc > 1.0)),
-            'med_eta_pot_ep': float(np.median(frad_draw * (P_ep_mc / Ld_mc))),
+            'med_eta_pot_ep': float(np.median(frad_draw * (R_ep[idx] * fP / fL))),
             'med_K': float(np.median((Gamma[idx] - 1.0) / eps_draw)),
         }
 
@@ -711,57 +839,77 @@ def analyze_blazars_composition_squeeze(df_blz):
             rng_e = np.random.default_rng(142)
             nmc_e = 50000
             idx_e = rng_e.integers(0, N, size=nmc_e)
+            idx_ef = rng_e.integers(0, N_feas, size=nmc_e)
             fr_e = rng_e.uniform(lo_f, hi_f, size=nmc_e)
             z1 = rng_e.standard_normal(nmc_e); z2 = rng_e.standard_normal(nmc_e)
             dL_e = sig * z1
             dP_e = sig * (rho * z1 + math.sqrt(1.0 - rho**2) * z2)
             Rc_e = (1.0 - fr_e) / fr_e
-            Lmc_e = Ldisk[idx_e] * 10.0**dL_e
-            ep_e = float(np.mean((Pjet_ep[idx_e] * 10.0**dP_e / Lmc_e) > Rc_e))
-            cr20_e = float(np.mean(((Rc_e * Lmc_e - Pjet_pair[idx_e]*10.0**dP_e) / (Pp[idx_e]*10.0**dP_e)) < fp_CR20[idx_e]))
-            sub_r.append({'sigma_dex': sig, 'rho_LP': rho, 'p_viol_ep': ep_e, 'p_strict_bz_CR20': cr20_e})
+            rat_e = 10.0**(dP_e - dL_e)
+            sub_r.append({
+                'sigma_dex': sig, 'rho_LP': rho,
+                'p_viol_ep': float(np.mean(R_ep[idx_e] * rat_e > Rc_e)),
+                'p_exceeds_cap20_alone': float(np.mean(R_cap20[idx_e] * rat_e > Rc_e)),
+                'p_exceeds_cap20_and_surv_feas': float(np.mean(R_both_feas[idx_ef] * rat_e > Rc_e)),
+            })
         mc_error_robustness[pname] = sub_r
 
-    # Sub-sample split: verified-M_BH FSRQs (N=191) vs no-M_BH blazars (N=26)
+    # Sub-sample split: verified-M_BH FSRQs (N=191; N=190 surv-feasible) vs no-M_BH blazars (N=26; N=25 surv-feasible)
     subsample_split = {}
     for lbl_s, mask_s in [('with_MBH_N191', has_M), ('no_MBH_N26', ~has_M)]:
+        mask_sf = mask_s & surv_feas_mask
+        fps_sf = np.maximum(0.0, fp_surv_raw[mask_sf])
+        fpb_sf = np.maximum(fps_sf, fp_cap20_val)
+        R_both_sf = (Prad[mask_sf] + Pe[mask_sf] + PB[mask_sf] + fpb_sf * Pp_net[mask_sf]) / Ldisk[mask_sf]
         s_rows = []
         for fr_s in [0.50, 0.30, 0.20, 0.10]:
             Rc_s = (1.0 - fr_s) / fr_s
-            fp_max_s = (Rc_s * Ldisk[mask_s] - Pjet_pair[mask_s]) / Pp[mask_s]
             s_rows.append({
                 'f_rad': fr_s,
                 'frac_viol_ep': float(np.mean(R_ep[mask_s] > Rc_s)),
-                'frac_strict_BZ_CR20': float(np.mean(fp_max_s < fp_CR20[mask_s])),
+                'frac_exceeds_cap20_alone': float(np.mean(R_cap20[mask_s] > Rc_s)),
+                'frac_exceeds_cap20_and_surv_feas': float(np.mean(R_both_sf > Rc_s)),
             })
         subsample_split[lbl_s] = {
             'N': int(np.sum(mask_s)),
+            'N_surv_feas': int(np.sum(mask_sf)),
             'median_R_ep': float(np.median(R_ep[mask_s])),
-            'median_R_CR20': float(np.median(Pjet_CR20[mask_s] / Ldisk[mask_s])),
+            'median_R_cap20': float(np.median(R_cap20[mask_s])),
+            'median_R_both_feas': float(np.median(R_both_sf)),
             'median_Gamma': float(np.median(Gamma[mask_s])),
             'by_frad': s_rows,
         }
 
-    # Compton-rocket pair-cap sensitivity (n_pm/n_p <= {5, 10, 15, 20, 50}) at f_rad = 0.20 and 0.50
+    # Compton-rocket pair-cap sensitivity (n_pm/n_p <= {5, 10, 15, 20, 50}), reporting pair cap alone (N=217) and + survival (N=215)
     pair_cap_sensitivity = {}
     for fr_c in [0.50, 0.30, 0.20, 0.10]:
         Rc_c = (1.0 - fr_c) / fr_c
-        fp_max_c = (Rc_c * Ldisk - Pjet_pair) / Pp
+        fp_max_c = (Rc_c * Ldisk - Pjet_pair) / Pp_net
+        fp_max_cf = fp_max_c[surv_feas_mask]
         pair_cap_sensitivity[f'frad_{fr_c:.2f}'] = {
-            f'cap_{cap}': float(np.mean(fp_max_c < np.maximum(fp_surv, 1.0 / (1.0 + 2.0 * cap))))
-            for cap in [5, 10, 15, 20, 50]
+            'pair_cap_alone': {
+                f'cap_{cap}': float(np.mean(fp_max_c < (1.0 / (1.0 + 2.0 * cap))))
+                for cap in [5, 10, 15, 20, 50]
+            },
+            'pair_cap_plus_surv_feas': {
+                f'cap_{cap}': float(np.mean(fp_max_cf < np.maximum(fp_surv_feas, 1.0 / (1.0 + 2.0 * cap))))
+                for cap in [5, 10, 15, 20, 50]
+            },
         }
 
-    # Finite-sample bootstrap 95% CIs (B=2,000) on sub-Eddington (N=191) and f_rad=0.20 (N=217)
+    # Finite-sample bootstrap 95% CIs (B=2,000) on sub-Eddington (N=191; N=190 surv-feasible)
     rng_bs = np.random.default_rng(2026)
     B_bs = 2000
     s_ep_ind = (mdot_req_ep > 1.0).astype(float)
-    s_cr_ind = (mdot_req_cr20 > 1.0).astype(float)
+    s_cap_ind = (mdot_req_cap20 > 1.0).astype(float)
+    s_both_ind = (mdot_req_both_feas > 1.0).astype(float)
     bs_ep = [float(np.mean(s_ep_ind[rng_bs.integers(0, len(s_ep_ind), len(s_ep_ind))])) for _ in range(B_bs)]
-    bs_cr = [float(np.mean(s_cr_ind[rng_bs.integers(0, len(s_cr_ind), len(s_cr_ind))])) for _ in range(B_bs)]
+    bs_cap = [float(np.mean(s_cap_ind[rng_bs.integers(0, len(s_cap_ind), len(s_cap_ind))])) for _ in range(B_bs)]
+    bs_both = [float(np.mean(s_both_ind[rng_bs.integers(0, len(s_both_ind), len(s_both_ind))])) for _ in range(B_bs)]
     bootstrap_ci95 = {
         'subEdd_ep_N191': [float(np.percentile(bs_ep, 2.5)), float(np.percentile(bs_ep, 97.5))],
-        'subEdd_CR20_N191': [float(np.percentile(bs_cr, 2.5)), float(np.percentile(bs_cr, 97.5))],
+        'subEdd_cap20_alone_N191': [float(np.percentile(bs_cap, 2.5)), float(np.percentile(bs_cap, 97.5))],
+        'subEdd_cap20_and_surv_N190': [float(np.percentile(bs_both, 2.5)), float(np.percentile(bs_both, 97.5))],
     }
 
     # Cross-check L_disk_line vs L_disk_fit (all 217 objects have both in Ghisellini+14)
@@ -773,7 +921,8 @@ def analyze_blazars_composition_squeeze(df_blz):
             {
                 'f_rad': fr_l,
                 'frac_viol_ep': float(np.mean(Pjet_ep / L_line > (1.0 - fr_l) / fr_l)),
-                'frac_strict_BZ_CR20': float(np.mean((((1.0 - fr_l) / fr_l) * L_line - Pjet_pair) / Pp < fp_CR20)),
+                'frac_exceeds_cap20_alone': float(np.mean(Pjet_cap20 / L_line > (1.0 - fr_l) / fr_l)),
+                'frac_exceeds_cap20_and_surv_feas': float(np.mean(Pjet_both_feas / L_line[surv_feas_mask] > (1.0 - fr_l) / fr_l)),
             }
             for fr_l in [0.50, 0.30, 0.20, 0.10]
         ]
@@ -785,10 +934,10 @@ def analyze_blazars_composition_squeeze(df_blz):
         lam_edd=float(np.median(lam_Edd_disk))
     )
 
-    # Explicit gamma_min scan for e-p plasma (P_p scales as 1/gamma_min at fixed f_p=1)
+    # Explicit gamma_min scan for e-p plasma (P_p_net scales as 1/gamma_min at fixed f_p=1)
     gamma_min_scan = []
     for gm in [1.0, 2.0, 5.0, 10.0]:
-        P_gm = Prad + Pe + PB + Pp / gm
+        P_gm = Prad + Pe + PB + Pp_net / gm
         gamma_min_scan.append({
             'gamma_min': gm,
             'frac_viol_frad050': float(np.mean(P_gm / Ldisk > 1.0)),
@@ -798,7 +947,7 @@ def analyze_blazars_composition_squeeze(df_blz):
             'frac_superEdd_N191': float(np.mean((Ldisk[has_M] + P_gm[has_M]) / sub_Ledd > 1.0)),
         })
 
-    # Independent (uncorrelated) 0.3 dex log-errors on P_rad, P_e, P_B, P_p vs coherent dP baseline
+    # Independent (uncorrelated) 0.3 dex log-errors on P_rad, P_e, P_B, P_p_net vs coherent dP baseline
     rng_ind = np.random.default_rng(777)
     mc_indep_comp = {}
     for pname_i, lo_i, hi_i in [('frad_U_0.3_0.9', 0.3, 0.9), ('frad_U_0.1_0.3', 0.1, 0.3), ('frad_U_0.01_0.1', 0.01, 0.1)]:
@@ -810,12 +959,15 @@ def analyze_blazars_composition_squeeze(df_blz):
         Pr_i = Prad[idx_i] * 10.0**rng_ind.normal(0.0, 0.30, size=nmc_i)
         Pe_i = Pe[idx_i] * 10.0**rng_ind.normal(0.0, 0.30, size=nmc_i)
         PB_i = PB[idx_i] * 10.0**rng_ind.normal(0.0, 0.30, size=nmc_i)
-        Pp_i = Pp[idx_i] * 10.0**rng_ind.normal(0.0, 0.30, size=nmc_i)
-        fp_s_i = np.clip((Pr_i - Pe_i - PB_i) / Pp_i, 0.0, 1.0)
-        fp_c_i = np.maximum(fp_s_i, 1.0 / 41.0)
+        Pp_i = Pp_net[idx_i] * 10.0**rng_ind.normal(0.0, 0.30, size=nmc_i)
+        fp_s_raw_i = (Pr_i - Pe_i - PB_i) / Pp_i
+        feas_i = fp_s_raw_i <= 1.0
+        fp_b_i = np.maximum(np.maximum(0.0, fp_s_raw_i[feas_i]), fp_cap20_val)
         mc_indep_comp[pname_i] = {
             'p_viol_ep': float(np.mean((Pr_i + Pe_i + PB_i + Pp_i) / Ld_i > Rc_i)),
-            'p_strict_bz_CR20': float(np.mean((Pr_i + Pe_i + PB_i + fp_c_i * Pp_i) / Ld_i > Rc_i)),
+            'p_exceeds_cap20_alone': float(np.mean((Pr_i + Pe_i + PB_i + fp_cap20_val * Pp_i) / Ld_i > Rc_i)),
+            'p_surv_infeasible_draws': float(np.mean(~feas_i)),
+            'p_exceeds_cap20_and_surv_given_feas': float(np.mean((Pr_i[feas_i] + Pe_i[feas_i] + PB_i[feas_i] + fp_b_i * Pp_i[feas_i]) / Ld_i[feas_i] > Rc_i[feas_i])),
         }
 
     # Composition- and gamma_min-independent radiative-efficiency proxy: P_jet >= P_rad / eps_rad_jet
@@ -834,37 +986,72 @@ def analyze_blazars_composition_squeeze(df_blz):
     # Deduplication check for the 3 transitional objects appearing in both FSRQ and BL Lac blocks of VizieR table1
     df_u = df_blz.drop_duplicates(subset=['name'], keep='first')
     max_dedup_diff = 0.0
+    Pr_u, Pe_u, PB_u, Pp_uc, Ld_u = [10.0**df_u[c].values for c in ['log_Prad', 'log_Pe', 'log_PB', 'log_Pp', 'log_Ldisk']]
+    Pp_un = Pp_uc * (1.0 - (1.0 + ME_OVER_MP) / df_u['Gamma'].values)
+    fps_u = (Pr_u - Pe_u - PB_u) / Pp_un
+    feas_u = fps_u <= 1.0
+    fpb_u = np.maximum(np.maximum(0.0, fps_u[feas_u]), fp_cap20_val)
     for fr_u in [0.50, 0.30, 0.20, 0.10, 0.05]:
         Rc_u = (1.0 - fr_u) / fr_u
-        Pr_u, Pe_u, PB_u, Pp_u, Ld_u = [10.0**df_u[c].values for c in ['log_Prad', 'log_Pe', 'log_PB', 'log_Pp', 'log_Ldisk']]
-        ep_u = float(np.mean((Pr_u + Pe_u + PB_u + Pp_u) / Ld_u > Rc_u))
-        cr_u = float(np.mean((Rc_u * Ld_u - (Pr_u + Pe_u + PB_u)) / Pp_u < np.maximum(np.clip((Pr_u - Pe_u - PB_u) / Pp_u, 0.0, 1.0), 1.0 / 41.0)))
+        ep_u = float(np.mean((Pr_u + Pe_u + PB_u + Pp_un) / Ld_u > Rc_u))
+        cap_u = float(np.mean((Pr_u + Pe_u + PB_u + fp_cap20_val * Pp_un) / Ld_u > Rc_u))
+        both_u = float(np.mean((Pr_u[feas_u] + Pe_u[feas_u] + PB_u[feas_u] + fpb_u * Pp_un[feas_u]) / Ld_u[feas_u] > Rc_u))
         ref_row = [r for r in det_frad_grid if abs(r['f_rad'] - fr_u) < 1e-9][0]
-        max_dedup_diff = max(max_dedup_diff, abs(ep_u - ref_row['frac_viol_ep']), abs(cr_u - ref_row['frac_strict_BZ_CR20']))
+        max_dedup_diff = max(
+            max_dedup_diff,
+            abs(ep_u - ref_row['frac_viol_ep']),
+            abs(cap_u - ref_row['frac_exceeds_cap20_alone']),
+            abs(both_u - ref_row['frac_exceeds_cap20_and_surv_feas']),
+        )
     dedup_check = {'N_unique_names': int(len(df_u)), 'n_transitional_both_blocks': int(N - len(df_u)), 'max_abs_diff_frad_005_050': max_dedup_diff}
 
     return {
         'N_total': int(N), 'N_with_MBH': int(np.sum(has_M)),
+        'N_surv_feasible': int(N_feas), 'N_surv_feasible_with_MBH': int(N_m_feas),
+        'energy_basis_note': (
+            'Theorem 1 net (rest-mass-subtracted) Killing energy basis: P_p_net = [1 - (1 + m_e/m_p)/Gamma] * P_p_cat '
+            '(removing advected rest energy of disk-supplied protons and neutralizing disk electrons; newly created e+- pairs '
+            'retain full energy), with P_e and P_B conservatively kept at catalog values (omitting positive +p\' enthalpy/Poynting '
+            'factors 4/3 to 2) and P_rad unchanged (zero rest mass).'
+        ),
+        'survival_infeasible_objects': infeas_records,
         'median_log_MBH_verified': float(np.nanmedian(df_blz['log_MBH'])),
         'median_R_JL_ep': float(np.median(R_ep)), 'iqr_R_JL_ep': [float(np.percentile(R_ep, 25)), float(np.percentile(R_ep, 75))],
         'median_R_JL_ep_cons': float(np.median(R_ep_cons)),
+        'median_R_JL_cap20_alone': float(np.median(R_cap20)), 'iqr_R_JL_cap20_alone': [float(np.percentile(R_cap20, 25)), float(np.percentile(R_cap20, 75))],
         'median_R_JL_pair': float(np.median(R_pair)), 'iqr_R_JL_pair': [float(np.percentile(R_pair, 25)), float(np.percentile(R_pair, 75))],
         'median_R_JL_rad': float(np.median(R_rad)), 'iqr_R_JL_rad': [float(np.percentile(R_rad, 25)), float(np.percentile(R_rad, 75))],
+        'frad_50_thresholds': frad_50_thresholds,
         'median_lambda_Edd_disk': float(np.median(lam_Edd_disk)),
         'iqr_lambda_Edd_disk': [float(np.percentile(lam_Edd_disk, 25)), float(np.percentile(lam_Edd_disk, 75))],
         'median_mdot_req_ep_EddNT': float(np.median(mdot_req_ep)),
         'iqr_mdot_req_ep_EddNT': [float(np.percentile(mdot_req_ep, 25)), float(np.percentile(mdot_req_ep, 75))],
-        'median_mdot_req_CR20_EddNT': float(np.median(mdot_req_cr20)),
-        'iqr_mdot_req_CR20_EddNT': [float(np.percentile(mdot_req_cr20, 25)), float(np.percentile(mdot_req_cr20, 75))],
+        'median_mdot_req_cap20_alone_EddNT': float(np.median(mdot_req_cap20)),
+        'iqr_mdot_req_cap20_alone_EddNT': [float(np.percentile(mdot_req_cap20, 25)), float(np.percentile(mdot_req_cap20, 75))],
+        'median_mdot_req_surv_alone_feas_EddNT': float(np.median(mdot_req_surv_feas)),
+        'iqr_mdot_req_surv_alone_feas_EddNT': [float(np.percentile(mdot_req_surv_feas, 25)), float(np.percentile(mdot_req_surv_feas, 75))],
+        'median_mdot_req_cap20_and_surv_feas_EddNT': float(np.median(mdot_req_both_feas)),
+        'iqr_mdot_req_cap20_and_surv_feas_EddNT': [float(np.percentile(mdot_req_both_feas, 25)), float(np.percentile(mdot_req_both_feas, 75))],
+        'n_superEdd_ep': int(np.sum(mdot_req_ep > 1.0)),
+        'n_superEdd_ep_cons': int(np.sum(mdot_req_ep_cons > 1.0)),
+        'n_superEdd_cap20_alone': int(np.sum(mdot_req_cap20 > 1.0)),
+        'n_superEdd_surv_alone_feas': int(np.sum(mdot_req_surv_feas > 1.0)),
+        'n_superEdd_cap20_and_surv_feas': int(np.sum(mdot_req_both_feas > 1.0)),
+        'n_superEdd_pair': int(np.sum(mdot_req_pair > 1.0)),
+        'n_superEdd_rad': int(np.sum(mdot_req_rad > 1.0)),
         'frac_superEdd_ep': float(np.mean(mdot_req_ep > 1.0)),
         'frac_superEdd_ep_cons': float(np.mean(mdot_req_ep_cons > 1.0)),
-        'frac_superEdd_CR20': float(np.mean(mdot_req_cr20 > 1.0)),
+        'frac_superEdd_cap20_alone': float(np.mean(mdot_req_cap20 > 1.0)),
+        'frac_superEdd_surv_alone_feas': float(np.mean(mdot_req_surv_feas > 1.0)),
+        'frac_superEdd_cap20_and_surv_feas': float(np.mean(mdot_req_both_feas > 1.0)),
         'frac_superEdd_pair': float(np.mean(mdot_req_pair > 1.0)),
         'frac_superEdd_rad': float(np.mean(mdot_req_rad > 1.0)),
         'median_frad_max_ep_with_MBH': float(np.median(frad_max_ep_sub)),
         'iqr_frad_max_ep_with_MBH': [float(np.percentile(frad_max_ep_sub, 25)), float(np.percentile(frad_max_ep_sub, 75))],
-        'median_frad_max_CR20_with_MBH': float(np.median(frad_max_cr20_sub)),
-        'iqr_frad_max_CR20_with_MBH': [float(np.percentile(frad_max_cr20_sub, 25)), float(np.percentile(frad_max_cr20_sub, 75))],
+        'median_frad_max_cap20_alone_with_MBH': float(np.median(frad_max_cap20_sub)),
+        'iqr_frad_max_cap20_alone_with_MBH': [float(np.percentile(frad_max_cap20_sub, 25)), float(np.percentile(frad_max_cap20_sub, 75))],
+        'median_frad_max_cap20_and_surv_feas_with_MBH': float(np.median(frad_max_both_sub_feas)),
+        'iqr_frad_max_cap20_and_surv_feas_with_MBH': [float(np.percentile(frad_max_both_sub_feas, 25)), float(np.percentile(frad_max_both_sub_feas, 75))],
         'three_region_subEdd_partition_N191': three_region_partition,
         'median_Gamma': float(np.median(Gamma)),
         'median_K_a0998': float(np.median(K_998)), 'median_K_a070': float(np.median(K_070)), 'median_K_a000': float(np.median(K_000)),
@@ -873,6 +1060,7 @@ def analyze_blazars_composition_squeeze(df_blz):
         'median_fm_max_a0998': float(np.median(1.0 / K_998)),
         'deterministic_scenarios': det_results,
         'deterministic_frad_grid': det_frad_grid,
+        'energy_basis_sensitivity': energy_basis_sensitivity,
         'mc_50k_summary': mc_50k, 'mc_convergence': mc_conv,
         'mc_convergence_low_frad': mc_conv_low_frad,
         'mc_frad_sensitivity': mc_frad_sensitivity,
@@ -1117,8 +1305,10 @@ def analyze_yso_xrb_tde(df_yso, df_xrb, df_tde):
         scale = rin_mult / df_yso['R_in_Rstar'].values
         K_s = df_yso['K_boost'].values * scale
         eta_s = df_yso['eta_pot'].values * scale
+        lam_s = 0.5 * (K_s + 3.0)
         rin_sens[f'Rin_{rin_mult}Rstar'] = {
             'median_K': float(np.median(K_s)), 'p95_K': float(np.percentile(K_s, 95)),
+            'median_lam_BP': float(np.median(lam_s)), 'p95_lam_BP': float(np.percentile(lam_s, 95)),
             'median_eta_pot': float(np.median(eta_s)), 'frac_eta_gt1': float(np.mean(eta_s > 1.0))
         }
     yso_summary['ALL_YSO'] = {
@@ -1187,6 +1377,17 @@ def analyze_yso_xrb_tde(df_yso, df_xrb, df_tde):
     lam_4u_s0 = kerr_bp_required_lambda(ri_4u, a_4u, gam_4u, sigma_inf=0.0)
     lam_4u_s1 = kerr_bp_required_lambda(ri_4u, a_4u, gam_4u, sigma_inf=1.0)
     fm_max_4u = eps_4u / (gam_4u - 1.0)
+    # Exact comparison ratios against YSO medians & exact Sec. 2.3 cold magnetic-nozzle thresholds for Gamma = 8
+    yso_med_K = float(np.median(df_yso['K_boost']))
+    yso_med_lam = float(np.median(lam_all))
+    yso_med_fm = float(np.median(df_yso['f_m']))
+    u8 = math.sqrt(8.0**2 - 1.0)
+    def _nozzle_fcol_for_gamma(g_tgt, sigM):
+        mu = (1.0 + sigM**(2.0 / 3.0))**1.5
+        if mu <= g_tgt:
+            return None
+        return float(sigM / (math.sqrt(g_tgt**2 - 1.0) * (mu / g_tgt - 1.0)))
+
     u1543_mc = {
         'median_K': float(np.median(K_4u)),
         'ci90_K': [float(np.percentile(K_4u, 5)), float(np.percentile(K_4u, 95))],
@@ -1195,8 +1396,21 @@ def analyze_yso_xrb_tde(df_yso, df_xrb, df_tde):
         'median_lam_s1': float(np.median(lam_4u_s1)),
         'median_fm_max': float(np.median(fm_max_4u)),
         'p95_fm_max': float(np.percentile(fm_max_4u, 95)),
+        'ratio_K_vs_YSO_median': float(np.median(K_4u) / yso_med_K),
+        'ratio_lam_s0_vs_YSO_median': float(np.median(lam_4u_s0) / yso_med_lam),
+        'ratio_lam_s1_vs_YSO_median': float(np.median(lam_4u_s1) / yso_med_lam),
+        'ratio_YSO_fm_median_vs_fm_max': float(yso_med_fm / np.median(fm_max_4u)),
+        'ratio_K_vs_YSO_Rin5_median': float(np.median(K_4u) / rin_sens['Rin_5.0Rstar']['median_K']),
+        'ratio_lam_s0_vs_YSO_Rin5_median': float(np.median(lam_4u_s0) / rin_sens['Rin_5.0Rstar']['median_lam_BP']),
+        'nozzle_Gamma8_thresholds': {
+            'sigma_M_min_full_conversion': float((8.0**(2.0 / 3.0) - 1.0)**1.5),
+            'sigma_M_uncollimated_Michel': float(u8**3),
+            'f_col_at_sigmaM_6': _nozzle_fcol_for_gamma(8.0, 6.0),
+            'f_col_at_sigmaM_10': _nozzle_fcol_for_gamma(8.0, 10.0),
+            'f_col_at_sigmaM_30': _nozzle_fcol_for_gamma(8.0, 30.0),
+        },
         'prob_K_exceeds_YSO_p95': float(np.mean(K_4u > float(np.percentile(df_yso['K_boost'], 95)))),
-        'prob_fm_below_YSO_median': float(np.mean(fm_max_4u < float(np.median(df_yso['f_m'])))),
+        'prob_fm_below_YSO_median': float(np.mean(fm_max_4u < yso_med_fm)),
         'prob_fm_below_YSO_p10': float(np.mean(fm_max_4u < float(np.percentile(df_yso['f_m'], 10)))),
     }
 
@@ -1330,20 +1544,22 @@ def make_figures(df_yso, df_xrb, df_tde, df_blz, df_cav, results):
     Prad = 10.0**df_blz['log_Prad'].values
     Pe = 10.0**df_blz['log_Pe'].values
     PB = 10.0**df_blz['log_PB'].values
-    Pp = 10.0**df_blz['log_Pp'].values
+    Pp_cat = 10.0**df_blz['log_Pp'].values
+    Gam_blz = df_blz['Gamma'].values
+    Pp_net = Pp_cat * (1.0 - (1.0 + ME_OVER_MP) / Gam_blz)
     Ldisk = 10.0**df_blz['log_Ldisk'].values
-    blz_K = (df_blz['Gamma'].values - 1.0) / eps_998
-    blz_eta_ep = (0.10 / eps_998) * ((Prad + Pe + PB + Pp) / Ldisk)
+    blz_K = (Gam_blz - 1.0) / eps_998
+    blz_eta_ep = (0.10 / eps_998) * ((Prad + Pe + PB + Pp_net) / Ldisk)
     blz_eta_pair = (0.10 / eps_998) * ((Prad + Pe + PB) / Ldisk)
     ax.scatter(blz_K, blz_eta_ep, marker='o', c='#e41a1c', s=18, alpha=0.65, edgecolors='none',
-               label=r'Fermi blazars ($e^-p$, $f_p=1$, $a_*=0.998$, $\eta_{\rm rad}=0.10$, N=217)', zorder=5)
+               label=r'Fermi blazars ($e^-p$ net, $f_p=1$, $a_*=0.998$, $\eta_{\rm rad}=0.10$, N=217)', zorder=5)
     ax.scatter(blz_K, blz_eta_pair, marker='o', facecolors='none', edgecolors='#377eb8', s=20, alpha=0.72, lw=0.8,
                label=r'Fermi blazars (pure $e^\pm$, $f_p=0$, $a_*=0.998$, $\eta_{\rm rad}=0.10$)', zorder=5)
 
     ax.set_xscale('log'); ax.set_yscale('log')
     ax.set_xlim(5e-4, 3e2); ax.set_ylim(2e-4, 3e2)
     ax.set_xlabel(r'Dimensionless Kinetic Boost $\mathcal{K} \equiv (\Gamma_\infty - 1)c^2 / \Phi_{\rm in}$  [YSO: $(v_{\rm jet}/v_K)^2$]')
-    ax.set_ylabel(r'Potential-Normalized Jet Efficiency $\tilde{\eta}_{\rm pot} \equiv P_{\rm jet} / (\dot{M}_{\rm acc}\Phi_{\rm in})$')
+    ax.set_ylabel(r'Potential-Normalized Jet Efficiency $\tilde{\eta}_{\rm pot} \equiv P_{\rm jet}^{\rm net} / (\dot{M}_{\rm in}\Phi_{\rm in})$')
     ax.set_title('Unified Cross-Class Jet Launch Diagnostic: YSOs vs. TDEs vs. BH XRBs vs. AGN')
     ax.legend(loc='upper left', ncol=1, framealpha=0.94, fontsize=7.0)
     ax.grid(True, which='major', alpha=0.25)
@@ -1355,8 +1571,9 @@ def make_figures(df_yso, df_xrb, df_tde, df_blz, df_cav, results):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 5.0), dpi=180)
     fp_grid = np.geomspace(1e-4, 1.0, 220)
     n_pair_per_p = (1.0 - fp_grid) / (2.0 * fp_grid)
-    fp_surv_fig = np.clip((Prad - Pe - PB) / Pp, 0.0, 1.0)
-    fp_cr20_fig = np.maximum(fp_surv_fig, 1.0 / 41.0)
+    fp_surv_raw_fig = (Prad - Pe - PB) / Pp_net
+    feas_fig = fp_surv_raw_fig <= 1.0
+    fp_both_fig = np.maximum(np.maximum(0.0, fp_surv_raw_fig[feas_fig]), 1.0 / 41.0)
     for R_ceil, col, ls, lbl in [
         (float(kerr_circular_orbit(r_isco(0.998), 0.998)[4]) / 0.30 - 1.0, '#984ea3', '-.',
          r'$f_{\rm rad}=0.93\ (R_{\rm c}=0.07)$'),
@@ -1367,19 +1584,19 @@ def make_figures(df_yso, df_xrb, df_tde, df_blz, df_cav, results):
         (9.00, '#2ca02c', '-', r'$f_{\rm rad}=0.10\ (R_{\rm c}=9.0)$'),
         (19.00, '#a65628', ':', r'$f_{\rm rad}=0.05\ (R_{\rm c}=19.0)$'),
     ]:
-        vfrac = [np.mean(((Prad + Pe + PB + fp * Pp) / Ldisk) > R_ceil) for fp in fp_grid]
+        vfrac = [np.mean(((Prad + Pe + PB + fp * Pp_net) / Ldisk) > R_ceil) for fp in fp_grid]
         ax1.plot(n_pair_per_p, vfrac, color=col, ls=ls, lw=2.0, label=lbl)
-        cr20_val = float(np.mean(((Prad + Pe + PB + fp_cr20_fig * Pp) / Ldisk) > R_ceil))
-        ax1.scatter([20.0], [cr20_val], marker='D', c=col, edgecolors='k', s=34, lw=0.6, zorder=6)
+        both_val = float(np.mean(((Prad[feas_fig] + Pe[feas_fig] + PB[feas_fig] + fp_both_fig * Pp_net[feas_fig]) / Ldisk[feas_fig]) > R_ceil))
+        ax1.scatter([20.0], [both_val], marker='D', c=col, edgecolors='k', s=34, lw=0.6, zorder=6)
     ax1.scatter([], [], marker='D', c='white', edgecolors='k', s=34, lw=0.8,
-                label=r'Diamonds: incl. surv. (CR20)')
-    ax1.axvline(20.0, color='#ff7f00', lw=1.8, ls='--', label=r'CR cap ($n_\pm/n_p \lesssim 20$)')
+                label=r'Diamonds: + surv. cut ($N=215$ feas.)')
+    ax1.axvline(20.0, color='#ff7f00', lw=1.8, ls='--', label=r'Pair cap alone ($n_\pm/n_p \leq 20$, $N=217$)')
     ax1.axvspan(20.0, 1e4, color='#ff7f00', alpha=0.14)
     ax1.set_xscale('log'); ax1.set_xlim(1e-2, 2e3); ax1.set_ylim(0, 1.06)
     ax1.set_xlabel(r'Pair-to-Proton Ratio $n_\pm / n_p = (1 - f_p)/(2 f_p)$')
-    ax1.set_ylabel('Fraction of 217 Blazars Exceeding Pure-Disk Bound')
-    ax1.set_title(r'Composition & $f_{\rm rad}$ Squeeze on Fermi Blazars')
-    ax1.legend(loc='upper right', bbox_to_anchor=(0.99, 0.935), fontsize=6.4, framealpha=0.95)
+    ax1.set_ylabel('Fraction Exceeding Specified Pure-Disk Bound')
+    ax1.set_title(r'Composition & $f_{\rm rad}$ Squeeze (Net Energy Basis)')
+    ax1.legend(loc='upper right', bbox_to_anchor=(0.995, 0.955), fontsize=6.0, framealpha=0.95)
     ax1.grid(True, alpha=0.25)
 
     a_grid = np.linspace(-0.99, 0.998, 300)
@@ -1524,21 +1741,22 @@ def main():
     print(f"Kerr Alfvén confinement examples (theta_A=45 deg):")
     for af in bench['kerr_alfven_table']:
         print(f"  a*={af['a_star']:5.3f}, lam={af['lam_GR']:4.1f}: R_A/R_L={af['R_A_over_R_L']:.5f}, (R_A/r0)^2={af['R_A_over_r0_sq']:6.2f}, E={af['E_tot']:6.2f}")
-    print(f"\nBlazars (N={blz_res['N_total']}, N_MBH={blz_res['N_with_MBH']}, verified med log_MBH={blz_res['median_log_MBH_verified']:.2f}):")
+    print(f"\nBlazars (N={blz_res['N_total']}, N_MBH={blz_res['N_with_MBH']}, N_surv_feas={blz_res['N_surv_feasible']}, verified med log_MBH={blz_res['median_log_MBH_verified']:.2f}):")
+    print(f"  Survival-infeasible objects (fp_surv > 1): {[(r['name'], round(r['fp_surv_required_net'], 3)) for r in blz_res['survival_infeasible_objects']]}")
     print(f"  med L_disk/L_Edd = {blz_res['median_lambda_Edd_disk']:.3f} (IQR {blz_res['iqr_lambda_Edd_disk'][0]:.3f}..{blz_res['iqr_lambda_Edd_disk'][1]:.3f})")
-    print(f"  med (L_disk+P_ep)/L_Edd = {blz_res['median_mdot_req_ep_EddNT']:.2f} (IQR {blz_res['iqr_mdot_req_ep_EddNT'][0]:.2f}..{blz_res['iqr_mdot_req_ep_EddNT'][1]:.2f})")
-    print(f"  Spin- & f_rad-indep sub-Eddington violation: e-p = {blz_res['frac_superEdd_ep']:.3f} (cons {blz_res['frac_superEdd_ep_cons']:.3f}), CR20 = {blz_res['frac_superEdd_CR20']:.3f}, pure pairs = {blz_res['frac_superEdd_pair']:.3f}, Prad only = {blz_res['frac_superEdd_rad']:.3f}")
-    print("  Deterministic f_rad grid (spin-independent R_ceil):")
+    print(f"  med (L_disk+P_ep^net)/L_Edd = {blz_res['median_mdot_req_ep_EddNT']:.2f} (IQR {blz_res['iqr_mdot_req_ep_EddNT'][0]:.2f}..{blz_res['iqr_mdot_req_ep_EddNT'][1]:.2f})")
+    print(f"  Spin- & f_rad-indep sub-Eddington violation (net basis): e-p = {blz_res['n_superEdd_ep']}/191 ({blz_res['frac_superEdd_ep']:.3f}, cons {blz_res['frac_superEdd_ep_cons']:.3f}), pair cap alone = {blz_res['n_superEdd_cap20_alone']}/191 ({blz_res['frac_superEdd_cap20_alone']:.3f}), surv alone (N=190) = {blz_res['n_superEdd_surv_alone_feas']}/190 ({blz_res['frac_superEdd_surv_alone_feas']:.3f}), pair cap+surv (N=190) = {blz_res['n_superEdd_cap20_and_surv_feas']}/190 ({blz_res['frac_superEdd_cap20_and_surv_feas']:.3f}), pure pairs = {blz_res['n_superEdd_pair']}/191 ({blz_res['frac_superEdd_pair']:.3f}), Prad only = {blz_res['n_superEdd_rad']}/191 ({blz_res['frac_superEdd_rad']:.3f})")
+    print("  Deterministic f_rad grid (spin-independent R_ceil, net energy basis):")
     for row in blz_res['deterministic_frad_grid']:
-        print(f"    f_rad={row['f_rad']:4.2f} (R_ceil={row['R_JL_ceil']:5.2f}): ep={row['frac_viol_ep']:.3f}, pair={row['frac_viol_pair_floor']:.3f}, Prad={row['frac_viol_rad_only']:.3f}, CR20={row['frac_strict_BZ_CR20']:.3f} | med Mdot/Mdot_Edd={row['median_Mdot_disk_over_EddNT']:5.2f} (frac>1={row['frac_Mdot_disk_superEdd']:.3f})")
-    print("  MC f_rad prior sensitivity (N_MC=50,000):")
+        print(f"    f_rad={row['f_rad']:4.2f} (R_ceil={row['R_JL_ceil']:5.2f}): ep={row['frac_viol_ep']:.3f}, pair={row['frac_viol_pair_floor']:.3f}, Prad={row['frac_viol_rad_only']:.3f}, cap20={row['frac_exceeds_cap20_alone']:.3f}, surv(215)={row['frac_exceeds_surv_alone_feas']:.3f}, both(215)={row['frac_exceeds_cap20_and_surv_feas']:.3f} | med Mdot/Mdot_Edd={row['median_Mdot_disk_over_EddNT']:5.2f} (frac>1={row['frac_Mdot_disk_superEdd']:.3f})")
+    print("  MC f_rad prior sensitivity (N_MC=50,000, net energy basis):")
     for pname, rec in blz_res['mc_frad_sensitivity'].items():
-        print(f"    {pname:22s} (spin_in_ceil={str(rec['spin_enters_R_ceil']):5s}): ep={rec['p_viol_ep']:.4f}, pair={rec['p_viol_pair']:.4f}, Prad={rec['p_viol_rad']:.4f}, CR20={rec['p_strict_bz_CR20']:.4f} | P(Mdot_disk>Edd)={rec['p_Mdot_disk_superEdd']:.4f}")
+        print(f"    {pname:22s} (spin_in_ceil={str(rec['spin_enters_R_ceil']):5s}): ep={rec['p_viol_ep']:.4f}, pair={rec['p_viol_pair']:.4f}, Prad={rec['p_viol_rad']:.4f}, cap20={rec['p_exceeds_cap20_alone']:.4f}, surv(215)={rec['p_exceeds_surv_alone_feas']:.4f}, both(215)={rec['p_exceeds_cap20_and_surv_feas']:.4f} | P(Mdot_disk>Edd)={rec['p_Mdot_disk_superEdd']:.4f}")
     for k, d in blz_res['deterministic_scenarios'].items():
-        print(f"  {k:18s} (R_ceil={d['R_JL_ceil']:4.2f}): viol_ep={d['frac_viol_ep']:.3f}, viol_pair={d['frac_viol_pair_floor']:.3f}, viol_Prad={d['frac_viol_rad_only']:.3f}, exceeds_surv={d['frac_strict_BZ_surv']:.3f}, exceeds_CR20={d['frac_strict_BZ_CR20']:.3f}")
-    print("  MC Convergence (f_rad ~ U[0.3, 0.9]):")
+        print(f"  {k:18s} (R_ceil={d['R_JL_ceil']:4.2f}): viol_ep={d['frac_viol_ep']:.3f}, viol_pair={d['frac_viol_pair_floor']:.3f}, viol_Prad={d['frac_viol_rad_only']:.3f}, cap20={d['frac_exceeds_cap20_alone']:.3f}, surv(215)={d['frac_exceeds_surv_alone_feas']:.3f}, both(215)={d['frac_exceeds_cap20_and_surv_feas']:.3f}")
+    print("  MC Convergence (f_rad ~ U[0.3, 0.9], net energy basis):")
     for row in blz_res['mc_convergence']:
-        print(f"    N_MC={row['n_mc']:6d}: P(viol_ep)={row['p_viol_ep']:.4f}, P(viol_pair)={row['p_viol_pair']:.4f}, P(exceeds_CR20)={row['p_strict_bz_CR20']:.4f}, P(superEdd_ep)={row['p_superEdd_ep']:.4f}, P(superEdd_CR20)={row['p_superEdd_CR20']:.4f}")
+        print(f"    N_MC={row['n_mc']:6d}: ep={row['p_viol_ep']:.4f}, cap20={row['p_exceeds_cap20_alone']:.4f}, surv(215)={row['p_exceeds_surv_alone_feas']:.4f}, both(215)={row['p_exceeds_cap20_and_surv_feas']:.4f}, subEdd_ep={row['p_superEdd_ep']:.4f}, subEdd_cap20={row['p_superEdd_cap20_alone']:.4f}, subEdd_both={row['p_superEdd_cap20_and_surv_feas']:.4f}")
     print("\nM87* EHT Paper VIII MAD-GRMHD Sensitivity (Mdot in [3,20]e-4 Msun/yr):")
     for label, st in cav_res['m87_eht_mad_grmhd']['pjet_sensitivity_MAD_Mdot'].items():
         print(f"  {label:30s}: med_eta={st['median_eta_jet']:.3f} [{st['ci68_eta_jet'][0]:.3f},{st['ci68_eta_jet'][1]:.3f}] | P(a=0)={st['p_viol_a0']:.3f}, P(0.7)={st['p_viol_a07']:.3f}, P(0.9)={st['p_viol_a09']:.3f}, P(0.998)={st['p_viol_a0998']:.3f}, P(>1)={st['p_viol_absolute_eta1']:.3f}")

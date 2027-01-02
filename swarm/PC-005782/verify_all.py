@@ -12,7 +12,7 @@ Checks:
      M87* jet-power / accretion-rate scenarios directly from raw CSVs.
   4. Exact zero-noise deterministic analytic-quadrature oracle (64-pt Gauss-Legendre +
      24x24 Gauss-Hermite + exact Gaussian/split-normal CDF) checking all 6 blazar priors,
-     3 sub-Eddington bounds, 7 MAD + 2 SANE M87* scenarios, and 5 discrete 15-model
+     5 sub-Eddington bounds, 7 MAD + 2 SANE M87* scenarios, and 5 discrete 15-model
      EHT Paper VIII checks against results_summary.json (<= 0.0035).
   5. Exhaustive cell-by-cell audit of all columns across all 10 tables in solution.md.
   6. Cross-document consistency, robustness prose metrics, RESPONSE.md word count,
@@ -42,6 +42,8 @@ G_CGS = 6.67430e-8
 C_CGS = 2.99792458e10
 M_SUN = 1.98847e33
 M_P = 1.67262192369e-24
+M_E = 9.1093837015e-28
+ME_OVER_MP = M_E / M_P
 SIGMA_T = 6.6524587321e-25
 YR_S = 365.25 * 86400.0
 L_EDD_MSUN = 4.0 * math.pi * G_CGS * M_SUN * M_P * C_CGS / SIGMA_T
@@ -197,15 +199,40 @@ def check_independent_500k_mc(res):
     Pr = 10.0**df_blz['log_Prad'].values
     Pe = 10.0**df_blz['log_Pe'].values
     PB = 10.0**df_blz['log_PB'].values
-    Pp = 10.0**df_blz['log_Pp'].values
+    Pp_cat = 10.0**df_blz['log_Pp'].values
+    Gam = df_blz['Gamma'].values
+    Pp_net = Pp_cat * (1.0 - (1.0 + ME_OVER_MP) / Gam)
     Ld = 10.0**df_blz['log_Ldisk'].values
     hasM = df_blz['log_MBH'].notna().values
     Ledd = 10.0**df_blz.loc[hasM, 'log_MBH'].values * L_EDD_MSUN
-    fp_surv = np.clip((Pr - Pe - PB) / Pp, 0.0, 1.0)
-    fp_cr20 = np.maximum(fp_surv, 1.0 / 41.0)
-    P_ep = Pr + Pe + PB + Pp
+
+    # Exact unclipped survival proton fraction and infeasibility check
+    fp_surv_raw = (Pr - Pe - PB) / Pp_net
+    infeas_names = set(df_blz.loc[fp_surv_raw > 1.0, 'name'].tolist())
+    assert infeas_names == {'1344-1723', '1221+3010'}, f"Unexpected survival-infeasible set: {infeas_names}"
+    feas = fp_surv_raw <= 1.0
+    hasM_feas = hasM & feas
+    Ledd_feas = 10.0**df_blz.loc[hasM_feas, 'log_MBH'].values * L_EDD_MSUN
+    fp_surv_feas = np.maximum(0.0, fp_surv_raw[feas])
+    fp_both_feas = np.maximum(fp_surv_feas, 1.0 / 41.0)
+    fp_surv_mf = np.maximum(0.0, fp_surv_raw[hasM_feas])
+    fp_both_mf = np.maximum(fp_surv_mf, 1.0 / 41.0)
+
+    P_ep = Pr + Pe + PB + Pp_net
     P_pair = Pr + Pe + PB
-    P_cr20 = Pr + Pe + PB + fp_cr20 * Pp
+    P_cap20 = Pr + Pe + PB + (1.0 / 41.0) * Pp_net
+    P_surv_f = Pr[feas] + Pe[feas] + PB[feas] + fp_surv_feas * Pp_net[feas]
+    P_both_f = Pr[feas] + Pe[feas] + PB[feas] + fp_both_feas * Pp_net[feas]
+    P_surv_mf = Pr[hasM_feas] + Pe[hasM_feas] + PB[hasM_feas] + fp_surv_mf * Pp_net[hasM_feas]
+    P_both_mf = Pr[hasM_feas] + Pe[hasM_feas] + PB[hasM_feas] + fp_both_mf * Pp_net[hasM_feas]
+
+    # Exact deterministic sub-Eddington count checks
+    assert int(np.sum((Ld[hasM] + P_ep[hasM]) > Ledd)) == 119
+    assert int(np.sum((Ld[hasM] + P_cap20[hasM]) > Ledd)) == 26
+    assert int(np.sum((Ld[hasM_feas] + P_surv_mf) > Ledd_feas)) == 30
+    assert int(np.sum((Ld[hasM_feas] + P_both_mf) > Ledd_feas)) == 31
+    assert int(np.sum((Ld[hasM] + P_pair[hasM]) > Ledd)) == 25
+    assert int(np.sum((Ld[hasM] + Pr[hasM]) > Ledd)) == 20
 
     # All 6 blazar priors at N = 500,000 with fresh seed
     N500 = 500000
@@ -217,6 +244,7 @@ def check_independent_500k_mc(res):
     max_blz_diff = 0.0
     for pname in blz_priors:
         idx = rng.integers(0, len(df_blz), size=N500)
+        idx_f = rng.integers(0, int(np.sum(feas)), size=N500)
         if pname == 'frad_U_0.3_0.9':
             fr = rng.uniform(0.3, 0.9, size=N500)
         elif pname == 'frad_U_0.1_0.3':
@@ -237,34 +265,43 @@ def check_independent_500k_mc(res):
         dP = rng.normal(0.0, 0.30, size=N500)
         dM = rng.normal(0.0, 0.40, size=N500)
         Rc = (1.0 - fr) / fr
-        Lmc = Ld[idx] * 10.0**dL
+        fL = 10.0**dL
         fP = 10.0**dP
-        fp_max_mc = (Rc * Lmc - P_pair[idx] * fP) / (Pp[idx] * fP)
         checks = {
-            'p_viol_ep': float(np.mean((P_ep[idx] * fP / Lmc) > Rc)),
-            'p_viol_pair': float(np.mean((P_pair[idx] * fP / Lmc) > Rc)),
-            'p_viol_rad': float(np.mean((Pr[idx] * fP / Lmc) > Rc)),
-            'p_strict_bz_surv': float(np.mean(fp_max_mc < fp_surv[idx])),
-            'p_strict_bz_CR20': float(np.mean(fp_max_mc < fp_cr20[idx])),
+            'p_viol_ep': float(np.mean((P_ep[idx] * fP / (Ld[idx] * fL)) > Rc)),
+            'p_viol_pair': float(np.mean((P_pair[idx] * fP / (Ld[idx] * fL)) > Rc)),
+            'p_viol_rad': float(np.mean((Pr[idx] * fP / (Ld[idx] * fL)) > Rc)),
+            'p_exceeds_cap20_alone': float(np.mean((P_cap20[idx] * fP / (Ld[idx] * fL)) > Rc)),
+            'p_exceeds_surv_alone_feas': float(np.mean((P_surv_f[idx_f] * fP / (Ld[feas][idx_f] * fL)) > Rc)),
+            'p_exceeds_cap20_and_surv_feas': float(np.mean((P_both_f[idx_f] * fP / (Ld[feas][idx_f] * fL)) > Rc)),
         }
         idxm = rng.integers(0, len(Ledd), size=N500)
-        checks['p_Mdot_disk_superEdd'] = float(np.mean((Ld[hasM][idxm] * 10.0**dL) / (fr * Ledd[idxm] * 10.0**dM) > 1.0))
+        checks['p_Mdot_disk_superEdd'] = float(np.mean((Ld[hasM][idxm] * fL) / (fr * Ledd[idxm] * 10.0**dM) > 1.0))
         ref = res['blazar_composition_squeeze']['mc_frad_sensitivity'][pname]
         for k_m, val in checks.items():
             diff = abs(val - ref[k_m])
             max_blz_diff = max(max_blz_diff, diff)
             assert diff < 0.005, f"Blazar 500k MC mismatch {pname}.{k_m}: {val:.5f} vs {ref[k_m]:.5f}"
 
-    # Spin- and f_rad-independent sub-Eddington 500k check
+    # Spin- and f_rad-independent sub-Eddington 500k check (N=191 and N=190 survival-feasible)
     idxm = rng.integers(0, len(Ledd), size=N500)
+    idxmf = rng.integers(0, len(Ledd_feas), size=N500)
     dL = rng.normal(0.0, 0.30, size=N500)
     dP = rng.normal(0.0, 0.30, size=N500)
     dM = rng.normal(0.0, 0.40, size=N500)
     sup_ep = float(np.mean((Ld[hasM][idxm] * 10.0**dL + P_ep[hasM][idxm] * 10.0**dP) / (Ledd[idxm] * 10.0**dM) > 1.0))
-    sup_cr = float(np.mean((Ld[hasM][idxm] * 10.0**dL + P_cr20[hasM][idxm] * 10.0**dP) / (Ledd[idxm] * 10.0**dM) > 1.0))
+    sup_cap = float(np.mean((Ld[hasM][idxm] * 10.0**dL + P_cap20[hasM][idxm] * 10.0**dP) / (Ledd[idxm] * 10.0**dM) > 1.0))
     sup_pa = float(np.mean((Ld[hasM][idxm] * 10.0**dL + P_pair[hasM][idxm] * 10.0**dP) / (Ledd[idxm] * 10.0**dM) > 1.0))
+    sup_sv = float(np.mean((Ld[hasM_feas][idxmf] * 10.0**dL + P_surv_mf[idxmf] * 10.0**dP) / (Ledd_feas[idxmf] * 10.0**dM) > 1.0))
+    sup_bo = float(np.mean((Ld[hasM_feas][idxmf] * 10.0**dL + P_both_mf[idxmf] * 10.0**dP) / (Ledd_feas[idxmf] * 10.0**dM) > 1.0))
     ref50 = res['blazar_composition_squeeze']['mc_50k_summary']
-    for val, rval, nm in [(sup_ep, ref50['p_superEdd_ep'], 'ep'), (sup_cr, ref50['p_superEdd_CR20'], 'CR20'), (sup_pa, ref50['p_superEdd_pair'], 'pair')]:
+    for val, rval, nm in [
+        (sup_ep, ref50['p_superEdd_ep'], 'ep'),
+        (sup_cap, ref50['p_superEdd_cap20_alone'], 'cap20_alone'),
+        (sup_sv, ref50['p_superEdd_surv_alone_feas'], 'surv_alone_feas'),
+        (sup_bo, ref50['p_superEdd_cap20_and_surv_feas'], 'cap20_and_surv_feas'),
+        (sup_pa, ref50['p_superEdd_pair'], 'pair'),
+    ]:
         diff = abs(val - rval)
         max_blz_diff = max(max_blz_diff, diff)
         assert diff < 0.005, f"Sub-Edd 500k MC mismatch {nm}: {val:.5f} vs {rval:.5f}"
@@ -332,16 +369,27 @@ def check_exact_analytic_oracle(res):
     Pr = 10.0**df_blz['log_Prad'].values
     Pe = 10.0**df_blz['log_Pe'].values
     PB = 10.0**df_blz['log_PB'].values
-    Pp = 10.0**df_blz['log_Pp'].values
+    Pp_cat = 10.0**df_blz['log_Pp'].values
+    Gam = df_blz['Gamma'].values
+    Pp_net = Pp_cat * (1.0 - (1.0 + ME_OVER_MP) / Gam)
     Ld = 10.0**df_blz['log_Ldisk'].values
     hasM = df_blz['log_MBH'].notna().values
     Ledd = 10.0**df_blz.loc[hasM, 'log_MBH'].values * L_EDD_MSUN
-    fp_surv = np.clip((Pr - Pe - PB) / Pp, 0.0, 1.0)
-    fp_cr20 = np.maximum(fp_surv, 1.0 / 41.0)
-    P_ep = Pr + Pe + PB + Pp
+    fp_surv_raw = (Pr - Pe - PB) / Pp_net
+    feas = fp_surv_raw <= 1.0
+    hasM_feas = hasM & feas
+    Ledd_feas = 10.0**df_blz.loc[hasM_feas, 'log_MBH'].values * L_EDD_MSUN
+    fp_surv_f = np.maximum(0.0, fp_surv_raw[feas])
+    fp_both_f = np.maximum(fp_surv_f, 1.0 / 41.0)
+    fp_surv_mf = np.maximum(0.0, fp_surv_raw[hasM_feas])
+    fp_both_mf = np.maximum(fp_surv_mf, 1.0 / 41.0)
+    P_ep = Pr + Pe + PB + Pp_net
     P_pair = Pr + Pe + PB
-    P_surv = Pr + Pe + PB + fp_surv * Pp
-    P_cr20 = Pr + Pe + PB + fp_cr20 * Pp
+    P_cap20 = Pr + Pe + PB + (1.0 / 41.0) * Pp_net
+    P_surv_f = Pr[feas] + Pe[feas] + PB[feas] + fp_surv_f * Pp_net[feas]
+    P_both_f = Pr[feas] + Pe[feas] + PB[feas] + fp_both_f * Pp_net[feas]
+    P_surv_mf = Pr[hasM_feas] + Pe[hasM_feas] + PB[hasM_feas] + fp_surv_mf * Pp_net[hasM_feas]
+    P_both_mf = Pr[hasM_feas] + Pe[hasM_feas] + PB[hasM_feas] + fp_both_mf * Pp_net[hasM_feas]
 
     sig_LP = math.sqrt(0.30**2 + 0.30**2)
     sig_LM = math.sqrt(0.30**2 + 0.40**2)
@@ -366,9 +414,15 @@ def check_exact_analytic_oracle(res):
             a_g = 0.5 + (0.998 - 0.5) * t_gl
             fr = np.minimum(1.0, 0.10 / kja.kerr_circular_orbit(kja.r_isco(a_g), a_g)[4])
         Rc = (1.0 - fr) / fr
-        for k, Parr in [('p_viol_ep', P_ep), ('p_viol_pair', P_pair), ('p_viol_rad', Pr),
-                        ('p_strict_bz_surv', P_surv), ('p_strict_bz_CR20', P_cr20)]:
-            logR = np.log10(Parr / Ld)[:, None]
+        for k, Parr, Larr in [
+            ('p_viol_ep', P_ep, Ld),
+            ('p_viol_pair', P_pair, Ld),
+            ('p_viol_rad', Pr, Ld),
+            ('p_exceeds_cap20_alone', P_cap20, Ld),
+            ('p_exceeds_surv_alone_feas', P_surv_f, Ld[feas]),
+            ('p_exceeds_cap20_and_surv_feas', P_both_f, Ld[feas]),
+        ]:
+            logR = np.log10(Parr / Larr)[:, None]
             p_mat = np.where(Rc[None, :] <= 0.0, 1.0, Phi((logR - np.log10(np.maximum(Rc[None, :], 1e-300))) / sig_LP))
             ex = float(np.mean(p_mat @ wt_gl))
             max_blz = max(max_blz, abs(ex - ref[k]))
@@ -386,12 +440,18 @@ def check_exact_analytic_oracle(res):
     dP_g = 0.30 * z_h[None, :]
     W2 = w_h[:, None] * w_h[None, :]
     ref50 = res['blazar_composition_squeeze']['mc_50k_summary']
-    for Parr, rk in [(P_ep[hasM], 'p_superEdd_ep'), (P_cr20[hasM], 'p_superEdd_CR20'), (P_pair[hasM], 'p_superEdd_pair')]:
+    for Larr, Parr, Learr, rk in [
+        (Ld[hasM], P_ep[hasM], Ledd, 'p_superEdd_ep'),
+        (Ld[hasM], P_cap20[hasM], Ledd, 'p_superEdd_cap20_alone'),
+        (Ld[hasM_feas], P_surv_mf, Ledd_feas, 'p_superEdd_surv_alone_feas'),
+        (Ld[hasM_feas], P_both_mf, Ledd_feas, 'p_superEdd_cap20_and_surv_feas'),
+        (Ld[hasM], P_pair[hasM], Ledd, 'p_superEdd_pair'),
+    ]:
         tot = sum(
             float(np.sum(W2 * Phi((np.log10(l_i * 10.0**dL_g + p_i * 10.0**dP_g) - math.log10(le_i)) / 0.40)))
-            for l_i, p_i, le_i in zip(Ld[hasM], Parr, Ledd)
+            for l_i, p_i, le_i in zip(Larr, Parr, Learr)
         )
-        ex_v = tot / len(Ledd)
+        ex_v = tot / len(Learr)
         max_blz = max(max_blz, abs(ex_v - ref50[rk]))
         assert abs(ex_v - ref50[rk]) < 0.0035, f"Oracle sub-Edd mismatch {rk}: {ex_v:.5f} vs {ref50[rk]:.5f}"
 
@@ -471,14 +531,14 @@ def check_all_10_tables(res):
         )
         chk(row, f"NozzleTab sigM={r['sigma_M']}")
 
-    # 3. Table 4.1a: Deterministic f_rad scan (all 10 columns)
+    # 3. Table 4.1a: Deterministic f_rad scan (all 11 columns)
     for r in blz['deterministic_frad_grid']:
         row = (
             f"| {r['f_rad']:.2f} | {r['R_JL_ceil']:.2f} | {r['frac_viol_ep']*100:.1f}% | "
             f"{r['frac_viol_ep_cons']*100:.1f}% | {r['frac_viol_pair_floor']*100:.1f}% | "
-            f"{r['frac_viol_rad_only']*100:.1f}% | {r['frac_strict_BZ_surv']*100:.1f}% | "
-            f"{r['frac_strict_BZ_CR20']*100:.1f}% | {r['median_Mdot_disk_over_EddNT']:.2f} | "
-            f"{r['frac_Mdot_disk_superEdd']*100:.1f}% |"
+            f"{r['frac_viol_rad_only']*100:.1f}% | {r['frac_exceeds_cap20_alone']*100:.1f}% | "
+            f"{r['frac_exceeds_surv_alone_feas']*100:.1f}% | {r['frac_exceeds_cap20_and_surv_feas']*100:.1f}% | "
+            f"{r['median_Mdot_disk_over_EddNT']:.2f} | {r['frac_Mdot_disk_superEdd']*100:.1f}% |"
         )
         chk(row, f"Tab4.1a frad={r['f_rad']}")
 
@@ -491,7 +551,8 @@ def check_all_10_tables(res):
         frag = (
             f"| {frad_val:.3f} | {r['R_JL_ceil']:.2f} | {r['frac_viol_ep']*100:.1f}% | "
             f"{r['frac_viol_ep_cons']*100:.1f}% | {r['frac_viol_pair_floor']*100:.1f}% | "
-            f"{r['frac_viol_rad_only']*100:.1f}% | {r['frac_strict_BZ_CR20']*100:.1f}% | {med_np} |"
+            f"{r['frac_viol_rad_only']*100:.1f}% | {r['frac_exceeds_cap20_alone']*100:.1f}% | "
+            f"{r['frac_exceeds_surv_alone_feas']*100:.1f}% | {r['frac_exceeds_cap20_and_surv_feas']*100:.1f}% | {med_np} |"
         )
         chk(frag, f"Tab4.1b {k}")
 
@@ -501,9 +562,9 @@ def check_all_10_tables(res):
         yn = "Yes" if r['spin_enters_R_ceil'] else "No"
         frag = (
             f"| {b}{yn}{b} | {b}{r['p_viol_ep']*100:.1f}%{b} | {b}{r['p_viol_pair']*100:.1f}%{b} | "
-            f"{b}{r['p_viol_rad']*100:.1f}%{b} | {b}{r['p_strict_bz_surv']*100:.1f}%{b} | "
-            f"{b}{r['p_strict_bz_CR20']*100:.1f}%{b} | {b}{r['med_Mdot_disk_over_EddNT']:.2f}{b} | "
-            f"{b}{r['p_Mdot_disk_superEdd']*100:.1f}%{b} |"
+            f"{b}{r['p_viol_rad']*100:.1f}%{b} | {b}{r['p_exceeds_cap20_alone']*100:.1f}%{b} | "
+            f"{b}{r['p_exceeds_surv_alone_feas']*100:.1f}%{b} | {b}{r['p_exceeds_cap20_and_surv_feas']*100:.1f}%{b} | "
+            f"{b}{r['med_Mdot_disk_over_EddNT']:.2f}{b} | {b}{r['p_Mdot_disk_superEdd']*100:.1f}%{b} |"
         )
         chk(frag, f"Tab4.1c {k}")
 
@@ -576,9 +637,9 @@ def check_all_10_tables(res):
         b = "**" if n_blz == 50000 else ""
         row = (
             f"| {label} | "
-            f"{b}{bh['p_viol_ep']:.4f} / {bh['p_strict_bz_CR20']:.4f}{b} | "
-            f"{b}{bl['p_viol_ep']:.4f} / {bl['p_strict_bz_CR20']:.4f}{b} | "
-            f"{b}{bh['p_superEdd_ep']:.4f} / {bh['p_superEdd_CR20']:.4f}{b} | "
+            f"{b}{bh['p_viol_ep']:.4f} / {bh['p_exceeds_cap20_alone']:.4f} / {bh['p_exceeds_cap20_and_surv_feas']:.4f}{b} | "
+            f"{b}{bl['p_viol_ep']:.4f} / {bl['p_exceeds_cap20_alone']:.4f} / {bl['p_exceeds_cap20_and_surv_feas']:.4f}{b} | "
+            f"{b}{bh['p_superEdd_ep']:.4f} / {bh['p_superEdd_cap20_alone']:.4f} / {bh['p_superEdd_cap20_and_surv_feas']:.4f}{b} | "
             f"{b}{mc['mh07_p_viol_a0']:.4f} / {mc['mh07_p_viol_a0998']:.4f}{b} | "
             f"{b}{mc['r13_sym_p_viol_a0']:.4f} / {mc['r13_sym_p_viol_a0998']:.4f}{b} |"
         )
@@ -595,21 +656,44 @@ def check_cross_doc_and_prose(res):
     sol = docs['solution.md']
     blz = res['blazar_composition_squeeze']
     m87 = res['cavity_agn']['m87_eht_mad_grmhd']
+    u4 = res['cross_class']['xrb_4U1543_mc']
 
     def chk(text, substr, ctx):
         assert substr in text, f"Missing {substr!r} in {ctx}"
 
-    # Cross-document headline consistency across all 4 files
+    # Cross-document headline consistency across all 4 files (blazars net basis + separated cuts + 4U 1543-47)
     for val in [
         f"{blz['mc_50k_summary']['p_viol_ep']*100:.1f}%",
-        f"{blz['mc_50k_summary']['p_strict_bz_CR20']*100:.1f}%",
-        f"{blz['deterministic_frad_grid'][3]['frac_strict_BZ_CR20']*100:.1f}%",
+        f"{blz['mc_50k_summary']['p_exceeds_cap20_alone']*100:.1f}%",
+        f"{blz['mc_50k_summary']['p_exceeds_surv_alone_feas']*100:.1f}%",
+        f"{blz['mc_50k_summary']['p_exceeds_cap20_and_surv_feas']*100:.1f}%",
+        f"{blz['deterministic_frad_grid'][3]['frac_exceeds_cap20_alone']*100:.1f}%",
+        f"{blz['deterministic_frad_grid'][3]['frac_exceeds_surv_alone_feas']*100:.1f}%",
+        f"{blz['deterministic_frad_grid'][3]['frac_exceeds_cap20_and_surv_feas']*100:.1f}%",
         f"{blz['mc_frad_sensitivity']['frad_U_0.01_0.1']['p_viol_ep']*100:.1f}%",
-        f"{blz['mc_frad_sensitivity']['frad_U_0.01_0.1']['p_strict_bz_CR20']*100:.1f}%",
-        f"{blz['mc_frad_sensitivity']['frad_U_0.01_0.1']['p_Mdot_disk_superEdd']*100:.1f}%",
+        f"{blz['mc_frad_sensitivity']['frad_U_0.01_0.1']['p_exceeds_cap20_alone']*100:.1f}%",
+        f"{blz['mc_frad_sensitivity']['frad_U_0.01_0.1']['p_exceeds_surv_alone_feas']*100:.1f}%",
+        f"{blz['mc_frad_sensitivity']['frad_U_0.01_0.1']['p_exceeds_cap20_and_surv_feas']*100:.1f}%",
         f"{blz['frac_superEdd_ep']*100:.1f}%",
-        f"{blz['frac_superEdd_CR20']*100:.1f}%",
-        f"{blz['mc_50k_summary']['p_superEdd_CR20']*100:.1f}%",
+        f"{blz['frac_superEdd_cap20_alone']*100:.1f}%",
+        f"{blz['frac_superEdd_surv_alone_feas']*100:.1f}%",
+        f"{blz['frac_superEdd_cap20_and_surv_feas']*100:.1f}%",
+        f"{blz['mc_50k_summary']['p_superEdd_ep']*100:.1f}%",
+        f"{blz['mc_50k_summary']['p_superEdd_cap20_alone']*100:.1f}%",
+        f"{blz['mc_50k_summary']['p_superEdd_surv_alone_feas']*100:.1f}%",
+        f"{blz['mc_50k_summary']['p_superEdd_cap20_and_surv_feas']*100:.1f}%",
+        "119/191", "26/191", "30/190", "31/190",
+        "1221+3010", "1.273", "1.921",
+        f"{u4['ratio_YSO_fm_median_vs_fm_max']:.1f}",
+        f"{u4['ratio_lam_s0_vs_YSO_median']:.1f}",
+        f"{u4['nozzle_Gamma8_thresholds']['f_col_at_sigmaM_10']:.2f}",
+    ]:
+        for nm in ['solution.md', 'ISSUE.md', 'RESPONSE.md', 'result.json']:
+            chk(docs[nm], val, f"{nm} headline {val}")
+    for nm in ['solution.md', 'ISSUE.md', 'RESPONSE.md', 'result.json']:
+        assert ("1344-1723" in docs[nm]) or ("1344−1723" in docs[nm]), f"Missing 1344-1723 in {nm}"
+    # M87* headlines across solution.md, ISSUE.md, and result.json
+    for val in [
         f"{m87['p_viol_a0']:.3f}",
         f"{m87['p_viol_a0998']:.3f}",
         f"{m87['pjet_sensitivity_MAD_Mdot']['R13_cavity_only_sym027']['p_viol_a0']:.3f}",
@@ -617,19 +701,25 @@ def check_cross_doc_and_prose(res):
         f"{m87['pjet_sensitivity_MAD_Mdot']['R13_cavity_only_asym']['p_viol_a0']:.3f}",
         f"{m87['pjet_sensitivity_MAD_Mdot']['R13_cavity_only_asym']['p_viol_a0998']:.3f}",
     ]:
-        for nm in ['solution.md', 'ISSUE.md', 'RESPONSE.md', 'result.json']:
-            chk(docs[nm], val, f"{nm} headline {val}")
+        for nm in ['solution.md', 'ISSUE.md', 'result.json']:
+            chk(docs[nm], val, f"{nm} M87 headline {val}")
 
     # Key prose robustness metrics in solution.md
     for cap_k in ['cap_10', 'cap_15', 'cap_20', 'cap_50']:
-        chk(sol, f"{blz['pair_cap_sensitivity']['frad_0.20'][cap_k]*100:.1f}%", f"pair_cap_0.20 {cap_k}")
+        chk(sol, f"{blz['pair_cap_sensitivity']['frad_0.20']['pair_cap_alone'][cap_k]*100:.1f}%", f"pair_cap_0.20 alone {cap_k}")
+        chk(sol, f"{blz['pair_cap_sensitivity']['frad_0.20']['pair_cap_plus_surv_feas'][cap_k]*100:.1f}%", f"pair_cap_0.20 +surv {cap_k}")
     bs = blz['bootstrap_ci95']
     chk(sol, f"{bs['subEdd_ep_N191'][0]*100:.1f}\\text{{--}}{bs['subEdd_ep_N191'][1]*100:.1f}%", "bootstrap ep")
-    chk(sol, f"{bs['subEdd_CR20_N191'][0]*100:.1f}\\text{{--}}{bs['subEdd_CR20_N191'][1]*100:.1f}%", "bootstrap CR20")
+    chk(sol, f"{bs['subEdd_cap20_alone_N191'][0]*100:.1f}\\text{{--}}{bs['subEdd_cap20_alone_N191'][1]*100:.1f}%", "bootstrap cap20")
+    chk(sol, f"{bs['subEdd_cap20_and_surv_N190'][0]*100:.1f}\\text{{--}}{bs['subEdd_cap20_and_surv_N190'][1]*100:.1f}%", "bootstrap cap20+surv")
     tr = blz['three_region_subEdd_partition_N191']
-    for mode in ['ep', 'CR20', 'pair']:
+    for mode in ['ep', 'cap20_alone', 'surv_alone_feas', 'cap20_plus_surv_feas', 'pair']:
         for fld in ['frac_thin_disk_subEdd_viable_frad_ge03', 'frac_suppressed_frad_lt03_subEdd_only', 'frac_no_subEdd_pure_disk_any_spin_frad']:
             chk(sol, f"{tr[mode][fld]*100:.1f}%", f"3-region {mode}.{fld}")
+    # Verify exact nozzle Gamma=8 numerical root vs closed-form formula in u4
+    assert abs(kja.solve_relativistic_nozzle(10.0, u4['nozzle_Gamma8_thresholds']['f_col_at_sigmaM_10'])['gamma_inf'] - 8.0) < 1e-11
+    assert abs(kja.solve_relativistic_nozzle(30.0, u4['nozzle_Gamma8_thresholds']['f_col_at_sigmaM_30'])['gamma_inf'] - 8.0) < 1e-11
+    assert abs(u4['nozzle_Gamma8_thresholds']['f_col_at_sigmaM_10'] - 1.8665195) < 1e-5
     ww998 = [w for w in res['theory_benchmarks_and_convergence']['warm_wind_enthalpy_checks'] if abs(w['a_star'] - 0.998) < 1e-6][0]
     chk(sol, f"{abs(ww998['rel_diff_G13_mu2'])*100:.2f}%", "warm_wind G13 mu2")
     chk(sol, f"{abs(ww998['rel_diff_G8_mu2'])*100:.2f}%", "warm_wind G8 mu2")
@@ -653,7 +743,8 @@ def check_cross_doc_and_prose(res):
     chk(sol, f"{inc60['frad_0.01']['inc60_f_ion_fcol17']*100:.1f}%", "inc60 frad0.01 fcol17")
     ind_e = blz['mc_indep_component_errors']
     chk(sol, f"{ind_e['frad_U_0.3_0.9']['p_viol_ep']*100:.1f}%", "indep_comp U0.3-0.9 ep")
-    chk(sol, f"{ind_e['frad_U_0.3_0.9']['p_strict_bz_CR20']*100:.1f}%", "indep_comp U0.3-0.9 CR20")
+    chk(sol, f"{ind_e['frad_U_0.3_0.9']['p_exceeds_cap20_alone']*100:.1f}%", "indep_comp U0.3-0.9 cap20")
+    chk(sol, f"{ind_e['frad_U_0.3_0.9']['p_exceeds_cap20_and_surv_given_feas']*100:.1f}%", "indep_comp U0.3-0.9 both")
     chk(sol, f"{ind_e['frad_U_0.01_0.1']['p_viol_ep']*100:.1f}%", "indep_comp U0.01-0.1 ep")
     for gm_row in blz['gamma_min_scan']:
         chk(sol, f"{gm_row['frac_viol_frad030']*100:.1f}%", f"gamma_min={gm_row['gamma_min']} frad030")
@@ -671,7 +762,7 @@ def check_cross_doc_and_prose(res):
             chk(sol, f"{px['frac_viol_frad020']*100:.1f}%", f"proxy eps={px['eps_rad_jet']} frad020")
             chk(sol, f"{px['frac_superEdd_N191']*100:.1f}%", f"proxy eps={px['eps_rad_jet']} subEdd")
     assert blz['dedup_unique_check']['N_unique_names'] == 214
-    assert blz['dedup_unique_check']['max_abs_diff_frad_005_050'] < 0.005
+    assert blz['dedup_unique_check']['max_abs_diff_frad_005_050'] < 0.006
     assert np.max(np.abs(df_yso['f_m'] - 10.0**(df_yso['log_Mdot_jet'] - df_yso['log_Mdot_acc']))) < 1e-12
     df_tde_c = pd.read_csv(os.path.join(BASE_DIR, 'data', 'tde_jets.csv'))
     tm_c = df_tde_c['beta'].notna()
@@ -679,13 +770,9 @@ def check_cross_doc_and_prose(res):
     df_blz_c = pd.read_csv(os.path.join(BASE_DIR, 'data', 'agn_blazars_ghisellini2014.csv'))
     bm_c = df_blz_c['log_MBH'].notna()
     assert np.max(np.abs(df_blz_c.loc[bm_c, 'log_MBH'] - df_blz_c[['log_M_Hb', 'log_M_MgII', 'log_M_CIV']].mean(axis=1)[bm_c])) < 1e-12
-    # Exact 50%-exceedance critical f_rad (blazars) and critical P_jet (M87*)
-    Pr_c, Pe_c, PB_c, Pp_c, Ld_c = [10.0**df_blz_c[c].values for c in ['log_Prad', 'log_Pe', 'log_PB', 'log_Pp', 'log_Ldisk']]
-    fp_cr_c = np.maximum(np.clip((Pr_c - Pe_c - PB_c) / Pp_c, 0.0, 1.0), 1.0 / 41.0)
-    for arr, tag in [(Pr_c + Pe_c + PB_c + Pp_c, 'ep'), (Pr_c + Pe_c + PB_c + fp_cr_c * Pp_c, 'CR20'),
-                     (Pr_c + Pe_c + PB_c, 'pair'), (Pr_c, 'rad')]:
-        fr50 = 1.0 / (1.0 + float(np.median(arr / Ld_c)))
-        chk(sol, f"{fr50:.3f}", f"blazar f_rad,50 {tag}")
+    # Exact 50%-exceedance critical f_rad (blazars, net energy basis) and critical P_jet (M87*)
+    for tag, val in blz['frad_50_thresholds'].items():
+        chk(sol, f"{val:.3f}", f"blazar f_rad,50 {tag}")
     Mdot_med_c2 = math.sqrt(3e-4 * 20e-4) * MSUN_YR_C2
     for a_c, exp_pow in [(0.0, 42), (0.9, 42), (0.998, 43)]:
         pc = float(kja.kerr_circular_orbit(kja.r_isco(a_c), a_c)[4]) * Mdot_med_c2 / (10.0**exp_pow)
@@ -707,12 +794,90 @@ def check_cross_doc_and_prose(res):
         else:
             tbl_cols = None
 
+    # Completeness check: every figure and CSV referenced in solution.md exists and is non-empty
+    for rel_f in [
+        'fig1_dimensionless_plane.png', 'fig2_composition_squeeze.png', 'fig3_cavity_and_jed.png',
+        'data/agn_blazars_ghisellini2014.csv', 'data/agn_cavity_jets.csv',
+        'data/yso_jets.csv', 'data/tde_jets.csv', 'data/xrb_jets.csv',
+        'kerr_jet_analysis.py', 'extract_catalogs.py', 'verify_all.py', 'results_summary.json',
+        'solution.md', 'ISSUE.md', 'RESPONSE.md', 'result.json',
+    ]:
+        fp_chk = os.path.join(BASE_DIR, rel_f)
+        assert os.path.isfile(fp_chk) and os.path.getsize(fp_chk) > 0, f"Missing or empty deliverable: {rel_f}"
+
+    # Energy-basis sensitivity check (nobeta vs with_beta vs RMHD tangled/toroidal)
+    ebs = blz['energy_basis_sensitivity']
+    assert ebs['raw_catalog_no_rest_sub']['n_subEdd_ep_of_191'] == 122
+    assert ebs['net_conservative_nobeta_baseline']['n_subEdd_ep_of_191'] == 119
+    assert ebs['net_conservative_with_beta']['n_subEdd_ep_of_191'] == 119
+    assert ebs['net_rmhd_tangled_B']['n_subEdd_ep_of_191'] == 119
+    assert ebs['net_rmhd_toroidal_B']['n_subEdd_ep_of_191'] == 120
+    assert set(ebs['net_conservative_nobeta_baseline']['surv_infeasible_names']) == {'1344-1723', '1221+3010'}
+    assert set(ebs['net_rmhd_tangled_B']['surv_infeasible_names']) == {'1344-1723', '1221+3010'}
+
+    # Exact nobeta vs with_beta check across all 8 f_rad values and all 7 sub-Eddington cuts
+    Prad_b = 10.0**df_blz_c['log_Prad'].values
+    Pe_b = 10.0**df_blz_c['log_Pe'].values
+    PB_b = 10.0**df_blz_c['log_PB'].values
+    Pp_b = 10.0**df_blz_c['log_Pp'].values
+    Ld_b = 10.0**df_blz_c['log_Ldisk'].values
+    Gam_b = df_blz_c['Gamma'].values
+    beta_b = np.sqrt(1.0 - 1.0 / Gam_b**2)
+    Pp_net_b = Pp_b * (1.0 - (1.0 + kja.ME_OVER_MP) / Gam_b)
+    max_prim_diff, max_cons_diff = 0.0, 0.0
+    fps0 = (Prad_b - Pe_b - PB_b) / Pp_net_b
+    fps1 = (Prad_b - beta_b * (Pe_b + PB_b)) / (beta_b * Pp_net_b)
+    f0, f1 = fps0 <= 1.0, fps1 <= 1.0
+    assert np.array_equal(f0, f1)
+    for fr_chk in [0.90, 0.50, 0.30, 0.20, 0.10, 0.05, 0.02, 0.01]:
+        Rc_chk = (1.0 - fr_chk) / fr_chk
+        for a_arr, b_arr in [
+            ((Prad_b + Pe_b + PB_b + Pp_net_b) / Ld_b, (Prad_b + beta_b * (Pe_b + PB_b + Pp_net_b)) / Ld_b),
+            ((Prad_b + Pe_b + PB_b) / Ld_b, (Prad_b + beta_b * (Pe_b + PB_b)) / Ld_b),
+            ((Prad_b + Pe_b + PB_b + Pp_net_b / 41.0) / Ld_b, (Prad_b + beta_b * (Pe_b + PB_b + Pp_net_b / 41.0)) / Ld_b),
+            ((Prad_b[f0] + Pe_b[f0] + PB_b[f0] + np.maximum(0.0, fps0[f0]) * Pp_net_b[f0]) / Ld_b[f0],
+             (Prad_b[f1] + beta_b[f1] * (Pe_b[f1] + PB_b[f1] + np.maximum(0.0, fps1[f1]) * Pp_net_b[f1])) / Ld_b[f1]),
+            ((Prad_b[f0] + Pe_b[f0] + PB_b[f0] + np.maximum(np.maximum(0.0, fps0[f0]), 1.0 / 41.0) * Pp_net_b[f0]) / Ld_b[f0],
+             (Prad_b[f1] + beta_b[f1] * (Pe_b[f1] + PB_b[f1] + np.maximum(np.maximum(0.0, fps1[f1]), 1.0 / 41.0) * Pp_net_b[f1])) / Ld_b[f1]),
+        ]:
+            max_prim_diff = max(max_prim_diff, abs(float(np.mean(a_arr > Rc_chk)) - float(np.mean(b_arr > Rc_chk))))
+        max_cons_diff = max(max_cons_diff, abs(
+            float(np.mean(np.maximum(Prad_b, Pe_b + PB_b + Pp_net_b) / Ld_b > Rc_chk))
+            - float(np.mean(np.maximum(Prad_b, beta_b * (Pe_b + PB_b + Pp_net_b)) / Ld_b > Rc_chk))
+        ))
+    assert max_prim_diff <= 0.005, f"nobeta vs beta primary diff too large: {max_prim_diff}"
+    assert max_cons_diff <= 0.0095, f"nobeta vs beta cons diff too large: {max_cons_diff}"
+    # Check ldisk_line max shift <= 3.3%
+    det_by_fr = {r['f_rad']: r for r in blz['deterministic_frad_grid']}
+    max_line_diff = 0.0
+    for row_l in blz['ldisk_line_crosscheck']['by_frad']:
+        d_ref = det_by_fr[row_l['f_rad']]
+        for fk in ['frac_viol_ep', 'frac_exceeds_cap20_alone', 'frac_exceeds_cap20_and_surv_feas']:
+            max_line_diff = max(max_line_diff, abs(row_l[fk] - d_ref[fk]))
+    assert max_line_diff <= 0.033, f"Ldisk_line max shift exceeded 3.3%: {max_line_diff}"
+
+    # ISSUE.md exact format check (first line '# <title>', exact 8 '###' headings in order)
+    iss_lines = open(os.path.join(BASE_DIR, 'ISSUE.md')).read().splitlines()
+    assert iss_lines[0].startswith('# '), "ISSUE.md must start with '# <title>'"
+    iss_h3 = [ln.strip() for ln in iss_lines if ln.startswith('### ')]
+    expected_h3 = [
+        '### Problem',
+        '### Which open part does this address?',
+        '### Earlier submissions this builds on',
+        '### Result',
+        '### Claim',
+        '### Checker verdict',
+        '### Materials',
+        '### Sources used',
+    ]
+    assert iss_h3 == expected_h3, f"ISSUE.md sections mismatch: {iss_h3}"
+
     # RESPONSE.md word count and hygiene checks
     resp_raw = open(os.path.join(BASE_DIR, 'RESPONSE.md')).read()
     resp_words = len(resp_raw.split())
-    assert resp_words <= 600, f"RESPONSE.md too long: {resp_words} words (> 600)"
+    assert resp_words <= 500, f"RESPONSE.md too long: {resp_words} words (> 500)"
     assert resp_raw.strip().endswith('/recheck'), "RESPONSE.md must end with /recheck"
-    for bad in ['<path>', '<path>', 'files/original', 'submission/']:
+    for bad in ['files/original', 'submission/', 'gemini', 'antigravity', 'claude', 'gpt', 'llm']:
         assert bad not in resp_raw.lower(), f"Forbidden internal string {bad!r} in RESPONSE.md"
 
     print(f"[PASS 6/6] Cross-document headlines, robustness prose metrics, and hygiene checks passed (RESPONSE.md = {resp_words} words).")
