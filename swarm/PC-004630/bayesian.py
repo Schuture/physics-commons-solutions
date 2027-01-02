@@ -107,6 +107,8 @@ def _run_single_ensemble(
     extra_centers: list[np.ndarray] | None = None,
 ) -> tuple[np.ndarray, np.ndarray, float]:
     """Run one affine-invariant hybrid Stretch (45%) + DE-MC (40%) + Mode-Hop DE (15%) ensemble."""
+    if n_walkers < 4 or n_walkers % 2 != 0:
+        raise ValueError(f"n_walkers must be an even integer >= 4, got {n_walkers}")
     rng = np.random.default_rng(seed)
     ndim = len(map_x)
     span = hi - lo
@@ -183,12 +185,13 @@ def _run_single_ensemble(
                 prop = pos[partners] + z[:, None] * (pos[active] - pos[partners])
                 log_jac = (ndim - 1.0) * np.log(z)
             else:
-                # Differential Evolution MCMC (symmetric -> log_jac = 0)
-                r1 = comp[rng.integers(0, half, size=half)]
-                r2 = comp[rng.integers(0, half, size=half)]
-                same = (r1 == r2)
-                if np.any(same):
-                    r2[same] = comp[(np.searchsorted(comp, r1[same]) + 1) % half]
+                # Differential Evolution MCMC: draw distinct ordered pairs (r1, r2)
+                # uniformly over all half*(half - 1) distinct pairs in comp so
+                # P(r1, r2) = P(r2, r1) identically (exact symmetric proposal -> log_jac = 0).
+                i1 = rng.integers(0, half, size=half)
+                i2 = (i1 + rng.integers(1, half, size=half)) % half
+                r1 = comp[i1]
+                r2 = comp[i2]
                 gam = 1.0 if move_u > 0.85 else gamma_de * rng.uniform(0.5, 1.5, size=half)[:, None]
                 jitter = rng.normal(0.0, 1e-4 * span, size=(half, ndim))
                 prop = pos[active] + gam * (pos[r1] - pos[r2]) + jitter
@@ -326,13 +329,19 @@ def mahalanobis_tension(
     rel_eig_tol: float = 1e-2,
 ) -> dict:
     """
-    Scale-invariant, well-conditioned multivariate Mahalanobis tension between two posterior
-    estimates via standardized correlation-matrix eigendecomposition:
+    Scale-invariant, well-conditioned multivariate independent-posterior Mahalanobis
+    comparison metric between two posterior estimates via standardized correlation-matrix
+    eigendecomposition of C = cov1 + cov2:
         D = diag(sqrt(diag(C))),  R = D^{-1} C D^{-1},  d_std = D^{-1} (mu1 - mu2),
         chi2 = d_std^T R^{+} d_std,   dof = rank_eff(R; eig > rel_eig_tol).
     Standardizing before truncation guarantees exact invariance to relative units/scales
     between A_g(t) (~O(0.1)) and D_g(t) (~O(1-3)), while preventing spurious inversion of
     near-zero functional-form curvature modes (correlation eigenvalue < rel_eig_tol).
+
+    Note: Because C = cov1 + cov2 omits cross-posterior covariance Cov(theta1, theta2),
+    the resulting z_sigma / p_value is a descriptive independent-posterior comparison index
+    whenever the two posteriors share experimental measurements, priors, or lattice inputs,
+    and depends on the assumed covariance matrices when full parameter correlations are unavailable.
     """
     from scipy.stats import chi2 as chi2_dist, norm
     diff = np.asarray(mu1, dtype=float) - np.asarray(mu2, dtype=float)
