@@ -12,13 +12,12 @@ PSP dataset (`intervals_w224.csv` and `pvi_events_w224.csv`) and Hybrid-PIC suit
   3. Per-block signed helicity audit (H_asym_raw in unflipped +B0 frame), gap-free boxcar-averaged
      ensemble-MEAN signed LET vs |LET|, and explicit sample-coverage counts (N_valid_Qin, N_alpha_valid).
   4. Window-length convergence test (56 s vs 224 s vs 448 s) on 3 representative blocks spanning R1, R2, R3.
-  5. Detailed Hybrid-PIC signed 1D folded FPC profiles C_perp(|v_par|), C_par(|v_par|) inside vs
-     outside PVI>3 at 128^2 and 256^2, plus complete convergence table including irrev_PiD,
-     f_pvi3_late, closure_err_rel, and signed resonant FPC shares.
+  5. Detailed Hybrid-PIC signed 1D folded and unfolded lab-frame FPC profiles C_perp(v_par),
+     C_par(v_par) inside vs outside PVI>3 at 128^2 and 256^2, plus convergence table including
+     net_to_rms_PiD, f_pvi3_late, closure_err_rel, and signed folded predicted-band FPC shares.
 
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONPATH=./.local/lib/python3.10/site-packages \
-    python3 submission/PC-003159/psp_postprocess_and_convergence.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 psp_postprocess_and_convergence.py
 """
 
 import json
@@ -55,6 +54,30 @@ def block_boot(vals, bids, stat="median", n_boot=600, seed=42):
         bs[i] = fn(np.concatenate([groups[k] for k in pick]))
     lo, hi = np.percentile(bs, [2.5, 97.5])
     return [float(fn(vals)), float(lo), float(hi)]
+
+
+def block_boot_pooled_ratio(num, den, bids, n_boot=600, seed=42):
+    num = np.asarray(num, dtype=np.float64)
+    den = np.asarray(den, dtype=np.float64)
+    bids = np.asarray(bids)
+    m = np.isfinite(num) & np.isfinite(den)
+    num, den, bids = num[m], den[m], bids[m]
+    if len(num) < 6 or np.sum(den) <= 0:
+        return [np.nan, np.nan, np.nan]
+    pt = float(np.sum(num) / (np.sum(den) + 1e-40))
+    ub = np.unique(bids)
+    if len(ub) < 3:
+        return [pt, np.nan, np.nan]
+    g_num = np.array([num[bids == b].sum() for b in ub])
+    g_den = np.array([den[bids == b].sum() for b in ub])
+    rng = np.random.default_rng(seed)
+    nb = len(ub)
+    bs = np.empty(n_boot)
+    for i in range(n_boot):
+        pick = rng.integers(0, nb, size=nb)
+        bs[i] = g_num[pick].sum() / (g_den[pick].sum() + 1e-40)
+    lo, hi = np.percentile(bs, [2.5, 97.5])
+    return [pt, float(lo), float(hi)]
 
 
 def run_parseval_calibration(data_dir):
@@ -147,7 +170,7 @@ def run_parseval_calibration(data_dir):
 
 
 def compute_signed_fpc_profiles(sim_dir, h_df):
-    """Extract exact signed 1D folded FPC profiles C_perp(|v_par|) and C_par(|v_par|) inside vs outside PVI>3."""
+    """Extract lab-frame signed 1D folded C(|v_par|) and unfolded C(v_par) FPC profiles inside vs outside PVI>3."""
     target_runs = [
         "ctrl_b0.3", "icw_dB0.15_b0.3", "icw_dB0.30_b0.3", "icw_dB0.45_b0.3",
         "kaw_dB0.15_b0.3", "kaw_dB0.30_b0.3", "kaw_dB0.45_b0.3",
@@ -177,8 +200,8 @@ def compute_signed_fpc_profiles(sim_dir, h_df):
             "Ppar_dens_out": float(row["FPC_par_dens_out"]),
             "vres_theory": float(row["vres_theory"]),
             "dS_maxw": float(row["dS_maxw"]),
-            "irrev_PiD": float(row["irrev_PiD"]),
-            "irrev_ptheta": float(row["irrev_ptheta"]),
+            "net_to_rms_PiD": float(row["net_to_rms_PiD"]),
+            "net_to_rms_ptheta": float(row["net_to_rms_ptheta"]),
             "closure_err_rel": float(row["closure_err_rel"]),
         }
         if os.path.exists(fpc_csv):
@@ -233,30 +256,54 @@ def compute_signed_fpc_profiles(sim_dir, h_df):
 
 def main():
     import argparse
+    script_dir = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser()
     ap.add_argument("--hybrid_only", action="store_true",
                     help="Update only Hybrid-PIC sections of postprocessed_summary.json from sim_dir and hybrid_csv")
-    ap.add_argument("--res_dir", default="submission/psp_results")
-    ap.add_argument("--hybrid_csv", default="submission/hybrid_results/hybrid_suite_summary.csv")
+    ap.add_argument("--res_dir", default=os.path.join(script_dir, "psp_results"))
+    ap.add_argument("--hybrid_csv", default=os.path.join(script_dir, "hybrid_results", "hybrid_suite_summary.csv"))
     ap.add_argument("--sim_dir", default=".tmp/sim_new")
+    ap.add_argument("--psp_data_dir", default=".tmp/PC-003159/psp_data")
     args = ap.parse_args()
 
     res_dir = args.res_dir
-    if args.hybrid_only:
-        json_path = os.path.join(res_dir, "postprocessed_summary.json")
+    json_path = os.path.join(res_dir, "postprocessed_summary.json")
+    existing_out = {}
+    if os.path.exists(json_path):
         with open(json_path) as f:
-            out = json.load(f)
+            existing_out = json.load(f)
+
+    def _rename_profile_keys(prof_map):
+        cleaned = {}
+        for k, v in prof_map.items():
+            d = dict(v)
+            if "irrev_PiD" in d:
+                d["net_to_rms_PiD"] = d.pop("irrev_PiD")
+            if "irrev_ptheta" in d:
+                d["net_to_rms_ptheta"] = d.pop("irrev_ptheta")
+            cleaned[k] = d
+        return cleaned
+
+    def _merge_profiles(existing_map, fresh_map):
+        merged = _rename_profile_keys(existing_map)
+        for k, v in fresh_map.items():
+            if "Cperp_profile_in" in v or k not in merged:
+                merged[k] = v
+            else:
+                # Preserve existing 1D profiles while refreshing summary scalars from hybrid_suite_summary.csv
+                merged[k].update(v)
+        return merged
+
+    if args.hybrid_only:
+        out = dict(existing_out)
         h_df = pd.read_csv(args.hybrid_csv)
         new_profiles = compute_signed_fpc_profiles(args.sim_dir, h_df)
-        merged_profiles = dict(out.get("hybrid_fpc_signed_profiles", {}))
-        for k, v in new_profiles.items():
-            # Replace if fpc_csv existed (has Cperp_profile_in) or if key was missing
-            if "Cperp_profile_in" in v or k not in merged_profiles:
-                merged_profiles[k] = v
-        out["hybrid_fpc_signed_profiles"] = merged_profiles
+        out["hybrid_fpc_signed_profiles"] = _merge_profiles(
+            out.get("hybrid_fpc_signed_profiles", {}), new_profiles
+        )
         cv = h_df[(h_df["group"] == "conv") | (h_df["name"].isin(["icw_dB0.30_b0.3", "kaw_dB0.30_b0.3"]))]
         conv_cols = ["name", "nx", "ppc", "dt", "eta4", "rel_dEtot", "closure_err_rel", "w_ratio",
-                     "f_pvi3_late", "dEth_i", "int_PiD_all", "irrev_PiD", "irrev_ptheta",
+                     "f_pvi3_late", "dEth_i", "int_PiD_all", "net_to_rms_PiD", "net_to_rms_ptheta",
                      "frac_PiD_in", "conc_PiD_in", "dln_mu_in", "dln_mu_out", "dS_maxw",
                      "FPC_perp_res_signed_frac_in", "FPC_perp_res_signed_frac_out"]
         out["hybrid_convergence_table"] = cv[conv_cols].to_dict(orient="records")
@@ -333,6 +380,18 @@ def main():
                         "Ptot_coloc_tr", "PLH_coloc_tr", "PLH90_coloc_tr", "fLH_coloc_tr",
                         "Ptot_coloc_in", "PLH_coloc_in", "fLH_coloc_in", "eps_let_a"]:
                 rec[col] = block_boot(s[col].values, bids, "median", n_boot=500)
+            # Absolute modeled Q_SH inside/outside PVI>3 and Q_SH-weighted pooled regime shares
+            q_tot = s["Q_sh"].values
+            q_in3 = q_tot * s["fQ_sh_tr3"].values
+            q_out3 = q_tot * (1.0 - s["fQ_sh_tr3"].values)
+            rec["Q_sh_in3"]        = block_boot(q_in3, bids, "median", n_boot=500)
+            rec["Q_sh_out3"]       = block_boot(q_out3, bids, "median", n_boot=500)
+            rec["Q_sh_mean"]       = block_boot(q_tot, bids, "mean", n_boot=500)
+            rec["Q_sh_in3_mean"]   = block_boot(q_in3, bids, "mean", n_boot=500)
+            rec["Q_sh_out3_mean"]  = block_boot(q_out3, bids, "mean", n_boot=500)
+            rec["pooled_fQ_sh_tr3"] = block_boot_pooled_ratio(q_in3, q_tot, bids, n_boot=500)
+            rec["pooled_f_pvi3_tr"] = block_boot(s["f_pvi3_tr"].values, bids, "mean", n_boot=500)
+            rec["pooled_conc_tr3"]  = float(rec["pooled_fQ_sh_tr3"][0] / (rec["pooled_f_pvi3_tr"][0] + 1e-12))
             # Signed LET MUST use ensemble MEAN (exact Politano-Pouquet third-order average!)
             rec["eps_let_s_mean"]    = block_boot(s["eps_let_s"].values, bids, "mean", n_boot=500)
             rec["eps_let_a_mean"]    = block_boot(s["eps_let_a"].values, bids, "mean", n_boot=500)
@@ -402,28 +461,40 @@ def main():
                   f"| Ptot={rec['Ptot_ratio'][0]:.2f}x PLH={rec['PLH_ratio'][0]:.2f}x fLH={rec['fLH_ratio'][0]:.2f}x")
     out["epoch_wave_stratified"] = tbl_ep
 
-    print("\n================ 3. PVI THRESHOLD CONVERGENCE (theta = 2, 3, 4, 6) ================")
+    print("\n================ 3. PVI THRESHOLD CONVERGENCE (theta = 2, 3, 4, 6; MEDIANS & POOLED) ================")
     th_tbl = {}
     for rid, rname in reg_names.items():
         sr = dfi[dfi["regime"] == rid]
         th_tbl[rname] = {}
+        q_tot = sr["Q_sh"].values
         for th, vcol, qcol in [(2, "fV_tr2", "fQ_sh_tr2"), (3, "f_pvi3_tr", "fQ_sh_tr3"),
                                (4, "f_pvi4_tr", "fQ_sh_tr4"), (6, "f_pvi6_tr", "fQ_sh_tr6")]:
             fv = float(sr[vcol].median())
             fq = float(sr[qcol].median())
             conc = fq / (fv + 1e-12)
-            th_tbl[rname][f"theta_{th}"] = {"f_vol": fv, "f_Qsh": fq, "conc": conc}
-            print(f"  {rname:16s} theta>{th}: fQ_SH={100*fq:5.2f}% in f_vol={100*fv:5.2f}% (conc = {conc:5.1f}x)")
+            pfv = float(sr[vcol].mean())
+            pfq = float(np.sum(q_tot * sr[qcol].values) / (np.sum(q_tot) + 1e-40))
+            pconc = pfq / (pfv + 1e-12)
+            th_tbl[rname][f"theta_{th}"] = {
+                "med_f_vol": fv, "med_f_Qsh": fq, "ratio_of_medians_conc": conc,
+                "pooled_f_vol": pfv, "pooled_f_Qsh": pfq, "pooled_conc": pconc,
+            }
+            print(f"  {rname:16s} theta>{th}: med fQ_SH={100*fq:5.2f}% in med f_vol={100*fv:5.2f}% ({conc:5.1f}x) "
+                  f"| pooled fQ_SH={100*pfq:5.2f}% in mean f_vol={100*pfv:5.2f}% ({pconc:5.1f}x)")
     out["pvi_threshold_table"] = th_tbl
 
     print("\n================ 4. WINDOW CONVERGENCE (56s, 224s, 448s) & PARSEVAL Q_SH CALIBRATION ================")
-    conv_cal = run_parseval_calibration(".tmp/PC-003159/psp_data")
+    if os.path.isdir(args.psp_data_dir) and pcb is not None:
+        conv_cal = run_parseval_calibration(args.psp_data_dir)
+    else:
+        print("  [INFO] Raw PSP CDF directory not present; preserving existing window_conv_and_parseval.")
+        conv_cal = existing_out.get("window_conv_and_parseval", {})
     out["window_conv_and_parseval"] = conv_cal
-    print(json.dumps(conv_cal, indent=2))
 
-    print("\n================ 5. HYBRID-PIC SIGNED 1D FOLDED FPC PROFILES & CONVERGENCE ================")
+    print("\n================ 5. HYBRID-PIC SIGNED 1D FOLDED & UNFOLDED FPC PROFILES & CONVERGENCE ================")
     h_df = pd.read_csv(args.hybrid_csv)
-    fpc_profiles = compute_signed_fpc_profiles(args.sim_dir, h_df)
+    new_profiles = compute_signed_fpc_profiles(args.sim_dir, h_df)
+    fpc_profiles = _merge_profiles(existing_out.get("hybrid_fpc_signed_profiles", {}), new_profiles)
     out["hybrid_fpc_signed_profiles"] = fpc_profiles
     for name in ["ctrl_b0.3", "icw_dB0.30_b0.3", "conv_icw_grid256",
                  "kaw_dB0.30_b0.3", "conv_kaw_grid256", "kaw_Ematched_b0.3", "nosheet_kaw_dB0.30_b0.3"]:
@@ -434,7 +505,7 @@ def main():
         c_out = p.get("Cperp_profile_out", {})
         s_in  = " ".join([f"[{k}]:{100*v['signed_share']:+5.1f}%" for k, v in c_in.items()])
         s_out = " ".join([f"[{k}]:{100*v['signed_share']:+5.1f}%" for k, v in c_out.items()])
-        print(f"  {name:24s} | cerr={100*p['closure_err_rel']:5.2f}% irrevPiD={p['irrev_PiD']:+.3f} "
+        print(f"  {name:24s} | cerr={100*p['closure_err_rel']:5.2f}% net_to_rms_PiD={p['net_to_rms_PiD']:+.3f} "
               f"| Pperp_dens(in/out)={p['Pperp_dens_in']:+.2e}/{p['Pperp_dens_out']:+.2e} "
               f"| res_signed(in/out)={100*p.get('res_band_Cperp_signed_share_in',np.nan):+5.1f}%/{100*p.get('res_band_Cperp_signed_share_out',np.nan):+5.1f}%")
         print(f"     Cperp(|vpar|) IN : {s_in}")
@@ -443,7 +514,7 @@ def main():
     # Full convergence summary dict
     cv = h_df[(h_df["group"] == "conv") | (h_df["name"].isin(["icw_dB0.30_b0.3", "kaw_dB0.30_b0.3"]))]
     conv_cols = ["name", "nx", "ppc", "dt", "eta4", "rel_dEtot", "closure_err_rel", "w_ratio",
-                 "f_pvi3_late", "dEth_i", "int_PiD_all", "irrev_PiD", "irrev_ptheta",
+                 "f_pvi3_late", "dEth_i", "int_PiD_all", "net_to_rms_PiD", "net_to_rms_ptheta",
                  "frac_PiD_in", "conc_PiD_in", "dln_mu_in", "dln_mu_out", "dS_maxw",
                  "FPC_perp_res_signed_frac_in", "FPC_perp_res_signed_frac_out"]
     out["hybrid_convergence_table"] = cv[conv_cols].to_dict(orient="records")

@@ -4,9 +4,8 @@ run_hybrid_suite.py — Orchestrate and analyze the 2D3V Hybrid-PIC wave-current
 experiment suite and full grid/ppc/dt/hyperresistivity convergence ladder for PC-003159.
 
 Usage:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 python3 submission/PC-003159/run_hybrid_suite.py \
-      --bin .tmp/PC-003159/hybrid2d --sim_dir .tmp/PC-003159/sim_out \
-      --out_dir submission/PC-003159/hybrid_results
+  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 python3 run_hybrid_suite.py \
+      --bin .tmp/hybrid2d --sim_dir .tmp/sim_out --out_dir hybrid_results
 """
 
 import argparse
@@ -59,14 +58,14 @@ def analyze_run(out_prefix, meta):
     int_JEp_all = tint("JEp_all")
     int_JEp_in  = tint("JEp_in")
 
-    # Reversible vs irreversible conversion metrics
+    # Net-to-RMS sign-cancellation ratios (descriptive only; not reversible percentages or irreversibility rankings)
     T_span = float(t[-1] - t[0])
     mean_PiD = int_PiD_all / T_span
     mean_pt  = int_pt_all / T_span
     rms_PiD_mean = float(np.mean(df["PiD_rms_all"].values[1:]))
     rms_pt_mean  = float(np.mean(df["ptheta_rms_all"].values[1:]))
-    irrev_PiD = mean_PiD / (rms_PiD_mean + 1e-30)
-    irrev_pt  = mean_pt  / (rms_pt_mean  + 1e-30)
+    net_to_rms_PiD = mean_PiD / (rms_PiD_mean + 1e-30)
+    net_to_rms_pt  = mean_pt  / (rms_pt_mean  + 1e-30)
 
     # Sheet modification metrics (late-time average over last 25% of run to avoid phase jitter)
     i_late = max(1, int(0.75 * len(df)))
@@ -154,7 +153,7 @@ def analyze_run(out_prefix, meta):
         "int_ptheta_out": int_pt_out, "int_PiD_out": int_PiD_out,
         "int_JEp_all": int_JEp_all, "int_JEp_in": int_JEp_in,
         "closure_err_rel": float(abs(dEth - (int_pt_all + int_PiD_all)) / (abs(dEth) + 1e-6)),
-        "irrev_PiD": irrev_PiD, "irrev_ptheta": irrev_pt,
+        "net_to_rms_PiD": net_to_rms_PiD, "net_to_rms_ptheta": net_to_rms_pt,
         "rms_PiD": rms_PiD_mean, "rms_ptheta": rms_pt_mean,
         "w0": w0, "w_late": w_late, "w_ratio": w_late / w0,
         "Jmax_ratio": Jmax_late / Jmax0,
@@ -170,10 +169,11 @@ def analyze_run(out_prefix, meta):
 
 
 def main():
+    script_dir = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser()
     ap.add_argument("--bin", default=".tmp/hybrid2d")
     ap.add_argument("--sim_dir", default=".tmp/sim_out")
-    ap.add_argument("--out_dir", default="submission/hybrid_results")
+    ap.add_argument("--out_dir", default=os.path.join(script_dir, "hybrid_results"))
     ap.add_argument("--nthreads", type=int, default=2)
     ap.add_argument("--only", default="", help="Optional comma-separated subset of case names to run")
     ap.add_argument("--merge_csv", default="", help="Optional existing summary CSV for untouched cases when --only is set")
@@ -338,14 +338,14 @@ def main():
     print("\n================ PART B1: WAVE-CURRENT-SHEET SWEEP + EXTRA CONTROLS ================")
     sw = df_res[df_res["group"].isin(["sweep", "control_extra"])]
     cols = ["name", "Emag_0", "Ekin_b_0", "w_ratio", "Jmax_ratio", "f_pvi3_0", "f_pvi3_late", "kurt_0", "kurt_late",
-            "dEth_i", "dS_maxw", "int_PiD_all", "int_ptheta_all", "irrev_PiD",
+            "dEth_i", "dS_maxw", "int_PiD_all", "int_ptheta_all", "net_to_rms_PiD",
             "frac_PiD_in", "conc_PiD_in", "dln_mu_in", "dln_mu_out"]
     print(sw[cols].to_string(index=False, float_format=lambda x: f"{x:.3f}" if abs(x) > 1e-2 else f"{x:.2e}"))
 
     print("\n================ PART B2: CONVERGENCE LADDER (INCLUDING 256^2, 128ppc, dt=0.0075, eta4=2e-4) ================")
     cv = df_res[(df_res["group"] == "conv") | (df_res["name"].isin(["icw_dB0.30_b0.3", "kaw_dB0.30_b0.3"]))]
     ccols = ["name", "nx", "ppc", "dt", "eta4", "rel_dEtot", "closure_err_rel", "w_ratio", "f_pvi3_late",
-             "dEth_i", "int_PiD_all", "irrev_PiD", "frac_PiD_in", "dln_mu_in", "FPC_perp_res_signed_frac_in"]
+             "dEth_i", "int_PiD_all", "net_to_rms_PiD", "frac_PiD_in", "dln_mu_in", "FPC_perp_res_signed_frac_in"]
     print(cv[ccols].to_string(index=False, float_format=lambda x: f"{x:.4f}" if abs(x) > 1e-2 else f"{x:.2e}"))
 
 

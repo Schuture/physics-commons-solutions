@@ -14,9 +14,8 @@ arXiv:2509.20654), and Xi et al. (2026, arXiv:2607.17484) across 90 hours of PSP
   R3: Low-cross-helicity / non-Alfvenic (|sigma_c| < 0.45)
 
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONPATH=./.local/lib/python3.10/site-packages \
-    python3 submission/PC-003159/psp_conditional_budget.py --data_dir .tmp/PC-003159/psp_data \
-    --out_dir submission/PC-003159/psp_results
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 psp_conditional_budget.py \
+    --data_dir .tmp/psp_data --out_dir psp_results
 """
 
 from concurrent.futures import ProcessPoolExecutor
@@ -967,9 +966,10 @@ def _worker_block(task):
 
 
 def main():
+    script_dir = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data_dir", default=".tmp/PC-003159/psp_data")
-    ap.add_argument("--out_dir",  default="submission/PC-003159/psp_results")
+    ap.add_argument("--data_dir", default=".tmp/psp_data")
+    ap.add_argument("--out_dir",  default=os.path.join(script_dir, "psp_results"))
     ap.add_argument("--win_sec",  type=float, default=224.0)
     ap.add_argument("--workers",  type=int, default=1)
     args = ap.parse_args()

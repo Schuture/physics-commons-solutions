@@ -5,8 +5,8 @@ background fields B0 = +xhat and B0 = -xhat (and verify the cold linear theory
 decomposition of the original buggy u = -bxs (k/omega) dB condition at B0 = -xhat).
 
 Usage:
-  OMP_NUM_THREADS=2 python3 submission/validate_uniform_icw.py \
-      --bin .tmp/hybrid2d_new --out_dir .tmp/val
+  OMP_NUM_THREADS=2 python3 validate_uniform_icw.py \
+      --bin .tmp/hybrid2d --out_dir .tmp/val
 """
 
 import argparse
@@ -142,10 +142,11 @@ def run_warm_amp_test(bin_path, out_prefix, bx0, kx=0.5, dB=0.30, beta=0.3,
 
 
 def main():
+    script_dir = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser()
-    ap.add_argument("--bin", default=".tmp/hybrid2d_new")
+    ap.add_argument("--bin", default=".tmp/hybrid2d")
     ap.add_argument("--out_dir", default=".tmp/val")
-    ap.add_argument("--json_out", default="submission/hybrid_results/uniform_icw_validation.json")
+    ap.add_argument("--json_out", default=os.path.join(script_dir, "hybrid_results", "uniform_icw_validation.json"))
     ap.add_argument("--nthreads", type=int, default=2)
     args = ap.parse_args()
     os.makedirs(args.out_dir, exist_ok=True)
