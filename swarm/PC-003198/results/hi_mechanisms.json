@@ -5,10 +5,11 @@
       "mean_resid_core": 0.15492036008105084,
       "mean_resid_cr": 0.018323293516151255,
       "delta_tot": -0.1365970665648996,
-      "delta_bar": -0.11499657092290055,
-      "delta_dm": -0.029855166632186902,
-      "delta_cross": 0.008254670990187868,
+      "delta_bar": -0.11114899727711652,
+      "delta_dm": -0.026559162595918978,
+      "delta_cross": 0.0011110933081359131,
       "mean_dlog_gbar": 0.24787507794682295,
+      "mean_dlog_gbar_all": 0.23107483793635109,
       "mean_dlog_gdm": -0.02919965183602302
     },
     {
@@ -16,10 +17,11 @@
       "mean_resid_core": -0.1657859383113109,
       "mean_resid_cr": 0.003653871540660816,
       "delta_tot": 0.1694398098519717,
-      "delta_bar": 0.06886815257611027,
-      "delta_dm": 0.09333052510584636,
-      "delta_cross": 0.007241132170015083,
+      "delta_bar": 0.07517902805681591,
+      "delta_dm": 0.09796993365497636,
+      "delta_cross": -0.003709151859820556,
       "mean_dlog_gbar": -0.16959368457543203,
+      "mean_dlog_gbar_all": -0.14748154116746057,
       "mean_dlog_gdm": 0.1632853128952483
     },
     {
@@ -27,10 +29,11 @@
       "mean_resid_core": -0.05766912170320794,
       "mean_resid_cr": -0.02398319749336856,
       "delta_tot": 0.03368592420983938,
-      "delta_bar": 0.0261251141341846,
-      "delta_dm": 0.0009355966939284324,
-      "delta_cross": 0.00662521338172635,
+      "delta_bar": 0.03164134583400466,
+      "delta_dm": 0.006348179247737583,
+      "delta_cross": -0.00430360087190286,
       "mean_dlog_gbar": -0.05436823080589924,
+      "mean_dlog_gbar_all": -0.051873443438076525,
       "mean_dlog_gdm": 0.009932544437450296
     },
     {
@@ -38,10 +41,11 @@
       "mean_resid_core": -0.17278436296762184,
       "mean_resid_cr": 0.10596002738104252,
       "delta_tot": 0.2787443903486644,
-      "delta_bar": 0.23645908099918245,
-      "delta_dm": 0.021884512650071963,
-      "delta_cross": 0.020400796699409973,
+      "delta_bar": 0.23895712030771865,
+      "delta_dm": 0.029099391787183015,
+      "delta_cross": 0.010687878253762717,
       "mean_dlog_gbar": -0.6391380273943277,
+      "mean_dlog_gbar_all": -0.6316664107118035,
       "mean_dlog_gdm": 0.052686764687708935
     },
     {
@@ -49,10 +53,11 @@
       "mean_resid_core": 0.011507867281910994,
       "mean_resid_cr": 0.029565018838876553,
       "delta_tot": 0.018057151556965557,
-      "delta_bar": 0.0656438154716237,
-      "delta_dm": -0.03721956278524542,
-      "delta_cross": -0.010367101129412727,
+      "delta_bar": 0.07024532538565031,
+      "delta_dm": -0.031187420721055917,
+      "delta_cross": -0.02100075310762884,
       "mean_dlog_gbar": -0.3897939969723125,
+      "mean_dlog_gbar_all": -0.3859124973408513,
       "mean_dlog_gdm": -0.12222342453927103
     }
   ],
@@ -527,6 +532,147 @@
       }
     }
   },
+  "kinematic_regularity_mass_composition": {
+    "Calm_All_k075": {
+      "mass_cut_Msun": 10000000000.0,
+      "n_gal_total": 11,
+      "n_gal_spiral_ge_cut": 5,
+      "n_gal_dwarf_lt_cut": 6,
+      "n_unique_spiral_halos": 3,
+      "n_unique_dwarf_halos": 2,
+      "spiral_galaxy_ids": [
+        "m12f_core",
+        "m12i_core",
+        "m12i_cr",
+        "m12i_mhd",
+        "m12r_core"
+      ],
+      "dwarf_galaxy_ids": [
+        "m11b_core",
+        "m11b_cr",
+        "m11b_mhd",
+        "m11h_core",
+        "m11h_cr",
+        "m11h_mhd"
+      ],
+      "fitted_point_fractions": {
+        "mid": {
+          "spiral_pts": 3290,
+          "total_pts": 4505,
+          "spiral_pts_frac": 0.730299667036626
+        },
+        "kin_HI_obs": {
+          "spiral_pts": 2880,
+          "total_pts": 3766,
+          "spiral_pts_frac": 0.7647371216144451
+        },
+        "kin_HI_AD": {
+          "spiral_pts": 2880,
+          "total_pts": 3766,
+          "spiral_pts_frac": 0.7647371216144451
+        },
+        "kin_HI_AD_sigR": {
+          "spiral_pts": 2880,
+          "total_pts": 3766,
+          "spiral_pts_frac": 0.7647371216144451
+        },
+        "kin_HI_proxy": {
+          "spiral_pts": 2880,
+          "total_pts": 3766,
+          "spiral_pts_frac": 0.7647371216144451
+        }
+      }
+    },
+    "Calm_Core_k075": {
+      "mass_cut_Msun": 10000000000.0,
+      "n_gal_total": 5,
+      "n_gal_spiral_ge_cut": 3,
+      "n_gal_dwarf_lt_cut": 2,
+      "n_unique_spiral_halos": 3,
+      "n_unique_dwarf_halos": 2,
+      "spiral_galaxy_ids": [
+        "m12f_core",
+        "m12i_core",
+        "m12r_core"
+      ],
+      "dwarf_galaxy_ids": [
+        "m11b_core",
+        "m11h_core"
+      ],
+      "fitted_point_fractions": {
+        "mid": {
+          "spiral_pts": 1985,
+          "total_pts": 2367,
+          "spiral_pts_frac": 0.8386142796789184
+        },
+        "kin_HI_obs": {
+          "spiral_pts": 1560,
+          "total_pts": 1827,
+          "spiral_pts_frac": 0.8538587848932676
+        },
+        "kin_HI_AD": {
+          "spiral_pts": 1560,
+          "total_pts": 1827,
+          "spiral_pts_frac": 0.8538587848932676
+        },
+        "kin_HI_AD_sigR": {
+          "spiral_pts": 1560,
+          "total_pts": 1827,
+          "spiral_pts_frac": 0.8538587848932676
+        },
+        "kin_HI_proxy": {
+          "spiral_pts": 1560,
+          "total_pts": 1827,
+          "spiral_pts_frac": 0.8538587848932676
+        }
+      }
+    },
+    "Disturbed_All_k070": {
+      "mass_cut_Msun": 10000000000.0,
+      "n_gal_total": 7,
+      "n_gal_spiral_ge_cut": 0,
+      "n_gal_dwarf_lt_cut": 7,
+      "n_unique_spiral_halos": 0,
+      "n_unique_dwarf_halos": 3,
+      "spiral_galaxy_ids": [],
+      "dwarf_galaxy_ids": [
+        "m11d_core",
+        "m11d_cr",
+        "m11d_mhd",
+        "m11e_core",
+        "m11i_core",
+        "m11i_cr",
+        "m11i_mhd"
+      ],
+      "fitted_point_fractions": {
+        "mid": {
+          "spiral_pts": 0,
+          "total_pts": 1624,
+          "spiral_pts_frac": 0.0
+        },
+        "kin_HI_obs": {
+          "spiral_pts": 0,
+          "total_pts": 1161,
+          "spiral_pts_frac": 0.0
+        },
+        "kin_HI_AD": {
+          "spiral_pts": 0,
+          "total_pts": 1161,
+          "spiral_pts_frac": 0.0
+        },
+        "kin_HI_AD_sigR": {
+          "spiral_pts": 0,
+          "total_pts": 1161,
+          "spiral_pts_frac": 0.0
+        },
+        "kin_HI_proxy": {
+          "spiral_pts": 0,
+          "total_pts": 1161,
+          "spiral_pts_frac": 0.0
+        }
+      }
+    }
+  },
   "laplace_vs_is_hi_ad_check": {
     "n_gal": 8,
     "a0_hat": 0.9664342179874839,
@@ -653,5 +799,5 @@
       "mock_sig_int_gp_med": 0.04445193755580476
     }
   },
-  "runtime_sec": 307.2
+  "runtime_sec": 315.4
 }

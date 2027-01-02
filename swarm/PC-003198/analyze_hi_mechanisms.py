@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """
 Targeted physical-mechanism & kinematic-regularity diagnostics for FIRE-2 HI RAR scatter
-and matched-IC feedback triplet shifts (reproduces results/hi_mechanisms.json in ~3 min).
+and matched-IC feedback triplet shifts (reproduces results/hi_mechanisms.json in ~5 min).
 
 Computes:
   1. Exact counterfactual baryon-vs-DM decomposition of Core -> CR RAR shifts on all 5 matched-IC triplets
+     using all gas (g_bar_mid = g_star_mid + g_gas_mid) consistently in total acceleration g_tot = g_bar_mid + g_dm_mid
+     for both swaps, while evaluating the RAR prediction at observable g_bar_hi_mid = g_star_mid + 1.33 g_HI
      (explaining why L* m12i stays parallel, why cored m11d/h/i rise, and why cuspy m11b drops by -0.137 dex).
   2. Non-equilibrium kinematic correlations across all 18 FIRE-2 disks linking post-AD HI residuals to
      radial bulk streaming |V_R|/V_mid, dispersion ratio sigma_iso/V_phi, and rotational support kappa_gas.
-  3. SPARC-like kinematic regularity split comparing calm rotation-supported FIRE-2 disks (kappa_gas >= 0.75:
-     N=11 pooled, N=5 Core) against disturbed bursty dwarfs (kappa_gas < 0.70, N=7) under midplane gravity
-     and observable HI + asymmetric-drift modes (M_MC = 20).
+  3. SPARC-like kinematic regularity split comparing mixed-mass calm rotation-supported FIRE-2 disks
+     (kappa_gas >= 0.75: N=11 pooled [5 L* spiral runs + 6 dwarf runs from 2 unique halos], N=5 Core
+     [3 L* spirals supplying ~85% of fitted HI points + 2 dwarfs]) against disturbed bursty dwarfs
+     (kappa_gas < 0.70, N=7 runs from 3 unique dwarf halos) under midplane gravity and observable HI +
+     asymmetric-drift modes (M_MC = 20), alongside exact spiral/dwarf fitted-point fractions.
   4. Laplace vs. Importance Sampling (N_IS = 1024) accuracy check on FIRE-2 Core kin_HI_AD mocks.
 """
 import os
@@ -58,7 +62,12 @@ def _mls_hi_worker(job):
 
 
 def compute_triplet_decomposition(df_prof, a0_ref=1.07):
-    """Exact counterfactual Core -> CR decomposition: Delta_tot = Delta_bar + Delta_DM + cross."""
+    """Exact counterfactual Core -> CR decomposition: Delta_tot = Delta_bar + Delta_DM + Delta_cross.
+
+    Both counterfactual swaps use total baryons g_bar_mid (stars + all gas) in the total midplane
+    acceleration g_tot = g_bar_mid + g_dm_mid (matching g_tot_mid identically with no omitted gas),
+    while evaluating the RAR abscissa at observable g_bar_hi_mid = g_star_mid + 1.33 g_HI as in Table 4.3.
+    """
     rows = []
     for hb in ['m11b', 'm11d', 'm11h', 'm11i', 'm12i']:
         gc = df_prof[
@@ -69,12 +78,16 @@ def compute_triplet_decomposition(df_prof, a0_ref=1.07):
             (df_prof['halo_base'] == hb) & (df_prof['sim_suite'] == 'FIRE2_CR')
             & (df_prof['r_kpc'] >= 0.5) & (df_prof['r_kpc'] <= 25.0)
         ].sort_values('r_kpc')
-        gb_c = gc['g_bar_hi_mid'].values; gt_c = gc['g_tot_mid'].values; gdm_c = gc['g_dm_mid'].values
-        gb_r = gr['g_bar_hi_mid'].values; gt_r = gr['g_tot_mid'].values; gdm_r = gr['g_dm_mid'].values
+        gb_c = gc['g_bar_hi_mid'].values; gball_c = gc['g_bar_mid'].values
+        gt_c = gc['g_tot_mid'].values; gdm_c = gc['g_dm_mid'].values
+        gb_r = gr['g_bar_hi_mid'].values; gball_r = gr['g_bar_mid'].values
+        gt_r = gr['g_tot_mid'].values; gdm_r = gr['g_dm_mid'].values
+        assert np.allclose(gt_c, gball_c + gdm_c, rtol=1e-12, atol=0.0)
+        assert np.allclose(gt_r, gball_r + gdm_r, rtol=1e-12, atol=0.0)
         res_c = np.log10(gt_c) - np.log10(rar_func(gb_c, a0_ref, 'simple'))
         res_r = np.log10(gt_r) - np.log10(rar_func(gb_r, a0_ref, 'simple'))
-        res_bar = np.log10(gb_r + gdm_c) - np.log10(rar_func(gb_r, a0_ref, 'simple'))
-        res_dm = np.log10(gb_c + gdm_r) - np.log10(rar_func(gb_c, a0_ref, 'simple'))
+        res_bar = np.log10(gball_r + gdm_c) - np.log10(rar_func(gb_r, a0_ref, 'simple'))
+        res_dm = np.log10(gball_c + gdm_r) - np.log10(rar_func(gb_c, a0_ref, 'simple'))
         d_tot = float(np.mean(res_r) - np.mean(res_c))
         d_bar = float(np.mean(res_bar) - np.mean(res_c))
         d_dm = float(np.mean(res_dm) - np.mean(res_c))
@@ -87,9 +100,50 @@ def compute_triplet_decomposition(df_prof, a0_ref=1.07):
             'delta_dm': d_dm,
             'delta_cross': float(d_tot - d_bar - d_dm),
             'mean_dlog_gbar': float(np.mean(np.log10(gb_r / gb_c))),
+            'mean_dlog_gbar_all': float(np.mean(np.log10(gball_r / gball_c))),
             'mean_dlog_gdm': float(np.mean(np.log10(gdm_r / gdm_c))),
         })
     return rows
+
+
+def compute_subset_mass_composition(subsets, df_f2_prof, sparc_gals, n_mc=20, m_cut=1e10):
+    """Record exact dwarf (<m_cut) vs massive-spiral (>=m_cut) galaxy and fitted-point fractions per subset."""
+    comp = {}
+    for name, sm, sd in subsets:
+        gids = set(sm['galaxy_id'])
+        sp = df_f2_prof[df_f2_prof['galaxy_id'].isin(gids)].copy()
+        m_hi = sm['M_bar_HI_30'].values
+        is_spiral = m_hi >= m_cut
+        mode_fracs = {}
+        for mode in ['mid', 'kin_HI_obs', 'kin_HI_AD', 'kin_HI_AD_sigR', 'kin_HI_proxy']:
+            rng = np.random.default_rng(sd)
+            tot_pts, spiral_pts = 0, 0
+            for _ in range(n_mc):
+                mg = generate_mock_survey_from_sim(
+                    sp, sm, sparc_gals, rng, r_min=0.5, r_max=35.0, mode=mode, inject_errors=True
+                )
+                for g in mg:
+                    n = len(g['R'])
+                    tot_pts += n
+                    if g['M_bar_fid'] >= m_cut:
+                        spiral_pts += n
+            mode_fracs[mode] = {
+                'spiral_pts': int(spiral_pts),
+                'total_pts': int(tot_pts),
+                'spiral_pts_frac': float(spiral_pts / tot_pts) if tot_pts > 0 else float('nan'),
+            }
+        comp[name] = {
+            'mass_cut_Msun': float(m_cut),
+            'n_gal_total': int(len(sm)),
+            'n_gal_spiral_ge_cut': int(is_spiral.sum()),
+            'n_gal_dwarf_lt_cut': int((~is_spiral).sum()),
+            'n_unique_spiral_halos': int(sm.loc[is_spiral, 'halo_base'].nunique()),
+            'n_unique_dwarf_halos': int(sm.loc[~is_spiral, 'halo_base'].nunique()),
+            'spiral_galaxy_ids': sorted(sm.loc[is_spiral, 'galaxy_id'].tolist()),
+            'dwarf_galaxy_ids': sorted(sm.loc[~is_spiral, 'galaxy_id'].tolist()),
+            'fitted_point_fractions': mode_fracs,
+        }
+    return comp
 
 
 def compute_noneq_correlations(df_prof, df_meta):
@@ -200,6 +254,8 @@ def main():
             'mock_sig_int_gp_med': m_out['mock_sig_int_gp_med'],
         }
 
+    reg_mass_comp = compute_subset_mass_composition(subsets, df_f2_prof, sparc_149, n_mc=args.n_mc)
+
     # 4. Laplace vs Importance Sampling check on FIRE2_Core kin_HI_AD mock
     rng = np.random.default_rng(303)
     sm_c = df_f2_meta[df_f2_meta['sim_suite'] == 'FIRE2_Core'].copy()
@@ -250,6 +306,7 @@ def main():
         'triplet_core_to_cr_decomposition': decomp,
         'nonequilibrium_hi_correlations': noneq,
         'kinematic_regularity_split': reg_split,
+        'kinematic_regularity_mass_composition': reg_mass_comp,
         'laplace_vs_is_hi_ad_check': lap_check,
         'sparc_dwarf_vs_spiral_benchmark': sparc_dwarf_bench,
         'fire2_hi_mls_if_check': hi_mls_check,
