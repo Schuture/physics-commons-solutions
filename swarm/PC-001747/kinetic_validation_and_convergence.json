@@ -90,8 +90,8 @@
       1.6,
       10.0
     ],
-    "runtime_FP_s": 22.96,
-    "runtime_MC_40k_s": 44.11,
+    "runtime_FP_s": 22.81,
+    "runtime_MC_40k_s": 43.99,
     "mc_escape_frac": 0.8322,
     "los_chi2_V_red_FP_vs_MC": [
       12.53,

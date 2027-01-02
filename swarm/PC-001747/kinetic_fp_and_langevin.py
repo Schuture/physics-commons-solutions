@@ -21,6 +21,15 @@ Key updates (Review Round 1):
      14-point (f_P, eta) O5+/Mg9+ phase diagram, and energetic cascade audit under LOS forward
      modelling.
 
+Key updates (Review Round 2):
+  4. Parameterized stochastic-heating closure in both FP-PDE and 1D-3V Langevin MC solvers
+     over basal correlation scale L_perp_b (30 Mm supergranular vs. 5e3 km Chandran 2010
+     photospheric flux-tube spacing), inertial-range velocity scaling exponent a = (sigma-1)/2
+     (1/3 Goldreich-Sridhar vs. 1/4 Boldyrev/Chandran 2010), heating constants (c1, c2)
+     (Johnston+25 global/O5+/balanced F-Bal & Chandran 2010), outer-scale amplitude scaling
+     stoch_du_scale, nonlinear Coulomb, Model R background, and Chandran (2010) Eq. (5)
+     reflection-damped delta_v0(r) driving.
+
 Run:
     OMP_NUM_THREADS=2 NUMBA_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 python3 kinetic_fp_and_langevin.py
 """
@@ -30,7 +39,7 @@ import sys
 import time
 import numpy as np
 import pandas as pd
-from scipy.optimize import curve_fit
+from scipy.optimize import brentq, curve_fit
 from numba import njit, prange, set_num_threads
 
 set_num_threads(2)
@@ -167,6 +176,7 @@ def _solve_kres_and_disp(x_i, wpar_vA, is_parallel):
 def eval_ql_diffusion_at_wpar(
     x_i, wpar_ms, vA_ms, Omega_p, amp_O, eta_O, amp_P, eta_P, kstar_P,
     is_stochastic, stoch_xi_pref, vth_i_ms,
+    stoch_alpha=1.0 / 3.0, stoch_c1=2.09, stoch_c2=0.13,
 ):
     wpar_vA = wpar_ms / vA_ms
     D_O = 0.0
@@ -199,11 +209,29 @@ def eval_ql_diffusion_at_wpar(
     D_SH = 0.0
     if is_stochastic == 1:
         vth = max(vth_i_ms, 20.0e3)
-        xi = stoch_xi_pref / (vth**(2.0 / 3.0))
+        xi = stoch_xi_pref / (vth**(1.0 - stoch_alpha))
         if xi > 0.005:
             Om_i = x_i * Omega_p
-            D_SH = 0.5 * Om_i * (vth * vth) * 2.09 * (xi**3) * np.exp(-0.13 / xi)
+            D_SH = 0.5 * Om_i * (vth * vth) * stoch_c1 * (xi**3) * np.exp(-stoch_c2 / xi)
     return D_O, vph_O_ms, D_P, vph_P_ms, D_SH
+
+
+def chandran2010_dv0_ms(r_Rs, delta_va_kms=155.0):
+    """
+    Reflection-driven damped outer-scale Alfven-wave rms velocity delta_v0(r) [m/s] from
+    Chandran & Hollweg (2009) / Chandran (2010, ApJ 720, 548, arXiv:1006.3473, Eqs. 5, 7-10),
+    anchored to delta_va = 155 km/s at the Alfven critical point r_a = 11.1 R_sun.
+    """
+    r = np.asarray(r_Rs, dtype=np.float64)
+    ra = 11.1
+    n_cgs = 3.23e8 / (r**15.6) + 2.51e6 / (r**3.76) + 1.85e5 / (r**2)
+    B_G = 6.0 / (r**6) + 1.5 / (r**2)
+    vA_cgs = B_G / np.sqrt(4.0 * np.pi * n_cgs * 1.6726219e-24)
+    n_a = 3.23e8 / (ra**15.6) + 2.51e6 / (ra**3.76) + 1.85e5 / (ra**2)
+    B_a = 6.0 / (ra**6) + 1.5 / (ra**2)
+    vAa = B_a / np.sqrt(4.0 * np.pi * n_a * 1.6726219e-24)
+    eta = n_cgs / n_a
+    return (2.0 * (eta**0.25) / (1.0 + np.sqrt(eta))) * np.sqrt(vA_cgs / vAa) * (delta_va_kms * 1e3)
 
 
 def build_wave_amplitude_profiles(bg, P_ref_ms3, model="C", eta_O=3.5, f_P=0.0, eta_P=1.5, kstar_P=0.8):
@@ -253,7 +281,7 @@ def _step_fp_pde_numba(
     G, dr_arr, vpar_arr, dvpar, vperp_arr, dvperp,
     a_ext, dlnB_abs, up_arr, Tp_K, nu_c, vA_arr, Om_arr,
     amp_O_arr, eta_O, amp_P_arr, eta_P, kstar_P,
-    is_stochastic, stoch_xi_arr,
+    is_stochastic, stoch_xi_arr, stoch_alpha, stoch_c1, stoch_c2,
     x_i, mi, dt, n_steps, G_inlet,
 ):
     """
@@ -362,7 +390,7 @@ def _step_fp_pde_numba(
                 vth_loc = np.sqrt(num / max(den, 1e-30))
                 _, _, _, _, dsh = eval_ql_diffusion_at_wpar(
                     x_i, 0.0, vA_arr[ir], Om_arr[ir], 0.0, 3.0, 0.0, 1.5, 0.8,
-                    1, stoch_xi_arr[ir], vth_loc,
+                    1, stoch_xi_arr[ir], vth_loc, stoch_alpha, stoch_c1, stoch_c2,
                 )
                 vth_c2 = KB * Tp_K[ir] / mi
                 nuc = nu_c[ir]; db = dlnB_abs[ir]
@@ -467,6 +495,8 @@ def solve_fp_radial_2v(
     sp_name="O5+", model="C",
     P_ref_ms3=4.0e8, eta_O=3.2, f_P=0.25, eta_P=1.5, kstar_P=0.85,
     is_stochastic=0, stoch_du_scale=1.0,
+    stoch_Lperp_b_m=3.0e7, stoch_alpha=1.0 / 3.0, stoch_c1=2.09, stoch_c2=0.13,
+    stoch_dv0_mode="wkb",
     coulomb_on=True, mirror_on=True,
     r_min=1.6, r_mid=3.8, r_max=10.0, n_inner=40, n_outer=20, Nvp=48, Nvt=44,
     vp_min=-300.0e3, vp_max=1500.0e3, vt_max=2200.0e3,
@@ -493,10 +523,13 @@ def solve_fp_radial_2v(
         nu_c = nu_u if coulomb_on else np.zeros(Nr)
     amp_O, amp_P = build_wave_amplitude_profiles(bg, P_ref_ms3, model=model, eta_O=eta_O, f_P=f_P, eta_P=eta_P, kstar_P=kstar_P)
 
-    L_perp = 3.0e7 * np.sqrt((r_arr**2) * bg["f_r"])
+    L_perp = stoch_Lperp_b_m * np.sqrt((r_arr**2) * bg["f_r"])
     Om_i = x_i * bg["Omega_p"]
-    du_L = bg["v_wave_los_ms"] * np.sqrt(2.0) * stoch_du_scale
-    stoch_xi_arr = (du_L / (L_perp**(1.0 / 3.0))) / (Om_i**(1.0 / 3.0))
+    if stoch_dv0_mode == "chandran2010":
+        du_L = chandran2010_dv0_ms(r_arr) * stoch_du_scale
+    else:
+        du_L = bg["v_wave_los_ms"] * np.sqrt(2.0) * stoch_du_scale
+    stoch_xi_arr = (du_L / (L_perp**stoch_alpha)) / (Om_i**stoch_alpha)
 
     vth0 = np.sqrt(KB * bg["Tp_K"][0] / mi)
     u0 = bg["up_ms"][0]
@@ -518,7 +551,7 @@ def solve_fp_radial_2v(
         G, dr_arr, vpar_arr, dvpar, vperp_arr, dvperp,
         a_ext, dlnB_abs, bg["up_ms"], bg["Tp_K"], nu_c, bg["vA_ms"], bg["Omega_p"],
         amp_O, eta_O, amp_P, eta_P, kstar_P,
-        is_stochastic, stoch_xi_arr,
+        is_stochastic, stoch_xi_arr, stoch_alpha, stoch_c1, stoch_c2,
         x_i, mi, dt, n_steps, G_inlet,
     )
 
@@ -563,7 +596,7 @@ def _run_langevin_mc_numba(
     n_particles, seed,
     r_grid, a_ext_g, dlnB_g, up_g, Tp_g, nu_c_g, vA_g, Om_g,
     ampO_g, eta_O, ampP_g, eta_P, kstar_P,
-    is_stochastic, stoch_xi_g, vth_profile_g,
+    is_stochastic, stoch_xi_g, vth_profile_g, stoch_alpha, stoch_c1, stoch_c2,
     x_i, mi, dt, r_min, r_max, n_bins,
 ):
     np.random.seed(seed)
@@ -643,9 +676,9 @@ def _run_langevin_mc_numba(
             dSH = 0.0
             if is_stochastic == 1:
                 vth = max(vth_loc, 20.0e3)
-                xi = sxi / (vth**(2.0 / 3.0))
+                xi = sxi / (vth**(1.0 - stoch_alpha))
                 if xi > 0.005:
-                    dSH = 0.5 * (x_i * Om) * (vth * vth) * 2.09 * (xi**3) * np.exp(-0.13 / xi)
+                    dSH = 0.5 * (x_i * Om) * (vth * vth) * stoch_c1 * (xi**3) * np.exp(-stoch_c2 / xi)
 
             vt2_0 = vx * vx + vy * vy
             a_p0 = ae + 0.5 * vt2_0 * db
@@ -697,7 +730,7 @@ def _run_langevin_mc_parallel(
     n_particles, seed,
     r_grid, a_ext_g, dlnB_g, up_g, Tp_g, nu_c_g, vA_g, Om_g,
     ampO_g, eta_O, ampP_g, eta_P, kstar_P,
-    is_stochastic, stoch_xi_g, vth_profile_g,
+    is_stochastic, stoch_xi_g, vth_profile_g, stoch_alpha, stoch_c1, stoch_c2,
     x_i, mi, dt, r_min, r_max, n_bins,
 ):
     n_threads = 2
@@ -712,7 +745,7 @@ def _run_langevin_mc_parallel(
             np_loc, seed + tid * 10007,
             r_grid, a_ext_g, dlnB_g, up_g, Tp_g, nu_c_g, vA_g, Om_g,
             ampO_g, eta_O, ampP_g, eta_P, kstar_P,
-            is_stochastic, stoch_xi_g, vth_profile_g,
+            is_stochastic, stoch_xi_g, vth_profile_g, stoch_alpha, stoch_c1, stoch_c2,
             x_i, mi, dt, r_min, r_max, n_bins,
         )
         st_arr[tid] = st; vp_arr[tid] = svp; vp2_arr[tid] = svp2; vt2_arr[tid] = svt2
@@ -726,6 +759,8 @@ def solve_langevin_1d3v(
     sp_name="O5+", model="C",
     P_ref_ms3=4.0e8, eta_O=3.2, f_P=0.25, eta_P=1.5, kstar_P=0.85,
     is_stochastic=0, stoch_du_scale=1.0,
+    stoch_Lperp_b_m=3.0e7, stoch_alpha=1.0 / 3.0, stoch_c1=2.09, stoch_c2=0.13,
+    stoch_dv0_mode="wkb",
     coulomb_on=True, mirror_on=True,
     r_min=1.6, r_max=10.0, n_particles=25000, dt=3.0, n_bins=84, seed=42,
     vth_profile_r_Rs=None, vth_profile_ms=None,
@@ -740,8 +775,12 @@ def solve_langevin_1d3v(
     nu_u, _, _, _ = coulomb_collision_rates(r_grid, sp_name, bg)
     nu_c = nu_u if coulomb_on else np.zeros_like(r_grid)
     ampO, ampP = build_wave_amplitude_profiles(bg, P_ref_ms3, model=model, eta_O=eta_O, f_P=f_P, eta_P=eta_P, kstar_P=kstar_P)
-    L_perp = 3.0e7 * np.sqrt((r_grid**2) * bg["f_r"])
-    stoch_xi = (bg["v_wave_los_ms"] * np.sqrt(2.0) * stoch_du_scale / (L_perp**(1.0 / 3.0))) / ((x_i * bg["Omega_p"])**(1.0 / 3.0))
+    L_perp = stoch_Lperp_b_m * np.sqrt((r_grid**2) * bg["f_r"])
+    if stoch_dv0_mode == "chandran2010":
+        du_L = chandran2010_dv0_ms(r_grid) * stoch_du_scale
+    else:
+        du_L = bg["v_wave_los_ms"] * np.sqrt(2.0) * stoch_du_scale
+    stoch_xi = (du_L / (L_perp**stoch_alpha)) / ((x_i * bg["Omega_p"])**stoch_alpha)
     if vth_profile_r_Rs is not None and vth_profile_ms is not None:
         vth_g = np.interp(r_grid, vth_profile_r_Rs, vth_profile_ms)
     else:
@@ -749,7 +788,7 @@ def solve_langevin_1d3v(
 
     sum_t, sum_vp, sum_vp2, sum_vt2, _, _, n_esc = _run_langevin_mc_parallel(
         n_particles, seed, r_grid, a_ext, dlnB_abs, bg["up_ms"], bg["Tp_K"], nu_c, bg["vA_ms"], bg["Omega_p"],
-        ampO, eta_O, ampP, eta_P, kstar_P, is_stochastic, stoch_xi, vth_g,
+        ampO, eta_O, ampP, eta_P, kstar_P, is_stochastic, stoch_xi, vth_g, stoch_alpha, stoch_c1, stoch_c2,
         x_i, mi, dt, r_min, r_max, n_bins,
     )
     r_bin = np.linspace(r_min + 0.5 * (r_max - r_min) / n_bins, r_max - 0.5 * (r_max - r_min) / n_bins, n_bins)
@@ -1104,7 +1143,7 @@ def run_validation_and_convergence():
     Tp_ad = np.full_like(r_ad, 60.0e6)
     st, svp, svp2, svt2, svp_vt2, svp_E, _ = _run_langevin_mc_numba(
         60000, 101, r_ad, zero_arr, dlnB_ad, up_ad, Tp_ad, zero_arr, bg_ad["vA_ms"], bg_ad["Omega_p"],
-        zero_arr, 3.0, zero_arr, 1.5, 0.8, 0, zero_arr, np.full_like(r_ad, 2e5),
+        zero_arr, 3.0, zero_arr, 1.5, 0.8, 0, zero_arr, np.full_like(r_ad, 2e5), 1.0 / 3.0, 2.09, 0.13,
         Z / A, mi, 0.4, 1.5, 3.5, 40,
     )
     r_b = np.linspace(1.525, 3.475, 40)
@@ -1142,6 +1181,7 @@ def run_validation_and_convergence():
             G0.copy(), np.full(2, 1e6 * RSUN), vp_t, dvp_t, vt_t, dvt_t,
             np.zeros(2), np.zeros(2), np.full(2, u_test), np.full(2, Tp_test), np.full(2, nu_test),
             np.full(2, 2e6), np.full(2, 3e3), np.zeros(2), 3.0, np.zeros(2), 1.5, 0.8, 0, np.zeros(2),
+            1.0 / 3.0, 2.09, 0.13,
             Z / A, mi, dt_t, int(round(t_rel / dt_t)), g_init,
         )
         g1 = G_out[1]
@@ -1380,14 +1420,26 @@ def run_uvcs_four_model_confrontation():
         dict(name="ModelC1_hybrid_fP0p25", eta_O=3.2, f_P=0.25, eta_P=1.5, kstar_P=0.85, is_stoch=0, model_bg="C"),
         dict(name="ModelC2_hybrid_fP0p50", eta_O=3.2, f_P=0.50, eta_P=1.5, kstar_P=0.85, is_stoch=0, model_bg="C"),
         dict(name="ModelC1_bg_ModelR", eta_O=3.2, f_P=0.25, eta_P=1.5, kstar_P=0.85, is_stoch=0, model_bg="R"),
-        dict(name="ModelD1_stochastic_nom", eta_O=3.5, f_P=0.0, eta_P=1.5, kstar_P=0.85, is_stoch=1, stoch_du=1.0, model_bg="C"),
-        dict(name="ModelD2_stochastic_2x", eta_O=3.5, f_P=0.0, eta_P=1.5, kstar_P=0.85, is_stoch=1, stoch_du=2.0, model_bg="C"),
+        dict(name="ModelD1_stochastic_nom", eta_O=3.5, f_P=0.0, eta_P=1.5, kstar_P=0.85, is_stoch=1, stoch_du=1.0,
+             stoch_Lperp_b_m=3.0e7, stoch_alpha=1.0 / 3.0, stoch_c1=2.09, stoch_c2=0.13, stoch_dv0_mode="wkb", model_bg="C"),
+        dict(name="ModelD2_stochastic_2x", eta_O=3.5, f_P=0.0, eta_P=1.5, kstar_P=0.85, is_stoch=1, stoch_du=2.0,
+             stoch_Lperp_b_m=3.0e7, stoch_alpha=1.0 / 3.0, stoch_c1=2.09, stoch_c2=0.13, stoch_dv0_mode="wkb", model_bg="C"),
+        dict(name="ModelD3_stoch_C10_5Mm_nom", eta_O=3.5, f_P=0.0, eta_P=1.5, kstar_P=0.85, is_stoch=1, stoch_du=1.0,
+             stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13, stoch_dv0_mode="wkb", model_bg="C"),
+        dict(name="ModelD4_stoch_C10_5Mm_du1p20", eta_O=3.5, f_P=0.0, eta_P=1.5, kstar_P=0.85, is_stoch=1, stoch_du=1.2,
+             stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13, stoch_dv0_mode="wkb", model_bg="C"),
+        dict(name="ModelD5_stoch_C10_5Mm_du1p35", eta_O=3.5, f_P=0.0, eta_P=1.5, kstar_P=0.85, is_stoch=1, stoch_du=1.35,
+             stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13, stoch_dv0_mode="wkb", model_bg="C"),
+        dict(name="ModelD6_stoch_C10_damped_dv0", eta_O=3.5, f_P=0.0, eta_P=1.5, kstar_P=0.85, is_stoch=1, stoch_du=1.10,
+             stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13, stoch_dv0_mode="chandran2010", model_bg="C"),
     ]
 
     results = []
     profile_rows = []
     c1_opt_sol = None
     c1_P_opt = 4.0e8
+    d4_sol = None
+    d6_sol = None
 
     for spec in models_spec:
         name = spec["name"]
@@ -1395,14 +1447,27 @@ def run_uvcs_four_model_confrontation():
         if spec["is_stoch"] == 1:
             best_P = 0.0
             scan_curve = None
-            sol_o5 = solve_fp_radial_2v("O5+", mbg, P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=spec["stoch_du"])
-            sol_mg9 = solve_fp_radial_2v("Mg9+", mbg, P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=spec["stoch_du"])
-            sol_he2 = solve_fp_radial_2v("He2+", mbg, P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=spec["stoch_du"])
+            s_kw = dict(
+                is_stochastic=1,
+                stoch_du_scale=spec["stoch_du"],
+                stoch_Lperp_b_m=spec.get("stoch_Lperp_b_m", 3.0e7),
+                stoch_alpha=spec.get("stoch_alpha", 1.0 / 3.0),
+                stoch_c1=spec.get("stoch_c1", 2.09),
+                stoch_c2=spec.get("stoch_c2", 0.13),
+                stoch_dv0_mode=spec.get("stoch_dv0_mode", "wkb"),
+            )
+            sol_o5 = solve_fp_radial_2v("O5+", mbg, P_ref_ms3=0.0, **s_kw)
+            sol_mg9 = solve_fp_radial_2v("Mg9+", mbg, P_ref_ms3=0.0, **s_kw)
+            sol_he2 = solve_fp_radial_2v("He2+", mbg, P_ref_ms3=0.0, **s_kw)
             sol_o5_mc = solve_langevin_1d3v(
-                "O5+", mbg, P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=spec["stoch_du"],
+                "O5+", mbg, P_ref_ms3=0.0, **s_kw,
                 r_min=1.6, r_max=10.0, n_particles=20000, dt=3.0, n_bins=84, seed=42,
                 vth_profile_r_Rs=sol_o5["r_Rs"], vth_profile_ms=sol_o5["wperp_kms"] * 1e3,
             )
+            if name == "ModelD4_stoch_C10_5Mm_du1p20":
+                d4_sol = sol_o5
+            if name == "ModelD6_stoch_C10_damped_dv0":
+                d6_sol = sol_o5
         else:
             # Fine LOS-based optimization of P_ref using fast stretched FP-PDE (32+16 x 40 x 36)
             P_grid = [2.8e8, 3.4e8, 3.8e8, 4.2e8, 4.6e8, 5.2e8]
@@ -1570,11 +1635,14 @@ def run_uvcs_four_model_confrontation():
                 "u_O5_over_u_Mg9_at_3p0Rs": round(float(np.interp(3.0, sO["r_Rs"], sO["u_kms"]) / np.interp(3.0, sM["r_Rs"], sM["u_kms"])), 3),
             })
 
-    return results, oldP_diag, mom_budget, phase_rows, ablations, pd.DataFrame(profile_rows), c1_P_opt
+    return results, oldP_diag, mom_budget, phase_rows, ablations, pd.DataFrame(profile_rows), c1_P_opt, d4_sol, d6_sol
 
 
 def solve_fp_radial_2v_nonlinear_coulomb(
     sp_name, model="C", P_ref_ms3=3.0e8, eta_O=3.2, f_P=0.25, eta_P=1.5, kstar_P=0.85,
+    is_stochastic=0, stoch_du_scale=1.0,
+    stoch_Lperp_b_m=3.0e7, stoch_alpha=1.0 / 3.0, stoch_c1=2.09, stoch_c2=0.13,
+    stoch_dv0_mode="wkb",
     n_inner=36, n_outer=18, Nvp=44, Nvt=40, n_iter=3,
 ):
     r_arr, _ = make_stretched_r_grid(1.6, 3.8, 10.0, n_inner=n_inner, n_outer=n_outer)
@@ -1586,6 +1654,9 @@ def solve_fp_radial_2v_nonlinear_coulomb(
         sol = solve_fp_radial_2v(
             sp_name=sp_name, model=model, P_ref_ms3=P_ref_ms3,
             eta_O=eta_O, f_P=f_P, eta_P=eta_P, kstar_P=kstar_P,
+            is_stochastic=is_stochastic, stoch_du_scale=stoch_du_scale,
+            stoch_Lperp_b_m=stoch_Lperp_b_m, stoch_alpha=stoch_alpha,
+            stoch_c1=stoch_c1, stoch_c2=stoch_c2, stoch_dv0_mode=stoch_dv0_mode,
             n_inner=n_inner, n_outer=n_outer, Nvp=Nvp, Nvt=Nvt, nu_c_override=nu_c,
         )
         u3 = float(np.interp(3.07, sol["r_Rs"], sol["u_kms"]))
@@ -1598,6 +1669,494 @@ def solve_fp_radial_2v_nonlinear_coulomb(
         nu_c = nu_u_nl
     sol["fp_last_iter_rel_shift"] = round(float(max_rel_shift), 5)
     return sol
+
+
+def run_stochastic_closure_sweep(d4_sol=None, d6_sol=None):
+    """
+    Systematic Model D closure sensitivity sweep addressing Chandran (2010, arXiv:1006.3473)
+    and Johnston, Squire & Meyrand (2025, arXiv:2409.07015):
+      1. Factorized isolation of L_perp_b (30 Mm vs 5 Mm) and exponent a (1/3 vs 1/4) at du_scale=1.0
+      2. Fine stoch_du_scale scan for Chandran (2010) closure (5 Mm, a=1/4) with baseline J25 (2.09, 0.13)
+      3. Heating-constant (c1, c2) sensitivity (Chandran 2010 Eq.2/c1=0.75, J25 R-O5+, J25 balanced F-Bal)
+      4. Self-consistent nonlinear Coulomb sensitivity on (5 Mm, a=1/4, J25)
+      5. Model R background sensitivity on (5 Mm, a=1/4, J25)
+      6. Chandran (2010) Eq. (5) reflection-damped delta_v0(r) sensitivity (incl. consistent LOS v_wave)
+      7. CGL momentum budget of ModelD4 (confirming a_QL,par ~ 0) and velocity-box convergence check
+    """
+    def _summarize(sol, mbg="C"):
+        m = uvcs_los_metrics(sol, model_bg=mbg, include_sensitivity=False)
+        lf = m["los_C99_full"]
+        return {
+            "chi2_V_red_13dof": lf["chi2_V_red_13dof"],
+            "chi2_R_red_14dof": lf["chi2_R_red_14dof"],
+            "rms_V1e_kms": lf["rms_V1e_kms"],
+            "2.10Rs": m["snapshots"]["2.10Rs"],
+            "2.56Rs": m["snapshots"]["2.56Rs"],
+            "3.07Rs": m["snapshots"]["3.07Rs"],
+            "3.63Rs": m["snapshots"]["3.63Rs"],
+        }
+
+    # 1. Factorized closure isolation at du_scale = 1.0, J25 (2.09, 0.13), Model C WKB
+    iso = []
+    for lbl, Lb, alp in [
+        ("L30Mm_a1o3_GS95", 3.0e7, 1.0 / 3.0),
+        ("L5Mm_a1o3", 5.0e6, 1.0 / 3.0),
+        ("L30Mm_a1o4", 3.0e7, 0.25),
+        ("L5Mm_a1o4_C10", 5.0e6, 0.25),
+    ]:
+        s = solve_fp_radial_2v("O5+", "C", P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=1.0,
+                               stoch_Lperp_b_m=Lb, stoch_alpha=alp, stoch_c1=2.09, stoch_c2=0.13)
+        row = {"label": lbl, "Lperp_b_m": Lb, "alpha": round(alp, 4), "c1": 2.09, "c2": 0.13, "du_scale": 1.0}
+        row.update(_summarize(s, "C"))
+        iso.append(row)
+        print(f"  [Iso] {lbl:18s}: chi2V/13={row['chi2_V_red_13dof']:6.2f}, chi2R/14={row['chi2_R_red_14dof']:6.2f}, T(3.07)={row['3.07Rs']['Tperp_MK']}MK", flush=True)
+
+    # 2. Fine stoch_du_scale scan for (5 Mm, a=1/4, J25 2.09/0.13) on Model C WKB
+    du_scan = []
+    for dus in [1.00, 1.05, 1.10, 1.15, 1.18, 1.20, 1.25, 1.30, 1.35]:
+        s = solve_fp_radial_2v("O5+", "C", P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=dus,
+                               stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13)
+        row = {"du_scale": dus}
+        row.update(_summarize(s, "C"))
+        du_scan.append(row)
+        print(f"  [du_scan 5Mm,1/4,J25] du={dus:4.2f}: chi2V/13={row['chi2_V_red_13dof']:6.2f}, chi2R/14={row['chi2_R_red_14dof']:5.2f}, T(3.07)={row['3.07Rs']['Tperp_MK']}MK, u(3.07)={row['3.07Rs']['u_kms']}", flush=True)
+
+    # 3. Heating-constant (c1, c2) sensitivity at (5 Mm, a=1/4) Model C WKB
+    c_sens = {}
+    for cname, c1, c2, dus_list in [
+        ("Chandran2010_Eq2_c1_0p50_c2_0p15", 0.50, 0.15, [1.00, 1.50, 1.60, 1.70]),
+        ("Chandran2010_c1_0p75_c2_0p15", 0.75, 0.15, [1.00, 1.20, 1.45, 1.65]),
+        ("Johnston2025_RO5_c1_2p42_c2_0p18", 2.42, 0.18, [1.00, 1.45, 1.65]),
+        ("Johnston2025_FBal_c1_3p46_c2_0p21", 3.46, 0.21, [1.00, 1.55, 1.75]),
+    ]:
+        rows_c = []
+        for dus in dus_list:
+            s = solve_fp_radial_2v("O5+", "C", P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=dus,
+                                   stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=c1, stoch_c2=c2)
+            row = {"c1": c1, "c2": c2, "du_scale": dus}
+            row.update(_summarize(s, "C"))
+            rows_c.append(row)
+        c_sens[cname] = rows_c
+        best_r = min(rows_c, key=lambda d: d["chi2_V_red_13dof"])
+        print(f"  [c1,c2] {cname}: du=1.0 -> {rows_c[0]['chi2_V_red_13dof']}/{rows_c[0]['chi2_R_red_14dof']} | best du={best_r['du_scale']} -> {best_r['chi2_V_red_13dof']}/{best_r['chi2_R_red_14dof']}", flush=True)
+
+    # 4. Nonlinear Coulomb sensitivity on (5 Mm, a=1/4, J25) Model C WKB (headline 40+20 x 48 x 44 grid)
+    nl_stoch = []
+    for dus in [1.00, 1.15, 1.20, 1.25]:
+        s = solve_fp_radial_2v_nonlinear_coulomb(
+            "O5+", "C", P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=dus,
+            stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13,
+            n_inner=40, n_outer=20, Nvp=48, Nvt=44, n_iter=3,
+        )
+        row = {"du_scale": dus, "fp_last_iter_rel_shift": s["fp_last_iter_rel_shift"]}
+        row.update(_summarize(s, "C"))
+        nl_stoch.append(row)
+        print(f"  [NL-Coulomb 5Mm,1/4,J25] du={dus:4.2f}: chi2V/13={row['chi2_V_red_13dof']:6.2f}, chi2R/14={row['chi2_R_red_14dof']:5.2f}, T(3.07)={row['3.07Rs']['Tperp_MK']}MK, u(3.07)={row['3.07Rs']['u_kms']}", flush=True)
+
+    # 5. Model R background sensitivity on (5 Mm, a=1/4, J25)
+    modR_stoch = []
+    for dus in [1.00, 1.10, 1.20, 1.30]:
+        s = solve_fp_radial_2v("O5+", "R", P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=dus,
+                               stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13)
+        row = {"du_scale": dus}
+        row.update(_summarize(s, "R"))
+        modR_stoch.append(row)
+        print(f"  [ModelR 5Mm,1/4,J25] du={dus:4.2f}: chi2V/13={row['chi2_V_red_13dof']:6.2f}, chi2R/14={row['chi2_R_red_14dof']:5.2f}", flush=True)
+
+    # 6. Chandran (2010) Eq. (5) reflection-damped delta_v0(r) sensitivity on Model C (5 Mm, a=1/4)
+    damped_rows = []
+    for lbl, c1, c2, dus in [
+        ("J25_2p09_0p13_du1p00", 2.09, 0.13, 1.00),
+        ("J25_2p09_0p13_du1p10", 2.09, 0.13, 1.10),
+        ("J25_2p09_0p13_du1p20", 2.09, 0.13, 1.20),
+        ("C10_0p75_0p15_du1p00", 0.75, 0.15, 1.00),
+        ("C10_0p75_0p15_du1p35", 0.75, 0.15, 1.35),
+        ("FBal_3p46_0p21_du1p40", 3.46, 0.21, 1.40),
+    ]:
+        s = solve_fp_radial_2v("O5+", "C", P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=dus,
+                               stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=c1, stoch_c2=c2,
+                               stoch_dv0_mode="chandran2010")
+        row = {"label": lbl, "c1": c1, "c2": c2, "du_scale": dus}
+        row.update(_summarize(s, "C"))
+        if lbl == "J25_2p09_0p13_du1p10":
+            # Also verify consistent LOS nonthermal broadening v_wave = delta_v0(r) * du_scale / sqrt(2)
+            r_obs, x_grid, v_grid, mu_nodes, mu_w, phi_nodes, ne2d, Te2d, _, f2d = _get_los_grid_cache("C", 12.0, 241)
+            vw2d_c10 = np.zeros_like(ne2d)
+            for iz, z0 in enumerate(r_obs):
+                vw2d_c10[iz] = (chandran2010_dv0_ms(np.hypot(z0, x_grid)) * dus / np.sqrt(2.0)) / 1e3
+            wa_m = np.sqrt(2.0 * KB * np.maximum(s["Tpar_MK"], 1e-4) * 1e6 / (16.0 * MP)) / 1e3
+            profs, R_mod, _, _ = _los_profiles_numba(
+                r_obs, x_grid, v_grid, s["r_Rs"], s["u_kms"], s["wperp_kms"], wa_m,
+                ne2d, Te2d, vw2d_c10, f2d, 6.5, 1, 0, 0, mu_nodes, mu_w, phi_nodes,
+            )
+            Vf, _, _ = _fit_gauss_widths(profs, v_grid)
+            v_obs = np.array([r[1] for r in CRANMER2008_TABLE1]); dv_obs = np.array([r[2] for r in CRANMER2008_TABLE1])
+            R_obs = np.array([r[3] for r in CRANMER2008_TABLE1]); dR_obs = np.array([r[4] for r in CRANMER2008_TABLE1])
+            row["consistent_los_vw_chi2_V_red_13dof"] = round(float(np.sum(((Vf - v_obs) / dv_obs)**2) / 13.0), 2)
+            row["consistent_los_vw_chi2_R_red_14dof"] = round(float(np.sum(((R_mod - R_obs) / dR_obs)**2) / 14.0), 2)
+        damped_rows.append(row)
+        print(f"  [C10 damped dv0] {lbl:22s}: chi2V/13={row['chi2_V_red_13dof']:5.2f}, chi2R/14={row['chi2_R_red_14dof']:5.2f}, T(3.07)={row['3.07Rs']['Tperp_MK']}MK, u(3.07)={row['3.07Rs']['u_kms']}", flush=True)
+
+    # 7. CGL momentum budget of ModelD4 (proving a_QL,par ~ 0) & velocity-box convergence check
+    if d4_sol is None:
+        d4_sol = solve_fp_radial_2v("O5+", "C", P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=1.2,
+                                    stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13)
+    if d6_sol is None:
+        d6_sol = solve_fp_radial_2v("O5+", "C", P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=1.1,
+                                    stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13,
+                                    stoch_dv0_mode="chandran2010")
+    mom_d4 = compute_cgl_momentum_budget(d4_sol, "O5+", "C")
+    d4_wide = solve_fp_radial_2v("O5+", "C", P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=1.2,
+                                 stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13,
+                                 vp_max=2500.0e3, vt_max=3400.0e3, Nvp=64, Nvt=60)
+    d6_wide = solve_fp_radial_2v("O5+", "C", P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=1.1,
+                                 stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13,
+                                 stoch_dv0_mode="chandran2010",
+                                 vp_max=2500.0e3, vt_max=3400.0e3, Nvp=64, Nvt=60)
+    m_d4_std = evaluate_los_single_mode(d4_sol, "C", 1, 0, 0)
+    m_d4_wide = evaluate_los_single_mode(d4_wide, "C", 1, 0, 0)
+    m_d6_std = evaluate_los_single_mode(d6_sol, "C", 1, 0, 0)
+    m_d6_wide = evaluate_los_single_mode(d6_wide, "C", 1, 0, 0)
+    k36 = int(np.argmin(np.abs(d4_sol["r_Rs"] - 3.63)))
+    box_chk = {
+        "ModelD4_std_vs_wide_chi2_V_red": [m_d4_std["chi2_V_red_13dof"], m_d4_wide["chi2_V_red_13dof"]],
+        "ModelD4_std_vs_wide_chi2_R_red": [m_d4_std["chi2_R_red_14dof"], m_d4_wide["chi2_R_red_14dof"]],
+        "ModelD4_std_edge_frac_3p63Rs": round(float((np.sum(d4_sol["G"][k36, :, -1]) + np.sum(d4_sol["G"][k36, -1, :])) / max(np.sum(d4_sol["G"][k36]), 1e-30)), 7),
+        "ModelD4_wide_edge_frac_10Rs": round(float((np.sum(d4_wide["G"][-1, :, -1]) + np.sum(d4_wide["G"][-1, -1, :])) / max(np.sum(d4_wide["G"][-1]), 1e-30)), 6),
+        "ModelD6_std_vs_wide_chi2_V_red": [m_d6_std["chi2_V_red_13dof"], m_d6_wide["chi2_V_red_13dof"]],
+        "ModelD6_std_vs_wide_chi2_R_red": [m_d6_std["chi2_R_red_14dof"], m_d6_wide["chi2_R_red_14dof"]],
+    }
+    print("  [Box check D4/D6]:", box_chk, flush=True)
+
+    deep_ver = run_stochastic_deep_verification(d4_sol=d4_sol, d6_sol=d6_sol)
+
+    return {
+        "factorized_closure_isolation_du1p0": iso,
+        "chandran2010_closure_du_scan_ModelC_WKB": du_scan,
+        "heating_constants_sensitivity_5Mm_a14_ModelC_WKB": c_sens,
+        "nonlinear_coulomb_5Mm_a14_J25_ModelC_WKB": nl_stoch,
+        "modelR_background_5Mm_a14_J25": modR_stoch,
+        "chandran2010_damped_dv0_sensitivity_ModelC": damped_rows,
+        "cgl_momentum_budget_ModelD4_C10_du1p20": mom_d4,
+        "velocity_box_sensitivity_ModelD4_and_D6": box_chk,
+        "deep_verification_chandran2010_vdf_drift_grid": deep_ver,
+    }
+
+
+def run_stochastic_deep_verification(d4_sol=None, d6_sol=None):
+    """
+    Four targeted stochastic-heating verification diagnostics:
+      (a) Exact Chandran (2010, Eqs. 19-20) algebraic t_h = r/U_i benchmark vs. 1D-2V kinetic FP-PDE
+      (b) Exact non-Maxwellian kinetic VDF G(r, v_par, v_perp) collisional LOS check for ModelD4/D6
+      (c) Differential-drift (1 - Delta u_i / v_A) wave-frame electric-field suppression check (Chandran 2010 §4)
+      (d) 3-level FP grid convergence for ModelD4 and ModelD6
+    """
+    if d4_sol is None:
+        d4_sol = solve_fp_radial_2v("O5+", "C", P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=1.2,
+                                    stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13)
+    if d6_sol is None:
+        d6_sol = solve_fp_radial_2v("O5+", "C", P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=1.1,
+                                    stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13,
+                                    stoch_dv0_mode="chandran2010")
+
+    # (a) Algebraic Chandran (2010) Eqs. (19)-(20)
+    def _alg_T(r_Rs, B_T, Lperp_m, dv0_ms, Ui_ms, c1=0.50, c2=0.15):
+        mi = 16.0 * MP; Om_i = (5.0 * QE / mi) * B_T
+        T_MK = []; eps_l = []
+        for idx in range(len(r_Rs)):
+            rhs = (2.0 * c1) * Om_i[idx] * (r_Rs[idx] * RSUN) / max(Ui_ms[idx], 1e3)
+            eps = brentq(lambda e: -3.0 * np.log(e) + c2 / e - np.log(rhs), 1e-4, 2.0)
+            vperp = (dv0_ms[idx] / (eps * (Lperp_m[idx] * Om_i[idx])**0.25))**(4.0 / 3.0)
+            T_MK.append(round(float((0.5 * mi * vperp**2 / KB) / 1e6), 1))
+            eps_l.append(round(float(eps), 4))
+        return T_MK, eps_l
+
+    r_chk = np.array([2.0, 2.1, 2.5, 2.56, 3.0, 3.07])
+    n_cgs = 3.23e8 / r_chk**15.6 + 2.51e6 / r_chk**3.76 + 1.85e5 / r_chk**2
+    B_G = 6.0 / r_chk**6 + 1.5 / r_chk**2
+    U_c10 = (9.25e12 * B_G / n_cgs) * 1e-2
+    L_c10 = 5.0e6 * np.sqrt(7.5 / B_G)
+    dv0_c10 = chandran2010_dv0_ms(r_chk, 155.0)
+    T_c10_eq2, eps_c10 = _alg_T(r_chk, B_G * 1e-4, L_c10, dv0_c10, 1.75 * U_c10, c1=0.50, c2=0.15)
+    bgC = coronal_hole_background(r_chk, "C")
+    L_modC = 5.0e6 * np.sqrt(r_chk**2 * bgC["f_r"])
+    T_modC_wkb12, _ = _alg_T(r_chk, bgC["B_T"], L_modC, bgC["v_wave_los_ms"] * np.sqrt(2.0) * 1.2, 1.75 * bgC["up_ms"], c1=2.09, c2=0.13)
+    T_modC_dmp11, _ = _alg_T(r_chk, bgC["B_T"], L_modC, dv0_c10 * 1.1, 1.75 * bgC["up_ms"], c1=2.09, c2=0.13)
+    alg_cmp = {
+        "r_Rs": [float(x) for x in r_chk],
+        "chandran2010_bg_Eq2_c2_0p15_Tperp_MK": T_c10_eq2,
+        "chandran2010_bg_Eq2_eps": eps_c10,
+        "ModelC_WKB1p2_algebraic_Tperp_MK": T_modC_wkb12,
+        "ModelD4_kinetic_Tperp_MK": [round(float(np.interp(rr, d4_sol["r_Rs"], d4_sol["Tperp_MK"])), 1) for rr in r_chk],
+        "ModelC_C10dv0_1p1_algebraic_Tperp_MK": T_modC_dmp11,
+        "ModelD6_kinetic_Tperp_MK": [round(float(np.interp(rr, d6_sol["r_Rs"], d6_sol["Tperp_MK"])), 1) for rr in r_chk],
+    }
+
+    # (b) Exact kinetic VDF collisional LOS projection for ModelD4 & ModelD6
+    r_obs, x_grid, v_grid, mu_nodes, mu_w, phi_nodes, ne2d, Te2d, vw2d, f2d = _get_los_grid_cache("C", 12.0, 241)
+    v_obs = np.array([row[1] for row in CRANMER2008_TABLE1]); dv_obs = np.array([row[2] for row in CRANMER2008_TABLE1])
+    vdf_chk = {}
+    for lbl, s in [("ModelD4_WKB1p2", d4_sol), ("ModelD6_C10dv0_1p1", d6_sol)]:
+        wa = np.sqrt(2.0 * KB * s["Tpar_MK"] * 1e6 / (16.0 * MP)) / 1e3
+        pr_bm, _, _, _ = _los_profiles_numba(r_obs, x_grid, v_grid, s["r_Rs"], s["u_kms"], s["wperp_kms"], wa,
+                                             ne2d, Te2d, vw2d, f2d, 6.5, 1, 0, 2, mu_nodes, mu_w, phi_nodes)
+        G_norm = s["G"] / np.maximum(np.sum(s["G"], axis=(1, 2), keepdims=True), 1e-30)
+        pr_vdf = _los_exact_vdf_coll_numba(r_obs, x_grid, v_grid, s["r_Rs"], G_norm,
+                                           s["vpar_arr"] / 1e3, s["vperp_arr"] / 1e3, ne2d, Te2d, vw2d, 6.5, 1)
+        Vf_bm, _, _ = _fit_gauss_widths(pr_bm, v_grid)
+        Vf_vdf, _, _ = _fit_gauss_widths(pr_vdf, v_grid)
+        rel_d = np.abs(Vf_vdf - Vf_bm) / Vf_bm * 100.0
+        vdf_chk[lbl] = {
+            "chi2_coll_bimax": round(float(np.sum(((Vf_bm - v_obs) / dv_obs)**2) / 13.0), 2),
+            "chi2_coll_exact_vdf": round(float(np.sum(((Vf_vdf - v_obs) / dv_obs)**2) / 13.0), 2),
+            "max_rel_V1e_diff_pct": round(float(np.max(rel_d)), 2),
+            "mean_rel_V1e_diff_pct": round(float(np.mean(rel_d)), 2),
+        }
+
+    # (c) Differential-drift (1 - Delta u_i / v_A) wave-frame electric-field suppression check (3 fixed-point iters)
+    drift_chk = {}
+    for lbl, mode, dus, s_base in [("ModelD4_WKB1p2", "wkb", 1.20, d4_sol), ("ModelD6_C10dv0_1p1", "chandran2010", 1.10, d6_sol)]:
+        r_arr, dr_arr = make_stretched_r_grid(1.6, 3.8, 10.0, 40, 20)
+        bg = coronal_hole_background(r_arr, "C")
+        mi = 16.0 * MP; x_i = 5.0 / 16.0
+        vpar_arr = s_base["vpar_arr"]; dvpar = vpar_arr[1] - vpar_arr[0]
+        vperp_arr = s_base["vperp_arr"]; dvperp = vperp_arr[1] - vperp_arr[0]
+        a_ext = -bg["g_ms2"] + (5.0 * QE / mi) * bg["Epar_Vm"]
+        dlnB_abs = np.abs(bg["dlnB_dr_Rs"]) / RSUN
+        nu_u, _, _, _ = coulomb_collision_rates(r_arr, "O5+", bg)
+        L_perp = 5.0e6 * np.sqrt((r_arr**2) * bg["f_r"])
+        Om_i = x_i * bg["Omega_p"]
+        du_L_base = (chandran2010_dv0_ms(r_arr) if mode == "chandran2010" else bg["v_wave_los_ms"] * np.sqrt(2.0)) * dus
+        vth0 = np.sqrt(KB * bg["Tp_K"][0] / mi); u0 = bg["up_ms"][0]
+        VP, VT = np.meshgrid(vpar_arr, vperp_arr, indexing="ij")
+        G_inlet = VT * np.exp(-0.5 * (((VP - u0) / vth0)**2 + (VT / vth0)**2))
+        G_inlet /= max(np.sum(G_inlet) * dvpar * dvperp, 1e-30)
+        dt = 0.85 * np.min(dr_arr) / 1500.0e3; n_steps = int(np.ceil(22000.0 / dt))
+        du_vA_base = {f"{rr:.2f}Rs": round(float(np.interp(rr, r_arr, np.maximum(0.0, (s_base["u_kms"] - s_base["up_kms"]) * 1e3) / bg["vA_ms"])), 3)
+                      for rr in [2.10, 2.56, 3.07, 3.63, 5.00]}
+        s_curr = s_base
+        for _ in range(3):
+            drift_fac = np.maximum(0.05, 1.0 - np.maximum(0.0, (s_curr["u_kms"] - s_curr["up_kms"]) * 1e3) / bg["vA_ms"])
+            sxi = ((du_L_base * drift_fac) / (L_perp**0.25)) / (Om_i**0.25)
+            G = np.zeros_like(s_base["G"])
+            for ir in range(len(r_arr)):
+                vth_r = np.sqrt(KB * bg["Tp_K"][ir] / mi); u_r = bg["up_ms"][ir]
+                gi = VT * np.exp(-0.5 * (((VP - u_r) / vth_r)**2 + (VT / vth_r)**2))
+                gi /= max(np.sum(gi) * dvpar * dvperp, 1e-30)
+                G[ir] = gi * (u0 / max(u_r, 1e3))
+            G = _step_fp_pde_numba(G, dr_arr, vpar_arr, dvpar, vperp_arr, dvperp,
+                                   a_ext, dlnB_abs, bg["up_ms"], bg["Tp_K"], nu_u, bg["vA_ms"], bg["Omega_p"],
+                                   np.zeros(len(r_arr)), 3.5, np.zeros(len(r_arr)), 1.5, 0.85,
+                                   1, sxi, 0.25, 2.09, 0.13, x_i, mi, dt, n_steps, G_inlet)
+            n_lin = np.sum(G, axis=(1, 2)) * dvpar * dvperp
+            u_i = np.sum(G * vpar_arr[None, :, None], axis=(1, 2)) * dvpar * dvperp / np.maximum(n_lin, 1e-30)
+            vp2 = np.sum(G * ((vpar_arr[None, :, None] - u_i[:, None, None])**2), axis=(1, 2)) * dvpar * dvperp / np.maximum(n_lin, 1e-30)
+            vt2 = np.sum(G * (vperp_arr[None, None, :]**2), axis=(1, 2)) * dvpar * dvperp / np.maximum(n_lin, 1e-30)
+            s_curr = {"r_Rs": r_arr, "u_kms": u_i / 1e3, "up_kms": bg["up_ms"] / 1e3,
+                      "Tpar_MK": (mi * vp2 / KB) / 1e6, "Tperp_MK": (0.5 * mi * vt2 / KB) / 1e6,
+                      "anisotropy": (0.5 * vt2) / np.maximum(vp2, 1e-6), "wperp_kms": np.sqrt(vt2) / 1e3,
+                      "V1e_kms": np.sqrt(vt2 + bg["v_wave_los_ms"]**2) / 1e3, "B_T": bg["B_T"], "model": "C"}
+        m_dr = uvcs_los_metrics(s_curr, "C", include_sensitivity=False)
+        lf = m_dr["los_C99_full"]
+        drift_chk[lbl] = {
+            "base_du_over_vA": du_vA_base,
+            "chi2_V_red_13dof": lf["chi2_V_red_13dof"],
+            "chi2_R_red_14dof": lf["chi2_R_red_14dof"],
+            "rms_V1e_kms": lf["rms_V1e_kms"],
+            "2.56Rs": m_dr["snapshots"]["2.56Rs"],
+            "3.07Rs": m_dr["snapshots"]["3.07Rs"],
+            "3.63Rs": m_dr["snapshots"]["3.63Rs"],
+        }
+
+    # (d) 3-level FP grid convergence for ModelD4 & ModelD6
+    grid_conv = {}
+    for lbl, mode, dus, s_mid in [("ModelD4_WKB1p2", "wkb", 1.20, d4_sol), ("ModelD6_C10dv0_1p1", "chandran2010", 1.10, d6_sol)]:
+        rows_g = []
+        for nin, nout, nvp, nvt in [(32, 16, 36, 32), (40, 20, 48, 44), (52, 28, 60, 54)]:
+            s = s_mid if (nin, nout, nvp, nvt) == (40, 20, 48, 44) else solve_fp_radial_2v(
+                "O5+", "C", P_ref_ms3=0.0, is_stochastic=1, stoch_du_scale=dus,
+                stoch_Lperp_b_m=5.0e6, stoch_alpha=0.25, stoch_c1=2.09, stoch_c2=0.13,
+                stoch_dv0_mode=mode, n_inner=nin, n_outer=nout, Nvp=nvp, Nvt=nvt,
+            )
+            lm = evaluate_los_single_mode(s, "C", 1, 0, 0)
+            rows_g.append({
+                "grid": f"({nin}+{nout})x{nvp}x{nvt}",
+                "chi2_V_red_13dof": lm["chi2_V_red_13dof"],
+                "chi2_R_red_14dof": lm["chi2_R_red_14dof"],
+                "Tperp_3p07Rs_MK": round(float(np.interp(3.07, s["r_Rs"], s["Tperp_MK"])), 2),
+                "u_3p07Rs_kms": round(float(np.interp(3.07, s["r_Rs"], s["u_kms"])), 2),
+            })
+        grid_conv[lbl] = rows_g
+
+    flattop_chk = run_stochastic_vperp_flattop_check()
+
+    print("  [Deep verification D4/D6] VDF:", vdf_chk, "| Drift:", {k: (v["chi2_V_red_13dof"], v["chi2_R_red_14dof"]) for k, v in drift_chk.items()}, "| FlatTop:", {k: (v["chi2_V_red_13dof"], v["kappa_perp_3p07Rs"]) for k, v in flattop_chk.items()}, flush=True)
+    return {
+        "chandran2010_algebraic_vs_kinetic": alg_cmp,
+        "exact_vdf_vs_bimaxwellian_collisional_los_stochastic": vdf_chk,
+        "differential_drift_wave_frame_suppression": drift_chk,
+        "fp_grid_convergence_stochastic": grid_conv,
+        "vperp_dependent_flattop_check_KleinChandran2016": flattop_chk,
+    }
+
+
+@njit(parallel=True, cache=False)
+def _step_fp_vperp_dep_stoch_numba(
+    G, dr_arr, vpar_arr, dvpar, vperp_arr, dvperp,
+    a_ext, dlnB_abs, up_arr, Tp_K, nu_c, Om_arr,
+    stoch_xi_arr, stoch_alpha, stoch_c1, stoch_c2,
+    x_i, mi, dt, n_steps, G_inlet,
+):
+    """Conservative FP-PDE with single-ion velocity-dependent D_SH(v_perp) (Klein & Chandran 2016)."""
+    Nr, Nvp, Nvt = G.shape
+    G_new = np.empty_like(G)
+    Ap = np.zeros((Nr, Nvp - 1, Nvt))
+    Bp = np.zeros((Nr, Nvp - 1, Nvt))
+    At = np.zeros((Nr, Nvp, Nvt - 1))
+    Bt = np.zeros((Nr, Nvp, Nvt - 1))
+    one_m_a = 1.0 - stoch_alpha
+    for ir in range(Nr):
+        vth_c2 = KB * Tp_K[ir] / mi
+        nuc = nu_c[ir]; up = up_arr[ir]; ae = a_ext[ir]; db = dlnB_abs[ir]
+        Om_i = x_i * Om_arr[ir]; sxi = stoch_xi_arr[ir]
+        for ip in range(Nvp - 1):
+            vp_f = 0.5 * (vpar_arr[ip] + vpar_arr[ip + 1])
+            wpar_f = vp_f - up
+            for it in range(Nvt):
+                vt = vperp_arr[it]
+                drift_p = ae + 0.5 * vt * vt * db - nuc * wpar_f
+                D_pp = max(nuc * vth_c2, 1e-12)
+                w_cc = drift_p * dvpar / D_pp
+                Ap[ir, ip, it] = (D_pp / dvpar) * _bernoulli(-w_cc)
+                Bp[ir, ip, it] = (D_pp / dvpar) * _bernoulli(w_cc)
+        Dsh_f = np.zeros(Nvt - 1)
+        for it in range(Nvt - 1):
+            vt_f = max(0.5 * (vperp_arr[it] + vperp_arr[it + 1]), 20.0e3)
+            xi = sxi / (vt_f**one_m_a)
+            if xi > 0.005:
+                Dsh_f[it] = 0.5 * Om_i * (vt_f * vt_f) * stoch_c1 * (xi**3) * np.exp(-stoch_c2 / xi)
+        for ip in range(Nvp):
+            vp = vpar_arr[ip]
+            for it in range(Nvt - 1):
+                vt_f = 0.5 * (vperp_arr[it] + vperp_arr[it + 1])
+                D_tt = max(nuc * vth_c2 + Dsh_f[it], 1e-12)
+                drift_t = -(0.5 * vp * db + nuc) * vt_f
+                w_cc = drift_t * dvperp / D_tt
+                At[ir, ip, it] = (vt_f / vperp_arr[it]) * (D_tt / dvperp) * _bernoulli(-w_cc)
+                Bt[ir, ip, it] = (vt_f / vperp_arr[it + 1]) * (D_tt / dvperp) * _bernoulli(w_cc)
+
+    lp_all = np.zeros((Nr, Nvp)); dp_all = np.zeros((Nr, Nvp)); up_all = np.zeros((Nr, Nvp))
+    rhsp_all = np.zeros((Nr, Nvp)); xp_all = np.zeros((Nr, Nvp)); cpp_all = np.zeros((Nr, Nvp)); dpp_all = np.zeros((Nr, Nvp))
+    lt_all = np.zeros((Nr, Nvt)); dt_all = np.zeros((Nr, Nvt)); ut_all = np.zeros((Nr, Nvt))
+    rhst_all = np.zeros((Nr, Nvt)); xt_all = np.zeros((Nr, Nvt)); cpt_all = np.zeros((Nr, Nvt)); dpt_all = np.zeros((Nr, Nvt))
+    cp_fac = dt / dvpar; ct_fac = dt / dvperp
+    for _ in range(n_steps):
+        for ir in prange(Nr):
+            inv_dr = dt / dr_arr[ir]
+            for ip in range(Nvp):
+                vp = vpar_arr[ip]; c_r = vp * inv_dr
+                for it in range(Nvt):
+                    if vp >= 0.0:
+                        g_up = G_inlet[ip, it] if ir == 0 else G[ir - 1, ip, it]
+                        G_new[ir, ip, it] = G[ir, ip, it] - c_r * (G[ir, ip, it] - g_up)
+                    else:
+                        g_dn = 0.0 if ir == Nr - 1 else G[ir + 1, ip, it]
+                        G_new[ir, ip, it] = G[ir, ip, it] - c_r * (g_dn - G[ir, ip, it])
+        for ir in prange(Nr):
+            for ip in range(Nvp):
+                for it in range(Nvt):
+                    G[ir, ip, it] = G_new[ir, ip, it]
+        for ir in prange(Nr):
+            lp = lp_all[ir]; dp = dp_all[ir]; up_b = up_all[ir]
+            rhsp = rhsp_all[ir]; xp = xp_all[ir]; cpp = cpp_all[ir]; dpp = dpp_all[ir]
+            lt = lt_all[ir]; dt_b = dt_all[ir]; ut = ut_all[ir]
+            rhst = rhst_all[ir]; xt = xt_all[ir]; cpt = cpt_all[ir]; dpt_b = dpt_all[ir]
+            for it in range(Nvt):
+                for ip in range(Nvp):
+                    a_R = Ap[ir, ip, it] if ip < Nvp - 1 else 0.0
+                    b_R = Bp[ir, ip, it] if ip < Nvp - 1 else 0.0
+                    a_L = Ap[ir, ip - 1, it] if ip > 0 else 0.0
+                    b_L = Bp[ir, ip - 1, it] if ip > 0 else 0.0
+                    lp[ip] = -cp_fac * a_L; up_b[ip] = -cp_fac * b_R
+                    dp[ip] = 1.0 + cp_fac * (a_R + b_L); rhsp[ip] = G[ir, ip, it]
+                _thomas_solve_inplace(lp, dp, up_b, rhsp, xp, cpp, dpp, Nvp)
+                for ip in range(Nvp): G[ir, ip, it] = xp[ip]
+            for ip in range(Nvp):
+                for it in range(Nvt):
+                    a_R = At[ir, ip, it] if it < Nvt - 1 else 0.0
+                    b_R = Bt[ir, ip, it] if it < Nvt - 1 else 0.0
+                    a_L = At[ir, ip, it - 1] if it > 0 else 0.0
+                    b_L = Bt[ir, ip, it - 1] if it > 0 else 0.0
+                    lt[it] = -ct_fac * a_L; ut[it] = -ct_fac * b_R
+                    dt_b[it] = 1.0 + ct_fac * (a_R + b_L); rhst[it] = G[ir, ip, it]
+                _thomas_solve_inplace(lt, dt_b, ut, rhst, xt, cpt, dpt_b, Nvt)
+                for it in range(Nvt): G[ir, ip, it] = xt[it]
+    return G
+
+
+def run_stochastic_vperp_flattop_check():
+    """Verify thermal-moment D_SH(v_th) against Klein & Chandran (2016) v_perp-dependent D_SH(v_perp)."""
+    r_arr, dr_arr = make_stretched_r_grid(1.6, 3.8, 10.0, 40, 20)
+    bg = coronal_hole_background(r_arr, "C")
+    mi = 16.0 * MP; x_i = 5.0 / 16.0
+    a_ext = -bg["g_ms2"] + (5.0 * QE / mi) * bg["Epar_Vm"]
+    dlnB_abs = np.abs(bg["dlnB_dr_Rs"]) / RSUN
+    nu_u, _, _, _ = coulomb_collision_rates(r_arr, "O5+", bg)
+    L_perp = 5.0e6 * np.sqrt((r_arr**2) * bg["f_r"])
+    Om_i = x_i * bg["Omega_p"]
+    Nvp, Nvt = 48, 44
+    vpar_arr = np.linspace(-300.0e3, 1500.0e3, Nvp); dvpar = vpar_arr[1] - vpar_arr[0]
+    vperp_arr = np.linspace(0.5 * 2200.0e3 / Nvt, 2200.0e3 - 0.5 * 2200.0e3 / Nvt, Nvt); dvperp = vperp_arr[1] - vperp_arr[0]
+    VP, VT = np.meshgrid(vpar_arr, vperp_arr, indexing="ij")
+    vth0 = np.sqrt(KB * bg["Tp_K"][0] / mi); u0 = bg["up_ms"][0]
+    G_inlet = VT * np.exp(-0.5 * (((VP - u0) / vth0)**2 + (VT / vth0)**2))
+    G_inlet /= max(np.sum(G_inlet) * dvpar * dvperp, 1e-30)
+    dt = 0.85 * np.min(dr_arr) / 1500.0e3; n_steps = int(np.ceil(22000.0 / dt))
+    r_obs, x_grid, v_grid, mu_nodes, mu_w, phi_nodes, ne2d, Te2d, vw2d, f2d = _get_los_grid_cache("C", 12.0, 241)
+
+    out = {}
+    for lbl, mode, dus in [("ModelD4_vperp_dep_1p20", "wkb", 1.20), ("ModelD6_vperp_dep_1p10", "chandran2010", 1.10)]:
+        du_L = (chandran2010_dv0_ms(r_arr) if mode == "chandran2010" else bg["v_wave_los_ms"] * np.sqrt(2.0)) * dus
+        sxi = (du_L / (L_perp**0.25)) / (Om_i**0.25)
+        G = np.zeros((len(r_arr), Nvp, Nvt), dtype=np.float64)
+        for ir in range(len(r_arr)):
+            vr = np.sqrt(KB * bg["Tp_K"][ir] / mi); ur = bg["up_ms"][ir]
+            gi = VT * np.exp(-0.5 * (((VP - ur) / vr)**2 + (VT / vr)**2))
+            gi /= max(np.sum(gi) * dvpar * dvperp, 1e-30)
+            G[ir] = gi * (u0 / max(ur, 1e3))
+        G = _step_fp_vperp_dep_stoch_numba(G, dr_arr, vpar_arr, dvpar, vperp_arr, dvperp,
+                                           a_ext, dlnB_abs, bg["up_ms"], bg["Tp_K"], nu_u, bg["Omega_p"],
+                                           sxi, 0.25, 2.09, 0.13, x_i, mi, dt, n_steps, G_inlet)
+        nl = np.sum(G, axis=(1, 2)) * dvpar * dvperp
+        ui = np.sum(G * vpar_arr[None, :, None], axis=(1, 2)) * dvpar * dvperp / np.maximum(nl, 1e-30)
+        vp2 = np.sum(G * ((vpar_arr[None, :, None] - ui[:, None, None])**2), axis=(1, 2)) * dvpar * dvperp / np.maximum(nl, 1e-30)
+        vt2 = np.sum(G * (vperp_arr[None, None, :]**2), axis=(1, 2)) * dvpar * dvperp / np.maximum(nl, 1e-30)
+        sol = {"r_Rs": r_arr, "u_kms": ui / 1e3, "up_kms": bg["up_ms"] / 1e3, "Tpar_MK": (mi * vp2 / KB) / 1e6,
+               "Tperp_MK": (0.5 * mi * vt2 / KB) / 1e6, "anisotropy": (0.5 * vt2) / np.maximum(vp2, 1e-6),
+               "wperp_kms": np.sqrt(vt2) / 1e3, "V1e_kms": np.sqrt(vt2 + bg["v_wave_los_ms"]**2) / 1e3,
+               "B_T": bg["B_T"], "model": "C"}
+        m = uvcs_los_metrics(sol, "C", include_sensitivity=False)
+        lf = m["los_C99_full"]
+        wa = np.sqrt(2.0 * KB * sol["Tpar_MK"] * 1e6 / mi) / 1e3
+        pr_bm, _, _, _ = _los_profiles_numba(r_obs, x_grid, v_grid, r_arr, sol["u_kms"], sol["wperp_kms"], wa, ne2d, Te2d, vw2d, f2d, 6.5, 1, 0, 2, mu_nodes, mu_w, phi_nodes)
+        G_norm = G / np.maximum(np.sum(G, axis=(1, 2), keepdims=True), 1e-30)
+        pr_vdf = _los_exact_vdf_coll_numba(r_obs, x_grid, v_grid, r_arr, G_norm, vpar_arr / 1e3, vperp_arr / 1e3, ne2d, Te2d, vw2d, 6.5, 1)
+        Vf_bm, _, _ = _fit_gauss_widths(pr_bm, v_grid); Vf_vdf, _, _ = _fit_gauss_widths(pr_vdf, v_grid)
+        rel_d = np.abs(Vf_vdf - Vf_bm) / Vf_bm * 100.0
+        k3 = int(np.argmin(np.abs(r_arr - 3.07)))
+        gk = G[k3]; nk = np.sum(gk) * dvpar * dvperp
+        vt2k = np.sum(gk * vperp_arr[None, :]**2) * dvpar * dvperp / nk
+        vt4k = np.sum(gk * vperp_arr[None, :]**4) * dvpar * dvperp / nk
+        out[lbl] = {
+            "chi2_V_red_13dof": lf["chi2_V_red_13dof"],
+            "chi2_R_red_14dof": lf["chi2_R_red_14dof"],
+            "rms_V1e_kms": lf["rms_V1e_kms"],
+            "Tperp_2p56_3p07_MK": [m["snapshots"]["2.56Rs"]["Tperp_MK"], m["snapshots"]["3.07Rs"]["Tperp_MK"]],
+            "u_2p56_3p07_kms": [m["snapshots"]["2.56Rs"]["u_kms"], m["snapshots"]["3.07Rs"]["u_kms"]],
+            "kappa_perp_3p07Rs": round(float(vt4k / (2.0 * vt2k**2)), 3),
+            "exact_vdf_max_mean_V1e_diff_pct": [round(float(np.max(rel_d)), 2), round(float(np.mean(rel_d)), 2)],
+        }
+    return out
 
 
 def run_nonlinear_coulomb_sensitivity():
@@ -1701,9 +2260,11 @@ def main():
         json.dump(val, f, indent=2)
 
     print("\n2. Confronting 4 collisionless wave/turbulence models against ALL 14 Cranmer+08 UVCS O VI + Mg9+ + He2+ with full LOS forward modelling...", flush=True)
-    models_res, oldP_diag, mom_budget, phase_res, ablations, prof_df, c1_P_opt = run_uvcs_four_model_confrontation()
+    models_res, oldP_diag, mom_budget, phase_res, ablations, prof_df, c1_P_opt, d4_sol, d6_sol = run_uvcs_four_model_confrontation()
     print("\n3. Running self-consistent nonlinear-Coulomb LOS re-optimization...", flush=True)
     nl_coul = run_nonlinear_coulomb_sensitivity()
+    print("\n4. Running Model D stochastic-heating closure sensitivity sweep (Chandran 2010 & Johnston+25)...", flush=True)
+    stoch_sweep = run_stochastic_closure_sweep(d4_sol=d4_sol, d6_sol=d6_sol)
     P_nl_c1 = nl_coul["ModelC1_hybrid_fP0p25_nlCoulomb"]["P_ref_opt_ms3"]
     audit = compute_energetic_and_empirical_audit(P_los_opt=c1_P_opt, P_nl_opt=P_nl_c1)
 
@@ -1711,6 +2272,7 @@ def main():
     with open(os.path.join(OUT_DIR, "uvcs_confrontation_results.json"), "w") as f:
         json.dump({
             "four_model_confrontation": models_res,
+            "stochastic_heating_closure_sweep": stoch_sweep,
             "old_plane_of_sky_amplitude_los_check_ModelC1": oldP_diag,
             "cgl_momentum_budget_ModelC1": mom_budget,
             "causal_ablations_ModelC1": ablations,
