@@ -1,0 +1,5 @@
+system,y_key,n_zero_cells_all,n_zero_cells_with_Mposge20,gauss_d1_hit_upper5_all,gauss_d1_hit_upper5_Mposge20,gauss_d1_gt_2p0,gauss_d1_abs_diff_gt_0p5,gauss_free_hit_upper5,gauss_free_abs_diff_gt_0p5,gauss_d1_max_beta,gauss_free_max_abs_diff
+UK_MSOA,graced_Power,859,822,20,0,148,162,0,31,5.0,1.0820262297397063
+FR_Commune,graced_Power,971,912,21,20,360,274,0,66,5.0,2.5349421251382123
+US_County,graced_Power,1035,1027,0,0,118,107,0,0,3.3214651472369643,0.4707633555403188
+US_County,vulcan_Elec,1036,1028,0,0,75,99,0,18,4.352062287415867,0.9883354329811447

@@ -7,7 +7,8 @@ Runs from compact verified unit-level datasets in data/:
   3. Two-term estimator-shift decomposition, smooth curvature test, and base LOCO cross-system prediction
   4. Granularity coarsening (UK LTLA, FR EPCI), methodological variants, bootstrap SEs, and 2x grid refinement
   5. Regime-robustness atlas, matched-weighting LOCO, cross-granularity & zero-shot micro transfer
-  6. Bottom-up locally resolved 2021 inventory validation (UK DESNZ 331 LTLAs & US Vulcan v4.0 3,108 Counties)
+  6. Bottom-up locally resolved 2021 inventory validation (UK DESNZ 331 LTLAs, 7,264 MSOAs & US Vulcan v4.0 3,108 Counties)
+  6b. Exact domestic/buildings regime audit, zero-value audit, and full-population zero-admitting (Person_QPM, Tweedie p=1.5/1.75/1.85 & Hurdle) audit
   7. Publication figures (Figs 1-5)
 
 Usage:
@@ -43,5 +44,6 @@ if __name__ == "__main__":
     run_step([py, os.path.join(BASE, "cross_system_and_regimes.py")], "Step 5: 3D Regime Atlas & Matched Cross-System Prediction")
     bu_cmd = [py, os.path.join(BASE, "validate_bottom_up.py")] + ([] if skip_fine else ["--fine"])
     run_step(bu_cmd, "Step 6: Bottom-Up Inventory Validation (UK DESNZ & US Vulcan v4.0)")
+    run_step([py, os.path.join(BASE, "audit_zeros_and_regimes.py")], "Step 6b: Zero-Value & Full-Population Zero-Admitting Audit")
     run_step([py, os.path.join(BASE, "make_figures.py")], "Step 7: Figures (Figs 1-5)")
     print("\nALL PC-003864 REPRODUCTION STEPS COMPLETED SUCCESSFULLY!")

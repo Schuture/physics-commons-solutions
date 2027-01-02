@@ -9,7 +9,8 @@ Models conditional mean E[Y | N] = alpha * N^beta under six fluctuation families
   3. Gauss_d1   : Leitão et al. (2016) Gaussian, fixed delta=1 (Var = gamma * mu)
   4. Gauss_free : Leitão et al. (2016) heteroskedastic Gaussian, free delta in [1.0, 2.0]
   5. Gamma_GLM  : Gamma log-link MLE (Var = mu^2 / phi, continuous positive skewed, zero Jensen bias)
-  6. Person_QPM : Scale-invariant Overdispersed Person / Quasi-Poisson log-link (mass-weighted)
+  6. Person_QPM : Scale-invariant Overdispersed Person / Quasi-Poisson log-link (mass-weighted; admits Y >= 0)
+  7. Tweedie_QGLM (sensitivity): Scale-invariant Compound Poisson-Gamma log-link Quasi-GLM (1 < p < 2, default p=1.5; strictly globally convex and admits arbitrary exact zeros Y >= 0)
 
 All five continuous PDFs (1-5) share exact normalized densities on Y > 0, so log-likelihoods
 and BIC differences are strictly comparable across models and strictly invariant to rescaling Y.
@@ -540,6 +541,80 @@ def fit_person_qpm(N, Y, fixed_beta=None):
     }
 
 
+def fit_tweedie_qglm(N, Y, p=1.5, fixed_beta=None):
+    """Scale-invariant Tweedie (Compound Poisson-Gamma, 1 < p < 2) log-link Quasi-GLM.
+    Targets unconditional E[Y | N] = alpha * N^beta directly on full populations N > 0, Y >= 0
+    (admitting arbitrary exact zeros with a strictly globally convex deviance and no zero-variance
+    singularity). Default p=1.5 weights cities by mu^{0.5} ~ sqrt(N^beta), bridging equal-weight
+    (p->2) and mass-weighted Person_QPM (p=1).
+    """
+    mask = (N > 0) & (Y >= 0)
+    N, Y = N[mask], Y[mask]
+    M = len(N)
+    Y_scale = float(np.mean(Y))
+    Ys = Y / Y_scale
+    lnN = np.log(N)
+    z_mean = float(lnN.mean())
+    z = lnN - z_mean
+    q1 = 2.0 - p
+    q2 = p - 1.0
+
+    def opt_a0(b):
+        e_num = np.exp(np.clip(-q2 * b * z, -50.0, 50.0))
+        e_den = np.exp(np.clip(q1 * b * z, -50.0, 50.0))
+        return float(np.log(max(np.dot(Ys, e_num), 1e-300) / max(np.sum(e_den), 1e-300)))
+
+    def prof_score(b):
+        a0 = opt_a0(b)
+        eta = np.clip(a0 + b * z, -30.0, 30.0)
+        mu = np.exp(eta)
+        return float(np.dot((mu ** (1.0 - p)) * (mu - Ys), z))
+
+    if fixed_beta is None:
+        lo, hi = -2.0, 5.0
+        flo, fhi = prof_score(lo), prof_score(hi)
+        if flo <= 0.0 <= fhi:
+            beta = float(optimize.brentq(prof_score, lo, hi, xtol=1e-12))
+        else:
+            res = optimize.minimize_scalar(
+                lambda b: abs(prof_score(b)), bounds=(-5.0, 10.0), method="bounded", options={"xatol": 1e-12}
+            )
+            beta = float(res.x)
+    else:
+        beta = float(fixed_beta)
+
+    a0 = opt_a0(beta)
+    eta = np.clip(a0 + beta * z, -30.0, 30.0)
+    mu = np.exp(eta)
+    ln_alpha = float(a0 + np.log(Y_scale) - beta * z_mean)
+    pos = Ys > 0
+    t1 = np.zeros(M)
+    t1[pos] = (Ys[pos] ** q1) / ((1.0 - p) * q1)
+    qdev = float(2.0 * np.sum(t1 - Ys * (mu ** (1.0 - p)) / (1.0 - p) + (mu ** q1) / q1))
+    phi = float(np.sum(((Ys - mu) ** 2) / np.maximum(mu ** p, 1e-30)) / max(M - 2, 1))
+
+    X = np.column_stack([np.ones(M), z])
+    w = mu ** q1
+    XtWX = (X * w[:, None]).T @ X
+    XtWX_inv = np.linalg.inv(XtWX)
+    se_q = float(np.sqrt(max(phi * XtWX_inv[1, 1], 0.0)))
+    sc = (mu ** (1.0 - p)) * (Ys - mu)
+    meat = (X * (sc[:, None] ** 2)).T @ X
+    sand = XtWX_inv @ meat @ XtWX_inv * (M / max(M - 2, 1))
+    se_sand = float(np.sqrt(max(sand[1, 1], 0.0)))
+    return {
+        "model": f"Tweedie_p{p}",
+        "beta": beta,
+        "se": se_q,
+        "se_robust": se_sand,
+        "ln_alpha": ln_alpha,
+        "delta": float(p),
+        "phi": phi,
+        "qdev": qdev,
+        "M": M,
+    }
+
+
 def classify_scaling(beta, se, delta_bic, bic_thresh=6.0):
     if not np.isfinite(delta_bic):
         return "invalid"
@@ -649,6 +724,16 @@ def verify_synthetic():
         db = abs(r1[m]["beta"] - r2[m]["beta"])
         dd = abs(r1[m]["delta_bic"] - r2[m]["delta_bic"])
         assert db < 1e-6 and dd < 1e-4, f"Unit invariance failed for {m}: {db}, {dd}"
+
+    print("\n=== 3. Zero-Admitting Tweedie (p=1.5) & Person_QPM Unit Invariance Check (with 30% exact zeros) ===")
+    Y_z = np.where(rng.uniform(0, 1, len(N_t)) < 0.30, 0.0, Y_t)
+    for name, fn, pk in [("Person_QPM", fit_person_qpm, "phi_qp"), ("Tweedie_p1.5", fit_tweedie_qglm, "phi")]:
+        a0, a1 = fn(N_t, Y_z), fn(N_t, Y_z, fixed_beta=1.0)
+        b0, b1 = fn(N_t, Y_z * 3666.667), fn(N_t, Y_z * 3666.667, fixed_beta=1.0)
+        dba = (a1["qdev"] - a0["qdev"]) / a0[pk] - np.log(a0["M"])
+        dbb = (b1["qdev"] - b0["qdev"]) / b0[pk] - np.log(b0["M"])
+        assert abs(a0["beta"] - b0["beta"]) < 1e-10 and abs(dba - dbb) < 1e-9, f"Zero-admitting invariance failed for {name}"
+        print(f"  {name:12s}: beta={a0['beta']:.4f}, d_beta={abs(a0['beta']-b0['beta']):.2e}, d_dbic={abs(dba-dbb):.2e}")
     print("ALL GRADIENT, SYNTHETIC & UNIT-INVARIANCE CHECKS PASSED!")
 
 
