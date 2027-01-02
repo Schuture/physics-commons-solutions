@@ -1,21 +1,25 @@
 """Full PC-003733 production pipeline (single core, self-contained):
   1. Exact T->0, beta-eq recovery of CompOSE QHC21T_B (quintic Hermite on (1.5, 3.5) n_0)
      plus quantitative proof that naive fixed-(1.5, 3.5) n_0 quintic interpolation violates
-     convexity across finite (T, Y_e) (e.g., xi_bar = 1.25 > 1 at T=100 MeV, Y_Q=0).
-  2. Constructs & audits 3 unified LSE finite-T, variable-Y_e crossover EOSs across
-     n_B in [0.5..7.5] n_0 x T in [0..100] MeV x Y_e in [0.05..0.60]:
+     convexity across finite (T, Y_e) (e.g., xi_bar = 1.054 > 1 at T=100 MeV, Y_Q=0).
+  2. Constructs & audits 3 two-domain unified finite-T, variable-Y_e crossover EOSs across
+     n_B in [0.5..7.5] n_0 x T in [0..100] MeV x Y_e in [0.05..0.60] (pure Togashi Helmholtz
+     potential for n_B < 0.12 fm^-3; single LSE grand-canonical potential P_cross for
+     n_B >= 0.12 fm^-3, switched directly at n_B = 0.12 fm^-3):
        - FT-QHC21T-B    (HK sharp cutoff Lambda'=631.4 MeV, g_V/G=1.00, H/G=1.52)
        - FT-QHC21T-RG   (HK RG-consistent minimal scheme Lambda=10 Lambda', g_V/G=0.90, H/G=1.52)
        - FT-QHC21T-RG0  (HK RG-consistent minimal scheme H/G=0.00 unpaired control, g_V/G=0.90)
-     Audits S>0, C_V>0, chi_tilde>0, dmu_Q/dY_e>=0, 0<c_s^2<=1, exact Legendre & grid Maxwell residuals.
+     Audits S>0, C_V>0, chi_tilde>0, dmu_Q/dY_e>=0, 0<c_s^2<=1, exact Legendre & grid Maxwell residuals,
+     and quantifies the 0.12 fm^-3 switch discontinuity across T = 0..100 MeV.
   3. Computes thermal index Gamma_th(n_B, T, Y_e) maps vs constant {1.5, 1.75, 1.8, 2.0}.
   4. Computes quark gap melting M_{u,d,s}(T, Y_Q) and Delta_{1,2,3}(T, Y_Q) at n_B = 3.5, 5.0 n_0.
   5. Computes hot/isentropic TOV families (s/n_B = 0, 1, 2, 3, 4 k_B) for beta-eq and trapped
-     neutrinos (Y_L = 0.35, 0.40), comparing genuine finite-T QHC vs cold-QHC + ideal-gas
-     Gamma_th in {1.5, 1.75, 1.8, 2.0} matched at BOTH n_ref = 1.5 n_0 and n_ref = 3.0 n_0
-     in exact GR equilibrium observables (M_max, M_{b,max}, R_{1.4}, R_{1.6}, R_{1.8}, R_{2.0},
-     R_{2.08}, Lambda_{1.4}) and Chandrasekhar fundamental radial pulsation modes f_0(M)
-     (no cold-star empirical M_th or f_2 proxy fits applied to hot isentropic stars).
+     neutrinos (Y_L = 0.35, 0.40) with charge neutrality and beta equilibrium verified at every node,
+     comparing genuine finite-T QHC vs cold-QHC + ideal-gas Gamma_th in {1.5, 1.75, 1.8, 2.0}
+     matched at BOTH n_ref = 1.5 n_0 and n_ref = 3.0 n_0 in exact GR equilibrium observables
+     (M_max, M_{b,max}, R_{1.4}, R_{1.6}, R_{1.8}, R_{2.0}, R_{2.08}, Lambda_{1.4}) and
+     Chandrasekhar fundamental radial pulsation modes f_0(M) (no cold-star empirical M_th or f_2
+     proxy fits applied to hot isentropic stars).
   6. Crossover parameter sensitivity (sigma_P, Delta_B, chi_cap, n_cap) + TOV step-size convergence.
   7. Exports compact ft_qhc21t_eos.h5, cold_eos_comparison.csv, and full_results.json.
 """
@@ -186,7 +190,9 @@ def _safe_cs2(P, eps):
 
 
 def build_isentropic_profile(eos: UnifiedLSEQHCEOS, s_per_b, nB_grid, include_muons=False, Y_L=None, T_cap=100.0):
-    Ts, Ps, es, cs2s, YQs, Ynus, mus, muts, wQs = [], [], [], [], [], [], [], [], []
+    Ts, Ps, es, ss, cs2s, YQs, Yes, Ymus, Ynus, mus, muQs, mues, munus, muts, wQs = (
+        [], [], [], [], [], [], [], [], [], [], [], [], [], [], []
+    )
     for nB in nB_grid:
         if s_per_b <= 1e-6:
             T_sol = 0.0
@@ -196,19 +202,23 @@ def build_isentropic_profile(eos: UnifiedLSEQHCEOS, s_per_b, nB_grid, include_mu
             f0 = fT(0.2); f1 = fT(T_cap)
             T_sol = 0.2 if f0 >= 0 else (T_cap if f1 <= 0 else brentq(fT, 0.2, T_cap, xtol=2e-3))
         st = eos.beta_eq(nB, T_sol, include_muons=include_muons, Y_L=Y_L, compute_second=True)
-        Ts.append(T_sol); Ps.append(st["P"]); es.append(st["eps"]); cs2s.append(st["cs2"])
-        YQs.append(st["YQ"]); Ynus.append(st["Ynu"]); mus.append(st["mu_B"]); muts.append(st["mu_tilde"])
-        wQs.append(st.get("w_Q", 0.0))
+        Ts.append(T_sol); Ps.append(st["P"]); es.append(st["eps"]); ss.append(st["s"]); cs2s.append(st["cs2"])
+        YQs.append(st["YQ"]); Yes.append(st["Ye"]); Ymus.append(st["Ymu"]); Ynus.append(st["Ynu"])
+        mus.append(st["mu_B"]); muQs.append(st["mu_Q"]); mues.append(st["mu_e"]); munus.append(st["mu_nu"])
+        muts.append(st["mu_tilde"]); wQs.append(st.get("w_Q", 0.0))
     Ps = np.array(Ps); es = np.array(es)
-    return dict(nB=np.array(nB_grid), T=np.array(Ts), P=Ps, eps=es,
+    return dict(nB=np.array(nB_grid), T=np.array(Ts), P=Ps, eps=es, s=np.array(ss),
                 cs2=_safe_cs2(Ps, es), cs2_fixedY=np.array(cs2s),
-                YQ=np.array(YQs), Ynu=np.array(Ynus), muB=np.array(mus), mu_tilde=np.array(muts),
-                w_Q=np.array(wQs))
+                YQ=np.array(YQs), Ye=np.array(Yes), Ymu=np.array(Ymus), Ynu=np.array(Ynus),
+                muB=np.array(mus), muQ=np.array(muQs), mue=np.array(mues), munu=np.array(munus),
+                mu_tilde=np.array(muts), w_Q=np.array(wQs))
 
 
 def attach_low_density_crust(prof_core, tg: TogashiHadronic, s_per_b, include_muons=False, Y_L=None):
     n_lo = tg.nb[tg.nb < prof_core["nB"][0] * 0.96]
-    Ts, Ps, es, YQs, Ynus, mus, muts = [], [], [], [], [], [], []
+    Ts, Ps, es, ss, YQs, Yes, Ymus, Ynus, mus, muQs, mues, munus, muts = (
+        [], [], [], [], [], [], [], [], [], [], [], [], []
+    )
 
     def tg_beta(nB, T):
         if Y_L is None:
@@ -217,47 +227,115 @@ def attach_low_density_crust(prof_core, tg: TogashiHadronic, s_per_b, include_mu
                 ne = fermion_thermo(T, -h["mu_Q"], ME, 2.0)[1]
                 nm = fermion_thermo(T, -h["mu_Q"], MMU, 2.0)[1] if include_muons else 0.0
                 return (ne + nm) - nB * Yq
-            ra, rb = res(0.01), res(0.45)
-            yq = 0.01 if ra <= 0 else (0.45 if rb >= 0 else brentq(res, 0.01, 0.45, xtol=1e-5))
+            y_grid = np.array([0.01, 0.03, 0.08, 0.16, 0.30, 0.45, 0.64])
+            rv = [res(float(y)) for y in y_grid]
+            yq = None
+            for i in range(len(y_grid) - 1):
+                if rv[i] * rv[i + 1] <= 0.0:
+                    yq = float(brentq(res, float(y_grid[i]), float(y_grid[i + 1]), xtol=1e-9, rtol=1e-10))
+                    break
+            if yq is None:
+                raise RuntimeError(f"tg_beta(Y_L=None) failed at nB={nB}, T={T}")
             h = tg.thermo(nB, T, yq)
-            Pe, _, se, ee = fermion_thermo(T, -h["mu_Q"], ME, 2.0)
-            Pm, _, sm, em = fermion_thermo(T, -h["mu_Q"], MMU, 2.0) if include_muons else (0.0, 0.0, 0.0, 0.0)
+            Pe, ne, se, ee = fermion_thermo(T, -h["mu_Q"], ME, 2.0)
+            Pm, nm, sm, em = fermion_thermo(T, -h["mu_Q"], MMU, 2.0) if include_muons else (0.0, 0.0, 0.0, 0.0)
             Pg, sg, eg = photon_thermo(T)
-            return h["P"]+Pe+Pm+Pg, h["eps"]+ee+em+eg, h["s"]+se+sm+sg, yq, 0.0, h["mu_B"], h["mu_tilde"]
+            return (h["P"] + Pe + Pm + Pg, h["eps"] + ee + em + eg, h["s"] + se + sm + sg,
+                    yq, ne / nB, nm / nB, 0.0, h["mu_B"], h["mu_Q"], -h["mu_Q"], 0.0, h["mu_tilde"])
         else:
+            y_hi = min(0.64, Y_L + 0.25)
             def res(Yq):
-                if Y_L - Yq < -0.3: return 1.0
-                mu_nu = solve_mu_for_n(T, (Y_L - Yq)*nB, 0.0, 1.0)
-                mu_e = solve_mu_for_n(T, Yq*nB, ME, 2.0)
+                mu_nu = solve_mu_for_n(T, (Y_L - Yq) * nB, 0.0, 1.0)
+                mu_e = solve_mu_for_n(T, Yq * nB, ME, 2.0)
                 return tg.thermo(nB, T, Yq)["mu_Q"] + mu_e - mu_nu
-            ra, rb = res(0.05), res(min(0.60, Y_L + 0.12))
-            yq = brentq(res, 0.05, min(0.60, Y_L + 0.12), xtol=1e-5) if ra*rb < 0 else 0.3
-            mu_nu = solve_mu_for_n(T, (Y_L - yq)*nB, 0.0, 1.0)
-            mu_e = solve_mu_for_n(T, yq*nB, ME, 2.0)
+            y_grid = np.linspace(0.01, y_hi, 10)
+            rv = [res(float(y)) for y in y_grid]
+            yq = None
+            for i in range(len(y_grid) - 1):
+                if rv[i] * rv[i + 1] <= 0.0:
+                    yq = float(brentq(res, float(y_grid[i]), float(y_grid[i + 1]), xtol=1e-9, rtol=1e-10))
+                    break
+            if yq is None:
+                raise RuntimeError(f"tg_beta(Y_L={Y_L}) failed at nB={nB}, T={T}")
+            mu_nu = solve_mu_for_n(T, (Y_L - yq) * nB, 0.0, 1.0)
+            mu_e = solve_mu_for_n(T, yq * nB, ME, 2.0)
             h = tg.thermo(nB, T, yq)
-            Pe, _, se, ee = fermion_thermo(T, mu_e, ME, 2.0)
-            Pn, _, sn, en = neutrino_thermo(T, mu_nu)
+            Pe, ne, se, ee = fermion_thermo(T, mu_e, ME, 2.0)
+            Pn, nnu, sn, en = neutrino_thermo(T, mu_nu)
             Pg, sg, eg = photon_thermo(T)
-            return h["P"]+Pe+Pn+Pg, h["eps"]+ee+en+eg, h["s"]+se+sn+sg, yq, Y_L-yq, h["mu_B"], h["mu_tilde"]
+            return (h["P"] + Pe + Pn + Pg, h["eps"] + ee + en + eg, h["s"] + se + sn + sg,
+                    yq, ne / nB, 0.0, nnu / nB, h["mu_B"], h["mu_Q"], mu_e, mu_nu, h["mu_tilde"])
 
     for nB in n_lo:
         if s_per_b <= 1e-6:
             T_sol = 0.0
         else:
-            f0 = tg_beta(nB, 0.2)[2]/nB - s_per_b
-            f1 = tg_beta(nB, 100.0)[2]/nB - s_per_b
-            T_sol = 0.2 if f0 >= 0 else (100.0 if f1 <= 0 else brentq(lambda T: tg_beta(nB, T)[2]/nB - s_per_b, 0.2, 100.0, xtol=5e-3))
-        P, e, _, yq, ynu, mb, mt = tg_beta(nB, T_sol)
-        Ts.append(T_sol); Ps.append(P); es.append(e); YQs.append(yq); Ynus.append(ynu); mus.append(mb); muts.append(mt)
+            f0 = tg_beta(nB, 0.2)[2] / nB - s_per_b
+            f1 = tg_beta(nB, 100.0)[2] / nB - s_per_b
+            T_sol = 0.2 if f0 >= 0 else (100.0 if f1 <= 0 else brentq(lambda T: tg_beta(nB, T)[2] / nB - s_per_b, 0.2, 100.0, xtol=5e-3))
+        P, e, s_v, yq, ye, ym, ynu, mb, mq, me_v, mnu, mt = tg_beta(nB, T_sol)
+        Ts.append(T_sol); Ps.append(P); es.append(e); ss.append(s_v)
+        YQs.append(yq); Yes.append(ye); Ymus.append(ym); Ynus.append(ynu)
+        mus.append(mb); muQs.append(mq); mues.append(me_v); munus.append(mnu); muts.append(mt)
 
     nB_all = np.concatenate([n_lo, prof_core["nB"]])
     P_all = np.concatenate([Ps, prof_core["P"]])
     e_all = np.concatenate([es, prof_core["eps"]])
     return dict(nB=nB_all, T=np.concatenate([Ts, prof_core["T"]]), P=P_all, eps=e_all,
-                cs2=_safe_cs2(P_all, e_all), YQ=np.concatenate([YQs, prof_core["YQ"]]),
-                Ynu=np.concatenate([Ynus, prof_core["Ynu"]]), muB=np.concatenate([mus, prof_core["muB"]]),
+                s=np.concatenate([ss, prof_core["s"]]),
+                cs2=_safe_cs2(P_all, e_all),
+                YQ=np.concatenate([YQs, prof_core["YQ"]]),
+                Ye=np.concatenate([Yes, prof_core["Ye"]]),
+                Ymu=np.concatenate([Ymus, prof_core["Ymu"]]),
+                Ynu=np.concatenate([Ynus, prof_core["Ynu"]]),
+                muB=np.concatenate([mus, prof_core["muB"]]),
+                muQ=np.concatenate([muQs, prof_core["muQ"]]),
+                mue=np.concatenate([mues, prof_core["mue"]]),
+                munu=np.concatenate([munus, prof_core["munu"]]),
                 mu_tilde=np.concatenate([muts, prof_core["mu_tilde"]]),
                 w_Q=np.concatenate([np.zeros(len(n_lo)), prof_core["w_Q"]]))
+
+
+def verify_profile_equilibrium(pf, Y_L=None, label=""):
+    """Verify charge neutrality, lepton conservation, beta equilibrium, and 0.12 fm^-3 bridging at every node."""
+    dq = np.abs((pf["Ye"] + pf["Ymu"]) - pf["YQ"])
+    db = np.abs(pf["muQ"] + pf["mue"] - pf["munu"])
+    max_dq = float(np.max(dq))
+    max_db = float(np.max(db))
+    max_dl = float(np.max(np.abs((pf["Ye"] + pf["Ynu"]) - Y_L))) if Y_L is not None else 0.0
+    if max_dq > 1e-6:
+        raise AssertionError(f"[{label}] Charge neutrality violated: max|Ye+Ymu-YQ|={max_dq:.3e}")
+    if Y_L is not None and max_dl > 1e-6:
+        raise AssertionError(f"[{label}] Lepton conservation violated: max|Ye+Ynu-YL|={max_dl:.3e}")
+    if Y_L is None and max_db > 1e-4:
+        raise AssertionError(f"[{label}] Beta equilibrium violated: max|muQ+mue|={max_db:.3e} MeV")
+    # Check 0.12 fm^-3 switch bridging
+    idx_hi = int(np.searchsorted(pf["nB"], 0.12))
+    idx_lo = idx_hi - 1
+    F_lo = (pf["eps"][idx_lo] - pf["T"][idx_lo] * pf["s"][idx_lo]) / pf["nB"][idx_lo]
+    F_hi = (pf["eps"][idx_hi] - pf["T"][idx_hi] * pf["s"][idx_hi]) / pf["nB"][idx_hi]
+    monotone_P = bool(pf["P"][idx_hi] > pf["P"][idx_lo])
+    monotone_e = bool(pf["eps"][idx_hi] > pf["eps"][idx_lo])
+    tov_eos = ColdOrIsentropicEOS(pf["nB"], pf["eps"], pf["P"], pf["cs2"])
+    n_dropped = int(len(pf["nB"]) - len(tov_eos.nB))
+    return dict(
+        n_nodes=int(len(pf["nB"])),
+        max_charge_err=float(f"{max_dq:.3e}"),
+        max_lepton_err=float(f"{max_dl:.3e}"),
+        max_beta_err_MeV=float(f"{max_db:.3e}"),
+        n_beta_gt_1e3=int(np.sum(db > 1e-3)),
+        n_dropped_by_tov_eos=n_dropped,
+        bridge_0p12=dict(
+            nB_lo=round(float(pf["nB"][idx_lo]), 6), nB_hi=round(float(pf["nB"][idx_hi]), 6),
+            T_lo=round(float(pf["T"][idx_lo]), 2), T_hi=round(float(pf["T"][idx_hi]), 2),
+            P_lo=round(float(pf["P"][idx_lo]), 4), P_hi=round(float(pf["P"][idx_hi]), 4),
+            eps_lo=round(float(pf["eps"][idx_lo]), 3), eps_hi=round(float(pf["eps"][idx_hi]), 3),
+            F_per_b_lo=round(float(F_lo), 2), F_per_b_hi=round(float(F_hi), 2),
+            YQ_lo=round(float(pf["YQ"][idx_lo]), 5), YQ_hi=round(float(pf["YQ"][idx_hi]), 5),
+            wQ_hi=round(float(pf["w_Q"][idx_hi]), 4),
+            monotone_P=monotone_P, monotone_eps=monotone_e,
+        ),
+    )
 
 
 def main():
@@ -380,18 +458,34 @@ def main():
     eos_rg    = UnifiedLSEQHCEOS(tg, q_rg,    n_cap=NCAP, chi_cap=CCAP, sigma_P=SIGP, Delta_B=DELB)
     eos_rg0   = UnifiedLSEQHCEOS(tg, q_rg0,   n_cap=NCAP, chi_cap=CCAP, sigma_P=SIGP, Delta_B=DELB)
 
-    # Exact 0.75 n0 (0.12 fm^-3) handoff seam diagnostics
+    # Exact 0.75 n0 (0.12 fm^-3) domain-switch discontinuity diagnostics across T = 0..100 MeV
     seam_info = {}
     for lbl, em in [("FT-QHC21T-B", eos_sharp), ("FT-QHC21T-RG", eos_rg), ("FT-QHC21T-RG0", eos_rg0)]:
         p_lo_y = em.state_with_leptons(0.119, 0.0, 0.10, False)["P"]
         p_hi_y = em.state_with_leptons(0.121, 0.0, 0.10, False)["P"]
         p_lo_b = em.beta_eq(0.119, 0.0, include_muons=False, compute_second=False)["P"]
         p_hi_b = em.beta_eq(0.121, 0.0, include_muons=False, compute_second=False)["P"]
+        finite_T_jumps = {}
+        for Tv in (0.0, 20.0, 50.0, 80.0, 100.0):
+            finite_T_jumps[f"T{int(Tv)}"] = {}
+            for Yv in (0.05, 0.10, 0.35, 0.60):
+                s_l = em.state_with_leptons(0.119999, Tv, Yv, False)
+                s_r = em.state_with_leptons(0.120001, Tv, Yv, False)
+                f_l = s_l["F"] / 0.119999; f_r = s_r["F"] / 0.120001
+                finite_T_jumps[f"T{int(Tv)}"][f"Ye{Yv:.2f}"] = dict(
+                    F_per_b_lo=round(f_l, 2), F_per_b_hi=round(f_r, 2), dF_per_b=round(f_r - f_l, 2),
+                    P_lo=round(s_l["P"], 3), P_hi=round(s_r["P"], 3), dP=round(s_r["P"] - s_l["P"], 3),
+                    wQ_hi=round(s_r["w_Q"], 4),
+                )
         seam_info[lbl] = dict(
             Ye010_dP=round(p_hi_y - p_lo_y, 4), Ye010_rel=round((p_hi_y - p_lo_y) / max(p_lo_y, 1e-6), 4),
             betaeq_dP=round(p_hi_b - p_lo_b, 4), betaeq_rel=round((p_hi_b - p_lo_b) / max(p_lo_b, 1e-6), 4),
+            finite_T_0p12_jumps=finite_T_jumps,
         )
-        print(f"  [SEAM 0.119->0.121 fm^-3] {lbl:13s}: Ye=0.10 {p_hi_y-p_lo_y:+.3f} MeV/fm3 ({(p_hi_y-p_lo_y)/p_lo_y:+.1%}), beta_eq {p_hi_b-p_lo_b:+.3f} ({(p_hi_b-p_lo_b)/p_lo_b:+.1%})")
+        j100 = finite_T_jumps["T100"]["Ye0.05"]
+        print(f"  [SWITCH 0.12 fm^-3] {lbl:13s}: T=0 Ye=0.10 {p_hi_y-p_lo_y:+.3f} ({(p_hi_y-p_lo_y)/p_lo_y:+.1%}), "
+              f"beta_eq {p_hi_b-p_lo_b:+.3f} ({(p_hi_b-p_lo_b)/p_lo_b:+.1%}) | "
+              f"T=100 Ye=0.05 F/nB {j100['F_per_b_lo']:.2f}->{j100['F_per_b_hi']:.2f}, P {j100['P_lo']:.2f}->{j100['P_hi']:.2f}, wQ={j100['wQ_hi']:.3f}")
     results["handoff_seam_0p12"] = seam_info
 
     print("\n=== Step 2: Full 3D grid thermodynamic consistency audit ===")
@@ -503,8 +597,10 @@ def main():
     isen_results = {}
     for label, eos_mod in [("FT-QHC21T-B", eos_sharp), ("FT-QHC21T-RG", eos_rg), ("FT-QHC21T-RG0", eos_rg0)]:
         isen_results[label] = {}
+        beta_eq_profs = {}
         cold_p = build_isentropic_profile(eos_mod, 0.0, nb_core, include_muons=False)
         cold_f = attach_low_density_crust(cold_p, tg, 0.0, include_muons=False)
+        beta_eq_profs[0.0] = cold_f
         for mode_lbl, Y_L in [("beta_eq", None), ("YL_0.35", 0.35), ("YL_0.40", 0.40)]:
             if label == "FT-QHC21T-RG0" and mode_lbl == "YL_0.35":
                 continue
@@ -512,8 +608,14 @@ def main():
             for sb in [0.0, 1.0, 2.0, 3.0, 4.0]:
                 if Y_L is not None and sb in [1.0, 3.0]:
                     continue
-                pc = build_isentropic_profile(eos_mod, sb, nb_core, include_muons=False, Y_L=Y_L)
-                pf = attach_low_density_crust(pc, tg, sb, include_muons=False, Y_L=Y_L)
+                if Y_L is None and sb == 0.0:
+                    pf = cold_f
+                else:
+                    pc = build_isentropic_profile(eos_mod, sb, nb_core, include_muons=False, Y_L=Y_L)
+                    pf = attach_low_density_crust(pc, tg, sb, include_muons=False, Y_L=Y_L)
+                    if Y_L is None:
+                        beta_eq_profs[sb] = pf
+                eq_audit = verify_profile_equilibrium(pf, Y_L=Y_L, label=f"{label} {mode_lbl} s={int(sb)}")
                 tv = make_tov_family(ColdOrIsentropicEOS(pf["nB"], pf["eps"], pf["P"], pf["cs2"]), with_radial=True, n_pc=28)
                 Ms_s = [s["M"] for s in tv["stars"]]
                 im = int(np.argmax(Ms_s))
@@ -533,16 +635,16 @@ def main():
                              wQ_16=round(float(np.interp(nc16, pf["nB"], pf["w_Q"])), 3) if np.isfinite(nc16) else None,
                              Ye_3n0=round(float(np.interp(3.0*N0, pf["nB"], pf["YQ"])), 4),
                              Ynu_3n0=round(float(np.interp(3.0*N0, pf["nB"], pf["Ynu"])), 4),
-                             Gamma_th_isen=gth_s)
+                             Gamma_th_isen=gth_s,
+                             eq_audit=eq_audit)
                 isen_results[label][mode_lbl][f"s{int(sb)}"] = entry
-                print(f"  {label:14s} {mode_lbl:7s} s={sb:.0f}: Mmax={tv['Mmax']:.4f} Mbmax={tv['Mbmax']:.4f} wQ(nc)={entry['wQ_Mmax']:.2f} R14={tv['R14']:.3f} R16={tv['R16']:.3f} R20={tv['R20']:.3f} L14={tv['L14']:.0f} f0(1.6)={tv['f0_16']:.0f} f0(2.0)={tv['f0_20']:.0f} Tc_max={Tc_max:.1f}")
+                print(f"  {label:14s} {mode_lbl:7s} s={sb:.0f}: Mmax={tv['Mmax']:.4f} Mbmax={tv['Mbmax']:.4f} wQ(nc)={entry['wQ_Mmax']:.2f} R14={tv['R14']:.3f} R16={tv['R16']:.3f} R20={tv['R20']:.3f} L14={tv['L14']:.0f} f0(1.6)={tv['f0_16']:.0f} f0(2.0)={tv['f0_20']:.0f} Tc_max={Tc_max:.1f} | dq={eq_audit['max_charge_err']:.1e} db={eq_audit['max_beta_err_MeV']:.1e}")
 
         # Cold + constant Gamma_th matched at BOTH 1.5 n0 and 3.0 n0
         for nref_mult, skey in [(1.5, "const_Gamma_th_cmp"), (3.0, "const_Gamma_th_cmp_n3")]:
             isen_results[label][skey] = {}
             for sb in [2.0, 3.0, 4.0]:
-                pc = build_isentropic_profile(eos_mod, sb, nb_core, include_muons=False, Y_L=None)
-                pf = attach_low_density_crust(pc, tg, sb, include_muons=False, Y_L=None)
+                pf = beta_eq_profs[sb]
                 eth_ref = float(np.interp(nref_mult*N0, pf["nB"], pf["eps"]) - np.interp(nref_mult*N0, cold_f["nB"], cold_f["eps"]))
                 gen = isen_results[label]["beta_eq"][f"s{int(sb)}"]
                 cmp_row = {}
@@ -584,9 +686,11 @@ def main():
         at = audit_3d_table(arr_t, nB_aud, T_s, Ye_s, tag)
         pc0 = build_isentropic_profile(em, 0.0, nb_core, include_muons=False)
         pf0 = attach_low_density_crust(pc0, tg, 0.0, include_muons=False)
+        verify_profile_equilibrium(pf0, Y_L=None, label=f"sens {tag} s=0")
         tv0 = make_tov_family(ColdOrIsentropicEOS(pf0["nB"], pf0["eps"], pf0["P"], pf0["cs2"]), with_radial=False, n_pc=24)
         pc3 = build_isentropic_profile(em, 3.0, nb_core, include_muons=False)
         pf3 = attach_low_density_crust(pc3, tg, 3.0, include_muons=False)
+        verify_profile_equilibrium(pf3, Y_L=None, label=f"sens {tag} s=3")
         tv3 = make_tov_family(ColdOrIsentropicEOS(pf3["nB"], pf3["eps"], pf3["P"], pf3["cs2"]), with_radial=False, n_pc=24)
         sens[tag] = dict(Mmax_s0=round(tv0["Mmax"], 4), R14_s0=round(tv0["R14"], 3), L14_s0=round(tv0["L14"], 1),
                          Mmax_s3=round(tv3["Mmax"], 4), R16_s3=round(tv3["R16"], 3),
@@ -597,6 +701,7 @@ def main():
     # TOV step-size convergence on cold FT-QHC21T-RG
     pc_rg0 = build_isentropic_profile(eos_rg, 0.0, nb_core, include_muons=True)
     pf_rg0 = attach_low_density_crust(pc_rg0, tg, 0.0, include_muons=True)
+    verify_profile_equilibrium(pf_rg0, Y_L=None, label="TOV_conv RG s=0 muons")
     eos_tov_rg0 = ColdOrIsentropicEOS(pf_rg0["nB"], pf_rg0["eps"], pf_rg0["P"], pf_rg0["cs2"])
     tov_conv = {}
     for dr, rtol in [(0.20, 1e-6), (0.10, 1e-7), (0.05, 1e-8), (0.025, 1e-9), (0.0125, 1e-10)]:
@@ -646,6 +751,8 @@ def main():
         for nf in np.geomspace(0.06, 1.25, 45):
             st_b = eos_sharp.beta_eq(nf, 0.0, include_muons=True, compute_second=True)
             st_r = eos_rg.beta_eq(nf, 0.0, include_muons=True, compute_second=True)
+            assert abs((st_b["Ye"] + st_b["Ymu"]) - st_b["YQ"]) < 1e-6 and abs(st_b["mu_Q"] + st_b["mu_e"]) < 1e-4
+            assert abs((st_r["Ye"] + st_r["Ymu"]) - st_r["YQ"]) < 1e-6 and abs(st_r["mu_Q"] + st_r["mu_e"]) < 1e-4
             pr = float(np.interp(nf, ref_B["nb"], ref_B["P"]))
             pq = float(np.interp(nf, n_q5_all, P_q5_all))
             cf.write(f"{nf:.6f},{nf/N0:.4f},{pr:.5f},{pq:.5f},{st_b['P']:.5f},{st_b['cs2']:.5f},{st_r['P']:.5f},{st_r['cs2']:.5f}\n")

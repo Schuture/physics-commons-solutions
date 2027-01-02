@@ -1,15 +1,17 @@
 """Core-vs-envelope radius decomposition (R_core[n_B >= n_0] vs R_env[n_B < n_0]) and
 fixed-baryonic-mass (M_b = 2.0, 2.4, 2.6, 2.8 M_sun) GR stability diagnostics comparing
-genuine finite-T FT-QHC21T-RG against cold QHC + constant Gamma_th in {1.80, 2.00}
-matched at both n_ref = 1.5 n_0 and 3.0 n_0.
+genuine finite-T FT-QHC21T-RG and FT-QHC21T-B against cold QHC + constant Gamma_th in
+{1.80, 2.00} matched at both n_ref = 1.5 n_0 and 3.0 n_0.
 
 Directly quantifies:
-  1. Why spherical hot-star total radii R_{1.6}(s) inflate dramatically (from 8% to 45%
+  1. Why spherical hot-star total radii R_{1.6}(s) inflate dramatically (from ~8% to ~45%
      sub-nuclear envelope fraction between s/n_B = 0 and 3 k_B), invalidating cold-star
      universal fits evaluated on hot isentropic radii.
   2. Matching-density-independent core compression (higher n_c, smaller R_core[n_B >= n_0])
-     and radial-stability margin reduction (lower f_0, or loss of static equilibrium above
-     M_{b,max}) at fixed conserved baryonic mass M_b.
+     at fixed conserved baryonic mass M_b = 2.60 and 2.80 M_sun, and the resulting interplay
+     between core softening and envelope inflation in the fundamental radial mode f_0 (which
+     can shift in either direction depending on M_b and n_ref, whereas at M_b = 2.80 M_sun
+     genuine RG loses static equilibrium at s/n_B = 3 while constant-Gamma_th models remain stable).
 """
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -18,7 +20,10 @@ from scipy.integrate import solve_ivp
 
 from hadronic_togashi import TogashiHadronic
 from unified_eos import N0, LSEQuarkEOS, UnifiedLSEQHCEOS
-from run_full_analysis import build_isentropic_profile, attach_low_density_crust, build_cold_plus_gammath_eos
+from run_full_analysis import (
+    build_isentropic_profile, attach_low_density_crust,
+    build_cold_plus_gammath_eos, verify_profile_equilibrium,
+)
 from tov_solver import ColdOrIsentropicEOS, solve_tov_star, CONV_P, MSUN_KM, MN_MSUN, FM3_TO_KM3
 
 WORKDIR = os.path.dirname(os.path.abspath(__file__))
@@ -125,9 +130,11 @@ def main():
     res = {}
     for tag, eos_mod in [("RG", eos_rg), ("B", eos_sh)]:
         cold_f = attach_low_density_crust(build_isentropic_profile(eos_mod, 0.0, nb_core, False), tg, 0.0, False)
+        verify_profile_equilibrium(cold_f, Y_L=None, label=f"hot_core {tag} s=0")
         profs = {0: cold_f}
         for sb in (1, 2, 3):
             profs[sb] = attach_low_density_crust(build_isentropic_profile(eos_mod, float(sb), nb_core, False), tg, float(sb), False)
+            verify_profile_equilibrium(profs[sb], Y_L=None, label=f"hot_core {tag} s={sb}")
 
         res[f"genuine_{tag}"] = {}
         print(f"\n=== Genuine FT-QHC21T-{tag} core-vs-envelope & fixed-Mb diagnostics (n_pc=28) ===")

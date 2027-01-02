@@ -1,9 +1,18 @@
 """Thermodynamically consistent unified finite-T, variable-Y_e hadron-quark crossover EOS engine.
 
 Production architecture (`LSEQuarkEOS` + `UnifiedLSEQHCEOS`):
-  Every thermodynamic observable is derived from a SINGLE scalar grand-canonical potential
-    P_cross(T, mu_tilde, Y_Q) = sigma_P * ln( exp(P_H_quad / sigma_P) + exp((P_Q - Delta_B) / sigma_P) ),
-  where mu_tilde = mu_B + Y_Q * mu_Q.
+  Two-domain piecewise EOS joined at n_B = 0.12 fm^-3 (0.75 n_0):
+  - Low-density hadronic domain (n_B < 0.12 fm^-3): derived from a single Helmholtz free-energy
+    potential F_H(n_B, T, Y_Q) (CompOSE Togashi eos/106, no electrons, w_Q = 0) plus exact
+    relativistic e+- and photons.
+  - Supranuclear crossover domain (n_B >= 0.12 fm^-3): derived from a single scalar grand-canonical
+    potential
+      P_cross(T, mu_tilde, Y_Q) = sigma_P * ln( exp(P_H_quad / sigma_P) + exp((P_Q - Delta_B) / sigma_P) ),
+    where mu_tilde = mu_B + Y_Q * mu_Q, plus exact relativistic e+- and photons.
+  Note: the two density domains are switched directly at n_B = 0.12 fm^-3 without free-energy or
+  pressure matching across the boundary; in particular, at high temperature (T ~ 80-100 MeV)
+  unconfined thermal q-qbar excitations in NJL without a Polyakov loop yield w_Q ~ 0.54 at
+  0.12 fm^-3 and a substantial discontinuity in F/n_B and P across the switch.
   1. Hadronic sector P_H_quad(T, mu_tilde, Y_Q):
      Exact Hermite-spline Togashi (CompOSE eos/106, no electrons) for n_B <= n_cap (default 2.0 n_0),
      continued smoothly (C^1, convex, strictly causal) for mu_tilde > mu_H(n_cap) with constant
@@ -21,12 +30,13 @@ Production architecture (`LSEQuarkEOS` + `UnifiedLSEQHCEOS`):
      resampled onto uniform T_u (5 MeV step) with monotone Pchip, and smoothed gently (symmetric
      mirror at T=0 enforcing 3rd law s(0)=0; quadratic extension at T=100 preserving d^2 P/dT^2 >= 0).
      Delta_B (production baseline 25.0 MeV/fm^3, sigma_P=6.0 MeV/fm^3) is the effective confinement/bag
-     pressure offset keeping P_Q - Delta_B subdominant below saturation density n_0 while yielding
-     quark-dominated cores (w_Q ~ 0.92-0.94 at M_max) and matching astrophysical constraints.
-  3. Exact thermodynamics from P_cross alone:
+     pressure offset keeping P_Q - Delta_B subdominant below saturation density n_0 at low T while
+     yielding quark-dominated cores (w_Q ~ 0.92-0.94 at M_max) and matching astrophysical constraints.
+  3. Exact thermodynamics within each density domain:
+     For n_B >= 0.12 fm^-3, from P_cross alone:
      s = dP/dT,  n_B = dP/dmu_tilde,  mu_Q = -(1/n_B) dP/dY_Q,
      mu_B = mu_tilde - Y_Q mu_Q,  eps = -P + T s + mu_tilde n_B,  F = eps - T s.
-     By convexity of log-sum-exp in (T, mu_tilde), S > 0, chi_tilde > 0, and C_V > 0 hold globally.
+     For n_B < 0.12 fm^-3, from Togashi F_H(n_B, T, Y_Q) alone.
   4. Also keeps exact `quintic_hermite_eval` for T=0 CompOSE QHC21T_B benchmark recovery and for
      quantifying why naive fixed-(1.5, 3.5) n_0 quintic interpolation fails convexity at finite T, Y_e.
 """
@@ -348,14 +358,17 @@ class LSEQuarkEOS:
 
 
 class UnifiedLSEQHCEOS:
-    """Single-scalar-potential unified finite-T, variable-Y_e crossover EOS via exact LSE.
+    """Two-domain unified finite-T, variable-Y_e crossover EOS (Togashi for n_B < 0.12 fm^-3, LSE for n_B >= 0.12 fm^-3).
 
-    Builds the strictly convex, Maxwell-constructed hadronic grand-canonical potential
+    In the supranuclear domain (n_B >= 0.12 fm^-3), builds the strictly convex, Maxwell-constructed
+    hadronic grand-canonical potential
       P_H^quad(T, mu_tilde, Y_Q) = max_{n_B in [1e-4, n_cap]} [mu_tilde * n_B - F_H(n_B, T, Y_Q)]
     continued C^1-quadratically past mu_H(n_cap) with constant susceptibility chi_cap, and combines
     it with the charge-Legendre-transformed 3f NJL quark potential P_Q(T, mu_tilde, Y_Q) - Delta_B
     via a single scalar log-sum-exp potential on the uniform (T_u, mut_u, YQ_u) grid:
       P_cross(T, mu_tilde, Y_Q) = sigma_P * logsumexp(P_H^quad / sigma_P, (P_Q - Delta_B) / sigma_P).
+    For n_B < 0.12 fm^-3, evaluates the pure Togashi Helmholtz potential F_H(n_B, T, Y_Q) directly
+    without matching free energy or pressure across the 0.12 fm^-3 switch.
     """
     def __init__(self, hadronic: TogashiHadronic, quark: LSEQuarkEOS,
                  n_cap=2.0 * N0, chi_cap=0.00070, sigma_P=12.0, Delta_B=50.0,
@@ -454,6 +467,7 @@ class UnifiedLSEQHCEOS:
         self.P_H_tab = P_H_tab
         self.P_Q_tab = P_Q_tab
         self.P_cross_tab = sp * (mx + np.log(np.exp(a - mx) + np.exp(b - mx)))
+        self._nB_cross_tab = np.gradient(self.P_cross_tab, self.mut_u, axis=1)
         self.wQ_tab = 1.0 / (1.0 + np.exp(np.clip(a - b, -50.0, 50.0)))
         self._spl_Pcross = RegularGridInterpolator(
             (self.T_u, self.mut_u, self.YQ_u), self.P_cross_tab,
@@ -537,21 +551,30 @@ class UnifiedLSEQHCEOS:
             PTm_ = (self.P_core(T + hT, mut + hm, YQ) - self.P_core(T + hT, mut - hm, YQ)
                     - self.P_core(T - hT, mut + hm, YQ) + self.P_core(T - hT, mut - hm, YQ)) / (4.0 * hT * hm)
 
-        if YQ < hY:
-            PYp = self.P_core(T, mut, YQ + hY); PYm = P0; dY = hY
-            PYY = (self.P_core(T, mut, YQ + 2.0 * hY) - 2.0 * PYp + P0) / (hY * hY)
-            PmY = ((self.P_core(T, mut + hm, YQ + hY) - self.P_core(T, mut - hm, YQ + hY)) - (Pp - Pm)) / (2.0 * hm * hY)
-        elif YQ + hY > 0.65:
-            PYp = P0; PYm = self.P_core(T, mut, YQ - hY); dY = hY
-            PYY = (P0 - 2.0 * PYm + self.P_core(T, mut, YQ - 2.0 * hY)) / (hY * hY)
-            PmY = ((Pp - Pm) - (self.P_core(T, mut + hm, YQ - hY) - self.P_core(T, mut - hm, YQ - hY))) / (2.0 * hm * hY)
+        # Smooth Y_Q derivative: shrinking centered stencil near boundaries (exact C^0 at Y_Q=hY
+        # and Y_Q=0.65-hY, bit-for-bit identical to centered hY=0.008 on [0.008, 0.642]).
+        h0 = 1e-4
+        if YQ <= h0:
+            P1 = self.P_core(T, mut, YQ + h0)
+            P2 = self.P_core(T, mut, YQ + 2.0 * h0)
+            dPdY = (-3.0 * P0 + 4.0 * P1 - P2) / (2.0 * h0)
+            PYY = (P2 - 2.0 * P1 + P0) / (h0 * h0)
+            PmY = ((self.P_core(T, mut + hm, YQ + h0) - self.P_core(T, mut - hm, YQ + h0)) - (Pp - Pm)) / (2.0 * hm * h0)
+        elif YQ >= 0.65 - h0:
+            P1 = self.P_core(T, mut, YQ - h0)
+            P2 = self.P_core(T, mut, YQ - 2.0 * h0)
+            dPdY = (3.0 * P0 - 4.0 * P1 + P2) / (2.0 * h0)
+            PYY = (P0 - 2.0 * P1 + P2) / (h0 * h0)
+            PmY = ((Pp - Pm) - (self.P_core(T, mut + hm, YQ - h0) - self.P_core(T, mut - hm, YQ - h0))) / (2.0 * hm * h0)
         else:
-            PYp = self.P_core(T, mut, YQ + hY); PYm = self.P_core(T, mut, YQ - hY); dY = 2.0 * hY
-            PYY = (PYp - 2.0 * P0 + PYm) / (hY * hY)
-            PmY = (self.P_core(T, mut + hm, YQ + hY) - self.P_core(T, mut - hm, YQ + hY)
-                   - self.P_core(T, mut + hm, YQ - hY) + self.P_core(T, mut - hm, YQ - hY)) / (4.0 * hm * hY)
+            hy = min(hY, YQ, 0.65 - YQ)
+            PYp = self.P_core(T, mut, YQ + hy)
+            PYm = self.P_core(T, mut, YQ - hy)
+            dPdY = (PYp - PYm) / (2.0 * hy)
+            PYY = (PYp - 2.0 * P0 + PYm) / (hy * hy)
+            PmY = (self.P_core(T, mut + hm, YQ + hy) - self.P_core(T, mut - hm, YQ + hy)
+                   - self.P_core(T, mut + hm, YQ - hy) + self.P_core(T, mut - hm, YQ - hy)) / (4.0 * hm * hy)
 
-        dPdY = (PYp - PYm) / dY
         muQ = -dPdY / nB if nB > 1e-8 else 0.0
         muB = mut - YQ * muQ
         eps = -P0 + T * s + mut * nB
@@ -574,7 +597,9 @@ class UnifiedLSEQHCEOS:
         return out
 
     def _core_at_nB(self, nB, T, YQ, compute_second=True):
-        """Evaluate baryon+quark core at (nB, T, YQ), using pure Togashi below 0.75*n0 where quark weight < 1e-3."""
+        """Evaluate baryon+quark core at (nB, T, YQ) in two domains switched at n_B = 0.12 fm^-3 (0.75 n_0):
+        pure Togashi Helmholtz potential for n_B < 0.12 fm^-3, and LSE grand-canonical potential P_cross
+        for n_B >= 0.12 fm^-3 (no free-energy or pressure matching across the 0.12 fm^-3 switch)."""
         if nB < 0.12:
             h = self.H.thermo(nB, T, max(YQ, 0.01))
             out = dict(P=h["P"], nB=nB, s=h["s"], eps=h["eps"], F=h["F"],
@@ -591,14 +616,36 @@ class UnifiedLSEQHCEOS:
 
         def g(mut):
             return (self.P_core(T, mut + 1.0, YQ) - self.P_core(T, mut - 1.0, YQ)) * 0.5 - nB
-        a, b = 602.0, 2340.0
-        ga, gb = g(a), g(b)
-        if ga > 0:
-            mut = a
-        elif gb < 0:
-            mut = b
-        else:
-            mut = brentq(g, a, b, xtol=1e-9, rtol=1e-10)
+
+        # Fast local bracket from tabulated nB_cross_tab before falling back to full [602, 2340]
+        Tc = float(np.clip(T, 0.0, 100.0))
+        Yc = float(np.clip(YQ, 0.0, 0.65))
+        iT = int(np.clip(np.searchsorted(self.T_u, Tc) - 1, 0, len(self.T_u) - 2))
+        tT = (Tc - self.T_u[iT]) / (self.T_u[iT + 1] - self.T_u[iT])
+        iY = int(np.clip(np.searchsorted(self.YQ_u, Yc) - 1, 0, len(self.YQ_u) - 2))
+        tY = (Yc - self.YQ_u[iY]) / (self.YQ_u[iY + 1] - self.YQ_u[iY])
+        nb_prof = ((1.0 - tT) * (1.0 - tY) * self._nB_cross_tab[iT, :, iY]
+                   + tT * (1.0 - tY) * self._nB_cross_tab[iT + 1, :, iY]
+                   + (1.0 - tT) * tY * self._nB_cross_tab[iT, :, iY + 1]
+                   + tT * tY * self._nB_cross_tab[iT + 1, :, iY + 1])
+        idx = int(np.clip(np.searchsorted(np.maximum.accumulate(nb_prof), nB), 1, len(self.mut_u) - 2))
+        m_est = float(self.mut_u[idx])
+        mut = None
+        for half in (25.0, 80.0, 250.0):
+            a = max(602.0, m_est - half)
+            b = min(2340.0, m_est + half)
+            if g(a) <= 0.0 <= g(b):
+                mut = brentq(g, a, b, xtol=1e-9, rtol=1e-10)
+                break
+        if mut is None:
+            a, b = 602.0, 2340.0
+            ga, gb = g(a), g(b)
+            if ga > 0:
+                mut = a
+            elif gb < 0:
+                mut = b
+            else:
+                mut = brentq(g, a, b, xtol=1e-9, rtol=1e-10)
         out = self.thermo_core(T, mut, YQ, compute_second=compute_second)
         out["_pure_H"] = False
         return out
@@ -648,49 +695,128 @@ class UnifiedLSEQHCEOS:
         return res
 
     def beta_eq(self, nB, T, include_muons=False, Y_L=None, compute_second=True):
+        """Solve charge neutrality and beta equilibrium by multi-bracket root scanning and
+        total Helmholtz free-energy minimization (no silent non-neutral endpoint fallback)."""
         if Y_L is None:
-            yq_lo = 0.01 if nB < 0.24 else 0.00
+            yq_lo = 0.01 if nB < 0.12 else 0.00
+            yq_hi = 0.60
+
             def res(YQ):
                 c = self._core_at_nB(nB, T, YQ, compute_second=False)
                 mu_l = -c["mu_Q"]
-                if T <= 1e-3 and mu_l <= 0.0:
-                    return -nB * YQ - 1e-9
+                if T <= 1e-3 and mu_l <= ME:
+                    return -nB * YQ
                 _, ne, _, _ = fermion_thermo(T, mu_l, ME, 2.0)
                 nmu = fermion_thermo(T, mu_l, MMU, 2.0)[1] if include_muons else 0.0
                 return (ne + nmu) - nB * YQ
-            ra, rb = res(yq_lo), res(0.42)
-            if ra <= 0.0:
-                YQ_b = yq_lo
-            elif rb >= 0.0:
-                YQ_b = 0.42
-            else:
-                YQ_b = brentq(res, yq_lo, 0.42, xtol=1e-6)
-            core = self._core_at_nB(nB, T, YQ_b, compute_second=compute_second)
-            if YQ_b == 0.0 and T <= 1.0 and -core["mu_Q"] <= 0.0:
-                mu_l = 0.0; mu_Q_out = 0.0
-                Pe = ne = se = ee = 0.0; Pm = nm = sm = em = 0.0
-            else:
-                mu_l = -core["mu_Q"]; mu_Q_out = core["mu_Q"]
-                Pe, ne, se, ee = fermion_thermo(T, mu_l, ME, 2.0)
-                Pm, nm, sm, em = fermion_thermo(T, mu_l, MMU, 2.0) if include_muons else (0.0, 0.0, 0.0, 0.0)
-            Pg, sg, eg = photon_thermo(T)
+
+            def eval_candidate(YQ_c, c_sec=False):
+                core = self._core_at_nB(nB, T, YQ_c, compute_second=c_sec)
+                mu_l = -core["mu_Q"]
+                # Exact charge-neutral CFL boundary at Y_Q=0: when mu_Q(0+) >= 0 (or -mu_Q(0+) <= m_e
+                # at T=0), 0 lies in the CFL subdifferential [mu_Q(0-), mu_Q(0+)], so mu_Q = mu_e = 0
+                # with neutral thermal e+- (and mu+-) pairs (n_e = n_mu = 0 = n_B * Y_Q).
+                is_cfl_neutral = (YQ_c <= 1e-12) and (core["mu_Q"] >= 0.0 or (T <= 1e-3 and mu_l <= ME))
+                if is_cfl_neutral:
+                    mu_l_out = 0.0
+                    mu_Q_out = 0.0
+                else:
+                    mu_l_out = mu_l
+                    mu_Q_out = core["mu_Q"]
+                Pe, ne, se, ee = fermion_thermo(T, mu_l_out, ME, 2.0)
+                Pm, nm, sm, em = fermion_thermo(T, mu_l_out, MMU, 2.0) if include_muons else (0.0, 0.0, 0.0, 0.0)
+                Pg, sg, eg = photon_thermo(T)
+                F_tot = core["F"] + (ee - T * se) + (em - T * sm) + (eg - T * sg)
+                dq = abs((ne + nm) / nB - YQ_c)
+                return F_tot, dq, core, mu_l_out, mu_Q_out, (Pe, ne, se, ee), (Pm, nm, sm, em), (Pg, sg, eg)
+
+            y_grid = np.unique(np.concatenate([
+                [yq_lo],
+                [y for y in (0.005, 0.015, 0.03, 0.06, 0.10, 0.18, 0.30, 0.45, yq_hi) if y > yq_lo],
+            ]))
+            r_vals = [res(float(y)) for y in y_grid]
+            roots = []
+            if yq_lo == 0.0:
+                c0 = self._core_at_nB(nB, T, 0.0, compute_second=False)
+                if c0["mu_Q"] >= 0.0 or (T <= 1e-3 and -c0["mu_Q"] <= ME):
+                    roots.append(0.0)
+            for i in range(len(y_grid) - 1):
+                r0, r1 = r_vals[i], r_vals[i + 1]
+                if abs(r0) <= 1e-12 * nB:
+                    roots.append(float(y_grid[i]))
+                elif r0 * r1 < 0.0:
+                    roots.append(float(brentq(res, float(y_grid[i]), float(y_grid[i + 1]), xtol=1e-10, rtol=1e-11)))
+            if abs(r_vals[-1]) <= 1e-12 * nB:
+                roots.append(float(y_grid[-1]))
+
+            uniq_roots = []
+            for yr in sorted(roots):
+                if not uniq_roots or abs(yr - uniq_roots[-1]) > 1e-6:
+                    uniq_roots.append(yr)
+
+            best = None
+            for yr in uniq_roots:
+                cand = eval_candidate(yr, c_sec=False)
+                if cand[1] <= 1e-5 and (best is None or cand[0] < best[0]):
+                    best = (cand[0], yr)
+            if best is None:
+                y_fine = np.linspace(yq_lo, yq_hi, 241)
+                rf = [res(float(y)) for y in y_fine]
+                for i in range(len(y_fine) - 1):
+                    if rf[i] * rf[i + 1] <= 0.0:
+                        yr = float(brentq(res, float(y_fine[i]), float(y_fine[i + 1]), xtol=1e-10, rtol=1e-11))
+                        cand = eval_candidate(yr, c_sec=False)
+                        if cand[1] <= 1e-5 and (best is None or cand[0] < best[0]):
+                            best = (cand[0], yr)
+            if best is None:
+                raise RuntimeError(f"beta_eq failed to find charge-neutral root at nB={nB}, T={T}, include_muons={include_muons}")
+
+            YQ_b = best[1]
+            _, _, core, mu_l_out, mu_Q_out, (Pe, ne, se, ee), (Pm, nm, sm, em), (Pg, sg, eg) = eval_candidate(YQ_b, c_sec=compute_second)
             return dict(P=core["P"] + Pe + Pm + Pg, eps=core["eps"] + ee + em + eg,
-                        s=core["s"] + se + sm + sg, nB=nB, T=T, YQ=YQ_b, Ye=ne/nB, Ymu=nm/nB, Ynu=0.0,
-                        mu_B=core["mu_B"], mu_Q=mu_Q_out, mu_e=mu_l, mu_nu=0.0,
+                        s=core["s"] + se + sm + sg, nB=nB, T=T, YQ=YQ_b, Ye=ne / nB, Ymu=nm / nB, Ynu=0.0,
+                        mu_B=core["mu_B"], mu_Q=mu_Q_out, mu_e=mu_l_out, mu_nu=0.0,
                         cs2=core.get("cs2", np.nan), C_V=core.get("C_V", np.nan),
                         mu_tilde=core["mu_tilde"], w_Q=core.get("w_Q", 0.0))
         else:
+            y_lo = 0.01
+            y_hi = min(0.64, Y_L + 0.25)
+
             def res(YQ):
                 Ynu = Y_L - YQ
-                if Ynu < -0.5 or YQ < 0.01:
-                    return 1.0
                 mu_nu = solve_mu_for_n(T, Ynu * nB, 0.0, g=1.0)
                 mu_e = solve_mu_for_n(T, YQ * nB, ME, g=2.0)
                 c = self._core_at_nB(nB, T, YQ, compute_second=False)
                 return (c["mu_Q"] + mu_e) - mu_nu
-            y_hi = min(0.60, Y_L + 0.15)
-            ra, rb = res(0.05), res(y_hi)
-            YQ_b = brentq(res, 0.05, y_hi, xtol=1e-6) if ra * rb < 0 else (0.05 if abs(ra) < abs(rb) else y_hi)
+
+            y_grid = np.linspace(y_lo, y_hi, 12)
+            r_vals = [res(float(y)) for y in y_grid]
+            roots = []
+            for i in range(len(y_grid) - 1):
+                if r_vals[i] * r_vals[i + 1] <= 0.0:
+                    roots.append(float(brentq(res, float(y_grid[i]), float(y_grid[i + 1]), xtol=1e-10, rtol=1e-11)))
+            if not roots:
+                y_fine = np.linspace(y_lo, y_hi, 121)
+                rf = [res(float(y)) for y in y_fine]
+                for i in range(len(y_fine) - 1):
+                    if rf[i] * rf[i + 1] <= 0.0:
+                        roots.append(float(brentq(res, float(y_fine[i]), float(y_fine[i + 1]), xtol=1e-10, rtol=1e-11)))
+            if not roots:
+                raise RuntimeError(f"beta_eq(Y_L={Y_L}) failed to find equilibrium root at nB={nB}, T={T}")
+
+            best = None
+            for yr in roots:
+                Ynu = Y_L - yr
+                mu_nu = solve_mu_for_n(T, Ynu * nB, 0.0, g=1.0)
+                mu_e = solve_mu_for_n(T, yr * nB, ME, g=2.0)
+                core = self._core_at_nB(nB, T, yr, compute_second=False)
+                Pe, ne, se, ee = fermion_thermo(T, mu_e, ME, 2.0)
+                Pnu, nnu, snu, enu = neutrino_thermo(T, mu_nu)
+                F_tot = core["F"] + (ee - T * se) + (enu - T * snu)
+                if best is None or F_tot < best[0]:
+                    best = (F_tot, yr)
+
+            YQ_b = best[1]
             Ynu_b = Y_L - YQ_b
             mu_nu = solve_mu_for_n(T, Ynu_b * nB, 0.0, g=1.0)
             mu_e = solve_mu_for_n(T, YQ_b * nB, ME, g=2.0)
@@ -699,7 +825,7 @@ class UnifiedLSEQHCEOS:
             Pnu, nnu, snu, enu = neutrino_thermo(T, mu_nu)
             Pg, sg, eg = photon_thermo(T)
             return dict(P=core["P"] + Pe + Pnu + Pg, eps=core["eps"] + ee + enu + eg,
-                        s=core["s"] + se + snu + sg, nB=nB, T=T, YQ=YQ_b, Ye=YQ_b, Ymu=0.0, Ynu=Ynu_b,
+                        s=core["s"] + se + snu + sg, nB=nB, T=T, YQ=YQ_b, Ye=ne / nB, Ymu=0.0, Ynu=nnu / nB,
                         mu_B=core["mu_B"], mu_Q=core["mu_Q"], mu_e=mu_e, mu_nu=mu_nu,
                         cs2=core.get("cs2", np.nan), C_V=core.get("C_V", np.nan),
                         mu_tilde=core["mu_tilde"], w_Q=core.get("w_Q", 0.0))
