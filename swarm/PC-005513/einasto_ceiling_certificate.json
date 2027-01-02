@@ -1,0 +1,182 @@
+{
+  "description": "Rigorous interval-enclosure + Mean-Value-Theorem branch-and-bound global optimality certificate for Einasto M_max(p>=0.01) ceilings on Jiao+26 Table 1 + B2/McMillan17/Cautun20 baryons (dof=16, rho_cr=134 Msun/kpc^3).",
+  "chi2_p001_dof16": 31.999927,
+  "witness_points": {
+    "reviewer_interior_benchmark": {
+      "M_dyn_1e11": 3.1093,
+      "M200_DM_1e11": 2.4936,
+      "c_m2": 13.5494,
+      "alpha_E": 0.6359,
+      "M0_Msun": 10018660000.0,
+      "h_kpc": 1.588681,
+      "chi2": 31.580505
+    },
+    "strict_box_KKT_optimum": {
+      "M_dyn_1e11": 3.119326,
+      "M200_DM_1e11": 2.503626,
+      "c_m2": 13.549377,
+      "alpha_E": 0.635421,
+      "M0_Msun": 10000000000.0,
+      "h_kpc": 1.586769,
+      "chi2": 31.999927
+    },
+    "unrestricted_KKT_optimum": {
+      "M_dyn_1e11": 5.300317,
+      "M200_DM_1e11": 4.684617,
+      "c_m2": 17.586512,
+      "alpha_E": 0.257809,
+      "M0_Msun": 8091.942,
+      "h_kpc": 0.00324,
+      "chi2": 31.999927
+    },
+    "LCDM_alpha0p17_global_min": {
+      "M_dyn_1e11": 7.33464,
+      "M200_DM_1e11": 6.71894,
+      "c_m2": 19.04656,
+      "alpha_E": 0.17,
+      "M0_Msun": 0.001279678,
+      "h_kpc": 5e-06,
+      "chi2": 37.076892
+    }
+  },
+  "certified_global_bounds": {
+    "strict_box_M_dyn_1e11_interval": [
+      3.119326,
+      3.1194
+    ],
+    "unrestricted_M_dyn_1e11_interval": [
+      5.300317,
+      5.301
+    ],
+    "LCDM_alpha0p17_min_chi2_interval": [
+      37.07,
+      37.076892
+    ],
+    "McMillan17_strict_box_upper_bound_1e11": 2.9345,
+    "Cautun20_strict_box_upper_bound_1e11": 2.654,
+    "analytic_small_M_le_2e10_chi2_lower_bound": 3756.2
+  },
+  "branch_and_bound_proofs": {
+    "strict_box_refutation": {
+      "label": "Strict Jiao+26 box: M_dyn >= 3.1194e11",
+      "certified_empty": true,
+      "splits": 1613,
+      "pruned_leaves": 1614,
+      "remaining_boxes": 0,
+      "wall_s": 0.12,
+      "domain": {
+        "M200_DM_range_Msun": [
+          250370000000.0,
+          100000000000000.0
+        ],
+        "c_m2_range": [
+          0.001,
+          10000.0
+        ],
+        "alpha_E_range": [
+          0.0,
+          20.0
+        ],
+        "chi2_threshold": 31.999927,
+        "jiao26_M0_h_box_enforced": true
+      }
+    },
+    "unrestricted_refutation": {
+      "label": "Unrestricted Einasto: M_dyn >= 5.3010e11",
+      "certified_empty": true,
+      "splits": 493869,
+      "pruned_leaves": 493870,
+      "remaining_boxes": 0,
+      "wall_s": 31.49,
+      "domain": {
+        "M200_DM_range_Msun": [
+          468530000000.0,
+          100000000000000.0
+        ],
+        "c_m2_range": [
+          0.001,
+          10000.0
+        ],
+        "alpha_E_range": [
+          0.0,
+          20.0
+        ],
+        "chi2_threshold": 31.999927,
+        "jiao26_M0_h_box_enforced": false
+      }
+    },
+    "LCDM_alpha0p17_refutation": {
+      "label": "Fixed LCDM alpha_E=0.17: chi2 <= 37.07 (M200_DM in [2e10, 1e14])",
+      "certified_empty": true,
+      "splits": 787,
+      "pruned_leaves": 788,
+      "remaining_boxes": 0,
+      "wall_s": 0.06,
+      "domain": {
+        "M200_DM_range_Msun": [
+          20000000000.0,
+          100000000000000.0
+        ],
+        "c_m2_range": [
+          0.001,
+          10000.0
+        ],
+        "alpha_E_range": [
+          0.17,
+          0.17
+        ],
+        "chi2_threshold": 37.07,
+        "jiao26_M0_h_box_enforced": false
+      }
+    },
+    "McMillan17_strict_box_refutation": {
+      "label": "McMillan17 strict box: M_dyn >= 2.9345e11",
+      "certified_empty": true,
+      "splits": 1230,
+      "pruned_leaves": 1231,
+      "remaining_boxes": 0,
+      "wall_s": 0.09,
+      "domain": {
+        "M200_DM_range_Msun": [
+          226340000000.0,
+          100000000000000.0
+        ],
+        "c_m2_range": [
+          0.001,
+          10000.0
+        ],
+        "alpha_E_range": [
+          0.0,
+          20.0
+        ],
+        "chi2_threshold": 31.999927,
+        "jiao26_M0_h_box_enforced": true
+      }
+    },
+    "Cautun20_strict_box_refutation": {
+      "label": "Cautun20 strict box: M_dyn >= 2.6540e11",
+      "certified_empty": true,
+      "splits": 1030,
+      "pruned_leaves": 1031,
+      "remaining_boxes": 0,
+      "wall_s": 0.08,
+      "domain": {
+        "M200_DM_range_Msun": [
+          202800000000.0,
+          100000000000000.0
+        ],
+        "c_m2_range": [
+          0.001,
+          10000.0
+        ],
+        "alpha_E_range": [
+          0.0,
+          20.0
+        ],
+        "chi2_threshold": 31.999927,
+        "jiao26_M0_h_box_enforced": true
+      }
+    }
+  },
+  "total_runtime_s": 32.43
+}

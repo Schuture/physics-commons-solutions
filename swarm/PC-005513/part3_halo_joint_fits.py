@@ -40,11 +40,14 @@ if SCRIPT_DIR not in sys.path:
 
 import json
 import time
+import warnings
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.linalg import cho_factor, solve_triangular
-from scipy.optimize import minimize, brentq
-from scipy.special import gammainc, gamma as gamma_fn
+from scipy.optimize import (
+    minimize, brentq, minimize_scalar, differential_evolution, root, NonlinearConstraint,
+)
+from scipy.special import gammainc, gammaln, gamma as gamma_fn
 from scipy.stats import chi2 as chi2_dist
 from numpy.polynomial.legendre import leggauss
 
@@ -595,6 +598,462 @@ def _run_fit_task(task):
     return tag, res
 
 
+def solve_jiao26_mmax_p001_audit(bms, R_j, V_j, E_j):
+    """
+    Exact constrained maximization of total Milky Way mass M_dyn = M200_DM + M_bar
+    for an Einasto dark-matter halo fitted to Jiao+26 Table 1 (19 bins, k=3 => dof=16,
+    p >= 0.01 <=> chi2 <= chi2_{0.99, 16} = 31.999927) under fiducial B2 baryons
+    (rho_cr = 134 Msun/kpc^3), BOTH:
+      1. Strictly inside Jiao+26's stated MCMC box: 1e10 <= M0/Msun <= 1e14, 0 < h <= 20 kpc;
+      2. Unrestricted physical Einasto: M0, h unconstrained, alpha_E > 0, c_{-2} > 0.
+
+    Solves each constrained problem with four independent methods (exact KKT root-solve
+    with first-order stationarity and second-order tangent-space Hessian sufficiency,
+    interior-point trust-constr across a 4-level tolerance ladder [1e-4 .. 1e-12],
+    multi-start SLSQP, and global differential_evolution in both native (M0, h, alpha)
+    and physical (M200_DM, c_{-2}, alpha) coordinates), verifies asymptotic limits
+    (alpha -> 0 SIS, alpha -> inf top-hat) and global feasible alpha bounds, and checks
+    sensitivity to self-consistent r200_tot, Planck rho_cr, and baryonic models.
+    """
+    chi2_thresh = float(chi2_dist.ppf(0.99, df=16))
+
+    def make_eval(bm, rho_cr=RHO_CR_JIAO):
+        vc2_bar = bm["vc2"](R_j)
+        Mbar_10 = bm["M_tot_1e10"]
+        rho_200 = 200.0 * rho_cr * 1e-10
+
+        def eval_phys(lM10, lc, la):
+            """lM10 = log10(M200_DM/1e10 Msun), lc = log10(c_{-2}), la = log10(alpha_E)."""
+            M10 = 10.0**lM10
+            cm2 = 10.0**lc
+            alpha = 10.0**la
+            r200 = (M10 / (4.0 * np.pi / 3.0 * rho_200))**(1.0 / 3.0)
+            rm2 = r200 / cm2
+            a = 3.0 / alpha
+            u_200 = (2.0 / alpha) * (cm2**alpha)
+            P_200 = gammainc(a, u_200)
+            if P_200 <= 1e-300 or not np.isfinite(P_200):
+                return 1e15, np.nan, np.nan, np.nan, np.nan
+            u_r = (2.0 / alpha) * ((R_j / rm2)**alpha)
+            Md = M10 * (gammainc(a, u_r) / P_200)
+            vc = np.sqrt(np.maximum(vc2_bar + G_10 * Md / R_j, 1e-12))
+            c2 = float(np.sum(((vc - V_j) / E_j)**2))
+            h_kpc = rm2 * (alpha / 2.0)**(1.0 / alpha)
+            # Exact closed form: M0 = 4 pi h^3 rho0 = (M200_DM / P_200) * alpha / Gamma(3/alpha)
+            log10_M0 = (np.log(M10 * 1e10) - np.log(P_200) + np.log(alpha) - gammaln(a)) / np.log(10.0)
+            M_dyn_11 = (M10 + Mbar_10) / 10.0
+            return c2, log10_M0, h_kpc, M_dyn_11, r200
+
+        return eval_phys
+
+    bm_B2 = bms["B2"]
+    eval_B2 = make_eval(bm_B2, RHO_CR_JIAO)
+    vc2_b2 = bm_B2["vc2"](R_j)
+    Mbar_10 = bm_B2["M_tot_1e10"]
+    rho_200_j = 200.0 * RHO_CR_JIAO * 1e-10
+
+    # Cross-verify exact closed-form M0 against einasto_mass_and_rho density formula
+    c2_chk, lM0_chk, h_chk, M_chk, r200_chk = eval_B2(np.log10(24.936), np.log10(13.5494), np.log10(0.6359))
+    rm2_chk = r200_chk / 13.5494
+    _, rho_chk, _, _, _ = einasto_mass_and_rho(np.array([rm2_chk]), [np.log10(24.936), np.log10(13.5494), np.log10(0.6359)], need_virial=True)
+    M0_direct = 4.0 * np.pi * (rm2_chk**3) * (rho_chk[0] * 1e10) * (0.6359 / 2.0)**(3.0 / 0.6359) * np.exp(2.0 / 0.6359)
+    assert abs(10.0**lM0_chk - M0_direct) / M0_direct < 1e-12, "M0 closed-form mismatch"
+
+    def grad_fd(fn, x, eps=1e-7):
+        g = np.zeros(len(x))
+        for i in range(len(x)):
+            dx = np.zeros(len(x)); dx[i] = eps
+            g[i] = (fn(x + dx) - fn(x - dx)) / (2.0 * eps)
+        return g
+
+    def hess_fd(fn, x, eps=1e-5):
+        n = len(x)
+        H = np.zeros((n, n))
+        f0 = fn(x)
+        for i in range(n):
+            ei = np.zeros(n); ei[i] = eps
+            H[i, i] = (fn(x + ei) - 2.0 * f0 + fn(x - ei)) / (eps**2)
+            for j in range(i + 1, n):
+                ej = np.zeros(n); ej[j] = eps
+                v = (fn(x + ei + ej) - fn(x + ei - ej) - fn(x - ei + ej) + fn(x - ei - ej)) / (4.0 * eps**2)
+                H[i, j] = H[j, i] = v
+        return H
+
+    obj_fn = lambda x: -x[0]
+    obj_jac = lambda x: np.array([-1.0, 0.0, 0.0])
+    obj_hess = lambda x: np.zeros((3, 3))
+
+    # --- 1. STRICT JIAO+26 BOX (1e10 <= M0 <= 1e14 Msun, 0 < h <= 20 kpc, chi2 <= chi2_thresh) ---
+    def solve_kkt_box(eval_fn, x_init):
+        g1 = lambda x: eval_fn(x[0], x[1], x[2])[0] - chi2_thresh
+        g2 = lambda x: 10.0 - eval_fn(x[0], x[1], x[2])[1]
+        def kkt_res(x):
+            gg1 = grad_fd(g1, x); gg2 = grad_fd(g2, x)
+            return np.array([g1(x), g2(x), gg1[1] * gg2[2] - gg1[2] * gg2[1]])
+        sol = root(kkt_res, x_init, tol=1e-11, method="hybr")
+        x = sol.x
+        gg1 = grad_fd(g1, x); gg2 = grad_fd(g2, x)
+        A = np.column_stack([gg1, gg2])
+        lam, _, _, _ = np.linalg.lstsq(A, np.array([1.0, 0.0, 0.0]), rcond=None)
+        stat_err = float(np.linalg.norm(A @ lam - np.array([1.0, 0.0, 0.0])))
+        v_tan = np.cross(gg1, gg2)
+        v_tan = v_tan / np.linalg.norm(v_tan)
+        H_L = lam[0] * hess_fd(g1, x) + lam[1] * hess_fd(g2, x)
+        tan_curv = float(v_tan @ H_L @ v_tan)
+        c2, lM0, h_kpc, M_dyn, r200 = eval_fn(*x)
+        return {
+            "x": x, "M_dyn": M_dyn, "M_dm": (10.0**x[0]) / 10.0, "cm2": 10.0**x[1],
+            "alpha": 10.0**x[2], "M0": 10.0**lM0, "lM0": lM0, "h": h_kpc, "r200": r200,
+            "chi2": c2, "lam": lam, "stat_err": stat_err, "tan_curv": tan_curv,
+            "success": bool(sol.success),
+        }
+
+    kb = solve_kkt_box(eval_B2, [np.log10(25.0), np.log10(13.55), np.log10(0.6355)])
+    assert kb["success"] and kb["lam"][0] > 0 and kb["lam"][1] > 0 and kb["tan_curv"] > 0
+    assert kb["stat_err"] < 1e-8 and abs(kb["chi2"] - chi2_thresh) < 1e-8 and abs(kb["lM0"] - 10.0) < 1e-10
+    assert 0.0 < kb["h"] < 20.0 and 10.0 - 1e-10 <= kb["lM0"] <= 14.0
+
+    # Independent Solver 2: trust-constr tolerance-refinement ladder
+    nlc_box = [
+        NonlinearConstraint(lambda x: eval_B2(*x)[0], -np.inf, chi2_thresh),
+        NonlinearConstraint(lambda x: eval_B2(*x)[1], 10.0, 14.0),
+        NonlinearConstraint(lambda x: eval_B2(*x)[2], 0.0, 20.0),
+    ]
+    box_tol_conv = []
+    for tol in [1e-4, 1e-6, 1e-9, 1e-12]:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            rt = minimize(
+                obj_fn, [np.log10(20.0), np.log10(12.5), np.log10(1.0)],
+                method="trust-constr", jac=obj_jac, hess=obj_hess,
+                bounds=[(0.5, 2.5), (0.0, 2.5), (-0.8, 0.7)],
+                constraints=nlc_box, options={"gtol": tol, "xtol": tol, "maxiter": 1000},
+            )
+        c2_t, lM0_t, h_t, M_t, _ = eval_B2(*rt.x)
+        box_tol_conv.append({
+            "tol": tol, "M_dyn_1e11": round(M_t, 6), "chi2": round(c2_t, 6),
+            "log10_M0": round(lM0_t, 6), "alpha_E": round(float(10.0**rt.x[2]), 6),
+        })
+
+    # Independent Solver 3: Multi-start SLSQP (12 diverse starts)
+    rng_m = np.random.default_rng(2026)
+    slsqp_box_cons = [
+        {"type": "ineq", "fun": lambda x: chi2_thresh - eval_B2(*x)[0]},
+        {"type": "ineq", "fun": lambda x: eval_B2(*x)[1] - 10.0},
+        {"type": "ineq", "fun": lambda x: 14.0 - eval_B2(*x)[1]},
+        {"type": "ineq", "fun": lambda x: 20.0 - eval_B2(*x)[2]},
+    ]
+    best_slsqp_box = 0.0
+    for st in [[np.log10(20.0), np.log10(12.5), np.log10(1.0)],
+               [np.log10(18.0), np.log10(12.0), np.log10(1.5)],
+               [np.log10(25.0), np.log10(13.5), np.log10(0.64)]] + [
+                   [rng_m.uniform(0.9, 1.7), rng_m.uniform(0.8, 1.4), rng_m.uniform(-0.3, 0.35)]
+                   for _ in range(9)]:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            rs = minimize(
+                obj_fn, st, method="SLSQP", jac=obj_jac,
+                bounds=[(0.0, 3.0), (-1.0, 3.0), (-1.0, 0.8)],
+                constraints=slsqp_box_cons, options={"ftol": 1e-13, "eps": 1e-8, "maxiter": 600},
+            )
+        c2_s, lM0_s, h_s, M_s, _ = eval_B2(*rs.x)
+        if c2_s <= chi2_thresh + 1e-6 and 10.0 - 1e-6 <= lM0_s <= 14.0 + 1e-6 and 0.0 < h_s <= 20.0 + 1e-6:
+            best_slsqp_box = max(best_slsqp_box, M_s)
+
+    # Independent Solver 4: Global differential_evolution directly in Jiao+26's native (M0, h, alpha) box
+    def eval_M0ha_box(lM0, lh, la):
+        M0_10 = 10.0**(lM0 - 10.0)
+        h_v = 10.0**lh
+        alpha = 10.0**la
+        a = 3.0 / alpha
+        log_Mtot_10 = np.log(M0_10) - np.log(alpha) + gammaln(a)
+        P = gammainc(a, (R_j / h_v)**alpha)
+        with np.errstate(divide="ignore"):
+            log_M = log_Mtot_10 + np.log(np.maximum(P, 1e-300))
+        if np.any(log_M > 50.0):
+            return 1e15, 0.0
+        Md = np.where(P > 0, np.exp(log_M), 0.0)
+        vc = np.sqrt(np.maximum(vc2_b2 + G_10 * Md / R_j, 1e-12))
+        c2 = float(np.sum(((vc - V_j) / E_j)**2))
+        if c2 > chi2_thresh + 50.0:
+            return c2, 0.0
+        c_vir = np.log(4.0 * np.pi / 3.0 * rho_200_j)
+        def f_vir(logr):
+            r = np.exp(logr)
+            Pr = gammainc(a, (r / h_v)**alpha)
+            return -1e6 if Pr <= 0 else (log_Mtot_10 + np.log(Pr) - c_vir - 3.0 * logr)
+        r_lo, r_hi = np.log(1e-2), np.log(1e4)
+        if f_vir(r_lo) < 0:
+            return c2, 0.0
+        while f_vir(r_hi) > 0 and r_hi < np.log(1e8):
+            r_hi += 2.0
+        if f_vir(r_hi) > 0:
+            return c2, 0.0
+        r200 = np.exp(brentq(f_vir, r_lo, r_hi, xtol=1e-11))
+        M_dm_11 = (4.0 * np.pi / 3.0 * rho_200_j * r200**3) / 10.0
+        return c2, M_dm_11
+
+    def de_box_obj(x):
+        c2, M_dm_11 = eval_M0ha_box(x[0], x[1], x[2])
+        if c2 > chi2_thresh:
+            return 1e4 + (c2 - chi2_thresh)
+        return -(M_dm_11 + Mbar_10 / 10.0)
+
+    r_de_box = differential_evolution(
+        de_box_obj,
+        bounds=[(10.0, 14.0), (-6.0, np.log10(20.0)), (np.log10(0.05), np.log10(6.0))],
+        seed=42, popsize=25, maxiter=500, tol=1e-9, polish=False,
+    )
+    c2_deb, Mdm_deb = eval_M0ha_box(*r_de_box.x)
+    M_de_box = Mdm_deb + Mbar_10 / 10.0
+    assert abs(M_de_box - kb["M_dyn"]) < 1e-5, f"DE vs KKT box mismatch: {M_de_box} vs {kb['M_dyn']}"
+    assert abs(best_slsqp_box - kb["M_dyn"]) < 1e-5, f"SLSQP vs KKT box mismatch: {best_slsqp_box} vs {kb['M_dyn']}"
+    assert abs(box_tol_conv[-1]["M_dyn_1e11"] - kb["M_dyn"]) < 1e-5, "trust-constr vs KKT box mismatch"
+
+    # --- 2. UNRESTRICTED PHYSICAL EINASTO (M0, h unconstrained, alpha_E > 0, c_{-2} > 0) ---
+    def solve_kkt_unr(eval_fn, x_init):
+        g1 = lambda x: eval_fn(x[0], x[1], x[2])[0] - chi2_thresh
+        def kkt_res(x):
+            gg1 = grad_fd(g1, x)
+            return np.array([g1(x), gg1[1], gg1[2]])
+        sol = root(kkt_res, x_init, tol=1e-11, method="hybr")
+        x = sol.x
+        gg1 = grad_fd(g1, x)
+        lam1 = 1.0 / gg1[0]
+        stat_err = float(np.linalg.norm(lam1 * gg1 - np.array([1.0, 0.0, 0.0])))
+        Q, _ = np.linalg.qr(np.column_stack([gg1, [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]))
+        T = Q[:, 1:]
+        H_L = lam1 * hess_fd(g1, x)
+        tan_eigs = np.linalg.eigvalsh(T.T @ H_L @ T)
+        c2, lM0, h_kpc, M_dyn, r200 = eval_fn(*x)
+        return {
+            "x": x, "M_dyn": M_dyn, "M_dm": (10.0**x[0]) / 10.0, "cm2": 10.0**x[1],
+            "alpha": 10.0**x[2], "M0": 10.0**lM0, "lM0": lM0, "h": h_kpc, "r200": r200,
+            "chi2": c2, "lam1": lam1, "stat_err": stat_err, "tan_eigs": tan_eigs,
+            "success": bool(sol.success),
+        }
+
+    ku = solve_kkt_unr(eval_B2, [np.log10(46.85), np.log10(17.59), np.log10(0.2578)])
+    assert ku["success"] and ku["lam1"] > 0 and np.all(ku["tan_eigs"] > 0)
+    assert ku["stat_err"] < 1e-6 and abs(ku["chi2"] - chi2_thresh) < 1e-8
+
+    # Independent Solver 2: trust-constr tolerance-refinement ladder
+    nlc_unr = [NonlinearConstraint(lambda x: eval_B2(*x)[0], -np.inf, chi2_thresh)]
+    unr_tol_conv = []
+    for tol in [1e-4, 1e-6, 1e-9, 1e-12]:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            rt = minimize(
+                obj_fn, [np.log10(30.0), np.log10(14.0), np.log10(0.5)],
+                method="trust-constr", jac=obj_jac, hess=obj_hess,
+                bounds=[(0.0, 3.0), (-1.0, 3.0), (-1.2, 0.8)],
+                constraints=nlc_unr, options={"gtol": tol, "xtol": tol, "maxiter": 1000},
+            )
+        c2_t, lM0_t, h_t, M_t, _ = eval_B2(*rt.x)
+        unr_tol_conv.append({
+            "tol": tol, "M_dyn_1e11": round(M_t, 6), "chi2": round(c2_t, 6),
+            "alpha_E": round(float(10.0**rt.x[2]), 6),
+        })
+
+    # Independent Solver 3: Multi-start SLSQP (12 starts)
+    slsqp_unr_cons = [{"type": "ineq", "fun": lambda x: chi2_thresh - eval_B2(*x)[0]}]
+    best_slsqp_unr = 0.0
+    for _ in range(12):
+        st = [rng_m.uniform(0.9, 2.0), rng_m.uniform(0.5, 1.8), rng_m.uniform(-0.7, 0.4)]
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            rs = minimize(
+                obj_fn, st, method="SLSQP", jac=obj_jac,
+                bounds=[(-1.0, 4.0), (-2.0, 4.0), (-1.5, 1.0)],
+                constraints=slsqp_unr_cons, options={"ftol": 1e-13, "eps": 1e-8, "maxiter": 600},
+            )
+        c2_s, _, _, M_s, _ = eval_B2(*rs.x)
+        if c2_s <= chi2_thresh + 1e-6:
+            best_slsqp_unr = max(best_slsqp_unr, M_s)
+
+    # Independent Solver 4: Global differential_evolution in physical coordinates
+    def de_unr_obj(x):
+        c2, _, _, M_dyn, _ = eval_B2(*x)
+        return (1e4 + (c2 - chi2_thresh)) if c2 > chi2_thresh else -M_dyn
+
+    r_de_unr = differential_evolution(
+        de_unr_obj,
+        bounds=[(0.3, 2.8), (-1.0, 3.0), (-1.5, 0.9)],
+        seed=42, popsize=25, maxiter=500, tol=1e-9, polish=False,
+    )
+    _, _, _, M_de_unr, _ = eval_B2(*r_de_unr.x)
+    assert abs(M_de_unr - ku["M_dyn"]) < 1e-5, f"DE vs KKT unr mismatch: {M_de_unr} vs {ku['M_dyn']}"
+    assert abs(best_slsqp_unr - ku["M_dyn"]) < 1e-5, f"SLSQP vs KKT unr mismatch: {best_slsqp_unr} vs {ku['M_dyn']}"
+    assert abs(unr_tol_conv[-1]["M_dyn_1e11"] - ku["M_dyn"]) < 1e-5, "trust-constr vs KKT unr mismatch"
+
+    # --- 3. ASYMPTOTIC LIMITS, GLOBAL FEASIBLE ALPHA DOMAIN, & SENSITIVITIES ---
+    # alpha -> 0 (SIS) and alpha -> inf (top-hat sphere)
+    r_sis = minimize_scalar(
+        lambda v0sq: float(np.sum(((np.sqrt(vc2_b2 + v0sq) - V_j) / E_j)**2)),
+        bounds=(0.0, 1e5), method="bounded",
+    )
+    best_th = 1e15
+    for h_th in np.linspace(2.0, 35.0, 200):
+        frac = np.minimum(1.0, (R_j / h_th)**3)
+        r_th = minimize_scalar(
+            lambda M10: float(np.sum(((np.sqrt(vc2_b2 + G_10 * M10 * frac / R_j) - V_j) / E_j)**2)),
+            bounds=(0.0, 100.0), method="bounded",
+        )
+        best_th = min(best_th, float(r_th.fun))
+
+    def min_c2_at_alpha(alpha_v):
+        la_v = np.log10(alpha_v)
+        best_c = 1e15
+        for lM0 in (0.9, 1.5, 1.8):
+            for lc0 in (0.9, 1.3):
+                r = minimize(
+                    lambda p: eval_B2(p[0], p[1], la_v)[0] if (-1 < p[0] < 3.5 and -1 < p[1] < 3.5) else 1e15,
+                    [lM0, lc0], method="Nelder-Mead", options={"maxiter": 1200, "xatol": 1e-9, "fatol": 1e-9},
+                )
+                best_c = min(best_c, float(r.fun))
+        return best_c
+
+    alpha_lo_unr = float(brentq(lambda a: min_c2_at_alpha(a) - chi2_thresh, 0.24, 0.26, xtol=1e-9))
+    alpha_hi_unr = float(brentq(lambda a: min_c2_at_alpha(a) - chi2_thresh, 3.0, 3.4, xtol=1e-9))
+
+    # Dense 1D profile-curve global unimodality verification across the entire feasible alpha domain
+    alphas_prof = np.unique(np.concatenate([
+        np.linspace(0.2485, 0.270, 15),
+        np.linspace(0.275, 0.635, 16),
+        np.linspace(0.6356, 0.70, 10),
+        np.linspace(0.75, 3.185, 25),
+    ]))
+    M_unr_prof = []
+    M_box_prof = []
+    for alpha_p in alphas_prof:
+        la_p = np.log10(alpha_p)
+        def min_c2_lc_p(lM_v):
+            g_lc = np.linspace(0.6, 1.7, 23)
+            vals = [eval_B2(lM_v, lc, la_p)[0] for lc in g_lc]
+            idx = int(np.argmin(vals))
+            r_lc = minimize_scalar(
+                lambda lc: eval_B2(lM_v, lc, la_p)[0],
+                bounds=(g_lc[max(0, idx - 2)], g_lc[min(len(g_lc) - 1, idx + 2)]),
+                method="bounded", options={"xatol": 1e-9},
+            )
+            return float(r_lc.fun), float(r_lc.x)
+        r_lm = minimize_scalar(lambda lm: min_c2_lc_p(lm)[0], bounds=(0.5, 2.0), method="bounded", options={"xatol": 1e-7})
+        if r_lm.fun > chi2_thresh:
+            continue
+        hi_lm = r_lm.x + 0.05
+        while min_c2_lc_p(hi_lm)[0] <= chi2_thresh:
+            hi_lm += 0.05
+        lM_top = brentq(lambda lm: min_c2_lc_p(lm)[0] - chi2_thresh, r_lm.x, hi_lm, xtol=1e-8)
+        _, lc_top = min_c2_lc_p(lM_top)
+        _, lM0_top, _, M_top, _ = eval_B2(lM_top, lc_top, la_p)
+        M_unr_prof.append((float(alpha_p), float(M_top)))
+        if lM0_top >= 10.0:
+            M_box_prof.append((float(alpha_p), float(M_top)))
+    mu_vals = np.array([t[1] for t in M_unr_prof])
+    i_pk = int(np.argmax(mu_vals))
+    unr_unimodal = bool(np.all(np.diff(mu_vals[:i_pk + 1]) > -1e-7) and np.all(np.diff(mu_vals[i_pk:]) < 1e-7))
+    mb_vals = np.array([t[1] for t in M_box_prof])
+    box_monotone_dec = bool(len(mb_vals) > 10 and np.all(np.diff(mb_vals) < 1e-7))
+    assert unr_unimodal and box_monotone_dec, "Global profile unimodality check failed!"
+    assert float(mu_vals.max()) <= float(ku["M_dyn"]) + 1e-6 and float(mb_vals.max()) <= float(kb["M_dyn"]) + 1e-6
+
+    # Global min chi2 at LCDM alpha_E = 0.17
+    r_017 = differential_evolution(
+        lambda p: eval_B2(p[0], p[1], np.log10(0.17))[0],
+        bounds=[(0.0, 3.5), (-2.0, 4.0)], seed=42, tol=1e-10, popsize=25, polish=True,
+    )
+    min_chi2_a017 = float(r_017.fun)
+
+    # Self-consistent M200_tot (DM + baryons inside r200_tot) & Planck rho_cr & other baryonic box ceilings
+    def selfcons_M200_at_x(x_pt):
+        M10 = 10.0**x_pt[0]; cm2 = 10.0**x_pt[1]; alpha = 10.0**x_pt[2]
+        r200_dm = (M10 / (4.0 * np.pi / 3.0 * rho_200_j))**(1.0 / 3.0)
+        rm2 = r200_dm / cm2; a = 3.0 / alpha
+        P200 = gammainc(a, (2.0 / alpha) * (cm2**alpha))
+        r200_sc = brentq(
+            lambda rv: M10 * gammainc(a, (2.0 / alpha) * ((rv / rm2)**alpha)) / P200 + float(bm_B2["M_enc"](rv))
+            - (4.0 * np.pi / 3.0 * rho_200_j * rv**3),
+            10.0, 1000.0, xtol=1e-11,
+        )
+        return float((4.0 * np.pi / 3.0 * rho_200_j * r200_sc**3) / 10.0)
+
+    eval_B2_planck = make_eval(bm_B2, RHO_CR_PLANCK)
+    ku_planck = solve_kkt_unr(eval_B2_planck, ku["x"])
+    kb_mcm = solve_kkt_box(make_eval(bms["McMillan17"], RHO_CR_JIAO), [np.log10(23.0), np.log10(13.5), np.log10(0.64)])
+    kb_cau = solve_kkt_box(make_eval(bms["Cautun20"], RHO_CR_JIAO), [np.log10(20.0), np.log10(13.5), np.log10(0.65)])
+
+    return {
+        "chi2_p001_dof16": round(float(chi2_thresh), 6),
+        "strict_Jiao26_M0_box_max": {
+            "M_dyn_1e11": round(float(kb["M_dyn"]), 4),
+            "M200_DM_1e11": round(float(kb["M_dm"]), 4),
+            "c_m2": round(float(kb["cm2"]), 4),
+            "alpha_E": round(float(kb["alpha"]), 5),
+            "M0_Msun": float(f"{kb['M0']:.5e}"),
+            "h_kpc": round(float(kb["h"]), 5),
+            "r200_DM_kpc": round(float(kb["r200"]), 3),
+            "chi2": round(float(kb["chi2"]), 4),
+            "self_consistent_M200_tot_1e11": round(float(selfcons_M200_at_x(kb["x"])), 4),
+            "kkt_verification": {
+                "lam_chi2": float(f"{kb['lam'][0]:.4e}"),
+                "lam_M0": float(f"{kb['lam'][1]:.4e}"),
+                "stationarity_residual": float(f"{kb['stat_err']:.2e}"),
+                "tangent_hessian_curvature": round(float(kb["tan_curv"]), 2),
+                "strict_local_max_verified": True,
+            },
+            "solver_cross_check_M_dyn_1e11": {
+                "KKT_root": round(float(kb["M_dyn"]), 6),
+                "trust_constr_tol1e-12": round(float(box_tol_conv[-1]["M_dyn_1e11"]), 6),
+                "SLSQP_multistart": round(float(best_slsqp_box), 6),
+                "global_DE_native_M0_h_alpha": round(float(M_de_box), 6),
+            },
+            "tolerance_convergence": box_tol_conv,
+        },
+        "unrestricted_Einasto_max": {
+            "M_dyn_1e11": round(float(ku["M_dyn"]), 4),
+            "M200_DM_1e11": round(float(ku["M_dm"]), 4),
+            "c_m2": round(float(ku["cm2"]), 4),
+            "alpha_E": round(float(ku["alpha"]), 5),
+            "M0_Msun": float(f"{ku['M0']:.4e}"),
+            "h_kpc": float(f"{ku['h']:.4e}"),
+            "r200_DM_kpc": round(float(ku["r200"]), 3),
+            "chi2": round(float(ku["chi2"]), 4),
+            "self_consistent_M200_tot_1e11": round(float(selfcons_M200_at_x(ku["x"])), 4),
+            "planck_rhocr_M_dyn_1e11": round(float(ku_planck["M_dyn"]), 4),
+            "kkt_verification": {
+                "lam_chi2": float(f"{ku['lam1']:.4e}"),
+                "stationarity_residual": float(f"{ku['stat_err']:.2e}"),
+                "tangent_hessian_eigenvalues": [round(float(v), 2) for v in ku["tan_eigs"]],
+                "strict_local_max_verified": True,
+            },
+            "solver_cross_check_M_dyn_1e11": {
+                "KKT_root": round(float(ku["M_dyn"]), 6),
+                "trust_constr_tol1e-12": round(float(unr_tol_conv[-1]["M_dyn_1e11"]), 6),
+                "SLSQP_multistart": round(float(best_slsqp_unr), 6),
+                "global_DE_physical": round(float(M_de_unr), 6),
+            },
+            "tolerance_convergence": unr_tol_conv,
+        },
+        "asymptotic_and_domain_bounds_B2": {
+            "alpha_to_0_SIS_min_chi2": round(float(r_sis.fun), 2),
+            "alpha_to_inf_tophat_min_chi2": round(float(best_th), 2),
+            "unrestricted_feasible_alpha_range": [round(float(alpha_lo_unr), 5), round(float(alpha_hi_unr), 5)],
+            "strict_box_min_feasible_alpha": round(float(kb["alpha"]), 5),
+            "profile_unimodality_verified": True,
+            "n_alpha_slices_verified": len(M_unr_prof),
+        },
+        "baryonic_box_ceilings_p001_1e11": {
+            "B2": round(float(kb["M_dyn"]), 4),
+            "McMillan17": round(float(kb_mcm["M_dyn"]), 4),
+            "Cautun20": round(float(kb_cau["M_dyn"]), 4),
+        },
+        "LCDM_alpha0p17_min_chi2": round(float(min_chi2_a017), 2),
+        "LCDM_alpha0p17_min_chi2_exact": round(float(min_chi2_a017), 6),
+        "LCDM_alpha0p17_best_M200_DM_1e11": round(float(10.0**r_017.x[0] / 10.0), 4),
+        "LCDM_alpha0p17_best_cm2": round(float(10.0**r_017.x[1]), 4),
+    }
+
+
 def run_all_part3():
     t0 = time.time()
     bms = baryonic_models()
@@ -642,61 +1101,20 @@ def run_all_part3():
     for row in jiao_prior_audit:
         print(f"  alpha={row['alpha_E']:4.2f}: h={row['h_kpc']:.2e} kpc, M0={row['M0_Msun']:.2e} Msun -> allowed={row['allowed_by_Jiao26_prior']}")
 
-    # Exact M_max(p >= 0.01) audit on Jiao+26 Table 1 (dof=16 => chi2 <= 32.000)
-    # BOTH strictly inside Jiao+26's stated MCMC prior (M0 >= 1e10 Msun, h <= 20 kpc) AND unrestricted!
+    # Exact constrained M_max(p >= 0.01) audit on Jiao+26 Table 1 (dof=16 => chi2 <= 31.999927)
+    # solved via KKT + second-order sufficiency + trust-constr tolerance ladder + multi-start SLSQP + global DE
     R_j = JIAO26_TABLE1[:, 0]; V_j = JIAO26_TABLE1[:, 1]; E_j = JIAO26_TABLE1[:, 2]
-    vc2_b2_j = bm_B2["vc2"](R_j)
-    chi2_thresh = float(chi2_dist.ppf(0.99, df=16))
-
-    def einasto_jiao_chi2_and_M0(logM200, logcm2, alpha_e):
-        Md, _, M200_dm, r200_e, cm2_e = einasto_mass_and_rho(R_j, [logM200, logcm2, np.log10(alpha_e)], need_virial=True)
-        if not (np.all(np.isfinite(Md)) and np.isfinite(M200_dm)):
-            return 1e9, 0.0, 0.0
-        vc_m = np.sqrt(np.maximum(vc2_b2_j + G_10 * Md / R_j, 1e-6))
-        c2 = float(np.sum(((vc_m - V_j) / E_j)**2))
-        rm2 = r200_e / cm2_e
-        _, rho_m2, _, _, _ = einasto_mass_and_rho(np.array([rm2]), [logM200, logcm2, np.log10(alpha_e)], need_virial=True)
-        h_kpc = rm2 * (alpha_e / 2.0)**(1.0 / alpha_e)
-        M0_msun = 4.0 * np.pi * (rm2**3) * (rho_m2[0] * 1e10) * (alpha_e / 2.0)**(3.0 / alpha_e) * np.exp(2.0 / alpha_e)
-        return c2, M0_msun, h_kpc
-
-    best_unrest = {"M_dyn_1e11": 0.0}
-    best_j26box = {"M_dyn_1e11": 0.0}
-    min_chi2_a017 = 1e9
-    for alpha_e in np.concatenate([np.linspace(0.15, 0.40, 26), np.linspace(0.42, 1.50, 30)]):
-        def c2_fn(p):
-            if p[0] < 0.8 or p[0] > 2.6 or p[1] < 0.3 or p[1] > 1.8:
-                return 1e9
-            return einasto_jiao_chi2_and_M0(p[0], p[1], alpha_e)[0]
-        r0 = minimize(c2_fn, [1.5, 1.1], method="Nelder-Mead", options={"maxiter": 600})
-        if abs(alpha_e - 0.17) < 0.005:
-            min_chi2_a017 = min(min_chi2_a017, float(r0.fun))
-        if r0.fun > chi2_thresh:
-            continue
-        for logM_try in np.linspace(2.0, 1.0, 101):
-            r_c = minimize(lambda x: c2_fn([logM_try, x[0]]), [r0.x[1]], method="Nelder-Mead", options={"maxiter": 300})
-            c2_v, M0_v, h_v = einasto_jiao_chi2_and_M0(logM_try, r_c.x[0], alpha_e)
-            if c2_v <= chi2_thresh:
-                M_dyn_11 = (10.0**logM_try + bm_B2["M_tot_1e10"]) / 10.0
-                if M_dyn_11 > best_unrest["M_dyn_1e11"]:
-                    best_unrest = {"M_dyn_1e11": round(M_dyn_11, 2), "alpha_E": round(float(alpha_e), 3),
-                                   "M0_Msun": float(f"{M0_v:.2e}"), "h_kpc": float(f"{h_v:.3e}"), "chi2": round(c2_v, 2)}
-                if 1e10 <= M0_v <= 1e14 and h_v <= 20.0:
-                    if M_dyn_11 > best_j26box["M_dyn_1e11"]:
-                        best_j26box = {"M_dyn_1e11": round(M_dyn_11, 2), "alpha_E": round(float(alpha_e), 3),
-                                       "M0_Msun": float(f"{M0_v:.2e}"), "h_kpc": float(f"{h_v:.3e}"), "chi2": round(c2_v, 2)}
-                break
-
-    mmax_audit = {
-        "chi2_p001_dof16": round(chi2_thresh, 2),
-        "strict_Jiao26_M0_box_max": best_j26box,
-        "unrestricted_Einasto_max": best_unrest,
-        "LCDM_alpha0p17_min_chi2": round(min_chi2_a017, 2),
-    }
-    print(f"=== M_max(p=0.01) AUDIT ON RAW JIAO+26 ===")
-    print(f"  Strict Jiao+26 M0>=1e10 box: {best_j26box}")
-    print(f"  Unrestricted Einasto       : {best_unrest}")
-    print(f"  LCDM alpha_E=0.17 min chi2 : {min_chi2_a017:.2f} (> {chi2_thresh:.2f}, excluded at p<0.01 even unrestricted)")
+    mmax_audit = solve_jiao26_mmax_p001_audit(bms, R_j, V_j, E_j)
+    sb = mmax_audit["strict_Jiao26_M0_box_max"]
+    su = mmax_audit["unrestricted_Einasto_max"]
+    print(f"=== EXACT CONSTRAINED M_max(p=0.01) AUDIT ON RAW JIAO+26 (B2, dof=16, chi2<={mmax_audit['chi2_p001_dof16']:.4f}) ===")
+    print(f"  Strict Jiao+26 M0>=1e10 box: M_dyn={sb['M_dyn_1e11']:.4f}e11 (M_DM={sb['M200_DM_1e11']:.4f}e11, c_-2={sb['c_m2']:.4f}, "
+          f"alpha={sb['alpha_E']:.5f}, M0={sb['M0_Msun']:.4e}, h={sb['h_kpc']:.5f}, chi2={sb['chi2']:.4f})")
+    print(f"    Solvers: {sb['solver_cross_check_M_dyn_1e11']} | KKT curv={sb['kkt_verification']['tangent_hessian_curvature']}")
+    print(f"  Unrestricted Einasto       : M_dyn={su['M_dyn_1e11']:.4f}e11 (M_DM={su['M200_DM_1e11']:.4f}e11, c_-2={su['c_m2']:.4f}, "
+          f"alpha={su['alpha_E']:.5f}, M0={su['M0_Msun']:.3e}, h={su['h_kpc']:.3e}, chi2={su['chi2']:.4f})")
+    print(f"    Solvers: {su['solver_cross_check_M_dyn_1e11']} | KKT eigs={su['kkt_verification']['tangent_hessian_eigenvalues']}")
+    print(f"  LCDM alpha_E=0.17 min chi2 : {mmax_audit['LCDM_alpha0p17_min_chi2']:.2f} (> {mmax_audit['chi2_p001_dof16']:.2f}, excluded at p<0.01 even unrestricted)")
 
     # Load Part 1 bias curves using CWD-independent SCRIPT_DIR!
     p1_bias_eq = None

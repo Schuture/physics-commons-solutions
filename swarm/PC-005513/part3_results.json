@@ -2179,22 +2179,134 @@
     }
   ],
   "jiao26_mmax_p001_audit": {
-    "chi2_p001_dof16": 32.0,
+    "chi2_p001_dof16": 31.999927,
     "strict_Jiao26_M0_box_max": {
-      "M_dyn_1e11": 3.07,
-      "alpha_E": 0.643,
-      "M0_Msun": 10800000000.0,
-      "h_kpc": 1.64,
-      "chi2": 30.6
+      "M_dyn_1e11": 3.1193,
+      "M200_DM_1e11": 2.5036,
+      "c_m2": 13.5494,
+      "alpha_E": 0.63542,
+      "M0_Msun": 10000000000.0,
+      "h_kpc": 1.58677,
+      "r200_DM_kpc": 130.652,
+      "chi2": 31.9999,
+      "self_consistent_M200_tot_1e11": 3.1177,
+      "kkt_verification": {
+        "lam_chi2": 0.0038198,
+        "lam_M0": 0.094552,
+        "stationarity_residual": 5.12e-10,
+        "tangent_hessian_curvature": 304.54,
+        "strict_local_max_verified": true
+      },
+      "solver_cross_check_M_dyn_1e11": {
+        "KKT_root": 3.119326,
+        "trust_constr_tol1e-12": 3.119326,
+        "SLSQP_multistart": 3.119326,
+        "global_DE_native_M0_h_alpha": 3.119326
+      },
+      "tolerance_convergence": [
+        {
+          "tol": 0.0001,
+          "M_dyn_1e11": 3.072748,
+          "chi2": 31.046585,
+          "log10_M0": 10.04769,
+          "alpha_E": 0.646111
+        },
+        {
+          "tol": 1e-06,
+          "M_dyn_1e11": 3.117433,
+          "chi2": 31.963529,
+          "log10_M0": 10.002004,
+          "alpha_E": 0.635859
+        },
+        {
+          "tol": 1e-09,
+          "M_dyn_1e11": 3.119326,
+          "chi2": 31.999927,
+          "log10_M0": 10.0,
+          "alpha_E": 0.635421
+        },
+        {
+          "tol": 1e-12,
+          "M_dyn_1e11": 3.119326,
+          "chi2": 31.999927,
+          "log10_M0": 10.0,
+          "alpha_E": 0.635421
+        }
+      ]
     },
     "unrestricted_Einasto_max": {
-      "M_dyn_1e11": 5.29,
-      "alpha_E": 0.26,
-      "M0_Msun": 10300.0,
-      "h_kpc": 0.003597,
-      "chi2": 31.98
+      "M_dyn_1e11": 5.3003,
+      "M200_DM_1e11": 4.6846,
+      "c_m2": 17.5865,
+      "alpha_E": 0.25781,
+      "M0_Msun": 8091.9,
+      "h_kpc": 0.0032397,
+      "r200_DM_kpc": 160.997,
+      "chi2": 31.9999,
+      "self_consistent_M200_tot_1e11": 5.3359,
+      "planck_rhocr_M_dyn_1e11": 5.319,
+      "kkt_verification": {
+        "lam_chi2": 0.031418,
+        "stationarity_residual": 2.29e-08,
+        "tangent_hessian_eigenvalues": [
+          20.66,
+          2393.9
+        ],
+        "strict_local_max_verified": true
+      },
+      "solver_cross_check_M_dyn_1e11": {
+        "KKT_root": 5.300317,
+        "trust_constr_tol1e-12": 5.300317,
+        "SLSQP_multistart": 5.300317,
+        "global_DE_physical": 5.300317
+      },
+      "tolerance_convergence": [
+        {
+          "tol": 0.0001,
+          "M_dyn_1e11": 5.291676,
+          "chi2": 31.974391,
+          "alpha_E": 0.258261
+        },
+        {
+          "tol": 1e-06,
+          "M_dyn_1e11": 5.300303,
+          "chi2": 31.999886,
+          "alpha_E": 0.25781
+        },
+        {
+          "tol": 1e-09,
+          "M_dyn_1e11": 5.300316,
+          "chi2": 31.999925,
+          "alpha_E": 0.257809
+        },
+        {
+          "tol": 1e-12,
+          "M_dyn_1e11": 5.300317,
+          "chi2": 31.999927,
+          "alpha_E": 0.257809
+        }
+      ]
     },
-    "LCDM_alpha0p17_min_chi2": 37.08
+    "asymptotic_and_domain_bounds_B2": {
+      "alpha_to_0_SIS_min_chi2": 67.02,
+      "alpha_to_inf_tophat_min_chi2": 144.65,
+      "unrestricted_feasible_alpha_range": [
+        0.24793,
+        3.18817
+      ],
+      "strict_box_min_feasible_alpha": 0.63542,
+      "profile_unimodality_verified": true,
+      "n_alpha_slices_verified": 66
+    },
+    "baryonic_box_ceilings_p001_1e11": {
+      "B2": 3.1193,
+      "McMillan17": 2.934,
+      "Cautun20": 2.6535
+    },
+    "LCDM_alpha0p17_min_chi2": 37.08,
+    "LCDM_alpha0p17_min_chi2_exact": 37.076892,
+    "LCDM_alpha0p17_best_M200_DM_1e11": 6.7189,
+    "LCDM_alpha0p17_best_cm2": 19.0466
   },
   "baryonic_sensitivity": {
     "B2": {
@@ -6227,5 +6339,5 @@
       }
     }
   },
-  "total_runtime_s": 685.82
+  "total_runtime_s": 693.38
 }
