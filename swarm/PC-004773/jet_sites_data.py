@@ -4,7 +4,7 @@ for PC-004773:
   - 9 FR-II radio-galaxy hotspots (Cygnus A NW primary + 8 Mack et al. 2009 hotspots)
   - 3 Galactic microquasar systems (4 distinct physical zones: SS 433 outer shocks,
     SS 433 central hadronic cloud, V4641 Sgr UHE bubble, Cygnus X-3 inner jet)
-  - 2 long GRB afterglows (GRB 190114C, GRB 130427A) + 1 fiducial short GRB (Wu et al. 2026)
+  - 2 long GRB afterglows (GRB 190114C, GRB 130427A) + 1 short GRB (Wu et al. 2026, Sec. V, Fig. 5)
 
 Every numerical parameter is transcribed directly from the primary published literature
 cited in solution.md with exact table/section locators. All calculations use Gaussian cgs units.
@@ -265,14 +265,15 @@ MICROQUASARS = {
         "B_range_uG": (1.0e10, 1.7e11),
         "n_j_fid_cm3": 1.0e11,      # Dense Wolf-Rayet wind environment at ~10^12 cm
         "n_gas_cm3": 1.0e11,
-        "Q_jet_erg_s": 1.0e39,      # Jet kinetic power
+        "Q_jet_erg_s": 1.0e39,      # Canonical jet kinetic power (eta_B=0.1 -> Q_B=1e38 erg/s, E_QB=19.6 PeV; sustaining B=3.77e4 G across R=1e11 cm implies Q_B=3.41e40 erg/s)
+        "L_Edd_KL25_erg_s": 5.2e39, # Kachelriess & Lammert (2025) Sec 2: 2.6e38*(M_BH/Msun) for M_BH=20 Msun He-rich wind (lambda*L_Edd=2.6e39 at lambda=0.5)
         "T_star_K": 9.0e4,          # Wolf-Rayet companion T_* ~ 9e4 K, L_* ~ 1e39 erg s^-1 at R_orb ~ 3e11 cm
         "u_rad_eV_cm3": 1.6e16,     # Intense WR radiation field L_*/(4 pi r^2 c) ~ 2.6e4 erg cm^-3 at r=10^12 cm
         "E_e_obs_TeV": 0.01,        # Strongly synchrotron/IC-cooled leptons (GeV Fermi-LAT flares)
         "E_e_is_ll": False,
         "E_p_obs_TeV": 5.0e4,       # 20-80 PeV protons (Kachelriess & Lammert 2025 Sec 4: 2-8 x 10^16 eV)
         "E_p_is_ll": False,
-        "hillas_quoted_PeV": 300.0, # 300 PV Hillas ceiling (Kachelriess+25 Abstract)
+        "hillas_quoted_PeV": 300.0, # 300 PV Hillas ceiling quoted for state S1 near BH (Kachelriess+25 Sec 4.1)
         "ref": "Kachelriess & Lammert 2025 Sec 2-4 (2503.11448)",
     },
 }
@@ -309,18 +310,18 @@ GRB_AFTERGLOWS = {
         "pic_coupling": 0.4,
         "ref": "Wu+26 Sec 4.2 & Fig 4 (2601.19135)",
     },
-    "Short GRB (Fiducial)": {
+    "Short GRB (Wu+26 Fig. 5)": {
         "class": "GRB afterglow",
-        "z": 0.045,                 # d_L = 200 Mpc (Wu+26 Sec 4.3, GRB 170817-like on-axis)
-        "E_iso_erg": 1.0e51,
-        "n0_cm3": 1.0e-3,
-        "eps_e": 0.1,
-        "eps_B": 3.16e-3,           # 10^-2.5 fiducial in Wu+26 Eqs. 7-13
-        "p": 2.2,
-        "T_obs_s": 300.0,
-        "T_obs_late_s": 1000.0,
-        "pic_coupling": 0.4,
-        "ref": "Wu+26 Sec 2.1 & 4.3 (2601.19135)",
+        "z": 0.045,                 # d_L = 200 Mpc (Wu+26 Sec V & Fig 5, GRB 170817-like on-axis)
+        "E_iso_erg": 2.0e52,        # Wu+26 Sec V & Fig 5 (mean of Makhathini+21 GW170817 values)
+        "n0_cm3": 1.0e-3,           # Wu+26 Sec V & Fig 5
+        "eps_e": 0.1,               # Wu+26 Sec V & Fig 5
+        "eps_B": 1.0e-3,            # Wu+26 Sec V & Fig 5
+        "p": 2.17,                  # Wu+26 Sec V & Fig 5
+        "T_obs_s": 300.0,           # Midpoint of Wu+26 Fig 5 100-600 s LAT window
+        "T_obs_late_s": 600.0,      # Upper edge of Wu+26 Fig 5 window
+        "pic_coupling": 0.4,        # eps_B * (lambda' * omega_p / c) = 0.4 (Groselj+24; Wu+26 Eq. 5)
+        "ref": "Wu+26 Sec V & Fig 5 (2601.19135)",
     },
 }
 

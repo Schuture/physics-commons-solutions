@@ -1,11 +1,11 @@
 """
 Stage 1: Unified 8-Constraint Physical Upper-Energy Solver Across All 14 Astrophysical Jet Sites
-(Electrons AND Protons) + Exact Resolution of the 0.3c-Shock Paradox & Oka+24 Shortfall.
+(Electrons AND Protons) + Parameter-Restricted Analysis of the 0.3c-Shock Contrast & Oka+24 Shortfall.
 
 Computes for every jet site and particle species (e^-, p^+):
   L1. Geometric confinement:      E_geom = q B R
   L2. Hillas potential:           E_Hillas = q beta_sh B R   (comoving q B' R/Gamma for relativistic shocks)
-  L3. Magnetic-power bound:       E_QB = q sqrt(2 eta_B Q_jet / (Gamma^2 beta c)) (Matthews+20 Eq. 14)
+  L3. Magnetic-power bound:       E_QB = 2 q sqrt(beta_sh eta_B Q_jet / c) [non-rel; GRB: q sqrt(2 Q_B/(Gamma^2 c))/(1+z)] (Matthews+20)
   L4. Bohm radiative burnoff:     t_acc^Bohm(E) = t_cool(E)  [exact synchrotron + full Klein-Nishina IC!]
   L5. Small-angle turbulence:     (a) non/mildly-rel ion-skin-depth s = c/omega_pi (Araudo+16/18),
                                   (b) relativistic PIC magnetic cavities eps_B (lambda' omega_p/c) = 0.4 (Wu+26)
@@ -309,10 +309,16 @@ def compute_all_8_limits_nonrel_shock(
     k_max_nrh = (2.0 * math.pi * j_CR_cgs) / (C_LIGHT * max(B_up_G, 1e-30))
     s_nrh_cm = (2.0 * math.pi) / max(k_max_nrh, 1e-40)
     B_jd_G = r_comp * B_up_G
-    # Exact quasi-perpendicular confinement ceiling: E_perp_nrh = q B^2 s_nrh / B_jd (only if NRH active, else Bohm/geom)
+    # Exact quasi-perpendicular confinement ceiling (linear fastest-growing scale s_nrh = 2 pi / k_max):
+    #   E_perp_nrh = q B^2 s_nrh / B_jd  (note B_up cancels because s_nrh propto B_up and B_jd = r_comp * B_up)
     E_perp_nrh = min(E_CHARGE * (B_G**2) * s_nrh_cm / max(B_jd_G, 1e-30), E_L2_hillas)
+    # Araudo+16 Eq. (24) nonlinear saturated-scale perpendicular confinement ceiling
+    # (turbulence grows to s_sat = r_g(E_drive, B), giving E_perp_nrh_sat = E_drive * B / B_jd):
+    E_perp_nrh_sat = min(E_drive_erg * (B_G / max(B_jd_G, 1e-30)), E_L2_hillas)
     # Also exact Bell growth-time limit (number of NRH e-foldings at energy E across R/v_sh = 10)
     E_nrh_grow = 0.05 * (xi_CR_nrh / Lambda_CR) * v_sh_c * M_A_up * (E_CHARGE * B_up_G * R_cm)
+    # Implied advected magnetic power Q_B_implied = (1/4) B^2 R^2 v_sh for direct self-consistency check against Q_B
+    Q_B_implied_erg_s = 0.25 * (B_G**2) * (R_cm**2) * v_sh
 
     # Exact jet-cocoon shear acceleration limit (Zhang, Kimura & Murase 2025, 2506.20193 Eq. 3):
     #   E_max = zeta * e * B_coc * l_coh^(1/2) * r_jet^(1/2) * Gamma_jet * beta_jet
@@ -341,7 +347,10 @@ def compute_all_8_limits_nonrel_shock(
         "L1_geom_TeV": E_L1_geom / TEV_TO_ERG,
         "L2_hillas_TeV": E_L2_hillas / TEV_TO_ERG,
         "L3_QB_TeV": E_L3_QB / TEV_TO_ERG,
+        "Q_B_adopted_erg_s": Q_B,
+        "Q_B_implied_erg_s": Q_B_implied_erg_s,
         "L7_perp_nrh_TeV": E_perp_nrh / TEV_TO_ERG,
+        "L7_perp_nrh_sat_10GeV_TeV": E_perp_nrh_sat / TEV_TO_ERG,
         "L7_nrh_grow_TeV": E_nrh_grow / TEV_TO_ERG,
         "L7_shear_TeV": None if E_shear_erg is None else E_shear_erg / TEV_TO_ERG,
         "L7_shear_zhang25_cal_TeV": None if E_shear_cal_erg is None else E_shear_cal_erg / TEV_TO_ERG,

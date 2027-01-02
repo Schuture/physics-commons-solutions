@@ -10,7 +10,7 @@ Modules:
   2B. Microquasars (V4641 Sgr & SS 433): Exact Blumenthal-Gould full KN-IC emission,
       Kelner-Aharonian-Bugayov (2006) pp -> pi0 -> gamma-gamma emission, exact Gould-Schreder
       CMB + Galactic ISRF gamma-gamma pair optical depth tau_gg(E_gamma, d), and 1D transport.
-  2C. GRB Afterglows (GRB 190114C, GRB 130427A, Fiducial Short GRB): Exact synchrotron +
+  2C. GRB Afterglows (GRB 190114C, GRB 130427A, Wu+26 Sec. V Fig. 5 Short GRB): Exact synchrotron +
       KN-SSC spectra comparing Wu+26 small-angle PIC vs Bohm cutoffs and SSC gap masking.
 """
 
