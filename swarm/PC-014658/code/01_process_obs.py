@@ -13,7 +13,9 @@ from scipy.interpolate import RegularGridInterpolator
 
 TMP = os.environ.get("EEI_TMP", ".tmp/eei")
 OUT = os.environ.get("EEI_OUT", "data")
+STAGE = os.environ.get("EEI_STAGE", OUT)
 os.makedirs(OUT, exist_ok=True)
+os.makedirs(STAGE, exist_ok=True)
 
 # 16 Standardized Physical Regions (lon in [0, 360))
 REGIONS = {
@@ -189,7 +191,7 @@ def process_ceres(edition):
         for k in ["N_all", "S_all", "L_all", "S_clr", "L_clr", "S_cre", "L_cre", "S_alb_k"]:
             if k in fields:
                 g5[k], lat5, lon5 = regrid_to_5deg(fields[k], lat, lon)
-        np.savez_compressed(f"{OUT}/ceres_ebaf_4_2_1_5deg.npz",
+        np.savez_compressed(f"{STAGE}/ceres_ebaf_4_2_1_5deg.npz",
                             year=dates.year.values, month=dates.month.values,
                             lat=lat5, lon=lon5, **g5)
     print(f"Saved {edition}: {n} months ({dates[0].strftime('%Y-%m')} to {dates[-1].strftime('%Y-%m')})")
@@ -199,20 +201,40 @@ process_ceres("CERES-EBAF-4-2")
 
 # Process NOAA ERSSTv5 (2000-01 onwards) -> regional monthly + 5-deg grid
 print("\n=== PROCESSING ERSSTv5 ===")
-with h5py.File(f"{TMP}/obs/ersstv5.nc", "r") as f:
-    print("ERSSTv5 keys:", list(f.keys()))
-    sst = f["sst"][:].astype(np.float64)
-    fv = f["sst"].attrs.get("_FillValue", -9.96921e36)
-    sst[(sst < -10) | (sst > 50) | (np.abs(sst) > 1e10)] = np.nan
-    lat_s = f["lat"][:]
-    lon_s = f["lon"][:]
-    t_s = f["time"][:]
-    tunits = f["time"].attrs.get("units", b"")
-    if isinstance(tunits, bytes): tunits = tunits.decode()
-    print(f"  shape={sst.shape}, units={tunits}, lat={lat_s[0]}..{lat_s[-1]}, n_t={len(t_s)}")
+ersst_path = f"{TMP}/obs/ersstv5.nc"
+try:
+    with h5py.File(ersst_path, "r") as f:
+        print("ERSSTv5 keys (HDF5):", list(f.keys()))
+        sst = f["sst"][:].astype(np.float64)
+        lat_s = f["lat"][:] if "lat" in f else f["latitude"][:]
+        lon_s = f["lon"][:] if "lon" in f else f["longitude"][:]
+        t_s = f["time"][:]
+        tunits = f["time"].attrs.get("units", b"")
+        if isinstance(tunits, (bytes, np.bytes_)): tunits = tunits.decode()
+except OSError:
+    with netcdf_file(ersst_path, "r", mmap=False) as f:
+        print("ERSSTv5 keys (NetCDF3):", list(f.variables.keys()))
+        sst = f.variables["sst"][:].astype(np.float64).copy()
+        lat_s = (f.variables["lat"][:] if "lat" in f.variables else f.variables["latitude"][:]).astype(np.float64).copy()
+        lon_s = (f.variables["lon"][:] if "lon" in f.variables else f.variables["longitude"][:]).astype(np.float64).copy()
+        t_s = f.variables["time"][:].astype(np.float64).copy()
+        tunits = getattr(f.variables["time"], "units", b"")
+        if isinstance(tunits, (bytes, np.bytes_)): tunits = tunits.decode()
+if sst.ndim == 4:
+    sst = sst[:, 0, :, :]
+sst[(sst < -10) | (sst > 50) | (np.abs(sst) > 1e10)] = np.nan
+print(f"  shape={sst.shape}, units={tunits}, lat={lat_s[0]}..{lat_s[-1]}, n_t={len(t_s)}")
 
-# ERSSTv5 starts 1854-01-01 monthly!
-dates_s = pd.date_range("1854-01-01", periods=len(t_s), freq="MS")
+tunits_l = str(tunits).lower()
+if "seconds since 1970" in tunits_l:
+    dt_raw = pd.to_datetime(t_s, unit="s", origin="1970-01-01")
+    dates_s = pd.DatetimeIndex([pd.Timestamp(year=d.year, month=d.month, day=1) for d in dt_raw])
+elif "days since 1800" in tunits_l:
+    dt_raw = pd.to_datetime(t_s, unit="D", origin="1800-01-01")
+    dates_s = pd.DatetimeIndex([pd.Timestamp(year=d.year, month=d.month, day=1) for d in dt_raw])
+else:
+    # NOAA PSL sst.mnmean.nc starts 1854-01-01 monthly
+    dates_s = pd.date_range("1854-01-01", periods=len(t_s), freq="MS")
 m2000 = dates_s >= "2000-01-01"
 sst2000 = sst[m2000]
 dates2000 = dates_s[m2000]
@@ -243,17 +265,19 @@ for reg, ts in list(rm_s.items()) + [("T_WP30", T_wp30), ("T_SHARP", T_sharp), (
 pd.DataFrame(srows, columns=["ym", "year", "month", "var", "region", "val"]).to_csv(
     f"{OUT}/ersstv5_regional_monthly.csv.gz", index=False, compression="gzip")
 sst5, lat5, lon5 = regrid_to_5deg(sst2000, lat_s, lon_s)
-np.savez_compressed(f"{OUT}/ersstv5_5deg.npz", year=dates2000.year.values, month=dates2000.month.values,
+np.savez_compressed(f"{STAGE}/ersstv5_5deg.npz", year=dates2000.year.values, month=dates2000.month.values,
                     lat=lat5, lon=lon5, sst=sst5)
 print(f"Saved ERSSTv5: {len(dates2000)} months ({dates2000[0].strftime('%Y-%m')} to {dates2000[-1].strftime('%Y-%m')})")
 
-# Copy compact IGCC ERF, GISTEMP, and Zelinka ECS/feedbacks JSON into data/
+# Copy compact IGCC ERF (including p05/p95 aggregates), GISTEMP, and Zelinka ECS/feedbacks JSON into data/
 import shutil
 for src, dst in [
     (f"{TMP}/github/ERF_best.csv", f"{OUT}/igcc_ERF_best.csv"),
     (f"{TMP}/github/ERF_best_aggregates.csv", f"{OUT}/igcc_ERF_best_aggregates.csv"),
     (f"{TMP}/github/ERF_p05.csv", f"{OUT}/igcc_ERF_p05.csv"),
+    (f"{TMP}/github/ERF_p05_aggregates.csv", f"{OUT}/igcc_ERF_p05_aggregates.csv"),
     (f"{TMP}/github/ERF_p95.csv", f"{OUT}/igcc_ERF_p95.csv"),
+    (f"{TMP}/github/ERF_p95_aggregates.csv", f"{OUT}/igcc_ERF_p95_aggregates.csv"),
     (f"{TMP}/obs/gistemp.csv", f"{OUT}/gistemp_monthly.csv"),
     (f"{TMP}/data_probe/zelinka_cmip56.json", f"{OUT}/zelinka_cmip56_ecs_fbks.json"),
 ]:

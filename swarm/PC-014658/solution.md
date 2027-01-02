@@ -282,12 +282,33 @@ Three robustness checks anchor Table 5: (1) replacing all-sky `S_alb_k = +0.174`
 
 ---
 
-## 8. Offline Reproduction
+## 8. Offline Reproduction and Upstream Rebuild from Public Inputs
 
-Every table, statistical test, convergence check, and figure in this report is reproduced deterministically offline from the self-contained `data/` directory (`45 MB`; `50 MB` total folder) — including `cmip6_monthly_bundle.npz` (`20.8 MB`), `cmip6_picontrol_bundle.npz` (`9.2 MB`), `cmip6_clisccp_crk_bundle.npz` (`2.1 MB`), and `maps_5deg_trends_bundle.npz` (`12.0 MB`) — in `~197 s` (`191 s` analysis + `6 s` figures) on `≤ 2` CPU threads via:
+### 8.1 Fast Reproduction (`reproduce.sh`)
+
+Every table, statistical test, convergence check, and figure in this report is reproduced deterministically from the `data/` directory (`45 MB`; `50 MB` total folder) — including `data/cmip6_monthly_bundle.npz` (`20.8 MB`), `data/cmip6_picontrol_bundle.npz` (`9.2 MB`), `data/cmip6_clisccp_crk_bundle.npz` (`2.1 MB`), and `data/maps_5deg_trends_bundle.npz` (`12.0 MB`) — in `~200 s` on `≤ 2` CPU threads via:
 ```bash
 bash reproduce.sh
 ```
-which runs `code/05_analyze_eei_gap.py` and `code/06_make_figures.py` to regenerate all 22 CSV/JSON tables in `results/` and all 4 figures in `figures/`.
+which runs `code/05_analyze_eei_gap.py` and `code/06_make_figures.py` to regenerate all 22 CSV/JSON tables in `results/` and all 4 figures in `figures/`. When the three `> 5 MB` bundles are already present in `data/`, `reproduce.sh` runs 100% offline. In repository checkouts where files exceeding the `5 MB` git limit are hosted separately in the release archive listed in `data-files/README.md`, `reproduce.sh` automatically invokes `sh data-files/fetch_data.sh` (which downloads the three `.npz` bundles and verifies their exact SHA-256 checksums) before executing `code/05_analyze_eei_gap.py` and `code/06_make_figures.py`.
 
-*(Upstream rebuild provenance: all bundles in `data/` can also be regenerated from public archives — ESGF obs4MIPs CERES-EBAF Ed4.2.1/Ed4.2, NOAA ERSSTv5 via PSL/ERDDAP, NASA GISTEMP, IGCC `ClimateIndicator/forcing-timeseries`, CICERO `Radiative-kernels`, Zelinka v2.0 CRKs/ECS JSON, Google Cloud Public CMIP6 Zarr via `pangeo-cmip6.csv`, and ESGF CMIP6 HTTPServer — by running `code/01_process_obs.py`, `02_harvest_gcs_cmip6.py`, `03_harvest_esgf_core.py`, `03b_rescue_missing.py`, `04_clisccp_crk_decomp.py`, and `04b_compact_datasets.py` in sequence.)*
+### 8.2 Complete Upstream Rebuild from Public Archives (`rebuild_from_public.sh`)
+
+All files in `data/` — including `cmip6_monthly_bundle.npz`, `cmip6_picontrol_bundle.npz`, `cmip6_clisccp_crk_bundle.npz`, and `maps_5deg_trends_bundle.npz` — can also be rebuilt end-to-end from public archives via:
+```bash
+bash rebuild_from_public.sh
+```
+This runs the complete staged pipeline in sequence:
+1. **`code/00_stage_public_inputs.py`** stages and validates every required upstream file into `.tmp/eei/` (overridable via `EEI_TMP`):
+   - **CERES-EBAF Ed4.2.1** (`10` vars: `rsdt`, `rsut`, `rlut`, `rsutcs`, `rlutcs`, `rstcre`, `rltcre`, `rt`, `rsds`, `rsus`) and **Ed4.2** (`8` vars: `rsdt`, `rsut`, `rlut`, `rsutcs`, `rlutcs`, `rstcre`, `rltcre`, `rt`) queried via the ESGF `obs4MIPs` Solr API (`esgf-node.llnl.gov` with DKRZ/IPSL fallbacks) and saved to `.tmp/eei/ceres/`.
+   - **CICERO TOA surface-albedo kernel** (`ciceroOslo/Radiative-kernels` `pdrmip_toa_rtkv2_albedo_T42_monthly.nc` → `.tmp/eei/github/cicero/toa_albedo.nc`).
+   - **NOAA ERSSTv5** (`coastwatch.pfeg.noaa.gov` / `upwell.pfeg.noaa.gov` ERDDAP `nceiErsstv5.nc` with NOAA PSL `sst.mnmean.nc` fallback → `.tmp/eei/obs/ersstv5.nc`).
+   - **NASA GISTEMP v4** (`data.giss.nasa.gov/gistemp/tabledata_v4/GLB.Ts+dSST.csv` → `.tmp/eei/obs/gistemp.csv`).
+   - **IGCC / ClimateIndicator ERF** (`ClimateIndicator/forcing-timeseries` `output/ERF_{best,p05,p95}[_aggregates].csv` → `.tmp/eei/github/`).
+   - **Zelinka CMIP5/6 ECS & feedbacks JSON** (`mzelinka/cmip56_forcing_feedback_ecs` → `.tmp/eei/data_probe/zelinka_cmip56.json`) and **Zelinka v2.0 CRKs** (`mzelinka/cloud-radiative-kernels/data/cloud_kernels2.nc` → `.tmp/eei/github/cloud_kernels2.nc`).
+   - **Google Cloud Public CMIP6 Zarr catalog** (`https://storage.googleapis.com/cmip6/pangeo-cmip6.csv` → `.tmp/eei/pangeo-cmip6.csv`).
+2. **`code/01_process_obs.py`** processes CERES-EBAF Ed4.2.1/Ed4.2 (with CICERO albedo kernel), ERSSTv5 (supporting both ERDDAP NetCDF-3 and PSL NetCDF-4), GISTEMP, all 6 IGCC ERF CSVs, and the Zelinka ECS JSON into `data/` and staged 5° grids.
+3. **`code/02_harvest_gcs_cmip6.py`** harvests the GCS CMIP6 Zarr archive (`22` `historical+ssp245`, `24` `ssp370`, `30` `amip`, `GFDL-CM4` RFMIP, and `22 × 250`-yr `piControl`).
+4. **`code/03_harvest_esgf_core.py`** and **`code/03b_rescue_missing.py`** harvest ESGF CMIP6 RFMIP (`piClim-hist*`), CFMIP (`amip-piForcing`), and extra coupled/AMIP models.
+5. **`code/04_clisccp_crk_decomp.py`** harvests ESGF `clisccp` histograms and applies Zelinka v2.0 CRKs to write `data/cmip6_clisccp_crk_bundle.npz` (note: high-resolution `HadGEM3-GC31-LL` `clisccp` requires `> 6.6 GB` RAM when rebuilding from raw NetCDFs, whereas the prebuilt `2.1 MB` bundle is directly included in `data/`).
+6. **`code/04b_compact_datasets.py`** compacts the staged GCS, ESGF, and observational outputs into `data/cmip6_monthly_bundle.npz`, `data/cmip6_picontrol_bundle.npz`, and `data/maps_5deg_trends_bundle.npz`.
