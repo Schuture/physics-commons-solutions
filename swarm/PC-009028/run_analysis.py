@@ -113,11 +113,22 @@ def _eval_extended_atm_worker(task):
         return avg, sl_abs, sl_sgn, flip, in_range, sl_ok, ok
 
     avg1, sl1, sls1, fl1, rng1, slok1, ok1 = _metrics(pd_p1)
-    avg2, sl2, _, fl2, _, _, ok2 = _metrics(pd_p2)
-    avgf, slf, _, flf, _, _, okf = _metrics(pd_fl)
-    avgg, slg, _, flg, _, _, okg = _metrics(pd_gr)
+    avg2, sl2, _, fl2, rng2, slok2, ok2 = _metrics(pd_p2)
+    avgf, slf, _, flf, rngf, slokf, okf = _metrics(pd_fl)
+    avgg, slg, _, flg, rngg, slokg, okg = _metrics(pd_gr)
     I_arr = np.asarray(I_p1, dtype=np.float64)
     avg1_Iwt = float(np.sum(I_arr * np.asarray(pd_p1)) / max(np.sum(I_arr), 1.0e-30))
+
+    def _strict_audit(vals):
+        arr = np.asarray(vals, dtype=np.float64)
+        any_sgn = bool((np.max(arr) > 0.0) and (np.min(arr) < 0.0))
+        max_loc = float(np.max(np.abs(np.diff(np.abs(arr)) / np.diff(E_inf_arr))))
+        return any_sgn, max_loc
+
+    as1, mloc1 = _strict_audit(pd_p1)
+    as2, _ = _strict_audit(pd_p2)
+    asf, _ = _strict_audit(pd_fl)
+    asg, mlocg = _strict_audit(pd_gr)
 
     return {
         "T_cool_keV": float(Tc),
@@ -133,18 +144,30 @@ def _eval_extended_atm_worker(task):
         "in_5_15_band": rng1,
         "slope_le_1p5": slok1,
         "meets_HerX1_criteria": ok1,
+        "any_sign_change_mu_p1": as1,
+        "max_local_d_absPD_dE_mu_p1": round(mloc1, 3),
+        "meets_strict_single_sign_mu_p1": bool(rng1 and (not as1) and slok1),
+        "meets_strict_local_slope_mu_p1": bool(rng1 and (not as1) and (mloc1 <= 1.5)),
         "PD_band_avg_mu_p2_pct": round(avg2, 2),
         "d_absPD_dE_mu_p2": round(sl2, 3),
         "pa_flip_mu_p2": fl2,
         "meets_HerX1_mu_p2": ok2,
+        "any_sign_change_mu_p2": as2,
+        "meets_strict_single_sign_mu_p2": bool(rng2 and (not as2) and slok2),
         "PD_band_avg_gr2p_pct": round(avgg, 2),
         "d_absPD_dE_gr2p": round(slg, 3),
         "pa_flip_gr2p": flg,
         "meets_gr2p_criteria": okg,
+        "any_sign_change_gr2p": asg,
+        "max_local_d_absPD_dE_gr2p": round(mlocg, 3),
+        "meets_strict_single_sign_gr2p": bool(rngg and (not asg) and slokg),
+        "meets_strict_local_slope_gr2p": bool(rngg and (not asg) and (mlocg <= 1.5)),
         "PD_band_avg_flux_pct": round(avgf, 2),
         "d_absPD_dE_flux": round(slf, 3),
         "pa_flip_flux": flf,
         "meets_HerX1_flux": okf,
+        "any_sign_change_flux": asf,
+        "meets_strict_single_sign_flux": bool(rngf and (not asf) and slokf),
         "y_V_2_8_range": [round(yV_list[0], 3), round(yV_list[-1], 3)],
     }
 
@@ -709,6 +732,22 @@ def run_exp2_atmosphere_finetuning(geo):
     n_ok_gr_orig = sum(1 for r in out["single_zone_scan_HerX1"] if r["meets_HerX1_gr2p"]) + sum(1 for r in out["inhomogeneous_scan_HerX1"] if r["meets_HerX1_gr2p"])
     print(f"  Original fixed slice (T_cool=1.5 keV, width=0.4, mu=0.4632): sz={n_ok_sz}/{n_tot_sz}; inh={n_ok_inh}/{len(out['inhomogeneous_scan_HerX1'])}; 2-pole GR phase-avg={n_ok_gr_orig}/54")
 
+    out["screen_definition"] = {
+        "description": (
+            "Eight-energy screen (run_analysis.py lines 103-112) evaluated at "
+            "E_inf = [2.0, 2.5, 3.0, 3.5, 4.5, 5.5, 7.0, 8.0] keV with E_inf^(-1.2) weights."
+        ),
+        "band_amplitude_criterion": "5.0% <= |sum(w_i * PD_i) / sum(w_i)| <= 15.0% (magnitude of E_inf^-1.2-weighted signed mean)",
+        "flip_flag_criterion": "pa_90deg_flip_in_2_8keV = (max(PD_i) > +2.0%) and (min(PD_i) < -2.0%) must be False",
+        "slope_criterion": "|OLS linear-fit slope of |PD_i| vs E_inf| <= 1.5%/keV (fitted linear trend across eight energies, not pointwise local slope)",
+        "strict_audit_note": (
+            "Companion strict_single_sign_* fields require zero sign change across all eight sampled energies "
+            "(not (max(PD_i) > 0 and min(PD_i) < 0)) with the same weighted-mean and fitted linear-slope cuts; "
+            "strict_local_slope_* fields additionally replace the fitted linear slope with "
+            "max |Delta|PD|/Delta E| <= 1.5%/keV across adjacent sampled energies."
+        ),
+    }
+
     out["original_fixed_slice_metadata"] = {
         "B_p_G": 4.0e12,
         "fixed_T_cool_keV": 1.5,
@@ -731,13 +770,20 @@ def run_exp2_atmosphere_finetuning(geo):
     pass_both_mu = [r for r in ext_results if r["meets_HerX1_criteria"] and r["meets_HerX1_mu_p2"]]
     pass_gr = [r for r in ext_results if r["meets_gr2p_criteria"]]
     pass_fl = [r for r in ext_results if r["meets_HerX1_flux"]]
+    strict_p1 = [r for r in ext_results if r["meets_strict_single_sign_mu_p1"]]
+    strict_p2 = [r for r in ext_results if r["meets_strict_single_sign_mu_p2"]]
+    strict_both_mu = [r for r in ext_results if r["meets_strict_single_sign_mu_p1"] and r["meets_strict_single_sign_mu_p2"]]
+    strict_gr = [r for r in ext_results if r["meets_strict_single_sign_gr2p"]]
+    strict_fl = [r for r in ext_results if r["meets_strict_single_sign_flux"]]
     pass_by_Tc_w = {}
     for Tc in T_cools_ext:
         for w_dln in widths_ext:
             sub = [r for r in ext_results if r["T_cool_keV"] == Tc and r["width_dln"] == w_dln]
             pass_by_Tc_w[f"Tcool_{Tc}_width_{w_dln}"] = {
                 "passing": sum(1 for r in sub if r["meets_HerX1_criteria"]),
+                "passing_strict_single_sign": sum(1 for r in sub if r["meets_strict_single_sign_mu_p1"]),
                 "passing_gr2p": sum(1 for r in sub if r["meets_gr2p_criteria"]),
+                "passing_gr2p_strict_single_sign": sum(1 for r in sub if r["meets_strict_single_sign_gr2p"]),
                 "total": len(sub),
             }
     out["extended_4d_summary"] = {
@@ -766,23 +812,57 @@ def run_exp2_atmosphere_finetuning(geo):
             "in_pd_range_but_flips": sum(1 for r in ext_results if r["in_5_15_band"] and r["pa_90deg_flip_in_2_8keV"]),
             "in_pd_range_no_flip_but_steep": sum(1 for r in ext_results if r["in_5_15_band"] and (not r["pa_90deg_flip_in_2_8keV"]) and (not r["slope_le_1p5"])),
         },
+        "strict_single_sign_audit": {
+            "passing_mu_p1": len(strict_p1),
+            "passing_mu_p1_Xmode": sum(1 for r in strict_p1 if r["PD_band_avg_signed_pct"] < 0.0),
+            "passing_mu_p1_Omode": sum(1 for r in strict_p1 if r["PD_band_avg_signed_pct"] > 0.0),
+            "passing_mu_p2": len(strict_p2),
+            "passing_both_mu_p1_and_mu_p2": len(strict_both_mu),
+            "passing_gr2p_phase_avg": len(strict_gr),
+            "passing_gr2p_Xmode": sum(1 for r in strict_gr if r["PD_band_avg_gr2p_pct"] < 0.0),
+            "passing_gr2p_Omode": sum(1 for r in strict_gr if r["PD_band_avg_gr2p_pct"] > 0.0),
+            "passing_flux": len(strict_fl),
+            "passing_strict_local_slope_le_1p5_mu_p1": sum(1 for r in ext_results if r["meets_strict_local_slope_mu_p1"]),
+            "passing_strict_local_slope_le_1p5_gr2p": sum(1 for r in ext_results if r["meets_strict_local_slope_gr2p"]),
+            "all_480_max_local_slope_le_1p5_mu_p1": sum(1 for r in ext_results if r["max_local_d_absPD_dE_mu_p1"] <= 1.5),
+            "screen_passing_max_local_slope_range_pct_per_keV": [
+                round(min(r["max_local_d_absPD_dE_mu_p1"] for r in pass_p1), 2),
+                round(max(r["max_local_d_absPD_dE_mu_p1"] for r in pass_p1), 2),
+            ],
+            "screen_passing_but_sign_changing_mu_p1": [
+                {
+                    "T_cool_keV": r["T_cool_keV"], "width_dln": r["width_dln"],
+                    "T_hot_keV": r["T_hot_keV"], "y_tr": r["y_tr"],
+                    "PD_signed_by_E_pct": r["PD_signed_by_E_pct"],
+                    "PD_band_avg_signed_pct": r["PD_band_avg_signed_pct"],
+                    "d_absPD_dE_pct_per_keV": r["d_absPD_dE_pct_per_keV"],
+                    "sign_changes": int(np.sum(np.diff(np.sign(np.asarray(r["PD_signed_by_E_pct"]))) != 0)),
+                }
+                for r in pass_p1 if r["any_sign_change_mu_p1"]
+            ],
+        },
         "passing_by_Tcool_width": pass_by_Tc_w,
         "passing_models_mu_p1": pass_p1,
     }
-    print(f"  Extended 4D Her X-1 done: {len(pass_p1)}/{len(ext_results)} pass at mu_p1=0.4632 "
-          f"(X={out['extended_4d_summary']['passing_mu_p1_Xmode']}, O={out['extended_4d_summary']['passing_mu_p1_Omode']}); "
-          f"2-pole GR phase-avg={len(pass_gr)}/{len(ext_results)}; T_cool=1.5: {out['extended_4d_summary']['passing_Tcool_1p5_all_widths']}/120 (GR: {out['extended_4d_summary']['passing_Tcool_1p5_gr2p_all_widths']}/120)", flush=True)
+    print(f"  Extended 4D Her X-1 done: {len(pass_p1)}/{len(ext_results)} pass 8-E screen at mu_p1=0.4632 "
+          f"(X={out['extended_4d_summary']['passing_mu_p1_Xmode']}, O={out['extended_4d_summary']['passing_mu_p1_Omode']}; "
+          f"strict single-sign={len(strict_p1)}/480, local-slope<=1.5={out['extended_4d_summary']['strict_single_sign_audit']['passing_strict_local_slope_le_1p5_mu_p1']}/480); "
+          f"2-pole GR phase-avg={len(pass_gr)}/{len(ext_results)} (strict={len(strict_gr)}); T_cool=1.5: {out['extended_4d_summary']['passing_Tcool_1p5_all_widths']}/120 (GR: {out['extended_4d_summary']['passing_Tcool_1p5_gr2p_all_widths']}/120)", flush=True)
 
     # Summarize full 480-model Cen X-3 4D scan
     pass_cen_p1 = [r for r in ext_results_cen if r["meets_HerX1_criteria"]]
     pass_cen_gr = [r for r in ext_results_cen if r["meets_gr2p_criteria"]]
+    strict_cen_p1 = [r for r in ext_results_cen if r["meets_strict_single_sign_mu_p1"]]
+    strict_cen_gr = [r for r in ext_results_cen if r["meets_strict_single_sign_gr2p"]]
     pass_cen_by_Tc_w = {}
     for Tc in T_cools_ext:
         for w_dln in widths_ext:
             sub = [r for r in ext_results_cen if r["T_cool_keV"] == Tc and r["width_dln"] == w_dln]
             pass_cen_by_Tc_w[f"Tcool_{Tc}_width_{w_dln}"] = {
                 "passing_mu_cen": sum(1 for r in sub if r["meets_HerX1_criteria"]),
+                "passing_mu_cen_strict_single_sign": sum(1 for r in sub if r["meets_strict_single_sign_mu_p1"]),
                 "passing_gr2p": sum(1 for r in sub if r["meets_gr2p_criteria"]),
+                "passing_gr2p_strict_single_sign": sum(1 for r in sub if r["meets_strict_single_sign_gr2p"]),
                 "total": len(sub),
             }
     out["extended_4d_summary_CenX3"] = {
@@ -798,12 +878,39 @@ def run_exp2_atmosphere_finetuning(geo):
         "passing_gr2p_Omode": sum(1 for r in pass_cen_gr if r["PD_band_avg_gr2p_pct"] > 0.0),
         "passing_Tcool_1p5_all_widths": sum(1 for r in pass_cen_p1 if r["T_cool_keV"] == 1.5),
         "passing_Tcool_1p5_gr2p_all_widths": sum(1 for r in pass_cen_gr if r["T_cool_keV"] == 1.5),
+        "strict_single_sign_audit": {
+            "passing_mu_cen": len(strict_cen_p1),
+            "passing_mu_cen_Xmode": sum(1 for r in strict_cen_p1 if r["PD_band_avg_signed_pct"] < 0.0),
+            "passing_mu_cen_Omode": sum(1 for r in strict_cen_p1 if r["PD_band_avg_signed_pct"] > 0.0),
+            "passing_gr2p_phase_avg": len(strict_cen_gr),
+            "passing_gr2p_Xmode": sum(1 for r in strict_cen_gr if r["PD_band_avg_gr2p_pct"] < 0.0),
+            "passing_gr2p_Omode": sum(1 for r in strict_cen_gr if r["PD_band_avg_gr2p_pct"] > 0.0),
+            "passing_strict_local_slope_le_1p5_mu_cen": sum(1 for r in ext_results_cen if r["meets_strict_local_slope_mu_p1"]),
+            "passing_strict_local_slope_le_1p5_gr2p": sum(1 for r in ext_results_cen if r["meets_strict_local_slope_gr2p"]),
+            "all_480_max_local_slope_le_1p5_mu_cen": sum(1 for r in ext_results_cen if r["max_local_d_absPD_dE_mu_p1"] <= 1.5),
+            "screen_passing_max_local_slope_range_pct_per_keV": [
+                round(min(r["max_local_d_absPD_dE_mu_p1"] for r in pass_cen_p1), 2),
+                round(max(r["max_local_d_absPD_dE_mu_p1"] for r in pass_cen_p1), 2),
+            ],
+            "screen_passing_but_sign_changing_mu_cen": [
+                {
+                    "T_cool_keV": r["T_cool_keV"], "width_dln": r["width_dln"],
+                    "T_hot_keV": r["T_hot_keV"], "y_tr": r["y_tr"],
+                    "PD_signed_by_E_pct": r["PD_signed_by_E_pct"],
+                    "PD_band_avg_signed_pct": r["PD_band_avg_signed_pct"],
+                    "d_absPD_dE_pct_per_keV": r["d_absPD_dE_pct_per_keV"],
+                    "sign_changes": int(np.sum(np.diff(np.sign(np.asarray(r["PD_signed_by_E_pct"]))) != 0)),
+                }
+                for r in pass_cen_p1 if r["any_sign_change_mu_p1"]
+            ],
+        },
         "passing_by_Tcool_width": pass_cen_by_Tc_w,
         "passing_models_mu_cen": pass_cen_p1,
     }
-    print(f"  Extended 4D Cen X-3 done: {len(pass_cen_p1)}/{len(ext_results_cen)} pass at mu_cen={mu_cen:.4f} "
-          f"(X={out['extended_4d_summary_CenX3']['passing_mu_cen_Xmode']}, O={out['extended_4d_summary_CenX3']['passing_mu_cen_Omode']}); "
-          f"2-pole GR phase-avg={len(pass_cen_gr)}/{len(ext_results_cen)}; T_cool=1.5: {out['extended_4d_summary_CenX3']['passing_Tcool_1p5_all_widths']}/120 (GR: {out['extended_4d_summary_CenX3']['passing_Tcool_1p5_gr2p_all_widths']}/120)", flush=True)
+    print(f"  Extended 4D Cen X-3 done: {len(pass_cen_p1)}/{len(ext_results_cen)} pass 8-E screen at mu_cen={mu_cen:.4f} "
+          f"(X={out['extended_4d_summary_CenX3']['passing_mu_cen_Xmode']}, O={out['extended_4d_summary_CenX3']['passing_mu_cen_Omode']}; "
+          f"strict single-sign={len(strict_cen_p1)}/480, local-slope<=1.5={out['extended_4d_summary_CenX3']['strict_single_sign_audit']['passing_strict_local_slope_le_1p5_mu_cen']}/480); "
+          f"2-pole GR phase-avg={len(pass_cen_gr)}/{len(ext_results_cen)} (strict={len(strict_cen_gr)}); T_cool=1.5: {out['extended_4d_summary_CenX3']['passing_Tcool_1p5_all_widths']}/120 (GR: {out['extended_4d_summary_CenX3']['passing_Tcool_1p5_gr2p_all_widths']}/120)", flush=True)
 
     # 2G. Vacuum-resonance ablation (include_vacuum=False vs True) on representative passing models
     vac_ablation = []

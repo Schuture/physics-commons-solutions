@@ -124,7 +124,7 @@ ax.text(2.1, 50.0, "O-mode (Q > 0)", fontsize=8.5, fontweight="bold", color="#33
 ax.text(4.8, -47.0, "X-mode (Q < 0): 90 deg PA flip", fontsize=8.5, fontweight="bold", color="#8b0000")
 ax.set_xlabel(r"Observed photon energy $E_\infty$ (keV)")
 ax.set_ylabel("Signed Polar-Cap Linear PD = Q/I (%)")
-ax.set_title("(a) Warm-Base Sharp Slice ($T_{\\rm cool}=1.5$ keV, $\\Delta\\ln y=0.4$, $\\mu=0.4632$)\n(0/66 Distinct Models [69 Runs] Pass; 0/120 at $T_{\\rm cool}=1.5$ Across $\\Delta\\ln y$)")
+ax.set_title("(a) Warm-Base Sharp Slice ($T_{\\rm cool}=1.5$ keV, $\\Delta\\ln y=0.4$, $\\mu=0.4632$)\n(0/66 Distinct Models [69 Runs] Pass 8-E Screen; 0/120 at $T_{\\rm cool}=1.5$)")
 ax.set_xlim(1.9, 8.2)
 ax.set_ylim(-52, 57)
 ax.grid(True, ls=":", alpha=0.5)
@@ -163,15 +163,19 @@ n_pass = ext_sum["passing_mu_p1"]
 n_tot = ext_sum["total_distinct_models"]
 n_x = ext_sum["passing_mu_p1_Xmode"]
 n_o = ext_sum["passing_mu_p1_Omode"]
-ax.text(2.05, -45.5,
-        f"4D Grid ({n_tot} models, $\\mu=0.4632$): {n_pass}/{n_tot} pass ({n_x} X, {n_o} O)\n"
-        f"$T_c=1.5$: {ext_sum['passing_Tcool_1p5_all_widths']}/{ext_sum['total_Tcool_1p5_all_widths']}; "
-        f"both $\\mu_{{p1}},\\mu_{{p2}}$: {ext_sum['passing_both_mu_p1_and_mu_p2']}/{n_tot}",
-        fontsize=7.6, bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="#888888", alpha=0.92))
+s_aud = ext_sum.get("strict_single_sign_audit", {})
+n_strict = s_aud.get("passing_mu_p1", 13)
+n_strict_x = s_aud.get("passing_mu_p1_Xmode", 9)
+n_strict_o = s_aud.get("passing_mu_p1_Omode", 4)
+ax.text(2.05, -46.5,
+        f"8-E screen ({n_tot} models, $\\mu=0.4632$): {n_pass}/{n_tot} ({n_x} X, {n_o} O)\n"
+        f"Strictly single-sign: {n_strict}/{n_tot} ({n_strict_x} X, {n_strict_o} O); "
+        f"$T_c=1.5$: {ext_sum['passing_Tcool_1p5_all_widths']}/{ext_sum['total_Tcool_1p5_all_widths']}",
+        fontsize=7.3, bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="#888888", alpha=0.92))
 
 ax.set_xlabel(r"Observed photon energy $E_\infty$ (keV)")
 ax.set_ylabel("Signed Polar-Cap Linear PD = Q/I (%)")
-ax.set_title(f"(b) Extended 4D Scan ($T_{{\\rm cool}}\\in[0.5,1.5]$ keV, $\\Delta\\ln y\\in[0.4,1.5]$)\n(Viable Cool-Base Broad-Transition Sub-Region: {n_pass}/{n_tot} Pass Without Flip)")
+ax.set_title(f"(b) Extended 4D Scan ($T_{{\\rm cool}}\\in[0.5,1.5]$ keV, $\\Delta\\ln y\\in[0.4,1.5]$)\n(8-E Screen: {n_pass}/{n_tot} Pass [{n_strict}/{n_tot} Strictly Single-Sign])")
 ax.set_xlim(1.9, 8.2)
 ax.set_ylim(-50, 42)
 ax.grid(True, ls=":", alpha=0.5)
