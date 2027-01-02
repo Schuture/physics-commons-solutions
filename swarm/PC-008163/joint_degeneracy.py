@@ -813,23 +813,77 @@ def fit_hierarchical_mixture_on_real_data(luts, base_dir, n_grid_f=400, run_extr
         })
     results["Spec62_SMS_Fe_full_width_and_calib_sensitivity"] = sens_matrix
 
-    # Case-B Ha/Hb = 2.86 check for Taylor+26 z>7
+    # Case-B Ha/Hb = 2.86 check for Taylor+26 z>7 (phot-ES + external tau_e = 2 / thick reflection)
     c_fid = default_config(alpha_v=1.0, sig_f=0.22, tau_es_mode="photospheric")
+    ll_bh_cB = eval_log_density_exact(luts, X_cB, "BHstar", [0, 4], cfg=cfg_bh)
     results["Spec62_SMS_Fe_CaseB_Hb_sens"] = infer_f_posterior(
-        eval_log_density_exact(luts, X_cB, "BHstar", [0, 4], cfg=cfg_bh),
+        ll_bh_cB,
         eval_log_density_exact(luts, X_cB, "SMS_Fe", [0, 4], cfg=c_fid),
         f_grid,
     )
+    results["Spec62_SMS_Fe_CaseB_Hb_extES_sens"] = [
+        {"scenario": lbl_cb, **infer_f_posterior(ll_bh_cB, eval_log_density_exact(luts, X_cB, "SMS_Fe", [0, 4], cfg=default_config(**kw_cb)), f_grid)}
+        for lbl_cb, kw_cb in [
+            ("7000K rigid ext-ES tau=2 a=1.0", dict(opt_gr=False, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
+            ("7000K diffGR ext-ES tau=2 a=1.0", dict(opt_gr=True, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
+            ("7000K diffGR ext-ES tau=2 a=0.8", dict(opt_gr=True, alpha_v=0.8, sig_f=0.22, tau_es_mode="backlit_2")),
+            ("5700K diffGR ext-ES tau=2 a=1.0", dict(opt_gr=True, T_fe_mu=5.7, T_fe_sig=0.55, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
+            ("5700K diffGR thick-refl a=1.0", dict(opt_gr=True, T_fe_mu=5.7, T_fe_sig=0.55, alpha_v=1.0, sig_f=0.22, tau_es_mode="reflection")),
+        ]
+    ]
 
-    # --- 1C. Strictly Non-Circular Observable-Space (log L_Ha, log FWHM) Marginalized Inference ---
-    # Evaluates BOTH BH* and SMS directly on observed (log L_Ha, log FWHM) by marginalizing over
-    # latent (log L_BB, T_eff) under each model's own Balmer-continuum physics (zero circularity!).
+    # Table B fixed-ratio NC (0.035 & 0.020) sensitivity with engine-specific Case-B D_SMS = 2.86 on Hb20
+    m_hb20_tb = (df_spec["line"] == "Hb").values
+    nc_d286_rows = []
+    for r_cal, col_c, lbl_c, kw_c in [
+        (0.035, "logLBB_sms_balc035", "NC 0.035 | 7000K rigid phot a=1.0", dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="photospheric")),
+        (0.035, "logLBB_sms_balc035", "NC 0.035 | 7000K diffGR tau2 a=1.0", dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
+        (0.020, "logLBB_sms_balc02", "NC 0.020 | 7000K rigid phot a=1.0", dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="photospheric")),
+        (0.020, "logLBB_sms_balc02", "NC 0.020 | 5700K diffGR tau2 a=1.0", dict(opt_gr=True, T_fe_mu=5.7, T_fe_sig=0.55, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
+    ]:
+        X_286 = X_spec.copy(); X_286[:, 0] = df_spec[col_c].values; X_286[m_hb20_tb, 0] -= np.log10(8.7 / 2.86)
+        nc_d286_rows.append({
+            "scenario": lbl_c,
+            **infer_f_posterior(ll_bh_nc, eval_log_density_exact(luts, X_286, "SMS_Fe", [0, 4], cfg=default_config(**kw_c)), f_grid),
+        })
+    results["Spec62_TableB_NC_fixed_ratio_D2p86_check"] = nc_d286_rows
+
+    # --- 1C. Observable-Space Marginalized (log L_Ha/Hb, log FWHM) Inference ---
+    # Evaluates BH* and SMS directly in observable line-luminosity + FWHM space by marginalizing
+    # over latent (log L_BB, T_eff) under each engine's own Balmer-continuum physics:
+    # - Ha42 (N=42: Yue+24, Taylor+24, Lyon+26): direct Halpha measurements (no decrement conversion).
+    # - Hb20 (N=20: Taylor+26 z>7): direct broad Hbeta measurements (logLHb_broad_obs), mapped via
+    #   mu_logLHb_broad = mu_logLHa_tot + log10(f_broad) - log10(D_engine), with f_broad = 0.70
+    #   (also cross-checked against observed total FHb_tot without f_broad).
+    #   * Accretor (BH*): empirical LRD median D_BH* = 8.7 (de Graaff+26).
+    #   * Star (SMS) under Case B: dust-free Case-B recombination D_SMS = 2.86 (Osterbrock & Ferland 06;
+    #     cross-checked against 7000 K Case-B D_SMS = 2.95).
+    #   * Star under thermo_max (eta_Ha = 1.0): strict simultaneous eta_Ha = 1.0 would force eta_Hb = 0;
+    #     as a conservative SMS-favorable upper envelope on Hb20, we apply the independent Case-B Hbeta
+    #     recombination branching ceiling eta_Hb = 0.117 (D_eff = 6.329 relative to eta_Ha = 1.0) alongside
+    #     common optically-thick D = 8.7 (and for thermo+0.3, +0.30 dex mechanical boost scales both lines
+    #     at fixed D_eff = 6.329, giving eta_Hb = 0.233).
+    #   * Covers the full radiative thermo_max & Case-B boundary space (rigid & diff-rot GR, phot-ES
+    #     alpha_v = 0.8..1.5, external tau_e = 2, and thick reflection) without mechanical heating.
     logLHa_obs = df_spec["logLHa_est"].values
     logFWHM_obs = np.log10(df_spec["FWHM_kms"].values)
+    m_ha42 = (df_spec["line"] == "Ha").values
+    m_hb20 = (df_spec["line"] == "Hb").values
+    df_t26 = pd.read_csv(os.path.join(base_dir, "data", "taylor26_z7_lrds.csv"))
+    assert list(df_spec.loc[m_hb20, "id"].values) == list(df_t26["id"].values), "Hb20 ID order mismatch"
+    logLHb_broad_20 = df_t26["logLHb_broad_obs"].values
+    logLHb_tot_20 = logLHb_broad_20 + np.log10(df_t26["FHb_tot_1e18"].values / df_t26["FHb_broad_1e18"].values)
+    D_EFF_CASEB_HB_CAP = (1.0 * 1.88865) / (0.117 * 2.5504)  # 6.329: independent Case-B Hbeta ceiling eta_Hb=0.117 on Hb20
+
     L_mgrid = np.linspace(42.0, 46.2, 169)  # 0.025 dex spacing (converged to <1e-4)
     dLm = L_mgrid[1] - L_mgrid[0]
 
-    def ll_obs_marginalized(model, cfg_m, balc_mode="caseB_m015"):
+    def ll_obs_marginalized(model, cfg_m, balc_mode="caseB_m015", decrement_hb=8.7, f_broad_hb=0.70, use_hb_tot=False, sig_hb_extra=0.0):
+        logL_eff = logLHa_obs.copy()
+        if use_hb_tot:
+            logL_eff[m_hb20] = logLHb_tot_20 + np.log10(decrement_hb)
+        else:
+            logL_eff[m_hb20] = logLHb_broad_20 + np.log10(decrement_hb / f_broad_hb)
         pdf_L, _ = get_logL_pdf_cdf(model, opt_gr=cfg_m["opt_gr"],
                                     sms_base_mu=cfg_m["sms_base_mu"], sms_base_sig=cfg_m["sms_base_sig"])
         w_L = np.interp(L_mgrid, _LOGL_GRID, pdf_L) * dLm
@@ -837,7 +891,8 @@ def fit_hierarchical_mixture_on_real_data(luts, base_dir, n_grid_f=400, run_extr
         w_L /= np.sum(w_L)
         if model == "BHstar":
             mu_ha = 42.82 + 0.94 * (L_mgrid - 44.0)  # de Graaff+26 eq. (4)
-            ll_j = log_norm_pdf(logLHa_obs[:, None], mu_ha[None, :], 0.23) + np.log(w_L[None, :])
+            sig_vec = np.where(m_hb20, np.hypot(0.23, sig_hb_extra), 0.23)[:, None]
+            ll_j = log_norm_pdf(logL_eff[:, None], mu_ha[None, :], sig_vec) + np.log(w_L[None, :])
             mmax = np.max(ll_j, axis=1)
             ll_ha = mmax + np.log(np.sum(np.exp(ll_j - mmax[:, None]), axis=1))
             return ll_ha + log_norm_pdf(logFWHM_obs, 3.30, 0.22)
@@ -864,7 +919,7 @@ def fit_hierarchical_mixture_on_real_data(luts, base_dir, n_grid_f=400, run_extr
             fwhm_med = _sms_fwhm_mu(luts, L_mgrid, T_vec, tau_ph, cfg_m)
             mu_f = np.log10(np.maximum(fwhm_med, 10.0))
             ll_j = (
-                log_norm_pdf(logLHa_obs[:, None], mu_ha[None, :], 0.25)
+                log_norm_pdf(logL_eff[:, None], mu_ha[None, :], 0.25)
                 + log_norm_pdf(logFWHM_obs[:, None], mu_f[None, :], cfg_m["sig_f"])
                 + np.log(w_L[None, :])
             )
@@ -873,8 +928,8 @@ def fit_hierarchical_mixture_on_real_data(luts, base_dir, n_grid_f=400, run_extr
             ll_acc = np.logaddexp(ll_acc, np.log(wt) + ll_t)
         return ll_acc
 
-    ll_bh_marg = ll_obs_marginalized("BHstar", cfg_bh)
-    m_ha42 = (df_spec["line"] == "Ha").values
+    ll_bh_marg = ll_obs_marginalized("BHstar", cfg_bh, decrement_hb=8.7, f_broad_hb=0.70)
+    ll_bh_marg_hbtot = ll_obs_marginalized("BHstar", cfg_bh, decrement_hb=8.7, use_hb_tot=True)
     marg_rows = []
     for label, sms_m, bmode, kw in [
         ("SMS-Fe 7000K rigid | CaseB-0.15 | phot-ES, a=0.8", "SMS_Fe", "caseB_m015",
@@ -883,32 +938,91 @@ def fit_hierarchical_mixture_on_real_data(luts, base_dir, n_grid_f=400, run_extr
          dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="photospheric")),
         ("SMS-Fe 7000K rigid | CaseB-0.15 | phot-ES, a=1.5", "SMS_Fe", "caseB_m015",
          dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.5, sig_f=0.22, tau_es_mode="photospheric")),
-        ("SMS-Fe 7000K rigid | CaseB-0.15 | ext-ES tau=2", "SMS_Fe", "caseB_m015",
+        ("SMS-Fe 7000K rigid | CaseB-0.15 | ext-ES tau=2, a=1.0", "SMS_Fe", "caseB_m015",
          dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
         ("SMS-Fe 7000K rigid | CaseB 100% | phot-ES, a=1.0", "SMS_Fe", "caseB",
          dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="photospheric")),
-        ("SMS-Fe 7000K rigid | CaseB 100% | ext-ES tau=2", "SMS_Fe", "caseB",
+        ("SMS-Fe 7000K rigid | CaseB 100% | phot-ES, a=1.2", "SMS_Fe", "caseB",
+         dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.2, sig_f=0.22, tau_es_mode="photospheric")),
+        ("SMS-Fe 7000K rigid | CaseB 100% | phot-ES, a=1.5", "SMS_Fe", "caseB",
+         dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.5, sig_f=0.22, tau_es_mode="photospheric")),
+        ("SMS-Fe 7000K rigid | CaseB 100% | ext-ES tau=2, a=1.0", "SMS_Fe", "caseB",
          dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
-        ("SMS-Fe 7000K diffGR | CaseB 100% | ext-ES tau=2", "SMS_Fe", "caseB",
+        ("SMS-Fe 7000K rigid | CaseB 100% | ext-ES tau=2, a=0.8", "SMS_Fe", "caseB",
+         dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=0.8, sig_f=0.22, tau_es_mode="backlit_2")),
+        ("SMS-Fe 7000K rigid | CaseB 100% | thick-refl, a=0.8", "SMS_Fe", "caseB",
+         dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=0.8, sig_f=0.22, tau_es_mode="reflection")),
+        ("SMS-Fe 7000K diffGR | CaseB 100% | phot-ES, a=1.5", "SMS_Fe", "caseB",
+         dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.5, sig_f=0.22, tau_es_mode="photospheric")),
+        ("SMS-Fe 7000K diffGR | CaseB 100% | ext-ES tau=2, a=1.0", "SMS_Fe", "caseB",
          dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
-        ("SMS-Fe 5700K diffGR | Thermo max | ext-ES tau=2", "SMS_Fe", "thermo_max",
+        ("SMS-Fe 7000K diffGR | CaseB 100% | ext-ES tau=2, a=0.8", "SMS_Fe", "caseB",
+         dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=0.8, sig_f=0.22, tau_es_mode="backlit_2")),
+        ("SMS-Fe 5700K diffGR | Thermo max | ext-ES tau=2, a=1.0", "SMS_Fe", "thermo_max",
          dict(opt_gr=True, T_fe_mu=5.7, T_fe_sig=0.55, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
-        ("SMS-Fe 7000K rigid | Thermo max | ext-ES tau=2", "SMS_Fe", "thermo_max",
+        ("SMS-Fe 7000K rigid | Thermo max | phot-ES, a=1.5", "SMS_Fe", "thermo_max",
+         dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.5, sig_f=0.22, tau_es_mode="photospheric")),
+        ("SMS-Fe 7000K rigid | Thermo max | ext-ES tau=2, a=1.0", "SMS_Fe", "thermo_max",
          dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
-        ("SMS-Fe 5700K diffGR | Thermo+0.3 mech | ext-ES tau=2", "SMS_Fe", "thermo_p030",
+        ("SMS-Fe 7000K rigid | Thermo max | ext-ES tau=2, a=0.8", "SMS_Fe", "thermo_max",
+         dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=0.8, sig_f=0.22, tau_es_mode="backlit_2")),
+        ("SMS-Fe 7000K diffGR | Thermo max | phot-ES, a=1.5", "SMS_Fe", "thermo_max",
+         dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.5, sig_f=0.22, tau_es_mode="photospheric")),
+        ("SMS-Fe 7000K diffGR | Thermo max | ext-ES tau=2, a=1.0", "SMS_Fe", "thermo_max",
+         dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
+        ("SMS-Fe 7000K diffGR | Thermo max | ext-ES tau=2, a=0.8", "SMS_Fe", "thermo_max",
+         dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=0.8, sig_f=0.22, tau_es_mode="backlit_2")),
+        ("SMS-Fe 7000K diffGR | Thermo max | thick-refl, a=0.8", "SMS_Fe", "thermo_max",
+         dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=0.8, sig_f=0.22, tau_es_mode="reflection")),
+        ("SMS-Fe 5700K diffGR | Thermo+0.3 mech | ext-ES tau=2, a=1.0", "SMS_Fe", "thermo_p030",
          dict(opt_gr=True, T_fe_mu=5.7, T_fe_sig=0.55, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
         ("SMS-Acc PopIII | CaseB-0.15 | phot-ES, a=1.0", "SMS_Acc", "caseB_m015",
          dict(opt_gr=False, alpha_v=1.0, sig_f=0.22, tau_es_mode="photospheric")),
-        ("SMS-Acc PopIII | Thermo max | ext-ES tau=2", "SMS_Acc", "thermo_max",
+        ("SMS-Acc PopIII | Thermo max | ext-ES tau=2, a=1.0", "SMS_Acc", "thermo_max",
          dict(opt_gr=True, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
+        ("SMS-Acc PopIII | Thermo max | thick-refl, a=0.8", "SMS_Acc", "thermo_max",
+         dict(opt_gr=False, alpha_v=0.8, sig_f=0.22, tau_es_mode="reflection")),
     ]:
-        ll_s_m = ll_obs_marginalized(sms_m, default_config(**kw), bmode)
-        marg_rows.append({
+        cfg_row = default_config(**kw)
+        ll_s_d87 = ll_obs_marginalized(sms_m, cfg_row, bmode, decrement_hb=8.7, f_broad_hb=0.70)
+        d_sms_phys = 2.86 if bmode in ("caseB_m015", "caseB") else D_EFF_CASEB_HB_CAP
+        ll_s_phys = ll_obs_marginalized(sms_m, cfg_row, bmode, decrement_hb=d_sms_phys, f_broad_hb=0.70)
+        ll_s_d286 = ll_obs_marginalized(sms_m, cfg_row, bmode, decrement_hb=2.86, f_broad_hb=0.70)
+        row_dict = {
             "scenario": label,
-            "Spec62_all": infer_f_posterior(ll_bh_marg, ll_s_m, f_grid),
-            "Ha42_only": infer_f_posterior(ll_bh_marg[m_ha42], ll_s_m[m_ha42], f_grid),
-        })
+            "SMS_Hb_decrement_justified": round(d_sms_phys, 3),
+            "Ha42_only": infer_f_posterior(ll_bh_marg[m_ha42], ll_s_d87[m_ha42], f_grid),
+            "Spec62_engine_specific_Hb": infer_f_posterior(ll_bh_marg, ll_s_phys, f_grid),
+            "Spec62_all": infer_f_posterior(ll_bh_marg, ll_s_d87, f_grid),
+            "Spec62_Hb_D2p86_raw": infer_f_posterior(ll_bh_marg, ll_s_d286, f_grid),
+        }
+        if bmode in ("caseB_m015", "caseB") and sms_m == "SMS_Fe":
+            ll_s_hbtot = ll_obs_marginalized(sms_m, cfg_row, bmode, decrement_hb=2.86, use_hb_tot=True)
+            row_dict["Spec62_engine_specific_FHb_tot_check"] = infer_f_posterior(ll_bh_marg_hbtot, ll_s_hbtot, f_grid)
+        marg_rows.append(row_dict)
     results["Spec62_noncircular_marginalized_LHa_FWHM"] = marg_rows
+
+    # Compact Hb20 sensitivity check: BH* decrement scatter (+0.20 dex) and SMS f_broad=1.0 vs 0.70
+    ll_bh_sc = ll_obs_marginalized("BHstar", cfg_bh, decrement_hb=8.7, f_broad_hb=0.70, sig_hb_extra=0.20)
+    hb_sens = []
+    for lbl_hs, bm_hs, kw_hs in [
+        ("7000K rigid | CaseB-0.15 | phot-ES a=1.0", "caseB_m015",
+         dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="photospheric")),
+        ("7000K diffGR | CaseB 100% | ext-ES tau=2 a=1.0", "caseB",
+         dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
+    ]:
+        c_hs = default_config(**kw_hs)
+        ls_base = ll_obs_marginalized("SMS_Fe", c_hs, bm_hs, decrement_hb=2.86, f_broad_hb=0.70)
+        ls_d295 = ll_obs_marginalized("SMS_Fe", c_hs, bm_hs, decrement_hb=2.95, f_broad_hb=0.70)
+        ls_fb1 = ll_obs_marginalized("SMS_Fe", c_hs, bm_hs, decrement_hb=2.86, f_broad_hb=1.00)
+        hb_sens.append({
+            "scenario": lbl_hs,
+            "base_D2p86_fb0p7": infer_f_posterior(ll_bh_marg, ls_base, f_grid),
+            "D_SMS_2p95_7000K_CaseB": infer_f_posterior(ll_bh_marg, ls_d295, f_grid),
+            "BHstar_plus_0p20dex_decrement_scatter": infer_f_posterior(ll_bh_sc, ls_base, f_grid),
+            "SMS_fbroad_1p0_vs_BH_0p7": infer_f_posterior(ll_bh_marg, ls_fb1, f_grid),
+        })
+    results["Spec62_Hb20_decrement_scatter_and_fbroad_sensitivity"] = hb_sens
 
     # --- 1D. Free-BH* Profile Likelihood (zero dependence on fixed BH* parameters!) & Jeffreys Prior Sensitivity ---
     if run_extra_checks:
@@ -976,50 +1090,89 @@ def fit_hierarchical_mixture_on_real_data(luts, base_dir, n_grid_f=400, run_extr
             })
         results["Spec62_free_BHstar_profile_and_jeffreys"] = free_bh_rows
 
-        # Free 4-parameter BH* (mu_LHa, sig_LHa, mu_F, sig_F) profile likelihood on strictly non-circular (L_Ha, FWHM)
+        # Free 4-parameter BH* (mu_LHa, sig_LHa, mu_F, sig_F) profile likelihood on observable (L_Ha/Hb, FWHM)
         fg_nc = np.linspace(0.0, 1.0, 121)
-        p0_nc = [float(np.mean(logLHa_obs)), np.log(float(np.std(logLHa_obs))),
-                 float(np.mean(logFWHM_obs)), np.log(float(np.std(logFWHM_obs)))]
-        nc_free_rows = []
-        for lbl_nc, bmode_nc, kw_nc in [
-            ("CaseB-0.15 | 7000K rigid | phot-ES a=0.8", "caseB_m015",
-             dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=0.8, sig_f=0.22, tau_es_mode="photospheric")),
-            ("CaseB-0.15 | 7000K rigid | phot-ES a=1.0", "caseB_m015",
-             dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="photospheric")),
-            ("CaseB-0.15 | 7000K rigid | ext-ES tau=2", "caseB_m015",
-             dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
-            ("CaseB 100% | 7000K diffGR | ext-ES tau=2", "caseB",
-             dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
-            ("Thermo max | 7000K rigid | ext-ES tau=2", "thermo_max",
-             dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
-        ]:
-            ll_s_nc = ll_obs_marginalized("SMS_Fe", default_config(**kw_nc), bmode_nc)
+
+        def _run_free_bh_obs_profile(ll_s_vec, mask=None, match_sig_f=None):
+            if mask is None:
+                xH, xF, ls = logLHa_obs, logFWHM_obs, ll_s_vec
+            else:
+                xH, xF, ls = logLHa_obs[mask], logFWHM_obs[mask], ll_s_vec[mask]
             lp_nc = np.zeros_like(fg_nc)
-            for j, f_v in enumerate(fg_nc):
-                if f_v == 1.0:
-                    lp_nc[j] = np.sum(ll_s_nc)
-                    continue
-                def _neg_ll_nc(p):
-                    mH, lsH, mF, lsF = p
-                    sH, sF = np.exp(lsH), np.exp(lsF)
-                    if sH < 0.15 or sH > 1.2 or sF < 0.10 or sF > 0.50:
-                        return 1e9
-                    llb = log_norm_pdf(logLHa_obs, mH, sH) + log_norm_pdf(logFWHM_obs, mF, sF)
-                    if f_v == 0.0:
-                        return -float(np.sum(llb))
-                    return -float(np.sum(np.logaddexp(np.log(1.0 - f_v) + llb, np.log(f_v) + ll_s_nc)))
-                r_nc = minimize(_neg_ll_nc, p0_nc, method="Powell")
-                lp_nc[j] = -r_nc.fun
+            if match_sig_f is not None:
+                # Fair matched-scatter 3-param free-BH* profile (BH* and SMS share identical width scatter)
+                p0_local = [float(np.mean(xH)), np.log(float(np.std(xH))), float(np.mean(xF))]
+                for j, f_v in enumerate(fg_nc):
+                    if f_v == 1.0:
+                        lp_nc[j] = np.sum(ls)
+                        continue
+                    def _neg_ll_3(p):
+                        mH, lsH, mF = p
+                        sH = np.exp(lsH)
+                        if sH < 0.15 or sH > 1.2:
+                            return 1e9
+                        llb = log_norm_pdf(xH, mH, sH) + log_norm_pdf(xF, mF, match_sig_f)
+                        if f_v == 0.0:
+                            return -float(np.sum(llb))
+                        return -float(np.sum(np.logaddexp(np.log(1.0 - f_v) + llb, np.log(f_v) + ls)))
+                    r_nc = minimize(_neg_ll_3, p0_local, method="Powell")
+                    lp_nc[j] = -r_nc.fun
+            else:
+                p0_local = [float(np.mean(xH)), np.log(float(np.std(xH))),
+                            float(np.mean(xF)), np.log(float(np.std(xF)))]
+                for j, f_v in enumerate(fg_nc):
+                    if f_v == 1.0:
+                        lp_nc[j] = np.sum(ls)
+                        continue
+                    def _neg_ll_nc(p):
+                        mH, lsH, mF, lsF = p
+                        sH, sF = np.exp(lsH), np.exp(lsF)
+                        if sH < 0.15 or sH > 1.2 or sF < 0.10 or sF > 0.50:
+                            return 1e9
+                        llb = log_norm_pdf(xH, mH, sH) + log_norm_pdf(xF, mF, sF)
+                        if f_v == 0.0:
+                            return -float(np.sum(llb))
+                        return -float(np.sum(np.logaddexp(np.log(1.0 - f_v) + llb, np.log(f_v) + ls)))
+                    r_nc = minimize(_neg_ll_nc, p0_local, method="Powell")
+                    lp_nc[j] = -r_nc.fun
             p_nc = np.exp(lp_nc - np.max(lp_nc)); p_nc /= np.trapezoid(p_nc, fg_nc)
             cdf_nc = np.concatenate([[0.0], np.cumsum(0.5 * (p_nc[:-1] + p_nc[1:]) * np.diff(fg_nc))]); cdf_nc /= cdf_nc[-1]
+            return {
+                "f_SMS_median": round(float(np.interp(0.50, cdf_nc, fg_nc)), 4),
+                "f_SMS_upper_95": round(float(np.interp(0.95, cdf_nc, fg_nc)), 4),
+                "delta_lnL_profile": round(float(lp_nc[0] - lp_nc[-1]), 2),
+                "ln_BF_profile": round(float(lp_nc[0] - lp_nc[-1]), 2),
+            }
+
+        nc_free_rows = []
+        for lbl_nc, bmode_nc, dec_nc, kw_nc in [
+            ("CaseB-0.15 | 7000K rigid | phot-ES a=0.8 (D=8.7)", "caseB_m015", 8.7,
+             dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=0.8, sig_f=0.22, tau_es_mode="photospheric")),
+            ("CaseB-0.15 | 7000K rigid | phot-ES a=1.0 (D=8.7)", "caseB_m015", 8.7,
+             dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="photospheric")),
+            ("CaseB-0.15 | 7000K rigid | ext-ES tau=2 (D=8.7)", "caseB_m015", 8.7,
+             dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
+            ("CaseB 100% | 7000K diffGR | ext-ES tau=2 (D=8.7)", "caseB", 8.7,
+             dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
+            ("CaseB-0.15 | 7000K rigid | phot-ES a=1.0 (D_SMS=2.86)", "caseB_m015", 2.86,
+             dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="photospheric")),
+            ("CaseB 100% | 7000K diffGR | ext-ES tau=2 (D_SMS=2.86)", "caseB", 2.86,
+             dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
+            ("Thermo max | 7000K rigid | ext-ES tau=2 (D=8.7)", "thermo_max", 8.7,
+             dict(opt_gr=False, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
+            ("Thermo max | 7000K diffGR | ext-ES tau=2 a=1.0 (D=8.7)", "thermo_max", 8.7,
+             dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=1.0, sig_f=0.22, tau_es_mode="backlit_2")),
+            ("Thermo max | 7000K diffGR | ext-ES tau=2 a=0.8 (D=8.7)", "thermo_max", 8.7,
+             dict(opt_gr=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=0.8, sig_f=0.22, tau_es_mode="backlit_2")),
+        ]:
+            ll_s_nc = ll_obs_marginalized("SMS_Fe", default_config(**kw_nc), bmode_nc, decrement_hb=dec_nc)
             nc_free_rows.append({
                 "scenario": lbl_nc,
                 "fixed_BH_marg": infer_with_prior(ll_bh_marg, ll_s_nc, f_grid, None),
-                "free_BH_4param_profile": {
-                    "f_SMS_median": round(float(np.interp(0.50, cdf_nc, fg_nc)), 4),
-                    "f_SMS_upper_95": round(float(np.interp(0.95, cdf_nc, fg_nc)), 4),
-                    "ln_BF_profile": round(float(lp_nc[0] - lp_nc[-1]), 2),
-                },
+                "matched_sig0p22_3param_free_BH": _run_free_bh_obs_profile(ll_s_nc, mask=None, match_sig_f=0.22),
+                "Ha42_matched_sig0p22_3param_free_BH": _run_free_bh_obs_profile(ll_s_nc, mask=m_ha42, match_sig_f=0.22),
+                "free_BH_4param_profile": _run_free_bh_obs_profile(ll_s_nc, mask=None, match_sig_f=None),
+                "Ha42_free_BH_4param_profile": _run_free_bh_obs_profile(ll_s_nc, mask=m_ha42, match_sig_f=None),
             })
         results["Spec62_noncircular_free_BHstar_profile"] = nc_free_rows
 
@@ -1517,6 +1670,14 @@ def run_module5(base_dir):
             "mech0p30_diffGR_tau2_S7_MI": r_S7m["MI_bits"],
         })
 
+    # Direct MI check at the exact Table C counterexample parameters (7000 K, T_sig=0.45, diffGR, tau_e=2, a=0.8, thermo_max)
+    c_p1_mi = default_config(optimistic_sms=True, T_fe_mu=7.0, T_fe_sig=0.45, alpha_v=0.8, sig_f=0.22,
+                             tau_es_mode="backlit_2", sms_lha_mode="thermo_max")
+    r_p1_s6 = compute_degeneracy_metrics(luts, "SMS_Fe", [0, 1, 2, 3, 4, 5], n_mc=20000, cfg=c_p1_mi, seed=991)
+    r_p1_s7 = compute_degeneracy_metrics(luts, "SMS_Fe", [0, 1, 2, 3, 4, 5, 6], n_mc=20000, cfg=c_p1_mi, seed=992)
+    max_calib_err = max(max_calib_err, r_p1_s6["MI_calib_diff"], r_p1_s7["MI_calib_diff"])
+    p1_mi_check = {"S6_MI_bits": r_p1_s6["MI_bits"], "S7_MI_bits": r_p1_s7["MI_bits"]}
+
     # 5. Real-catalog hierarchical mixture fits ONLY (no synthetic ensemble mixed in!)
     mix_res, _ = fit_hierarchical_mixture_on_real_data(luts, base_dir, n_grid_f=400)
 
@@ -1553,6 +1714,7 @@ def run_module5(base_dir):
         "line_blanketing_Tbb_vs_Teff_sensitivity": blanket_sens,
         "host_uv_dilution_DB_sensitivity": host_uv_db_sens,
         "sms_teff_catch22_tradeoff": teff_catch22,
+        "tableC_counterexample_7k_a0p8_MI": p1_mi_check,
         "degeneracy_map_S1_to_S7": degen_map,
         "real_catalog_mixture_posteriors": mix_res,
         "synthetic_injection_recovery_self_consistency_test": synth_check,

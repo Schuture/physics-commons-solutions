@@ -26,6 +26,7 @@ import os
 import numpy as np
 import pandas as pd
 from scipy.integrate import quad
+from scipy.optimize import linprog
 
 try:
     from astropy.cosmology import Planck18 as _ASTROPY_PLANCK18
@@ -294,6 +295,196 @@ def integrate_remnant_budget(df_lf_akins, delta_logL_dust=0.95,
     }
 
 
+def solve_luminosity_dependent_remnant_lp(df_lf_akins, delta_logL_dust=0.95,
+                                          sms_branch="SMS_Acc", eta_mode="max",
+                                          n_cap=3.0e-2, rho_cap=5.5e5,
+                                          tau_sms_fe_myr=1.2, f_ret=0.85,
+                                          logL_floor=43.0, z_min=2.0, z_max=10.0,
+                                          N_z=200, N_L=600):
+    """
+    Solve the exact linear program (fractional knapsack) maximizing the global
+    active LRD fraction F_SMS = int_{logL_floor}^{logL_max} f(L) Phi(L, z_ref) dlogL
+                              / int_{logL_floor}^{46.0} Phi(L, z_ref) dlogL
+    over ALL measurable luminosity-dependent stellar fraction profiles 0 <= f(L) <= 1
+    subject to BOTH Soltan remnant caps:
+      n_dead[f] <= n_cap   and   rho_BH,dead[f] <= rho_cap.
+    Because Phi(L, z) = Phi_0(L) * g(z) is separable in (L, z), this exact LP bound
+    for any z-independent f(L) is mathematically identical to the bound over ALL
+    (L, z)-dependent profiles 0 <= f(L, z) <= 1 for the cosmic-time-weighted global
+    fraction across z in [z_min, z_max].
+    """
+    z_grid = np.linspace(z_min, z_max, N_z)
+    Hz_myr = planck18_H_per_Myr(z_grid)
+    dtdz_myr = 1.0 / ((1.0 + z_grid) * Hz_myr)
+    g_z = np.exp(-0.5 * ((np.log((1.0 + z_grid) / 6.5)) / 0.33) ** 2)
+    g_ref = float(np.exp(-0.5 * ((np.log(6.5 / 6.5)) / 0.33) ** 2))
+    T_eff_Myr = float(np.trapezoid((g_z / g_ref) * dtdz_myr, z_grid))
+
+    if sms_branch == "SMS_Fe":
+        logL_max = gr_instability_sms_fe(X=0.70, Z=1e-2, eta_mode=eta_mode)["logL_th"]
+    else:
+        logL_max = np.log10(1.48e44) if eta_mode != "zero" else np.log10(4.8e43)
+
+    logL_all = np.linspace(logL_floor, 46.0, 1200)
+    n_tot = float(np.trapezoid(
+        lrd_phi_bol_dustfree(logL_all, 5.5, df_lf_akins, delta_logL_dust=delta_logL_dust), logL_all
+    ))
+    if logL_max <= logL_floor:
+        return {
+            "f_SMS_global_max_common_subGR": 0.0,
+            "f_SMS_global_max_Ldep_LP": 0.0,
+            "LP_dual_certificate_upper_bound": 0.0,
+            "LP_dual_lambda_n": 0.0,
+            "LP_dual_lambda_rho": 0.0,
+            "L_star_LP_max": round(float(logL_floor), 4),
+            "n_dead_at_LP_opt": 0.0,
+            "rho_dead_at_LP_opt": 0.0,
+        }
+
+    L_edd_1 = 4.0 * np.pi * G_NEWT * M_SUN * C_LIGHT / 0.34
+    edges = np.linspace(logL_floor, logL_max, N_L + 1)
+    dL = edges[1] - edges[0]
+    Lm = 0.5 * (edges[:-1] + edges[1:])
+    phi = lrd_phi_bol_dustfree(Lm, 5.5, df_lf_akins, delta_logL_dust=delta_logL_dust)
+    M_m = (10.0 ** Lm) / L_edd_1
+    tau = np.full_like(Lm, tau_sms_fe_myr) if sms_branch == "SMS_Fe" else (sms_acc_detectability_window_yr(Lm) / 1e6)
+
+    c = -(phi * dL / max(n_tot, 1e-30))
+    A_n = T_eff_Myr * (phi / tau) * dL
+    A_rho = T_eff_Myr * (phi * f_ret * M_m / tau) * dL
+    res = linprog(c, A_ub=np.vstack([A_n, A_rho]), b_ub=[n_cap, rho_cap], bounds=(0.0, 1.0), method="highs")
+    if not res.success:
+        raise RuntimeError(f"LP failed: {res.message}")
+    f_opt = res.x
+    F_lp = float(-res.fun)
+    active = np.where(f_opt > 1e-6)[0]
+    # Note: for constant-tau SMS-Fe all sub-GR bins have identical cost/benefit ratio, so L_star = logL_max is degenerate
+    L_star = float(edges[active[-1] + 1]) if len(active) > 0 else float(logL_floor)
+
+    # Exact LP dual certificate (strong duality proof that NO measurable 0 <= f(L) <= 1 can exceed F_lp):
+    # dual_val = lambda_n * n_cap + lambda_rho * rho_cap + sum_i max(0, -c_i - lambda_n A_{n,i} - lambda_rho A_{rho,i})
+    lam_n, lam_rho = [float(max(0.0, -m)) for m in res.ineqlin.marginals]
+    dual_val = float(
+        lam_n * n_cap
+        + lam_rho * rho_cap
+        + np.sum(np.maximum(0.0, -c - lam_n * A_n - lam_rho * A_rho))
+    )
+    assert abs(dual_val - F_lp) <= 1e-9, f"LP duality gap {abs(dual_val - F_lp)}"
+
+    # Constant sub-GR fraction bound on identical midpoint grid for exact consistency
+    sub_frac = float(np.sum(phi * dL) / max(n_tot, 1e-30))
+    f_const = sub_frac * min(1.0, n_cap / max(float(np.sum(A_n)), 1e-30), rho_cap / max(float(np.sum(A_rho)), 1e-30))
+    return {
+        "f_SMS_global_max_common_subGR": round(float(f_const), 4),
+        "f_SMS_global_max_Ldep_LP": round(float(F_lp), 4),
+        "LP_dual_certificate_upper_bound": round(float(dual_val), 6),
+        "LP_dual_lambda_n": round(float(lam_n), 6),
+        "LP_dual_lambda_rho": round(float(lam_rho), 6),
+        "L_star_LP_max": round(float(L_star), 4),
+        "n_dead_at_LP_opt": float(f"{float(np.dot(A_n, f_opt)):.4e}"),
+        "rho_dead_at_LP_opt": float(f"{float(np.dot(A_rho, f_opt)):.4e}"),
+    }
+
+
+def verify_sms_acc_faint_bin_allocation(df_lf_akins, delta_logL_dust=0.95,
+                                        f_bin=0.5, logL_lo=43.0, logL_hi=43.2,
+                                        f_ret=0.85, N_z=200, N_L=200):
+    """
+    Explicitly verify a faint-end luminosity-dependent SMS-Acc allocation
+    f(L) = f_bin on [logL_lo, logL_hi] and 0 elsewhere against both fiducial
+    Soltan remnant budgets (n_cap = 3e-2 cMpc^-3, rho_cap = 5.5e5 Msun cMpc^-3).
+    """
+    z_grid = np.linspace(2.0, 10.0, N_z)
+    dtdz_myr = 1.0 / ((1.0 + z_grid) * planck18_H_per_Myr(z_grid))
+    L_edd_1 = 4.0 * np.pi * G_NEWT * M_SUN * C_LIGHT / 0.34
+    logL_all = np.linspace(43.0, 46.0, 1200)
+    n_tot = float(np.trapezoid(
+        lrd_phi_bol_dustfree(logL_all, 5.5, df_lf_akins, delta_logL_dust=delta_logL_dust), logL_all
+    ))
+    logL_sub = np.linspace(logL_lo, logL_hi, N_L)
+    phi_sub_55 = lrd_phi_bol_dustfree(logL_sub, 5.5, df_lf_akins, delta_logL_dust=delta_logL_dust)
+    overall_frac = float(f_bin * np.trapezoid(phi_sub_55, logL_sub) / max(n_tot, 1e-30))
+    tau_sub = sms_acc_detectability_window_yr(logL_sub) / 1e6
+    M_sub = (10.0 ** logL_sub) / L_edd_1
+    dn_dz = np.array([
+        np.trapezoid(f_bin * lrd_phi_bol_dustfree(logL_sub, z, df_lf_akins, delta_logL_dust=delta_logL_dust) / tau_sub, logL_sub) * dtdz_myr[i]
+        for i, z in enumerate(z_grid)
+    ])
+    drho_dz = np.array([
+        np.trapezoid(f_bin * lrd_phi_bol_dustfree(logL_sub, z, df_lf_akins, delta_logL_dust=delta_logL_dust) * f_ret * M_sub / tau_sub, logL_sub) * dtdz_myr[i]
+        for i, z in enumerate(z_grid)
+    ])
+    n_dead = float(np.trapezoid(dn_dz, z_grid))
+    rho_dead = float(np.trapezoid(drho_dz, z_grid))
+    return {
+        "allocation": f"f={f_bin} on [{logL_lo}, {logL_hi}], 0 elsewhere",
+        "overall_active_fraction": round(overall_frac, 4),
+        "n_dead_cMpc3": float(f"{n_dead:.4e}"),
+        "rho_BH_dead_Msun_cMpc3": float(f"{rho_dead:.4e}"),
+        "within_fiducial_n_cap_3e-2": bool(n_dead <= 3.0e-2),
+        "within_fiducial_rho_cap_5p5e5": bool(rho_dead <= 5.5e5),
+    }
+
+
+def solve_2d_volume_weighted_remnant_lp(df_lf_akins, delta_logL_dust=0.95,
+                                        sms_branch="SMS_Acc", eta_mode="max",
+                                        n_cap=3.0e-2, rho_cap=5.5e5,
+                                        tau_sms_fe_myr=1.2, f_ret=0.85,
+                                        z_min=2.0, z_max=10.0, N_z=80, N_L=120):
+    """
+    Solve the exact 2D (L, z) linear program maximizing the comoving-volume-weighted
+    global fraction F_vol[f(L, z)] over all 0 <= f(L, z) <= 1 subject to
+    n_dead[f] <= n_cap and rho_BH,dead[f] <= rho_cap (alongside the time-weighted
+    cross-check verifying exact equivalence with the 1D f(L) LP).
+    """
+    z_edges = np.linspace(z_min, z_max, N_z + 1)
+    dz = z_edges[1] - z_edges[0]
+    zm = 0.5 * (z_edges[:-1] + z_edges[1:])
+    Hz_myr = planck18_H_per_Myr(zm)
+    dtdz_myr = 1.0 / ((1.0 + zm) * Hz_myr)
+    dM_cm = planck18_dL_cm(zm) / (1.0 + zm)
+    dVdz = (dM_cm ** 2) / Hz_myr
+    gz = np.exp(-0.5 * ((np.log((1.0 + zm) / 6.5)) / 0.33) ** 2)
+    g55 = float(np.exp(-0.5 * ((np.log(6.5 / 6.5)) / 0.33) ** 2))
+
+    logL_all = np.linspace(43.0, 46.0, 1200)
+    n_tot_z55 = float(np.trapezoid(
+        lrd_phi_bol_dustfree(logL_all, 5.5, df_lf_akins, delta_logL_dust=delta_logL_dust), logL_all
+    ))
+    tot_time = float(np.sum((gz / g55) * dtdz_myr * dz)) * n_tot_z55
+    tot_vol = float(np.sum((gz / g55) * dVdz * dz)) * n_tot_z55
+
+    if sms_branch == "SMS_Fe":
+        logL_max = gr_instability_sms_fe(X=0.70, Z=1e-2, eta_mode=eta_mode)["logL_th"]
+    else:
+        logL_max = np.log10(1.48e44) if eta_mode != "zero" else np.log10(4.8e43)
+
+    L_edd_1 = 4.0 * np.pi * G_NEWT * M_SUN * C_LIGHT / 0.34
+    L_edges = np.linspace(43.0, logL_max, N_L + 1)
+    dL = L_edges[1] - L_edges[0]
+    Lm = 0.5 * (L_edges[:-1] + L_edges[1:])
+    phi0 = lrd_phi_bol_dustfree(Lm, 5.5, df_lf_akins, delta_logL_dust=delta_logL_dust)
+    M_m = (10.0 ** Lm) / L_edd_1
+    tau = np.full_like(Lm, tau_sms_fe_myr) if sms_branch == "SMS_Fe" else (sms_acc_detectability_window_yr(Lm) / 1e6)
+
+    G = (gz / g55)[:, None] * phi0[None, :]
+    An = (G * (dtdz_myr[:, None] / tau[None, :]) * dz * dL).ravel()
+    Ar = (G * (dtdz_myr[:, None] * f_ret * M_m[None, :] / tau[None, :]) * dz * dL).ravel()
+    c_time = -((G * dtdz_myr[:, None] * dz * dL) / max(tot_time, 1e-30)).ravel()
+    c_vol = -((G * dVdz[:, None] * dz * dL) / max(tot_vol, 1e-30)).ravel()
+
+    rt = linprog(c_time, A_ub=np.vstack([An, Ar]), b_ub=[n_cap, rho_cap], bounds=(0.0, 1.0), method="highs")
+    rv = linprog(c_vol, A_ub=np.vstack([An, Ar]), b_ub=[n_cap, rho_cap], bounds=(0.0, 1.0), method="highs")
+    fv_2d = rv.x.reshape(N_z, N_L)
+    z_act = zm[np.any(fv_2d > 0.5, axis=1)]
+    return {
+        "sms_branch": sms_branch, "eta_mode": eta_mode,
+        "F_2D_time_weighted_LP": round(float(-rt.fun), 4),
+        "F_2D_volume_weighted_LP": round(float(-rv.fun), 4),
+        "vol_LP_active_z_range": [round(float(z_act[0]), 2), round(float(z_act[-1]), 2)] if len(z_act) > 0 else [],
+    }
+
+
 def compute_f_sms_max_grid(df_lf_akins, delta_logL_dust=0.95,
                            n_smbh_cap=3.0e-2, rho_bh_cap=5.5e5,
                            tau_sms_fe_myr=1.2, f_ret=0.85):
@@ -451,9 +642,105 @@ def run_module4(base_dir):
                                      1.0e6 / max(rb["rho_BH_dead_Msun_cMpc3_if_100pct_subGR"], 1e-30))
                 rb["BC_case"] = tag
                 rb["delta_logL_dust"] = round(d_shift, 3)
+                # Conditioned on a common (luminosity-independent) stellar fraction below L_GR
                 rb["f_SMS_global_max_fiducial_cap"] = round(float(rb["frac_LRD_below_GR_ceiling"] * f_sub_cap_fid), 4)
                 rb["f_SMS_global_max_conservative_cap"] = round(float(rb["frac_LRD_below_GR_ceiling"] * f_sub_cap_cons), 4)
+                # Exact LP supremum allowing arbitrary luminosity-dependent f(L) in [0, 1]
+                lp_fid = solve_luminosity_dependent_remnant_lp(
+                    df_lf, d_shift, branch, eta_m, 3.0e-2, 5.5e5, 1.2, 0.85, 43.0, 2.0, 10.0, 200, 600
+                )
+                lp_cons = solve_luminosity_dependent_remnant_lp(
+                    df_lf, d_shift, branch, eta_m, 1.0e-1, 1.0e6, 1.2, 0.85, 43.0, 2.0, 10.0, 200, 600
+                )
+                rb["f_SMS_global_max_Ldep_LP_fiducial_cap"] = lp_fid["f_SMS_global_max_Ldep_LP"]
+                rb["LP_dual_cert_fiducial"] = lp_fid["LP_dual_certificate_upper_bound"]
+                rb["LP_dual_lambda_n_fiducial"] = lp_fid["LP_dual_lambda_n"]
+                rb["L_star_LP_fiducial"] = lp_fid["L_star_LP_max"]
+                rb["f_SMS_global_max_Ldep_LP_conservative_cap"] = lp_cons["f_SMS_global_max_Ldep_LP"]
+                rb["LP_dual_cert_conservative"] = lp_cons["LP_dual_certificate_upper_bound"]
+                rb["LP_dual_lambda_n_conservative"] = lp_cons["LP_dual_lambda_n"]
+                rb["L_star_LP_conservative"] = lp_cons["L_star_LP_max"]
                 sens_rows.append(rb)
+
+    # 3b. Convergence of luminosity-dependent LP bound, faint-bin verification, & bright-floor LP caps for SMS-Acc
+    lp_conv = []
+    for nl_lp in [120, 300, 600, 1200]:
+        lf_i = solve_luminosity_dependent_remnant_lp(df_lf, med_delta_dust, "SMS_Acc", "max", 3.0e-2, 5.5e5, N_L=nl_lp)
+        lc_i = solve_luminosity_dependent_remnant_lp(df_lf, med_delta_dust, "SMS_Acc", "max", 1.0e-1, 1.0e6, N_L=nl_lp)
+        lp_conv.append({
+            "N_L": nl_lp,
+            "SMS_Acc_LP_fiducial": lf_i["f_SMS_global_max_Ldep_LP"],
+            "SMS_Acc_Lstar_fiducial": lf_i["L_star_LP_max"],
+            "SMS_Acc_LP_conservative": lc_i["f_SMS_global_max_Ldep_LP"],
+            "SMS_Acc_Lstar_conservative": lc_i["L_star_LP_max"],
+        })
+    faint_bin_check = verify_sms_acc_faint_bin_allocation(df_lf, med_delta_dust, f_bin=0.5, logL_lo=43.0, logL_hi=43.2)
+    acc_floor_lp = []
+    for l_fl in [43.0, 43.2, 43.4, 43.5, 43.6, 43.8, 44.0]:
+        rf_fl = solve_luminosity_dependent_remnant_lp(df_lf, med_delta_dust, "SMS_Acc", "max", 3.0e-2, 5.5e5, logL_floor=l_fl, N_L=600)
+        rc_fl = solve_luminosity_dependent_remnant_lp(df_lf, med_delta_dust, "SMS_Acc", "max", 1.0e-1, 1.0e6, logL_floor=l_fl, N_L=600)
+        acc_floor_lp.append({
+            "logL_BB_min": l_fl,
+            "common_subGR_fiducial": rf_fl["f_SMS_global_max_common_subGR"],
+            "Ldep_LP_fiducial": rf_fl["f_SMS_global_max_Ldep_LP"],
+            "L_star_fiducial": rf_fl["L_star_LP_max"],
+            "common_subGR_conservative": rc_fl["f_SMS_global_max_common_subGR"],
+            "Ldep_LP_conservative": rc_fl["f_SMS_global_max_Ldep_LP"],
+            "L_star_conservative": rc_fl["L_star_LP_max"],
+        })
+
+    vol_2d_lp = [
+        {"cap": "fiducial", **solve_2d_volume_weighted_remnant_lp(df_lf, med_delta_dust, "SMS_Acc", "max", 3.0e-2, 5.5e5)},
+        {"cap": "conservative", **solve_2d_volume_weighted_remnant_lp(df_lf, med_delta_dust, "SMS_Acc", "max", 1.0e-1, 1.0e6)},
+        {"cap": "fiducial", **solve_2d_volume_weighted_remnant_lp(df_lf, med_delta_dust, "SMS_Fe", "half", 3.0e-2, 5.5e5)},
+        {"cap": "conservative", **solve_2d_volume_weighted_remnant_lp(df_lf, med_delta_dust, "SMS_Fe", "half", 1.0e-1, 1.0e6)},
+    ]
+
+    # 3c. Independent continuous adaptive quad + brentq cross-check of SMS-Acc LP optimum
+    from scipy.optimize import brentq
+    g_55 = float(np.exp(-0.5 * ((np.log(6.5 / 6.5)) / 0.33) ** 2))
+    T_eff_cont, _ = quad(
+        lambda z: (np.exp(-0.5 * ((np.log((1.0 + z) / 6.5)) / 0.33) ** 2) / g_55) / ((1.0 + z) * float(planck18_H_per_Myr(z))),
+        2.0, 10.0, epsrel=1e-9,
+    )
+    phi_c = lambda L: float(lrd_phi_bol_dustfree(np.array([L]), 5.5, df_lf, delta_logL_dust=med_delta_dust)[0])
+    n_tot_cont, _ = quad(phi_c, 43.0, 46.0, epsrel=1e-8, limit=200)
+    cont_lp_check = {}
+    for c_lbl, n_c in [("fiducial", 3.0e-2), ("conservative", 1.0e-1)]:
+        Ls_c = float(brentq(
+            lambda Ls: T_eff_cont * quad(lambda L: phi_c(L) / (float(sms_acc_detectability_window_yr(L)) / 1e6), 43.0, Ls, epsrel=1e-8, limit=200)[0] - n_c,
+            43.0001, np.log10(1.48e44), xtol=1e-8,
+        ))
+        F_c = float(quad(phi_c, 43.0, Ls_c, epsrel=1e-8, limit=200)[0] / n_tot_cont)
+        cont_lp_check[c_lbl] = {"F_continuous_exact": round(F_c, 6), "L_star_continuous": round(Ls_c, 6)}
+
+    # 3d. Mass-dependent wind evaporation tau_evap(L) LP check for SMS-Fe (tau_e = 2, eta_half)
+    import balmer_kinematics as _bk_wind
+    L_edd_1_w = 4.0 * np.pi * G_NEWT * M_SUN * C_LIGHT / 0.34
+    logL_max_h = gr_table["half"]["logL_th"]
+    L_wpts = np.linspace(43.0, logL_max_h, 11)
+    edges_w = np.linspace(43.0, logL_max_h, 601)
+    dL_w = edges_w[1] - edges_w[0]
+    Lm_w = 0.5 * (edges_w[:-1] + edges_w[1:])
+    phi_w = lrd_phi_bol_dustfree(Lm_w, 5.5, df_lf, delta_logL_dust=med_delta_dust)
+    M_w = (10.0 ** Lm_w) / L_edd_1_w
+    wind_lp_rows = []
+    for T_w in [7000.0, 5000.0]:
+        taus_w = [min(1.2, _bk_wind.analyze_sms_scattering_wind((10.0 ** logL) / L_edd_1_w, T_w, T_w, tau_e_target=2.0, Z_sol=0.7)["tau_evap_Myr"]) for logL in L_wpts]
+        tau_m = np.interp(Lm_w, L_wpts, taus_w)
+        c_w = -(phi_w * dL_w / n_tot_cont)
+        An_w = T_eff_cont * (phi_w / tau_m) * dL_w
+        Ar_w = T_eff_cont * (phi_w * 0.85 * M_w / tau_m) * dL_w
+        rw_f = linprog(c_w, A_ub=np.vstack([An_w, Ar_w]), b_ub=[3.0e-2, 5.5e5], bounds=(0.0, 1.0), method="highs")
+        sub_w = float(np.sum(phi_w * dL_w) / n_tot_cont)
+        f_const_w = sub_w * min(1.0, 3.0e-2 / float(np.sum(An_w)), 5.5e5 / float(np.sum(Ar_w)))
+        wind_lp_rows.append({
+            "T_wind_K": T_w, "tau_e": 2.0, "eta_mode": "half",
+            "tau_evap_43p0_Myr": round(float(taus_w[0]), 4),
+            "tau_evap_Lmax_Myr": round(float(taus_w[-1]), 4),
+            "common_subGR_fiducial": round(float(f_const_w), 4),
+            "Ldep_LP_fiducial": round(float(-rw_f.fun), 4),
+        })
 
     # 4. 2D f_SMS^max(L_BB, z) map
     f_grid = compute_f_sms_max_grid(df_lf, delta_logL_dust=med_delta_dust)
@@ -470,6 +757,12 @@ def run_module4(base_dir):
         "catalog_GR_exceedance": cat_gr,
         "quadrature_convergence": conv_table,
         "global_remnant_sensitivity": sens_rows,
+        "luminosity_dependent_LP_convergence": lp_conv,
+        "sms_acc_faint_bin_allocation_check": faint_bin_check,
+        "sms_acc_luminosity_threshold_LP_bounds": acc_floor_lp,
+        "remnant_2D_Lz_volume_vs_time_LP": vol_2d_lp,
+        "continuous_quad_brentq_LP_crosscheck": cont_lp_check,
+        "sms_fe_wind_tau_evap_L_LP": wind_lp_rows,
         "f_SMS_max_L_z_grid": f_grid,
     }
     with open(os.path.join(base_dir, "outputs", "population_bounds_results.json"), "w") as f:
@@ -493,9 +786,11 @@ if __name__ == "__main__":
     print("\nQuadrature Convergence Table:")
     for r in res["quadrature_convergence"]:
         print(" ", r)
-    print("\nGlobal Remnant Budget & f_SMS^max (fiducial BC):")
+    print("\nGlobal Remnant Budget & f_SMS^max (fiducial BC; common sub-GR fraction vs exact L-dependent LP):")
     for r in res["global_remnant_sensitivity"]:
         if r["BC_case"] == "fiducial_BC":
             print(f"  {r['sms_branch']:8s} eta={r['eta_mode']:10s} | subGR={r['frac_LRD_below_GR_ceiling']:.3f} | "
                   f"n_dead={r['n_dead_cMpc3_if_100pct_subGR']:.3e} | rho_dead={r['rho_BH_dead_Msun_cMpc3_if_100pct_subGR']:.2e} | "
-                  f"f_max(fid)={r['f_SMS_global_max_fiducial_cap']:.4f}, f_max(cons)={r['f_SMS_global_max_conservative_cap']:.4f}")
+                  f"const(fid/cons)={r['f_SMS_global_max_fiducial_cap']:.4f}/{r['f_SMS_global_max_conservative_cap']:.4f} | "
+                  f"LP(fid/cons)={r['f_SMS_global_max_Ldep_LP_fiducial_cap']:.4f}/{r['f_SMS_global_max_Ldep_LP_conservative_cap']:.4f}")
+    print("\nSMS-Acc faint-bin verification:", res["sms_acc_faint_bin_allocation_check"])
