@@ -910,12 +910,13 @@ class FRBHierarchicalModel:
     """
     Unified multi-observable hierarchical Bayesian FRB DM decomposition model.
     Supports exact ablation tiers:
-      - Tier 0 ('dm_z'):          DM + z only (single Macquart cosmic + log-normal host)
-      - Tier 1 ('+fg'):           DM + z + two-component cosmic (IGM + foreground halos) + Gfinder X
-      - Tier 2 ('+fg+ba'):        + Host optical flattening (1 - b/a or -ln(b/a))
-      - Tier 3 ('+fg+ba+rm'):     + Signed noisy Faraday |RM_host|
-      - Tier 4 ('+fg+ba+rm+tau'): + Censored scattering tau_1GHz (FULL JOINT MODEL)
-      - Single-layer ablations from Tier 0: 'dm_z+ba', 'dm_z+rm', 'dm_z+tau', 'tau_only'
+      - Tier 0 ('dm_z'):          DM + z baseline (two-component cosmic IGM + foreground halos, same priors as T1..T4, no auxiliary observables)
+      - Tier 1 ('dm_z_fg'):       + Gfinder foreground group-count excess X
+      - Tier 2 ('dm_z_fg_ba'):    + Host optical flattening (1 - b/a or -ln(b/a))
+      - Tier 3 ('dm_z_fg_ba_rm'): + Signed noisy Faraday |RM_host|
+      - Tier 4 ('full'):          + Censored scattering tau_1GHz (FULL JOINT MODEL)
+      - Single-layer ablations from two-component Tier 0: 'dm_z_ba', 'dm_z_rm', 'dm_z_tau'
+      - Legacy single-component Macquart DM+z ('dm_z_1comp') and 'tau_only' negative control
       - Spectroscopic FLIMFLAM mode ('+flimflam'): conditions on FLIMFLAM ARGO + mapped halos
     """
 
@@ -933,6 +934,10 @@ class FRBHierarchicalModel:
         n_mw: int = 11,
         f_halo_max: float = 0.50,
         f_igm_min: float = 0.25,
+        f_igm_max: float = 0.98,
+        fd_max: float = 0.98,
+        fd_prior: str = "gaussian",
+        use_evolving_host: bool = False,
         use_legacy_gh17_rm: bool = False,
     ):
         self.records = records
@@ -947,6 +952,10 @@ class FRBHierarchicalModel:
         self.n_mw = n_mw
         self.f_halo_max = float(f_halo_max)
         self.f_igm_min = float(f_igm_min)
+        self.f_igm_max = float(f_igm_max)
+        self.fd_max = float(fd_max)
+        self.fd_prior = str(fd_prior)
+        self.use_evolving_host = bool(use_evolving_host)
         self.use_legacy_gh17_rm = bool(use_legacy_gh17_rm)
 
         # Parse arrays once for fast vectorized evaluation
@@ -1031,8 +1040,11 @@ class FRBHierarchicalModel:
         self.tau_err = np.array([float(r["tau_1ghz_obs_err_ms"]) if r.get("tau_1ghz_obs_err_ms", "") != "" else np.nan for r in records])
         self.tau_is_ul = np.array([str(r.get("tau_is_ul", "False")) == "True" for r in records], dtype=bool)
 
-        # Active observable switches by tier
-        self.use_two_comp = tier not in ("dm_z", "dm_z_ba", "dm_z_rm", "dm_z_tau", "tau_only")
+        # Active observable switches by tier:
+        # All ablation tiers ('dm_z' through 'full' and single-layer marginals) share the exact same
+        # two-component cosmic model & priors; 'dm_z_1comp' retains the single-component Macquart model
+        # for Connor+24 / Zhou+26 limiting-case benchmarks and cosmic-PDF model comparison.
+        self.use_two_comp = tier not in ("dm_z_1comp", "tau_only")
         self.use_gf = tier in ("dm_z_fg", "dm_z_fg_ba", "dm_z_fg_ba_rm", "full")
         self.use_ba = tier in ("dm_z_ba", "dm_z_fg_ba", "dm_z_fg_ba_rm", "full")
         self.use_rm = tier in ("dm_z_rm", "dm_z_fg_ba_rm", "full")
@@ -1084,10 +1096,10 @@ class FRBHierarchicalModel:
         """Return ordered parameter names, lower/upper bounds, and initial guess for active tier."""
         names = ["f_igm", "F_igm", "mu_h", "sig_h"]
         lo    = [self.f_igm_min, 0.05, 2.0, 0.20]
-        hi    = [0.98,           1.20, 6.5, 1.80]
+        hi    = [self.f_igm_max, 1.20, 6.5, 1.80]
         x0    = [0.76,           0.32, 4.75, 0.75]
         if self.use_two_comp:
-            # Partition cosmic baryons: f_igm (diffuse IGM) + f_halo (intervening halos) <= 0.98
+            # Partition cosmic baryons: f_igm (diffuse IGM) + f_halo (intervening halos) <= fd_max
             names += ["f_halo", "phi_fg"]
             lo    += [0.02,     20.0]
             hi    += [self.f_halo_max, 220.0]
@@ -1113,6 +1125,11 @@ class FRBHierarchicalModel:
             lo    += [-5.0,        -0.5,        0.50]
             hi    += [4.0,          4.5,        3.50]
             x0    += [-0.6,         1.6,        1.75]
+        if self.use_evolving_host:
+            names += ["alpha_z"]
+            lo    += [-3.0]
+            hi    += [4.0]
+            x0    += [0.5]
         return names, np.array(lo), np.array(hi), np.array(x0)
 
     def unpack(self, theta):
@@ -1126,18 +1143,27 @@ class FRBHierarchicalModel:
         p = dict(zip(names, theta))
         lp = 0.0
         if self.use_two_comp:
-            # Total non-stellar cosmic baryon fraction f_d = f_igm + f_halo <= 0.98
-            # Weakly informative Planck non-stellar baryon budget prior f_d ~ N(0.90, 0.06^2)
-            # (stars+remnants ~ 7-10% of Omega_b; matches Connor+24 2409.16952 & Khrykin+24 2402.00505)
+            # Total non-stellar cosmic baryon fraction f_d = f_igm + f_halo in [0.45, fd_max]
+            # Fiducial: Planck non-stellar baryon budget prior f_d ~ N(0.90, 0.06^2), fd_max = 0.98
+            # Prior-sensitivity check: fd_prior='flat', fd_max=1.30, f_igm_max=1.30
             fd = p["f_igm"] + p["f_halo"]
-            if fd > 0.98 or fd < 0.45:
+            if fd > self.fd_max or fd < 0.45:
                 return -np.inf
-            lp += -0.5 * ((fd - 0.90) / 0.06) ** 2
+            if self.fd_prior == "gaussian":
+                lp += -0.5 * ((fd - 0.90) / 0.06) ** 2
+            elif self.fd_prior == "flat":
+                pass
+            else:
+                raise ValueError(f"Unknown fd_prior: {self.fd_prior}")
             # Weakly informative prior on halo characteristic DM scale phi_fg ~ N(85, 35^2)
             lp += -0.5 * ((p["phi_fg"] - 85.0) / 35.0) ** 2
         else:
-            # Single-component cosmic baryon fraction f_d = f_igm <= 0.98 (weakly flat on [0.25, 0.98] matching Connor+24)
-            lp += 0.0
+            # Single-component cosmic baryon fraction f_d = f_igm in [f_igm_min, fd_max]
+            fd = p["f_igm"]
+            if fd > self.fd_max:
+                return -np.inf
+            if self.fd_prior == "gaussian" and self.tier != "dm_z_1comp":
+                lp += -0.5 * ((fd - 0.90) / 0.06) ** 2
         # Weak physical prior on F_igm ~ N(0.32, 0.25^2)
         lp += -0.5 * ((p["F_igm"] - 0.32) / 0.25) ** 2
         # Weak regularizing priors on regression slopes/scatters
@@ -1149,6 +1175,8 @@ class FRBHierarchicalModel:
             lp += -0.5 * ((p["gamma_rm"] - 1.0) / 1.0) ** 2
         if self.use_tau:
             lp += -0.5 * ((p["gamma_tau"] - 1.5) / 1.5) ** 2
+        if self.use_evolving_host:
+            lp += -0.5 * (p["alpha_z"] / 2.0) ** 2
         return float(lp)
 
     def sightline_loglik_and_posteriors(self, theta, subset_idx=None, compute_posteriors=False, return_pdfs=False):
@@ -1178,15 +1206,17 @@ class FRBHierarchicalModel:
         h = self.h_grid[None, :]  # (1, n_h)
         h_ref = 4.8  # ~ 121 pc cm^-3 pivot for decorrelating intercept/slope
 
+        mu_h_base = mu_h + p["alpha_z"] * np.log1p(z) if self.use_evolving_host else np.full(n_sub, mu_h)
+
         if self.use_ba:
             beta_q = p["beta_q"]
             has_ba = self.has_ba[idx]
             du = self.u_geom[idx] - self.u_bar
-            mu_hi = np.where(has_ba, mu_h + beta_q * du, mu_h)[:, None]
+            mu_hi = np.where(has_ba, mu_h_base + beta_q * du, mu_h_base)[:, None]
             # Exact analytical marginalization of u when b/a is unobserved
             sig_hi = np.where(has_ba, sig_h, math.sqrt(sig_h ** 2 + (beta_q ** 2) * self.u_var))[:, None]
         else:
-            mu_hi = np.full((n_sub, 1), mu_h)
+            mu_hi = mu_h_base[:, None]
             sig_hi = np.full((n_sub, 1), sig_h)
 
         log_w_h = (
@@ -1432,7 +1462,8 @@ class FRBHierarchicalModel:
                 am = f_igm * self.ff_argo_f1[idx[i]]
                 asig = max(f_igm * self.ff_argo_err[idx[i]], 10.0)
                 lpi = np.where(dm_pts > 0.0, -0.5 * math.log(2.0 * math.pi * asig ** 2) - 0.5 * ((dm_pts - am) / asig) ** 2, -1e30)
-                wmw = np.exp((self.mw_logw[None, :] + lpi) - log_p_d_grid[i][:, None])
+                valid_d = log_p_d_grid[i][:, None] > -1e10
+                wmw = np.where(valid_d, np.exp(np.clip((self.mw_logw[None, :] + lpi) - log_p_d_grid[i][:, None], -700.0, 0.0)), 0.0)
                 v_igm = np.maximum(dm_pts, 0.0).ravel()
                 w_igm = (w_d[:, None] * wmw).ravel()
             elif mu_igm[i] >= 2.5 * sig_mw[i]:
@@ -1441,7 +1472,8 @@ class FRBHierarchicalModel:
                 vc = Delta > 1e-6
                 Ds = np.where(vc, Delta, 1.0)
                 lpi = np.where(vc, (logA_i[i] - math.log(mu_igm[i])) - 3.0 * np.log(Ds) - ((Ds ** (-3.0) - C0_i[i]) ** 2) / (18.0 * sig_mac[i] ** 2), -1e30)
-                wmw = np.exp((self.mw_logw[None, :] + lpi) - log_p_d_grid[i][:, None])
+                valid_d = log_p_d_grid[i][:, None] > -1e10
+                wmw = np.where(valid_d, np.exp(np.clip((self.mw_logw[None, :] + lpi) - log_p_d_grid[i][:, None], -700.0, 0.0)), 0.0)
                 v_igm = np.maximum(dm_pts, 0.0).ravel()
                 w_igm = (w_d[:, None] * wmw).ravel()
             else:
@@ -1455,7 +1487,8 @@ class FRBHierarchicalModel:
                 lw_v -= logsumexp(lw_v)
                 dd = d_grid[i][:, None] - x_igm[None, :]
                 lp_g = -0.5 * math.log(2.0 * math.pi * sig_mw[i] ** 2) - 0.5 * (dd / sig_mw[i]) ** 2
-                wv = np.exp((lw_v[None, :] + lp_g) - log_p_d_grid[i][:, None])
+                valid_d = log_p_d_grid[i][:, None] > -1e10
+                wv = np.where(valid_d, np.exp(np.clip((lw_v[None, :] + lp_g) - log_p_d_grid[i][:, None], -700.0, 0.0)), 0.0)
                 v_igm = x_igm
                 w_igm = np.sum(w_d[:, None] * wv, axis=0)
             sigm = self._quantiles_from_pdf(v_igm, w_igm)
@@ -1498,14 +1531,15 @@ class FRBHierarchicalModel:
         h_ref = 4.8
 
         # Build host+aux prior weights log_w_h (identical to sightline_loglik_and_posteriors)
+        mu_h_base = mu_h + p["alpha_z"] * np.log1p(z) if self.use_evolving_host else np.full(n_sub, mu_h)
         if self.use_ba:
             beta_q = p["beta_q"]
             has_ba = self.has_ba[idx]
             du = self.u_geom[idx] - self.u_bar
-            mu_hi = np.where(has_ba, mu_h + beta_q * du, mu_h)[:, None]
+            mu_hi = np.where(has_ba, mu_h_base + beta_q * du, mu_h_base)[:, None]
             sig_hi = np.where(has_ba, sig_h, math.sqrt(sig_h ** 2 + (beta_q ** 2) * self.u_var))[:, None]
         else:
-            mu_hi = np.full((n_sub, 1), mu_h)
+            mu_hi = mu_h_base[:, None]
             sig_hi = np.full((n_sub, 1), sig_h)
 
         log_w_h = (
@@ -1734,13 +1768,14 @@ class FRBHierarchicalModel:
         h_ref = 4.8
         mu_h = p["mu_h"]
         sig_h = p["sig_h"]
+        mu_h_base = mu_h + p["alpha_z"] * np.log1p(self.z) if self.use_evolving_host else np.full(self.N, mu_h)
         if self.use_ba:
             beta_q = p["beta_q"]
             du = self.u_geom - self.u_bar
-            mu_hi = np.where(self.has_ba, mu_h + beta_q * du, mu_h)[:, None]
+            mu_hi = np.where(self.has_ba, mu_h_base + beta_q * du, mu_h_base)[:, None]
             sig_hi = np.where(self.has_ba, sig_h, math.sqrt(sig_h ** 2 + (beta_q ** 2) * self.u_var))[:, None]
         else:
-            mu_hi = np.full((self.N, 1), mu_h)
+            mu_hi = mu_h_base[:, None]
             sig_hi = np.full((self.N, 1), sig_h)
         log_w_h = (
             -0.5 * np.log(2.0 * np.pi * sig_hi ** 2)
@@ -1819,8 +1854,8 @@ class FRBHierarchicalModel:
                 s[2] = muh
                 s[i_fh] = fh
                 s[i_fh + 1] = pfg
-                if s[0] + s[i_fh] > 0.97:
-                    s[0] = 0.96 - s[i_fh]
+                if s[0] + s[i_fh] > self.fd_max - 0.01:
+                    s[0] = (self.fd_max - 0.02) - s[i_fh]
                 starts.append(np.clip(s, lo + 1e-4 * span, hi - 1e-4 * span))
         else:
             for fi, Fi, muh in [(0.60, 0.25, 4.60), (0.85, 0.40, 4.90), (0.72, 0.15, 4.40)]:
@@ -1837,8 +1872,8 @@ class FRBHierarchicalModel:
             x = lo + u * span
             if use_two:
                 fd = x[0] + x[i_fh]
-                if fd > 0.98:
-                    return 1e6 + 1e8 * (fd - 0.98) ** 2
+                if fd > self.fd_max:
+                    return 1e6 + 1e8 * (fd - self.fd_max) ** 2
                 if fd < 0.45:
                     return 1e6 + 1e8 * (0.45 - fd) ** 2
             v = self.log_posterior(x, subset_idx=subset_idx)
@@ -1930,7 +1965,7 @@ class FRBHierarchicalModel:
         b_cos = [names.index(k) for k in ("f_igm", "F_igm", "f_halo", "phi_fg", "k_gf") if k in names]
         b_igm = [names.index(k) for k in ("f_igm", "F_igm") if k in names]
         b_fg = [names.index(k) for k in ("f_halo", "phi_fg", "k_gf") if k in names]
-        b_host = [names.index(k) for k in ("mu_h", "sig_h", "beta_q") if k in names]
+        b_host = [names.index(k) for k in ("mu_h", "sig_h", "beta_q", "alpha_z") if k in names]
         b_rm = [names.index(k) for k in ("alpha_rm", "gamma_rm", "sig_rm") if k in names]
         b_tau = [names.index(k) for k in ("alpha_tau", "gamma_tau", "sig_tau") if k in names]
 
@@ -1961,12 +1996,24 @@ class FRBHierarchicalModel:
         starts = []
         if use_two:
             fh_hi = min(hi[i_fh] - 0.015, 0.48)
-            anchors = [
-                (max(lo[0] + 0.02, 0.43), fh_hi, 0.18, 4.58, 60.0),
-                (0.56, min(fh_hi, 0.36), 0.28, 4.74, 85.0),
-                (0.71, 0.21, 0.40, 4.88, 115.0),
-                (0.81, 0.09, 0.33, 4.52, 50.0),
-            ]
+            if self.fd_max > 0.99:
+                anchors = [
+                    (max(lo[0] + 0.02, 0.45), fh_hi, 0.22, 4.55, 65.0),
+                    (0.62, min(fh_hi, 0.44), 0.35, 4.62, 85.0),
+                    (0.78, 0.30, 0.45, 4.48, 105.0),
+                    (0.95, 0.14, 0.38, 4.42, 55.0),
+                ]
+                fd_cap = self.fd_max - 0.015
+                fd_reset = self.fd_max - 0.022
+            else:
+                anchors = [
+                    (max(lo[0] + 0.02, 0.43), fh_hi, 0.18, 4.58, 60.0),
+                    (0.56, min(fh_hi, 0.36), 0.28, 4.74, 85.0),
+                    (0.71, 0.21, 0.40, 4.88, 115.0),
+                    (0.81, 0.09, 0.33, 4.52, 50.0),
+                ]
+                fd_cap = 0.968
+                fd_reset = 0.962
             for c in range(n_chains):
                 fi, fh, Fi, muh, pfg = anchors[c % len(anchors)]
                 s = x0.copy()
@@ -1977,8 +2024,8 @@ class FRBHierarchicalModel:
                 s[i_fh + 1] = pfg
                 s += rng.normal(0.0, 0.025 * span)
                 s = np.clip(s, lo + 0.012 * span, hi - 0.012 * span)
-                if s[0] + s[i_fh] > 0.968:
-                    s[0] = max(lo[0] + 0.01, 0.962 - s[i_fh])
+                if s[0] + s[i_fh] > fd_cap:
+                    s[0] = max(lo[0] + 0.01, fd_reset - s[i_fh])
                 if s[0] + s[i_fh] < 0.48:
                     s[0] = min(hi[0] - 0.01, 0.50 - s[i_fh])
                 starts.append(s)

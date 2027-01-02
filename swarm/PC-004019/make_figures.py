@@ -24,7 +24,7 @@ def make_all_figures():
     # Left panel: Cumulative 5-tier ablation (Delta LOO-ELPD_DM & CRPS_DM on N=133 and multi-obs 64)
     abl = d["module2_ablation"]
     keys = ["T0_dm_z", "T1_dm_z_fg", "T2_dm_z_fg_ba", "T3_dm_z_fg_ba_rm", "T4_full"]
-    labels = ["T0\nDM+$z$", "T1\n+FG", "T2\n+$b/a$", "T3\n+RM", "T4\n+$\\tau$ (Full)"]
+    labels = ["T0\nDM+$z$\n(2-comp)", "T1\n+Gfinder", "T2\n+$b/a$", "T3\n+RM", "T4\n+$\\tau$ (Full)"]
     x = np.arange(len(keys))
     d_elpd = [abl[k]["delta_elpd_vs_T0_all"] for k in keys]
     d_se = [abl[k]["delta_elpd_se_all"] for k in keys]
@@ -33,22 +33,23 @@ def make_all_figures():
 
     ax1b = ax1.twinx()
     bars = ax1.bar(x - 0.16, d_elpd, width=0.32, yerr=d_se, capsize=3.5, color="steelblue", alpha=0.88,
-                   label="$\\Delta\\mathrm{ELPD}_{\\rm LOO,DM}$ vs T0 (all 133)")
+                   label="$\\Delta\\mathrm{ELPD}_{\\rm LOO,DM}$ vs 2-comp T0 (all 133)")
     ln1 = ax1b.plot(x + 0.16, w68_m, "ro-", lw=2.2, ms=6.5, label="Median 68% width $\\mathrm{DM}_{\\rm host}$ (multi-obs 64)")
     ln2 = ax1b.plot(x + 0.16, crps_m, "s--", color="darkorange", lw=1.8, ms=5.5, label="$\\mathrm{CRPS}_{\\rm DM}$ (multi-obs 64)")
 
     ax1.axhline(0.0, color="gray", ls=":", lw=1.0)
     ax1.set_xticks(x)
-    ax1.set_xticklabels(labels, fontsize=8.8)
-    ax1.set_ylabel("$\\Delta\\mathrm{ELPD}_{\\rm LOO,DM}$ (Higher = Better)", color="steelblue")
+    ax1.set_xticklabels(labels, fontsize=8.5)
+    ax1.set_ylabel("$\\Delta\\mathrm{ELPD}_{\\rm LOO,DM}$ vs 2-comp T0 (Higher = Better)", color="steelblue")
+    ax1.set_ylim(-3.2, 13.8)
     ax1b.set_ylabel("DM Width / CRPS [$\\mathrm{pc\\,cm^{-3}}$]", color="crimson")
-    ax1b.set_ylim(58, 192)
-    ax1.set_title("5-Tier Observable Ablation (Real Localized FRBs)")
+    ax1b.set_ylim(58, 198)
+    ax1.set_title("5-Tier Observable Ablation (Matched 2-Comp Baseline)")
     ax1.grid(True, axis="y", alpha=0.25)
     # Combined legend
     h1, l1 = ax1.get_legend_handles_labels()
     h2, l2 = ax1b.get_legend_handles_labels()
-    ax1.legend(h1 + h2, l1 + l2, fontsize=7.3, loc="upper left", framealpha=0.92)
+    ax1.legend(h1 + h2, l1 + l2, fontsize=7.2, loc="upper left", framealpha=0.93)
 
     # Right panel: Held-out FLIMFLAM DR1 8 FRBs — blind T4 predicted DM_host vs T0 and FLIMFLAM+spec
     ff = d["module4_holdout_flimflam_and_220610A"]["flimflam_sightlines"]
@@ -65,14 +66,14 @@ def make_all_figures():
     sp_hi = [r["T4_plus_flimflam"]["dm_host"]["q84"] - r["T4_plus_flimflam"]["dm_host"]["q50"] for r in ff]
     ref_h = [r["ref_flimflam"]["dm_host_implied"] for r in ff]
 
-    ax2.errorbar(t0_med, y_pos + 0.24, xerr=[t0_lo, t0_hi], fmt="o", color="gray", alpha=0.65, ms=4.5, capsize=2.5, label="T0 DM+$z$ only (68% CI)")
+    ax2.errorbar(t0_med, y_pos + 0.24, xerr=[t0_lo, t0_hi], fmt="o", color="gray", alpha=0.65, ms=4.5, capsize=2.5, label="T0 DM+$z$ (2-comp, 68% CI)")
     ax2.errorbar(bl_med, y_pos, xerr=[bl_lo, bl_hi], fmt="s", color="crimson", ms=5.5, capsize=3.0, label="T4 Blind (no FLIMFLAM spec.)")
     ax2.errorbar(sp_med, y_pos - 0.24, xerr=[sp_lo, sp_hi], fmt="^", color="C0", ms=5.5, capsize=2.5, label="T4 + FLIMFLAM spec.")
     ax2.scatter(ref_h, y_pos, marker="*", s=75, color="black", zorder=5, label="FLIMFLAM DR1 residual ref.")
     ax2.set_yticks(y_pos)
     ax2.set_yticklabels(fnames, fontsize=8.5)
     ax2.set_xlabel("Rest-Frame $\\mathrm{DM}_{\\rm host+src}$ [$\\mathrm{pc\\,cm^{-3}}$]")
-    ax2.set_title("Held-Out FLIMFLAM DR1 Validation (Trained on 125 Non-FF FRBs)")
+    ax2.set_title("Held-Out FLIMFLAM DR1 (Trained on 125 Non-FF FRBs)")
     ax2.set_xlim(0, max(max(bl_med) + max(bl_hi), max(ref_h)) * 1.15)
     ax2.grid(True, axis="x", alpha=0.25)
     ax2.legend(fontsize=7.3, loc="lower right", framealpha=0.92)

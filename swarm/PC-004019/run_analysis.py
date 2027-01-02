@@ -347,7 +347,7 @@ def run_module1_limiting_cases():
             "intervening_scatt_flag": "False", "flimflam_dm_argo_f1": "", "flimflam_dm_argo_f1_err": "",
             "flimflam_dm_fg_fgas1": "", "flimflam_dm_fg_fgas1_err": "", "direct_group_dm_obs": "", "direct_group_dm_obs_err": "",
         })
-    m_c24_1 = FRBHierarchicalModel(c_rows, tier="dm_z", mw_mode="ne2001_40")
+    m_c24_1 = FRBHierarchicalModel(c_rows, tier="dm_z_1comp", mw_mode="ne2001_40")
     res_c24_1 = m_c24_1.run_mcmc(n_chains=4, n_burn=1800, n_steps=3200, seed=101, compute_map=False)
     m_c24_2 = FRBHierarchicalModel(c_rows, tier="dm_z_fg", mw_mode="ne2001_40")
     res_c24_2 = m_c24_2.run_mcmc(n_chains=4, n_burn=2500, n_steps=4500, seed=102, compute_map=False)
@@ -377,7 +377,7 @@ def run_module1_limiting_cases():
             "intervening_scatt_flag": "False", "flimflam_dm_argo_f1": "", "flimflam_dm_argo_f1_err": "",
             "flimflam_dm_fg_fgas1": "", "flimflam_dm_fg_fgas1_err": "", "direct_group_dm_obs": "", "direct_group_dm_obs_err": "",
         })
-    m_z26 = FRBHierarchicalModel(z_rows, tier="dm_z", mw_mode="ne2001_50")
+    m_z26 = FRBHierarchicalModel(z_rows, tier="dm_z_1comp", mw_mode="ne2001_50")
     res_z26 = m_z26.run_mcmc(n_chains=4, n_burn=1800, n_steps=3200, seed=103, compute_map=False)
     mu_z = res_z26["summary"]["mu_h"]["q50"]
     sig_z = res_z26["summary"]["sig_h"]["q50"]
@@ -541,7 +541,7 @@ def _run_one_ablation_tier(args):
 
 
 def run_module2_ablation(non_prs, prs):
-    print("\n================ MODULE 2: 5-TIER OBSERVABLE ABLATION (N=133 NON-PRS) ================")
+    print("\n================ MODULE 2: 5-TIER OBSERVABLE ABLATION (N=133 NON-PRS, MATCHED 2-COMP T0) ================")
     tiers = [
         ("T0_dm_z",         "dm_z"),
         ("T1_dm_z_fg",      "dm_z_fg"),
@@ -551,6 +551,7 @@ def run_module2_ablation(non_prs, prs):
         ("M_ba_only",       "dm_z_ba"),
         ("M_rm_only",       "dm_z_rm"),
         ("M_tau_only",      "dm_z_tau"),
+        ("Ref_T0_1comp",    "dm_z_1comp"),
     ]
     idx_gf = np.array([i for i, r in enumerate(non_prs) if r["gfinder_X"] != ""], dtype=int)
     idx_ba = np.array([i for i, r in enumerate(non_prs) if r["b_over_a"] != ""], dtype=int)
@@ -592,6 +593,14 @@ def run_module2_ablation(non_prs, prs):
         info["delta_elpd_se_all"] = float(math.sqrt(len(diff)) * np.std(diff))
         info["delta_elpd_vs_T0_multi64"] = float(np.sum(diff[idx_multi]))
         info["delta_elpd_se_multi64"] = float(math.sqrt(len(idx_multi)) * np.std(diff[idx_multi]))
+        info["delta_elpd_vs_T0_gf20"] = float(np.sum(diff[idx_gf]))
+        info["delta_elpd_se_gf20"] = float(math.sqrt(len(idx_gf)) * np.std(diff[idx_gf]))
+        info["delta_elpd_vs_T0_ba37"] = float(np.sum(diff[idx_ba]))
+        info["delta_elpd_se_ba37"] = float(math.sqrt(len(idx_ba)) * np.std(diff[idx_ba]))
+        info["delta_elpd_vs_T0_rm48"] = float(np.sum(diff[idx_rm]))
+        info["delta_elpd_se_rm48"] = float(math.sqrt(len(idx_rm)) * np.std(diff[idx_rm]))
+        info["delta_elpd_vs_T0_tau46"] = float(np.sum(diff[idx_tau]))
+        info["delta_elpd_se_tau46"] = float(math.sqrt(len(idx_tau)) * np.std(diff[idx_tau]))
         del info["elpd_loo_dm_per_frb"]
 
     full_model = FRBHierarchicalModel(non_prs, tier="full")
@@ -631,50 +640,110 @@ def run_module2_ablation(non_prs, prs):
 
 
 def _run_one_systematic(args):
-    label, recs, kw, seed = args
-    m = FRBHierarchicalModel(recs, tier="full", **kw)
-    res = m.run_mcmc(n_chains=4, n_burn=2800, n_steps=4800, seed=seed, compute_map=False)
+    label, recs, tier_key, kw, seed, eval_sl = args
+    m = FRBHierarchicalModel(recs, tier=tier_key, **kw)
+    if eval_sl or kw.get("use_evolving_host", False):
+        nb, ns = 3500, 7000
+    else:
+        nb, ns = 2800, 4800
+    res = m.run_mcmc(n_chains=4, n_burn=nb, n_steps=ns, seed=seed, compute_map=False)
     s = res["summary"]
     info = {
         "n_frbs": len(recs),
+        "tier_key": tier_key,
         "max_rhat": res["max_rhat"],
         "min_ess": res["min_ess"],
-        "f_igm": s["f_igm"], "f_halo": s["f_halo"], "f_d_total": s["f_d_total"],
-        "F_igm": s["F_igm"], "phi_fg": s["phi_fg"],
-        "mu_h": s["mu_h"], "sig_h": s["sig_h"], "k_gf": s["k_gf"],
-        "beta_q": s["beta_q"], "gamma_rm": s["gamma_rm"], "gamma_tau": s["gamma_tau"],
+        "f_igm": s["f_igm"],
+        "f_d_total": s["f_d_total"] if "f_d_total" in s else s["f_igm"],
+        "F_igm": s["F_igm"],
+        "mu_h": s["mu_h"],
+        "sig_h": s["sig_h"],
     }
+    for opt_k in ("f_halo", "phi_fg", "k_gf", "beta_q", "alpha_rm", "gamma_rm", "sig_rm", "alpha_tau", "gamma_tau", "sig_tau", "alpha_z"):
+        if opt_k in s:
+            info[opt_k] = s[opt_k]
+    if eval_sl:
+        pp = m.posterior_predictive_sightlines(res, n_draws=60, seed=seed + 50, eval_dm_scores=True)
+        info["sightline_summary"] = {
+            "elpd_loo_dm": pp["elpd_loo_dm_total"],
+            "crps_dm": pp["crps_dm_mean"],
+            "med_dm_host_q50": float(np.median([x["dm_host"]["q50"] for x in pp["sightlines"]])),
+            "med_dm_fg_q50": float(np.median([x["dm_fg"]["q50"] for x in pp["sightlines"]])),
+            "med_dm_igm_q50": float(np.median([x["dm_igm"]["q50"] for x in pp["sightlines"]])),
+            "med_w68_dmh": float(np.median([x["dm_host"]["w68"] for x in pp["sightlines"]])),
+        }
+        r610 = [r for r in recs if r["frb_id"] == "FRB20220610A"]
+        if r610:
+            r6 = r610[0]
+            m6_s3 = FRBHierarchicalModel([dict(r6, direct_group_dm_obs="")], tier=tier_key, **kw)
+            m6_s4 = FRBHierarchicalModel([r6], tier=tier_key, use_flimflam_obs=True, **kw)
+            info["frb220610A_stage3"] = m6_s3.posterior_predictive_sightlines(res, n_draws=60, seed=850, eval_dm_scores=False)["sightlines"][0]
+            info["frb220610A_stage4"] = m6_s4.posterior_predictive_sightlines(res, n_draws=60, seed=850, eval_dm_scores=False)["sightlines"][0]
     return label, info
 
 
-def run_module3_systematics(non_prs):
-    print("\n================ MODULE 3: SYSTEMATIC ROBUSTNESS BRACKETS ================")
+def run_module3_systematics(non_prs, full_mcmc=None):
+    print("\n================ MODULE 3: SYSTEMATIC & PRIOR-SENSITIVITY BRACKETS ================")
     high_lat = [r for r in non_prs if float(r["dm_mw_ne2025"]) < 100.0]
+    no_230828 = [r for r in non_prs if r["frb_id"] != "FRB20230828A"]
     variants = [
-        ("NE2001_MW30",       non_prs,  dict(mw_mode="ne2001_30")),
-        ("NE2001_MW50",       non_prs,  dict(mw_mode="ne2001_50")),
-        ("HighLat_DMdisk100", high_lat, dict(mw_mode="ne2025_yt2020")),
-        ("Geom_neg_ln_q",     non_prs,  dict(geom_mode="neg_ln_q")),
-        ("TauSel_15ms",       non_prs,  dict(tau_sel_ms=15.0)),
-        ("Incl_FRB221219A",   non_prs,  dict(exclude_intervening_scatt=False)),
-        ("WideHalo_fhalo080", non_prs,  dict(f_halo_max=0.80, f_igm_min=0.10)),
+        ("NE2001_MW30",             non_prs,   "full",       dict(mw_mode="ne2001_30"), 500, False),
+        ("NE2001_MW50",             non_prs,   "full",       dict(mw_mode="ne2001_50"), 501, False),
+        ("HighLat_DMdisk100",       high_lat,  "full",       dict(mw_mode="ne2025_yt2020"), 502, False),
+        ("Geom_neg_ln_q",           non_prs,   "full",       dict(geom_mode="neg_ln_q"), 503, False),
+        ("TauSel_15ms",             non_prs,   "full",       dict(tau_sel_ms=15.0), 504, False),
+        ("Incl_FRB221219A",         non_prs,   "full",       dict(exclude_intervening_scatt=False), 505, False),
+        ("WideHalo_fhalo080",       non_prs,   "full",       dict(f_halo_max=0.80, f_igm_min=0.10), 506, False),
+        ("Flat_fd130",              non_prs,   "full",       dict(fd_prior="flat", fd_max=1.30, f_igm_max=1.30), 507, True),
+        ("Gauss_fd130_nocap",       non_prs,   "full",       dict(fd_prior="gaussian", fd_max=1.30, f_igm_max=1.30), 508, False),
+        ("Flat_fd130_WideHalo080",  non_prs,   "full",       dict(fd_prior="flat", fd_max=1.30, f_igm_max=1.30, f_halo_max=0.80, f_igm_min=0.10), 509, False),
+        ("Flat_fd130_NE2001_50",    non_prs,   "full",       dict(fd_prior="flat", fd_max=1.30, f_igm_max=1.30, mw_mode="ne2001_50"), 510, False),
+        ("Flat_fd130_EvolvingHost", non_prs,   "full",       dict(fd_prior="flat", fd_max=1.30, f_igm_max=1.30, use_evolving_host=True), 511, False),
+        ("Flat_fd130_2comp_dmz",    non_prs,   "dm_z",       dict(fd_prior="flat", fd_max=1.30, f_igm_max=1.30), 512, False),
+        ("Flat_fd130_1comp_dmz",    non_prs,   "dm_z_1comp", dict(fd_prior="flat", fd_max=1.30, f_igm_max=1.30), 513, False),
+        ("Flat_fd130_no230828A",    no_230828, "full",       dict(fd_prior="flat", fd_max=1.30, f_igm_max=1.30), 514, False),
     ]
-    tasks = [(lbl, recs, kw, 500 + i) for i, (lbl, recs, kw) in enumerate(variants)]
     workers = _get_workers()
     if workers > 1:
         with ProcessPoolExecutor(max_workers=workers) as ex:
-            results = list(ex.map(_run_one_systematic, tasks))
+            results = list(ex.map(_run_one_systematic, variants))
     else:
-        results = [_run_one_systematic(t) for t in tasks]
+        results = [_run_one_systematic(t) for t in variants]
 
     out = {}
     for label, info in results:
         out[label] = info
-        print(f"  [{label:18s}] N={info['n_frbs']:3d} Rhat={info['max_rhat']:.3f} | "
-              f"f_IGM={info['f_igm']['q50']:.3f} [{info['f_igm']['q16']:.3f},{info['f_igm']['q84']:.3f}], "
-              f"f_halo={info['f_halo']['q50']:.3f}, f_d={info['f_d_total']['q50']:.3f} | "
-              f"mu_h={info['mu_h']['q50']:.3f}, beta_q={info['beta_q']['q50']:.2f}, "
-              f"k_gf={info['k_gf']['q50']:.1f}, gam_RM={info['gamma_rm']['q50']:.2f}, gam_tau={info['gamma_tau']['q50']:.2f}")
+        fh_s = f"{info['f_halo']['q50']:.3f}" if "f_halo" in info else "  N/A"
+        bq_s = f"{info['beta_q']['q50']:.2f}" if "beta_q" in info else " N/A"
+        gf_s = f"{info['k_gf']['q50']:.1f}" if "k_gf" in info else " N/A"
+        rm_s = f"{info['gamma_rm']['q50']:.2f}" if "gamma_rm" in info else " N/A"
+        ta_s = f"{info['gamma_tau']['q50']:.2f}" if "gamma_tau" in info else " N/A"
+        az_s = f" alpha_z={info['alpha_z']['q50']:+.2f}" if "alpha_z" in info else ""
+        print(f"  [{label:24s}] N={info['n_frbs']:3d} Rhat={info['max_rhat']:.3f} | "
+              f"f_d={info['f_d_total']['q50']:.3f} [{info['f_d_total']['q16']:.3f},{info['f_d_total']['q84']:.3f}] | "
+              f"f_IGM={info['f_igm']['q50']:.3f}, f_halo={fh_s}, F={info['F_igm']['q50']:.3f}, mu_h={info['mu_h']['q50']:.3f} | "
+              f"beta_q={bq_s} k_gf={gf_s} gRM={rm_s} gtau={ta_s}{az_s}")
+
+    # Well-specified mock check under flat f_d in [0.45, 1.30] (proving no upward estimator bias!)
+    if full_mcmc is not None:
+        th_fit = {k: v["q50"] for k, v in full_mcmc["summary"].items() if k != "f_d_total"}
+        mock_tasks = []
+        for lbl_m, fi_t, fh_t, Fi_t, ms in [
+            ("Mock_FlatFd_true090_HiIGM",  0.70, 0.20, 0.30, 8801),
+            ("Mock_FlatFd_true090_MidIGM", 0.52, 0.38, 0.28, 8802),
+        ]:
+            th_t = dict(th_fit, f_igm=fi_t, f_halo=fh_t, F_igm=Fi_t, phi_fg=75.0)
+            mrecs, _ = generate_catalog_matched_mock(non_prs, th_t, seed=ms, n_spec_fg=0)
+            mock_tasks.append((lbl_m, mrecs, "full", dict(fd_prior="flat", fd_max=1.30, f_igm_max=1.30), ms, False))
+        if workers > 1:
+            with ProcessPoolExecutor(max_workers=workers) as ex:
+                mres = list(ex.map(_run_one_systematic, mock_tasks))
+        else:
+            mres = [_run_one_systematic(t) for t in mock_tasks]
+        out["Flat_fd130_wellspec_mocks"] = {lbl_m: inf_m for lbl_m, inf_m in mres}
+        for lbl_m, inf_m in mres:
+            print(f"  [{lbl_m:26s}] Rhat={inf_m['max_rhat']:.3f} | "
+                  f"f_d={inf_m['f_d_total']['q50']:.3f} [{inf_m['f_d_total']['q16']:.3f},{inf_m['f_d_total']['q84']:.3f}] (true 0.900)")
     return out
 
 
@@ -684,11 +753,14 @@ def run_module4_holdout_flimflam_and_220610A(non_prs, full_mcmc):
     ff_rows = [r for r in non_prs if r["in_flimflam"] == "True"]
 
     # Strictly train on the 125 non-FLIMFLAM FRBs (zero leakage!)
+    # Matched two-component DM+z baseline T0 uses identical cosmic model & priors to T4_full
     m_tr_T0 = FRBHierarchicalModel(train_rows, tier="dm_z")
-    res_tr_T0 = m_tr_T0.run_mcmc(n_chains=4, n_burn=1800, n_steps=3200, seed=801, compute_map=False)
+    res_tr_T0 = m_tr_T0.run_mcmc(n_chains=4, n_burn=2600, n_steps=4800, seed=801, compute_map=False)
     m_tr_full = FRBHierarchicalModel(train_rows, tier="full")
     res_tr_full = m_tr_full.run_mcmc(n_chains=4, n_burn=3200, n_steps=6000, seed=802, compute_map=False)
-    print(f"  [Train-125] T0 Rhat={res_tr_T0['max_rhat']:.3f} | T4 Rhat={res_tr_full['max_rhat']:.3f} "
+    print(f"  [Train-125] T0 (2-comp) Rhat={res_tr_T0['max_rhat']:.3f} "
+          f"f_IGM={res_tr_T0['summary']['f_igm']['q50']:.3f} f_halo={res_tr_T0['summary']['f_halo']['q50']:.3f} | "
+          f"T4 Rhat={res_tr_full['max_rhat']:.3f} "
           f"f_IGM={res_tr_full['summary']['f_igm']['q50']:.3f} f_halo={res_tr_full['summary']['f_halo']['q50']:.3f}")
 
     m_ff_T0 = FRBHierarchicalModel(ff_rows, tier="dm_z")
@@ -702,6 +774,7 @@ def run_module4_holdout_flimflam_and_220610A(non_prs, full_mcmc):
     f_igm_ff_pub, f_gas_ff_pub = 0.59, 0.55
     ff_report = []
     cov68_igm = cov90_igm = cov68_fg = cov90_fg = cov68_h = cov90_h = 0
+    t0_cov68_igm = t0_cov90_igm = t0_cov68_fg = t0_cov90_fg = t0_cov68_h = t0_cov90_h = 0
 
     for i, r in enumerate(ff_rows):
         z_i = float(r["z"])
@@ -726,23 +799,33 @@ def run_module4_holdout_flimflam_and_220610A(non_prs, full_mcmc):
         cov68_fg += int(in68_fg); cov90_fg += int(in90_fg)
         cov68_h += int(in68_h); cov90_h += int(in90_h)
 
+        t0_cov68_igm += int(s0["dm_igm"]["q16"] - dm_igm_ref_e <= dm_igm_ref <= s0["dm_igm"]["q84"] + dm_igm_ref_e)
+        t0_cov90_igm += int(s0["dm_igm"]["q05"] - 1.64 * dm_igm_ref_e <= dm_igm_ref <= s0["dm_igm"]["q95"] + 1.64 * dm_igm_ref_e)
+        t0_cov68_fg += int(s0["dm_fg"]["q16"] - dm_fg_ref_e <= dm_fg_ref <= s0["dm_fg"]["q84"] + dm_fg_ref_e)
+        t0_cov90_fg += int(s0["dm_fg"]["q05"] - 1.64 * dm_fg_ref_e <= dm_fg_ref <= s0["dm_fg"]["q95"] + 1.64 * dm_fg_ref_e)
+        t0_cov68_h += int(s0["dm_host"]["q16"] <= dm_h_ref <= s0["dm_host"]["q84"])
+        t0_cov90_h += int(s0["dm_host"]["q05"] <= dm_h_ref <= s0["dm_host"]["q95"])
+
         rec = {
             "frb_id": r["frb_id"], "z": z_i, "dm_exgal": dm_ex_ff,
             "ref_flimflam": {"dm_igm": dm_igm_ref, "dm_igm_err": dm_igm_ref_e, "dm_fg": dm_fg_ref, "dm_fg_err": dm_fg_ref_e, "dm_host_implied": dm_h_ref},
-            "T0_dm_z": {"dm_host": s0["dm_host"], "dm_igm": s0["dm_igm"]},
+            "T0_dm_z": {"dm_host": s0["dm_host"], "dm_fg": s0["dm_fg"], "dm_igm": s0["dm_igm"]},
             "T4_blind": {"dm_host": sb["dm_host"], "dm_fg": sb["dm_fg"], "dm_igm": sb["dm_igm"]},
             "T4_plus_flimflam": {"dm_host": ss["dm_host"], "dm_fg": ss["dm_fg"], "dm_igm": ss["dm_igm"]},
         }
         ff_report.append(rec)
-        print(f"  {r['frb_id']} (z={z_i:.3f}): DMh T0={s0['dm_host']['q50']:5.1f} (w68={s0['dm_host']['w68']:5.1f}) -> "
+        print(f"  {r['frb_id']} (z={z_i:.3f}): DMh T0(2c)={s0['dm_host']['q50']:5.1f} (w68={s0['dm_host']['w68']:5.1f}) -> "
               f"Blind={sb['dm_host']['q50']:5.1f} [{sb['dm_host']['q16']:4.0f},{sb['dm_host']['q84']:4.0f}] -> "
               f"+FF={ss['dm_host']['q50']:5.1f} (w68={ss['dm_host']['w68']:5.1f}) | "
               f"FG blind={sb['dm_fg']['q50']:4.0f} [{sb['dm_fg']['q16']:3.0f},{sb['dm_fg']['q84']:3.0f}] vs FF={dm_fg_ref:4.0f}±{dm_fg_ref_e:2.0f}")
 
     print(f"  [FLIMFLAM Blind Coverage] IGM={cov68_igm}/8 (68%), {cov90_igm}/8 (90%) | "
           f"FG={cov68_fg}/8 (68%), {cov90_fg}/8 (90%) | Host={cov68_h}/8 (68%), {cov90_h}/8 (90%)")
-    print(f"  [FLIMFLAM Predictive] ELPD_DM T0={pp_T0['elpd_loo_dm_total']:.2f} -> Blind={pp_blind['elpd_loo_dm_total']:.2f} | "
-          f"CRPS T0={pp_T0['crps_dm_mean']:.2f} -> Blind={pp_blind['crps_dm_mean']:.2f} -> +FF={pp_spec['crps_dm_mean']:.2f}")
+    print(f"  [FLIMFLAM T0(2c) Coverage] IGM={t0_cov68_igm}/8 (68%), {t0_cov90_igm}/8 (90%) | "
+          f"FG={t0_cov68_fg}/8 (68%), {t0_cov90_fg}/8 (90%) | Host={t0_cov68_h}/8 (68%), {t0_cov90_h}/8 (90%)")
+    print(f"  [FLIMFLAM Predictive] ELPD_LOO T0(2c)={pp_T0['elpd_loo_dm_total']:.2f} -> Blind={pp_blind['elpd_loo_dm_total']:.2f} | "
+          f"LPPD T0(2c)={pp_T0['lppd_dm_total']:.2f} -> Blind={pp_blind['lppd_dm_total']:.2f} | "
+          f"CRPS T0(2c)={pp_T0['crps_dm_mean']:.2f} -> Blind={pp_blind['crps_dm_mean']:.2f} -> +FF={pp_spec['crps_dm_mean']:.2f}")
 
     # Dedicated z=1.015 FRB 20220610A (Gordon+24 arXiv:2311.10815) sequential breakdown
     r610 = [r for r in non_prs if r["frb_id"] == "FRB20220610A"][0]
@@ -769,14 +852,24 @@ def run_module4_holdout_flimflam_and_220610A(non_prs, full_mcmc):
     return {
         "n_train": len(train_rows),
         "n_holdout": len(ff_rows),
+        "train125_T0_max_rhat": res_tr_T0["max_rhat"],
+        "train125_T0_params": {k: res_tr_T0["summary"][k] for k in ("f_igm", "f_halo", "f_d_total", "mu_h")},
         "train125_T4_max_rhat": res_tr_full["max_rhat"],
         "train125_T4_params": {k: res_tr_full["summary"][k] for k in ("f_igm", "f_halo", "f_d_total", "mu_h")},
         "holdout_elpd_dm_T0": pp_T0["elpd_loo_dm_total"],
         "holdout_elpd_dm_T4_blind": pp_blind["elpd_loo_dm_total"],
         "holdout_elpd_dm_T4_spec": pp_spec["elpd_loo_dm_total"],
+        "holdout_lppd_dm_T0": pp_T0["lppd_dm_total"],
+        "holdout_lppd_dm_T4_blind": pp_blind["lppd_dm_total"],
+        "holdout_lppd_dm_T4_spec": pp_spec["lppd_dm_total"],
         "holdout_crps_T0": pp_T0["crps_dm_mean"],
         "holdout_crps_T4_blind": pp_blind["crps_dm_mean"],
         "holdout_crps_T4_spec": pp_spec["crps_dm_mean"],
+        "t0_empirical_coverage": {
+            "dm_igm_68": t0_cov68_igm / len(ff_rows), "dm_igm_90": t0_cov90_igm / len(ff_rows),
+            "dm_fg_68": t0_cov68_fg / len(ff_rows), "dm_fg_90": t0_cov90_fg / len(ff_rows),
+            "dm_host_68": t0_cov68_h / len(ff_rows), "dm_host_90": t0_cov90_h / len(ff_rows),
+        },
         "blind_empirical_coverage": {
             "dm_igm_68": cov68_igm / len(ff_rows), "dm_igm_90": cov90_igm / len(ff_rows),
             "dm_fg_68": cov68_fg / len(ff_rows), "dm_fg_90": cov90_fg / len(ff_rows),
@@ -799,7 +892,7 @@ def run_sbc_batch(n_mock, theta_true, seed=4000, heavy_tail=False, tau_sel_ms=No
     _, posts = m.sightline_loglik_and_posteriors(th_vec, compute_posteriors=True, return_pdfs=True)
 
     m0 = FRBHierarchicalModel(recs, tier="dm_z")
-    th0 = np.array([theta_true["f_igm"] + theta_true["f_halo"], theta_true["F_igm"], theta_true["mu_h"], theta_true["sig_h"]])
+    th0 = np.array([theta_true[k] for k in m0.param_spec()[0]])
     _, posts0 = m0.sightline_loglik_and_posteriors(th0, compute_posteriors=True)
 
     res = {}
@@ -1222,7 +1315,7 @@ def run_all_analysis():
 
     mod1 = run_module1_limiting_cases()
     mod2, full_mcmc, full_model, full_pp, prs_sl = run_module2_ablation(non_prs, prs)
-    mod3 = run_module3_systematics(non_prs)
+    mod3 = run_module3_systematics(non_prs, full_mcmc=full_mcmc)
     mod4 = run_module4_holdout_flimflam_and_220610A(non_prs, full_mcmc)
     mod5a = run_module5_sbc_and_identifiability(full_mcmc)
     mod5b = run_module5b_mock_hyperparam_refit(non_prs, full_mcmc)
