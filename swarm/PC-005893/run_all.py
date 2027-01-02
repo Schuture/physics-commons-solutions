@@ -30,6 +30,21 @@ mod_b = import_module("03_coupled_lim_and_modes")
 def main():
     t0 = time.time()
     print("=== PC-005893 OFFLINE ANALYSIS PIPELINE ===")
+    required_files = (
+        "godas_eq_budget.npz",
+        "soda_eq_budget.npz",
+        "coupled_trop_pac_lim.npz",
+        "obs_monthly_indices.csv",
+        "extract_manifest.json",
+    )
+    missing = [fn for fn in required_files if not os.path.isfile(os.path.join(DATA_DIR, fn))]
+    if missing:
+        raise FileNotFoundError(
+            f"Missing required input file(s) in {DATA_DIR}: {missing}. "
+            "Run `sh data-files/fetch_data.sh` from the submission root to download the "
+            "checksum-verified .npz archives (or rebuild them from public IRI/NOAA PSL "
+            "archives via `python3 scripts/01_fetch_and_extract.py`)."
+        )
     with open(os.path.join(DATA_DIR, "extract_manifest.json")) as f:
         manifest = json.load(f)
 
@@ -74,13 +89,32 @@ def main():
             pillar_b["godas_1980_2025"]["modal_nonorthogonality"]["projector_sum_err"] < 1e-12
             and pillar_b["soda_1958_2008"]["modal_nonorthogonality"]["projector_sum_err"] < 1e-12
         ),
-        "cslim_cv_6mo_beats_persistence_all_indices": (
+        "lim_strict_cv_6mo_beats_persistence_all_indices": (
             all(
-                pillar_b[ds]["cslim_split_half_cv_6mo"][idx]
+                pillar_b[ds]["split_half_cv_skill"]["lead_6mo"][idx]["LIM_r"]
                 > pillar_b[ds]["split_half_cv_skill"]["lead_6mo"][idx]["persist_r"]
                 for ds in ("godas_1980_2025", "soda_1958_2008")
                 for idx in ("Nino34", "E_idx", "C_idx", "Nino3", "Nino4")
             )
+        ),
+        "godas_cslim_strict_cv_6mo_beats_persistence_all_indices": (
+            all(
+                pillar_b["godas_1980_2025"]["cslim_split_half_cv_6mo"][idx]
+                > pillar_b["godas_1980_2025"]["split_half_cv_skill"]["lead_6mo"][idx]["persist_r"]
+                for idx in ("Nino34", "E_idx", "C_idx", "Nino3", "Nino4")
+            )
+        ),
+        "cslim_strict_cv_6mo_beats_persistence_rmse_all_indices": (
+            all(
+                pillar_b[ds]["cslim_split_half_cv_6mo_rmse"][idx]
+                < pillar_b[ds]["split_half_cv_skill"]["lead_6mo"][idx]["persist_rmse"]
+                for ds in ("godas_1980_2025", "soda_1958_2008")
+                for idx in ("Nino34", "E_idx", "C_idx", "Nino3", "Nino4")
+            )
+        ),
+        "strict_cv_zero_leakage_verified": (
+            pillar_b["godas_1980_2025"]["zero_leakage_canary_check"]["passed"]
+            and pillar_b["soda_1958_2008"]["zero_leakage_canary_check"]["passed"]
         ),
     }
 

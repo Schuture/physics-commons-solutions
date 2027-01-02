@@ -410,6 +410,395 @@ def build_joint_eof_state(sst, ssh, taux, lat, lon, months, n_eof=14, lat_lim=20
     )
 
 
+def fit_joint_eof_preprocess(sst, ssh, taux, lat, lon, months, tr_idx, n_eof=14, lat_lim=20.0,
+                             fields=("sst", "ssh", "taux"), detrend=True):
+    """
+    Estimate ALL preprocessing parameters strictly on the training subset tr_idx:
+      1. Grid-point 12-month seasonal climatologies
+      2. Valid spatial mask (all-finite in training subset)
+      3. Per-grid-point training mean and (when detrend=True) OLS linear trend
+      4. Cosine-latitude-weighted domain RMS scale per field
+      5. Joint EOF basis E_mat (top n_eof singular vectors of training state)
+      6. Raw box-index weights (Nino3, Nino4, Nino3.4) and Takahashi rotated (E, C)
+         PCA loadings estimated strictly on raw training-half (Nino3, Nino4) anomalies,
+         along with their corresponding EOF-space linear operators.
+    """
+    mlat = (lat >= -lat_lim) & (lat <= lat_lim)
+    la = lat[mlat]
+    w_lat = np.sqrt(np.cos(np.deg2rad(la)))[:, None]
+    la_g, lo_g = np.meshgrid(la, lon, indexing="ij")
+    w_g = np.broadcast_to(w_lat, (len(la), len(lon)))
+    raw_all = {
+        "sst": sst[:, mlat, :].astype(np.float64),
+        "ssh": ssh[:, mlat, :].astype(np.float64),
+        "taux": taux[:, mlat, :].astype(np.float64),
+    }
+
+    tr_idx = np.asarray(tr_idx, dtype=int)
+    m_tr = months[tr_idx]
+    t_tr = tr_idx.astype(np.float64)
+    t_tr_mean = float(np.mean(t_tr))
+    tc_tr = t_tr - t_tr_mean
+    t_denom = float(np.dot(tc_tr, tc_tr))
+
+    params = dict(
+        lat_lim=lat_lim, mlat=mlat, fields=fields, detrend=detrend,
+        t_tr_mean=t_tr_mean, field_params={},
+    )
+    blocks_tr = []
+    block_slices = {}
+    col = 0
+    sst_tr_anom = None
+
+    for nm in fields:
+        arr_tr = raw_all[nm][tr_idx].copy()
+        nt_tr, ny, nx = arr_tr.shape
+        clim = np.full((12, ny, nx), np.nan, dtype=np.float64)
+        for m in range(1, 13):
+            im_tr = (m_tr == m)
+            sub = arr_tr[im_tr]
+            valid = np.any(np.isfinite(sub), axis=0)
+            if np.any(valid):
+                cm = np.nanmean(sub[:, valid], axis=0)
+                clim[m - 1, valid] = cm
+                sub[:, valid] -= cm[None, :]
+                arr_tr[im_tr] = sub
+        flat_tr = arr_tr.reshape(nt_tr, -1)
+        ok = np.all(np.isfinite(flat_tr), axis=0)
+        y_ok = flat_tr[:, ok]
+        mu_ok = np.mean(y_ok, axis=0)
+        if detrend:
+            sl_ok = (tc_tr @ (y_ok - mu_ok[None, :])) / t_denom
+            a_tr = y_ok - mu_ok[None, :] - tc_tr[:, None] * sl_ok[None, :]
+        else:
+            sl_ok = np.zeros_like(mu_ok)
+            a_tr = y_ok - mu_ok[None, :]
+
+        w_flat = w_g.reshape(-1)[ok]
+        sub_tr = a_tr * w_flat[None, :]
+        rms = float(np.sqrt(np.mean(np.sum(sub_tr ** 2, axis=1))))
+        blocks_tr.append(sub_tr / max(rms, 1e-12))
+        block_slices[nm] = (col, col + sub_tr.shape[1])
+        params["field_params"][nm] = dict(
+            clim=clim, ok=ok, mu_ok=mu_ok, sl_ok=sl_ok, rms=rms,
+            lat=la_g.reshape(-1)[ok], lon=lo_g.reshape(-1)[ok], w=w_flat,
+        )
+        if nm == "sst":
+            sst_tr_anom = a_tr
+        col += sub_tr.shape[1]
+
+    Z_tr = np.hstack(blocks_tr)
+    U, s, Vt = svd(Z_tr, full_matrices=False)
+    E_mat = Vt[:n_eof, :].T
+    X_tr = U[:, :n_eof] * s[:n_eof]
+
+    sst_p = params["field_params"]["sst"]
+    sst_s0, sst_s1 = block_slices["sst"]
+
+    def box_weights(la0, la1, lo0, lo1):
+        m = (sst_p["lat"] >= la0) & (sst_p["lat"] <= la1) & (sst_p["lon"] >= lo0) & (sst_p["lon"] <= lo1)
+        w_area = np.where(m, sst_p["w"] ** 2, 0.0)
+        w_area /= max(np.sum(w_area), 1e-12)
+        w_z = np.where(m, sst_p["rms"] * sst_p["w"], 0.0) / max(np.sum(np.where(m, sst_p["w"] ** 2, 0.0)), 1e-12)
+        fv = np.zeros(Z_tr.shape[1])
+        fv[sst_s0:sst_s1] = w_z
+        return w_area, fv @ E_mat
+
+    w3, v3 = box_weights(-5.0, 5.0, 210.0, 270.0)
+    w4, v4 = box_weights(-5.0, 5.0, 160.0, 210.0)
+    w34, v34 = box_weights(-5.0, 5.0, 190.0, 240.0)
+
+    n3_tr = sst_tr_anom @ w3
+    n4_tr = sst_tr_anom @ w4
+    cov2 = np.cov(np.column_stack([n3_tr, n4_tr]).T)
+    ev2, ec2 = np.linalg.eigh(cov2)
+    o2 = np.argsort(ev2)[::-1]
+    ev2, ec2 = ev2[o2], ec2[:, o2]
+    if ec2[0, 0] + ec2[1, 0] < 0:
+        ec2[:, 0] *= -1
+    if ec2[1, 1] - ec2[0, 1] < 0:
+        ec2[:, 1] *= -1
+
+    def make_ec(a, b):
+        p1 = (ec2[0, 0] * a + ec2[1, 0] * b) / np.sqrt(ev2[0])
+        p2 = (ec2[0, 1] * a + ec2[1, 1] * b) / np.sqrt(ev2[1])
+        return (p1 - p2) / np.sqrt(2.0), (p1 + p2) / np.sqrt(2.0)
+
+    vE, vC = make_ec(v3, v4)
+    wE, wC = make_ec(w3, w4)
+
+    params.update(dict(
+        E_mat=E_mat,
+        v_map={"Nino34": v34, "E_idx": vE, "C_idx": vC, "Nino3": v3, "Nino4": v4},
+        w_map={"Nino34": w34, "E_idx": wE, "C_idx": wC, "Nino3": w3, "Nino4": w4},
+    ))
+    return X_tr, params
+
+
+def transform_with_preprocess(sst, ssh, taux, months, idx, params):
+    """
+    Transform held-out subset idx strictly using training-estimated seasonal means,
+    linear trends, field RMS scales, joint EOFs, and index loadings. Any stray missing
+    test-half grid value is causally imputed to 0.0 anomaly (training climatology).
+    Returns projected EOF states X_eof and untruncated raw held-out SST index anomalies.
+    """
+    mlat = params["mlat"]
+    raw_all = {
+        "sst": sst[:, mlat, :].astype(np.float64),
+        "ssh": ssh[:, mlat, :].astype(np.float64),
+        "taux": taux[:, mlat, :].astype(np.float64),
+    }
+    idx = np.asarray(idx, dtype=int)
+    m_sub = months[idx]
+    tc_sub = idx.astype(np.float64) - params["t_tr_mean"]
+    nt_sub = len(idx)
+
+    blocks = []
+    sst_anom_ok = None
+    for nm in params["fields"]:
+        fp = params["field_params"][nm]
+        arr = raw_all[nm][idx].copy()
+        for m in range(1, 13):
+            im = (m_sub == m)
+            if np.any(im):
+                arr[im] -= fp["clim"][m - 1][None, :, :]
+        flat = arr.reshape(nt_sub, -1)[:, fp["ok"]]
+        if params["detrend"]:
+            flat = flat - fp["mu_ok"][None, :] - tc_sub[:, None] * fp["sl_ok"][None, :]
+        else:
+            flat = flat - fp["mu_ok"][None, :]
+        flat = np.where(np.isfinite(flat), flat, 0.0)
+        if nm == "sst":
+            sst_anom_ok = flat
+        blocks.append((flat * fp["w"][None, :]) / max(fp["rms"], 1e-12))
+
+    Z = np.hstack(blocks)
+    X_eof = Z @ params["E_mat"]
+    raw_indices = {k: sst_anom_ok @ w for k, w in params["w_map"].items()}
+    return X_eof, raw_indices
+
+
+def run_strict_split_half_cv(sst, ssh, taux, lat, lon, months, n_eof=14, lat_lim=20.0,
+                             fields=("sst", "ssh", "taux"), detrend=True, ridge=1e-2,
+                             leads=(3, 6, 9, 12), run_cslim=True):
+    """
+    Strictly out-of-sample 2-fold split-half cross-validation:
+      - Seasonal means, linear trends (if detrend=True), valid masks, field RMS scales,
+        joint EOFs, Takahashi (E, C) loadings, LIM/CS-LIM operators, and modal projectors
+        are ALL estimated strictly on each training half.
+      - Forecasts are verified against untruncated held-out raw SST index anomalies
+        (transformed strictly with training-half parameters).
+      - Primary skill metric is the 2-fold mean within-fold Pearson correlation (plus
+        2-fold mean RMSE), avoiding inter-fold baseline-offset inflation; per-fold r
+        and pooled r are also reported for full transparency.
+    """
+    nt = len(months)
+    half = nt // 2
+    folds = [(np.arange(0, half), np.arange(half, nt)),
+             (np.arange(half, nt), np.arange(0, half))]
+    idxs = ("Nino34", "E_idx", "C_idx", "Nino3", "Nino4")
+    lim_models = ("Full", "ENSO_only", "ENSO_plus_Slow", "No_ENSO", "Persist")
+    cs_models = ("Full_CSLIM", "Floq_ENSO_only", "Floq_ENSO_plus_Slow", "Floq_No_ENSO", "Persist")
+
+    lim_fold_r = {ld: {m: {k: [] for k in idxs} for m in lim_models} for ld in leads}
+    lim_fold_rmse = {ld: {m: {k: [] for k in idxs} for m in lim_models} for ld in leads}
+    lim_pool_p = {ld: {m: {k: [] for k in idxs} for m in lim_models} for ld in leads}
+    lim_pool_t = {ld: {k: [] for k in idxs} for ld in leads}
+
+    cs_fold_r = {m: {k: [] for k in idxs} for m in cs_models}
+    cs_fold_rmse = {m: {k: [] for k in idxs} for m in cs_models}
+    cs_pool_p = {m: {k: [] for k in idxs} for m in cs_models}
+    cs_pool_t = {k: [] for k in idxs}
+
+    for tr_idx, te_idx in folds:
+        X_tr, params = fit_joint_eof_preprocess(
+            sst, ssh, taux, lat, lon, months, tr_idx,
+            n_eof=n_eof, lat_lim=lat_lim, fields=fields, detrend=detrend
+        )
+        X_te, tgt = transform_with_preprocess(sst, ssh, taux, months, te_idx, params)
+        mu_tr = X_tr.mean(axis=0, keepdims=True)
+        v_map = params["v_map"]
+
+        l_tr = fit_lim(X_tr, tau=1)
+        part_tr = partition_modal_subspaces(l_tr["evals"], l_tr["evecs"])
+        PE_t, PS_t = part_tr["P_ENSO"], part_tr["P_slow"]
+
+        for lead in leads:
+            G_l = expm(l_tr["L"] * lead)
+            X_in = X_te[:-lead] - mu_tr
+            pX = {
+                "Full": (G_l @ X_in.T).T + mu_tr,
+                "ENSO_only": ((PE_t @ G_l) @ X_in.T).T + mu_tr,
+                "ENSO_plus_Slow": (((PE_t + PS_t) @ G_l) @ X_in.T).T + mu_tr,
+                "No_ENSO": (((np.eye(n_eof) - PE_t) @ G_l) @ X_in.T).T + mu_tr,
+            }
+            for k in idxs:
+                yt = tgt[k][lead:]
+                yp_pers = tgt[k][:-lead]
+                lim_pool_t[lead][k].append(yt)
+                for m in lim_models:
+                    yp = yp_pers if m == "Persist" else (pX[m] @ v_map[k])
+                    lim_pool_p[lead][m][k].append(yp)
+                    lim_fold_r[lead][m][k].append(float(np.corrcoef(yp, yt)[0, 1]))
+                    lim_fold_rmse[lead][m][k].append(float(np.sqrt(np.mean((yp - yt) ** 2))))
+
+        if run_cslim:
+            cs_tr = fit_cslim_and_floquet(X_tr, months[tr_idx], ridge=ridge)
+            Gm_tr = cs_tr["G_months"]
+            G6_m, PE_m, PS_m = [], [], []
+            for m0 in range(12):
+                G6 = np.eye(n_eof)
+                for s_i in range(6):
+                    G6 = Gm_tr[(m0 + s_i) % 12] @ G6
+                G6_m.append(G6)
+                Mm = np.eye(n_eof)
+                for s_i in range(12):
+                    Mm = Gm_tr[(m0 + s_i) % 12] @ Mm
+                mv, me = eig(Mm)
+                lf_m = np.log(mv.astype(np.complex128)) / 12.0
+                om = np.argsort(np.real(lf_m))[::-1]
+                fpm = partition_modal_subspaces(lf_m[om], me[:, om])
+                PE_m.append(fpm["P_ENSO"])
+                PS_m.append(fpm["P_slow"])
+            m_te = months[te_idx]
+            n_te = len(X_te) - 6
+            X_in6 = X_te[:-6] - mu_tr
+            pCS = {m: np.empty((n_te, n_eof)) for m in ("Full_CSLIM", "Floq_ENSO_only", "Floq_ENSO_plus_Slow", "Floq_No_ENSO")}
+            for t_i in range(n_te):
+                m0 = int(m_te[t_i]) - 1
+                x0 = X_in6[t_i]
+                pCS["Full_CSLIM"][t_i] = G6_m[m0] @ x0 + mu_tr[0]
+                pCS["Floq_ENSO_only"][t_i] = G6_m[m0] @ (PE_m[m0] @ x0) + mu_tr[0]
+                pCS["Floq_ENSO_plus_Slow"][t_i] = G6_m[m0] @ ((PE_m[m0] + PS_m[m0]) @ x0) + mu_tr[0]
+                pCS["Floq_No_ENSO"][t_i] = G6_m[m0] @ ((np.eye(n_eof) - PE_m[m0]) @ x0) + mu_tr[0]
+            for k in idxs:
+                yt = tgt[k][6:]
+                yp_pers = tgt[k][:-6]
+                cs_pool_t[k].append(yt)
+                for m in cs_models:
+                    yp = yp_pers if m == "Persist" else (pCS[m] @ v_map[k])
+                    cs_pool_p[m][k].append(yp)
+                    cs_fold_r[m][k].append(float(np.corrcoef(yp, yt)[0, 1]))
+                    cs_fold_rmse[m][k].append(float(np.sqrt(np.mean((yp - yt) ** 2))))
+
+    cv_skill = {}
+    cv_modal_ablation = {}
+    for lead in leads:
+        lk = f"lead_{lead}mo"
+        cv_skill[lk] = {}
+        for k in idxs:
+            cv_skill[lk][k] = dict(
+                LIM_r=round(float(np.mean(lim_fold_r[lead]["Full"][k])), 3),
+                persist_r=round(float(np.mean(lim_fold_r[lead]["Persist"][k])), 3),
+                LIM_rmse=round(float(np.mean(lim_fold_rmse[lead]["Full"][k])), 3),
+                persist_rmse=round(float(np.mean(lim_fold_rmse[lead]["Persist"][k])), 3),
+                LIM_fold_r=[round(v, 3) for v in lim_fold_r[lead]["Full"][k]],
+                persist_fold_r=[round(v, 3) for v in lim_fold_r[lead]["Persist"][k]],
+                LIM_pooled_r=round(float(np.corrcoef(np.concatenate(lim_pool_p[lead]["Full"][k]), np.concatenate(lim_pool_t[lead][k]))[0, 1]), 3),
+                persist_pooled_r=round(float(np.corrcoef(np.concatenate(lim_pool_p[lead]["Persist"][k]), np.concatenate(lim_pool_t[lead][k]))[0, 1]), 3),
+            )
+        if lead in (3, 6, 9):
+            cv_modal_ablation[lk] = {
+                m: {k: round(float(np.mean(lim_fold_r[lead][m][k])), 3) for k in idxs}
+                for m in lim_models
+            }
+            if lead == 6:
+                cv_modal_ablation["lead_6mo_rmse"] = {
+                    m: {k: round(float(np.mean(lim_fold_rmse[6][m][k])), 3) for k in idxs}
+                    for m in lim_models
+                }
+                cv_modal_ablation["lead_6mo_pooled_r"] = {
+                    m: {k: round(float(np.corrcoef(np.concatenate(lim_pool_p[6][m][k]), np.concatenate(lim_pool_t[6][k]))[0, 1]), 3) for k in idxs}
+                    for m in lim_models
+                }
+                cv_modal_ablation["lead_6mo_fold_r"] = {
+                    m: {k: [round(v, 3) for v in lim_fold_r[6][m][k]] for k in idxs}
+                    for m in lim_models
+                }
+
+    out = dict(
+        protocol="strict_training_half_preprocessing_raw_targets",
+        detrend=bool(detrend),
+        metric="2fold_mean_within_fold_r_and_rmse",
+        split_half_cv_skill=cv_skill,
+        split_half_cv_modal_ablation=cv_modal_ablation,
+    )
+
+    if run_cslim:
+        cslim_abl = {
+            m: {k: round(float(np.mean(cs_fold_r[m][k])), 3) for k in idxs}
+            for m in cs_models
+        }
+        cslim_abl_details = dict(
+            rmse={m: {k: round(float(np.mean(cs_fold_rmse[m][k])), 3) for k in idxs} for m in cs_models},
+            fold_r={m: {k: [round(v, 3) for v in cs_fold_r[m][k]] for k in idxs} for m in cs_models},
+            pooled_r={m: {k: round(float(np.corrcoef(np.concatenate(cs_pool_p[m][k]), np.concatenate(cs_pool_t[k]))[0, 1]), 3) for k in idxs} for m in cs_models},
+        )
+        out["cslim_split_half_cv_6mo"] = cslim_abl["Full_CSLIM"]
+        out["cslim_split_half_cv_6mo_rmse"] = cslim_abl_details["rmse"]["Full_CSLIM"]
+        out["cslim_floquet_cv_ablation_6mo"] = cslim_abl
+        out["cslim_floquet_cv_ablation_6mo_details"] = cslim_abl_details
+
+    return out
+
+
+def verify_zero_leakage_cv(sst, ssh, taux, lat, lon, months, n_eof=14, lat_lim=20.0):
+    """
+    Canary invariance verification that split-half CV has exact zero leakage:
+      1. Replacing all held-out test-half fields with extreme random noise + NaNs leaves
+         every training-half preprocessing parameter (clim, mask, mean, trend, RMS scale,
+         EOF basis, index loadings) and X_tr bit-for-bit identical (max_diff == 0.0).
+      2. Transforming individual test months one at a time matches batch transformation
+         to machine precision (< 1e-12), confirming zero cross-time test-half leakage.
+    """
+    nt = len(months)
+    half = nt // 2
+    rng = np.random.default_rng(12345)
+    max_train_diff = 0.0
+    max_single_step_diff = 0.0
+    for tr_idx, te_idx in ((np.arange(0, half), np.arange(half, nt)),
+                           (np.arange(half, nt), np.arange(0, half))):
+        X_clean, p_clean = fit_joint_eof_preprocess(
+            sst, ssh, taux, lat, lon, months, tr_idx, n_eof=n_eof, lat_lim=lat_lim, detrend=True
+        )
+        sst_b, ssh_b, taux_b = sst.copy(), ssh.copy(), taux.copy()
+        for arr in (sst_b, ssh_b, taux_b):
+            arr[te_idx] = rng.standard_normal(arr[te_idx].shape).astype(arr.dtype) * 1e6
+            arr[te_idx[::5], 0, 0] = np.nan
+        X_bad, p_bad = fit_joint_eof_preprocess(
+            sst_b, ssh_b, taux_b, lat, lon, months, tr_idx, n_eof=n_eof, lat_lim=lat_lim, detrend=True
+        )
+        max_train_diff = max(
+            max_train_diff,
+            float(np.max(np.abs(X_clean - X_bad))),
+            float(np.max(np.abs(p_clean["E_mat"] - p_bad["E_mat"]))),
+        )
+        for nm in ("sst", "ssh", "taux"):
+            fp1, fp2 = p_clean["field_params"][nm], p_bad["field_params"][nm]
+            assert np.array_equal(fp1["ok"], fp2["ok"])
+            max_train_diff = max(max_train_diff, abs(fp1["rms"] - fp2["rms"]))
+            for key in ("clim", "mu_ok", "sl_ok"):
+                ok_f = np.isfinite(fp1[key]) & np.isfinite(fp2[key])
+                max_train_diff = max(max_train_diff, float(np.max(np.abs(fp1[key][ok_f] - fp2[key][ok_f]))))
+        for k in ("Nino34", "E_idx", "C_idx", "Nino3", "Nino4"):
+            max_train_diff = max(
+                max_train_diff,
+                float(np.max(np.abs(p_clean["v_map"][k] - p_bad["v_map"][k]))),
+                float(np.max(np.abs(p_clean["w_map"][k] - p_bad["w_map"][k]))),
+            )
+        X_te_all, raw_all = transform_with_preprocess(sst, ssh, taux, months, te_idx, p_clean)
+        for pos in (0, len(te_idx) // 2, len(te_idx) - 1):
+            X_one, raw_one = transform_with_preprocess(sst, ssh, taux, months, [te_idx[pos]], p_clean)
+            max_single_step_diff = max(max_single_step_diff, float(np.max(np.abs(X_one[0] - X_te_all[pos]))))
+            for k in ("Nino34", "E_idx", "C_idx"):
+                max_single_step_diff = max(max_single_step_diff, float(abs(raw_one[k][0] - raw_all[k][pos])))
+    return dict(
+        canary_max_train_diff=float(max_train_diff),
+        single_step_test_max_diff=float(max_single_step_diff),
+        passed=bool(max_train_diff == 0.0 and max_single_step_diff < 1e-12),
+    )
+
+
 def compute_optimal_growth(L, target_vec_or_mat, tau=6.0, region_mats=None):
     """
     Compute optimal initial perturbation x0 (unit total EOF norm ||x0||=1) maximizing
@@ -839,43 +1228,33 @@ def analyze_coupled_dataset(sst, ssh, taux, lat, lon, years, months, label, n_eo
             insample_r_N34=round(r_n34, 3), insample_r_E=round(r_E, 3), insample_r_C=round(r_C, 3),
         ))
 
-    # 3. Split-half out-of-sample cross-validation (Full LIM + modal-subspace ablation vs persistence)
+    # 3. Strictly out-of-sample split-half cross-validation (all preprocessing—seasonal means,
+    #    linear trends, valid masks, field RMS scales, joint EOFs, and Takahashi E/C loadings—
+    #    estimated strictly on each training half; verified on untruncated held-out raw targets)
     nt = st["X"].shape[0]
-    half = nt // 2
-    cv_skill = {}
-    cv_modal_ablation = {}
-    for lead in (3, 6, 9, 12):
-        preds_all, trues_all, pers_all = [], [], []
-        abl_preds = {k: [] for k in ("Full", "ENSO_only", "ENSO_plus_Slow", "No_ENSO", "Persist")}
-        for (tr_sl, te_sl) in ((slice(0, half), slice(half, nt)), (slice(half, nt), slice(0, half))):
-            l_tr = fit_lim(st["X"][tr_sl], tau=1)
-            part_tr = partition_modal_subspaces(l_tr["evals"], l_tr["evecs"])
-            PE_t, PS_t = part_tr["P_ENSO"], part_tr["P_slow"]
-            G_l = expm(l_tr["L"] * lead)
-            X_te = st["X"][te_sl]
-            p_full = (G_l @ X_te[:-lead].T).T
-            preds_all.append(p_full)
-            trues_all.append(X_te[lead:])
-            pers_all.append(X_te[:-lead])
-            abl_preds["Full"].append(p_full)
-            abl_preds["ENSO_only"].append(((PE_t @ G_l) @ X_te[:-lead].T).T)
-            abl_preds["ENSO_plus_Slow"].append((((PE_t + PS_t) @ G_l) @ X_te[:-lead].T).T)
-            abl_preds["No_ENSO"].append((((np.eye(st["X"].shape[1]) - PE_t) @ G_l) @ X_te[:-lead].T).T)
-            abl_preds["Persist"].append(X_te[:-lead])
-        P = np.vstack(preds_all); T = np.vstack(trues_all); S0 = np.vstack(pers_all)
-        cv_skill[f"lead_{lead}mo"] = {}
-        for nm, vec in (("Nino34", st["v_n34"]), ("E_idx", st["v_E"]), ("C_idx", st["v_C"]), ("Nino3", st["v_n3"]), ("Nino4", st["v_n4"])):
-            r_lim = float(np.corrcoef(P @ vec, T @ vec)[0, 1])
-            r_per = float(np.corrcoef(S0 @ vec, T @ vec)[0, 1])
-            cv_skill[f"lead_{lead}mo"][nm] = dict(LIM_r=round(r_lim, 3), persist_r=round(r_per, 3))
-        if lead in (3, 6, 9):
-            cv_modal_ablation[f"lead_{lead}mo"] = {}
-            for mkey, plist in abl_preds.items():
-                Pm = np.vstack(plist)
-                cv_modal_ablation[f"lead_{lead}mo"][mkey] = {
-                    nm: round(float(np.corrcoef(Pm @ vec, T @ vec)[0, 1]), 3)
-                    for nm, vec in (("Nino34", st["v_n34"]), ("E_idx", st["v_E"]), ("C_idx", st["v_C"]), ("Nino3", st["v_n3"]), ("Nino4", st["v_n4"]))
-                }
+    strict_cv_3f = run_strict_split_half_cv(
+        sst, ssh, taux, lat, lon, months,
+        n_eof=n_eof_primary, lat_lim=20.0, fields=("sst", "ssh", "taux"),
+        detrend=True, ridge=1e-2, leads=(3, 6, 9, 12), run_cslim=True,
+    )
+    cv_skill = strict_cv_3f["split_half_cv_skill"]
+    cv_modal_ablation = strict_cv_3f["split_half_cv_modal_ablation"]
+    # Sensitivity check: strictly training-half seasonal means/scales/EOFs/loadings WITHOUT
+    # extrapolating 23-25 yr linear trends across split halves
+    strict_cv_nodetrend = run_strict_split_half_cv(
+        sst, ssh, taux, lat, lon, months,
+        n_eof=n_eof_primary, lat_lim=20.0, fields=("sst", "ssh", "taux"),
+        detrend=False, ridge=1e-2, leads=(6,), run_cslim=True,
+    )
+    zero_leakage_check = verify_zero_leakage_cv(
+        sst, ssh, taux, lat, lon, months, n_eof=n_eof_primary, lat_lim=20.0
+    )
+    split_half_cv_nodetrend_6mo = dict(
+        lim_ablation_6mo=strict_cv_nodetrend["split_half_cv_modal_ablation"]["lead_6mo"],
+        cslim_6mo=strict_cv_nodetrend["cslim_split_half_cv_6mo"],
+        cslim_6mo_rmse=strict_cv_nodetrend["cslim_split_half_cv_6mo_rmse"],
+        cslim_floquet_ablation_6mo=strict_cv_nodetrend["cslim_floquet_cv_ablation_6mo"],
+    )
 
     # 3b. Exact basis-invariant modal subspace partition & 6-way stationary covariance decomposition
     modal_part = partition_modal_subspaces(lim["evals"], lim["evecs"])
@@ -1196,49 +1575,10 @@ def analyze_coupled_dataset(sst, ssh, taux, lat, lon, years, months, label, n_eo
             C_NDJ_over_AMJ_gain=round(ndj_C / max(amj_C, 1e-9), 2),
         )
 
-    d_eof = st["X"].shape[1]
-    abl_cs = {k: [] for k in ("Full_CSLIM", "Floq_ENSO_only", "Floq_ENSO_plus_Slow", "Floq_No_ENSO", "Persist")}
-    trues_cs6 = []
-    for (tr_sl, te_sl) in ((slice(0, half), slice(half, nt)), (slice(half, nt), slice(0, half))):
-        cs_tr = fit_cslim_and_floquet(st["X"][tr_sl], months[tr_sl], ridge=1e-2)
-        Gm_tr = cs_tr["G_months"]
-        G6_m, PE_m, PS_m = [], [], []
-        for m0 in range(12):
-            G6 = np.eye(d_eof)
-            for s_i in range(6):
-                G6 = Gm_tr[(m0 + s_i) % 12] @ G6
-            G6_m.append(G6)
-            Mm = np.eye(d_eof)
-            for s_i in range(12):
-                Mm = Gm_tr[(m0 + s_i) % 12] @ Mm
-            mu_v, mu_e = eig(Mm)
-            lf_m = np.log(mu_v.astype(np.complex128)) / 12.0
-            ord_fm = np.argsort(np.real(lf_m))[::-1]
-            fp_m = partition_modal_subspaces(lf_m[ord_fm], mu_e[:, ord_fm])
-            PE_m.append(fp_m["P_ENSO"]); PS_m.append(fp_m["P_slow"])
-        X_te = st["X"][te_sl]; m_te = months[te_sl]
-        n_te = len(X_te) - 6
-        pf_cs = {k: np.empty((n_te, d_eof)) for k in abl_cs}
-        for t_i in range(n_te):
-            m0 = int(m_te[t_i]) - 1
-            x0 = X_te[t_i]
-            pf_cs["Full_CSLIM"][t_i] = G6_m[m0] @ x0
-            pf_cs["Floq_ENSO_only"][t_i] = G6_m[m0] @ (PE_m[m0] @ x0)
-            pf_cs["Floq_ENSO_plus_Slow"][t_i] = G6_m[m0] @ ((PE_m[m0] + PS_m[m0]) @ x0)
-            pf_cs["Floq_No_ENSO"][t_i] = G6_m[m0] @ ((np.eye(d_eof) - PE_m[m0]) @ x0)
-            pf_cs["Persist"][t_i] = x0
-        for k in abl_cs:
-            abl_cs[k].append(pf_cs[k])
-        trues_cs6.append(X_te[6:])
-    T_cs6 = np.vstack(trues_cs6)
-    cslim_cv_ablation_6mo = {}
-    for k, plist in abl_cs.items():
-        Pk = np.vstack(plist)
-        cslim_cv_ablation_6mo[k] = {
-            nm: round(float(np.corrcoef(Pk @ vec, T_cs6 @ vec)[0, 1]), 3)
-            for nm, vec in (("Nino34", st["v_n34"]), ("E_idx", st["v_E"]), ("C_idx", st["v_C"]), ("Nino3", st["v_n3"]), ("Nino4", st["v_n4"]))
-        }
-    cslim_cv_6mo = cslim_cv_ablation_6mo["Full_CSLIM"]
+    cslim_cv_6mo = strict_cv_3f["cslim_split_half_cv_6mo"]
+    cslim_cv_6mo_rmse = strict_cv_3f["cslim_split_half_cv_6mo_rmse"]
+    cslim_cv_ablation_6mo = strict_cv_3f["cslim_floquet_cv_ablation_6mo"]
+    cslim_cv_ablation_6mo_details = strict_cv_3f["cslim_floquet_cv_ablation_6mo_details"]
 
     ensembles = run_ensembles_and_nonlinear_test(st, lim, cslim, months, n_years=10000, seed=101)
 
@@ -1256,6 +1596,7 @@ def analyze_coupled_dataset(sst, ssh, taux, lat, lon, years, months, label, n_eo
     )
 
     # 7b. Direct 2-field [SST, SSH] (Vimont et al. 2022 state vector) vs 3-field [SST, SSH, taux] ablation
+    #     with strictly leakage-free split-half CV evaluated on identical raw held-out targets
     st_2f = build_joint_eof_state(sst, ssh, taux, lat, lon, months, n_eof=n_eof_primary, lat_lim=20.0, fields=("sst", "ssh"))
     lim_2f = fit_lim(st_2f["X"], tau=1)
     m_2f = extract_eigenmodes_summary(lim_2f["evals"], lim_2f["evecs"], st_2f["v_E"], st_2f["v_C"], top_k=3)
@@ -1264,29 +1605,23 @@ def analyze_coupled_dataset(sst, ssh, taux, lat, lon, years, months, label, n_eo
     ann_2f = float(np.trace(c_iso_2f)) / float(np.sum(1.0 / (-2.0 * np.real(lim_2f["evals"]))))
     optC_2f = compute_optimal_growth(lim_2f["L"], st_2f["v_C"], tau=6.0)
     optE_2f = compute_optimal_growth(lim_2f["L"], st_2f["v_E"], tau=6.0)
-    pl_2f, pcs_2f, tr_2f = [], [], []
-    for (tr_sl, te_sl) in ((slice(0, half), slice(half, nt)), (slice(half, nt), slice(0, half))):
-        l2_tr = fit_lim(st_2f["X"][tr_sl], tau=1)
-        G6_2f = expm(l2_tr["L"] * 6.0)
-        Xte2 = st_2f["X"][te_sl]; mte2 = months[te_sl]
-        pl_2f.append((G6_2f @ Xte2[:-6].T).T)
-        cs2_tr = fit_cslim_and_floquet(st_2f["X"][tr_sl], months[tr_sl], ridge=1e-2)
-        pf2 = np.empty((len(Xte2) - 6, n_eof_primary))
-        for t_i in range(len(Xte2) - 6):
-            xc2 = Xte2[t_i].copy()
-            for s_i in range(6):
-                xc2 = cs2_tr["G_months"][(int(mte2[t_i]) - 1 + s_i) % 12] @ xc2
-            pf2[t_i] = xc2
-        pcs_2f.append(pf2); tr_2f.append(Xte2[6:])
-    PL2, PCS2, TR2 = np.vstack(pl_2f), np.vstack(pcs_2f), np.vstack(tr_2f)
+    strict_cv_2f = run_strict_split_half_cv(
+        sst, ssh, taux, lat, lon, months,
+        n_eof=n_eof_primary, lat_lim=20.0, fields=("sst", "ssh"),
+        detrend=True, ridge=1e-2, leads=(6,), run_cslim=True,
+    )
     two_field_ablation = dict(
         var_exp_pct=round(st_2f["var_exp_cum"] * 100.0, 2),
         modes_top3=m_2f,
         norm_P_ENSO=p_2f["norm_P_ENSO"],
         A_NN=round(ann_2f, 3),
         cos_CP_EP_triggers=round(float(np.dot(optC_2f["x0"], optE_2f["x0"])), 3),
-        lim_cv_6mo={k: round(float(np.corrcoef(PL2 @ v, TR2 @ v)[0, 1]), 3) for k, v in (("Nino34", st_2f["v_n34"]), ("E_idx", st_2f["v_E"]), ("C_idx", st_2f["v_C"]))},
-        cslim_cv_6mo={k: round(float(np.corrcoef(PCS2 @ v, TR2 @ v)[0, 1]), 3) for k, v in (("Nino34", st_2f["v_n34"]), ("E_idx", st_2f["v_E"]), ("C_idx", st_2f["v_C"]))},
+        lim_cv_6mo={k: strict_cv_2f["split_half_cv_skill"]["lead_6mo"][k]["LIM_r"] for k in ("Nino34", "E_idx", "C_idx")},
+        lim_cv_6mo_pooled={k: strict_cv_2f["split_half_cv_skill"]["lead_6mo"][k]["LIM_pooled_r"] for k in ("Nino34", "E_idx", "C_idx")},
+        lim_cv_6mo_rmse={k: strict_cv_2f["split_half_cv_skill"]["lead_6mo"][k]["LIM_rmse"] for k in ("Nino34", "E_idx", "C_idx")},
+        cslim_cv_6mo={k: strict_cv_2f["cslim_split_half_cv_6mo"][k] for k in ("Nino34", "E_idx", "C_idx")},
+        cslim_cv_6mo_pooled={k: strict_cv_2f["cslim_floquet_cv_ablation_6mo_details"]["pooled_r"]["Full_CSLIM"][k] for k in ("Nino34", "E_idx", "C_idx")},
+        cslim_cv_6mo_rmse={k: strict_cv_2f["cslim_split_half_cv_6mo_rmse"][k] for k in ("Nino34", "E_idx", "C_idx")},
     )
 
     return dict(
@@ -1303,11 +1638,16 @@ def analyze_coupled_dataset(sst, ssh, taux, lat, lon, years, months, label, n_eo
         floquet_modal_variance_decomposition=floquet_var_decomp,
         cslim_seasonal_opt_growth=cslim_seasonal_opt,
         cslim_split_half_cv_6mo=cslim_cv_6mo,
+        cslim_split_half_cv_6mo_rmse=cslim_cv_6mo_rmse,
         cslim_floquet_cv_ablation_6mo=cslim_cv_ablation_6mo,
+        cslim_floquet_cv_ablation_6mo_details=cslim_cv_ablation_6mo_details,
         tau_test=tau_test,
         eof_convergence=eof_conv,
+        cv_protocol="strict_training_half_preprocessing_raw_targets_2fold_mean_r",
+        zero_leakage_canary_check=zero_leakage_check,
         split_half_cv_skill=cv_skill,
         split_half_cv_modal_ablation=cv_modal_ablation,
+        split_half_cv_nodetrend_6mo=split_half_cv_nodetrend_6mo,
         modal_nonorthogonality=modal_nonorthogonality,
         white_noise_nonnormality=white_noise_nn,
         modal_variance_decomposition=modal_var_decomp,
