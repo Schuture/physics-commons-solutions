@@ -1,0 +1,22 @@
+# Second independent review (GPT-6.3 Astra, 2 hours, with Lean builds)
+
+Verdict: pass. Lean build: ok, axioms check: True.
+
+## Statement certified by the reviewer
+
+For some fixed polynomial p, on explicitly listed connected nearest-neighbor square-grid subgraphs of even order N with centered unit repulsion, only positive rational hoppings and maximum weighted degree at most 1/6, distinguishing X ≤ a from X ≥ b for X = E_(N−1) − E_N or X = min_{1≤k≤N}(E_(N−k) − E_N)/k is QMA-complete under deterministic polynomial-time many-one reductions. Each rational has at most p(N) bits and b−a ≥ 1/p(N). Minima include all spins. Hardness holds on full even-sided squares with O(log N)-bit dyadics, all hoppings inverse-polynomially bounded below. On those outputs one hole attains the minimum with an inverse-polynomial separation per charge from every k ≥ 2.
+
+## Issues and fixes
+
+| # | Severity | Issue | Requested fix |
+|---|---|---|---|
+| 1 | minor | The adjacent sentences can be read as making the larger-charge bound and chemical-potential selection apply to every YES or NO instance. Two weakly connected equal dimers contradict that reading. Corollary 12 gives the right domain. | Say explicitly that both assertions apply on both sides of the reduction image. Keep the QMA promise itself on all the specified inputs. See the certified four-site example in §5. |
+| 2 | minor | The short descriptions omit rationality of the exponents. The radius promise, exact-radius refinement and constant-factor precision window can be conflated. | State fixed positive rational beta and epsilon. Specify the factor-two radius interval, the power losses and the shifted boundary when the radius is imposed exactly. Leave the critical constant-factor window open. |
+| 3 | minor | Two private projections occur on different domains. Extending the zero-doublon private-hole projection by zero to the full space would violate a commutation premise for remote doublon creation. | Use the spectral projector of the full private electron count at one for cancelSingle and virtualQuadratic. Restrict to zero doublons afterward. Use the restricted projection for compression. The paper calculation and both norm bounds are given in §1. |
+| 4 | minor | The proof uses the named concentration bound and efficient synthesis without precise references. Phase dropping in individually controlled primitives would be dangerous. | Add Hoeffding Theorem 2 and a constructive fixed-arity synthesis reference, or the direct implementation in fix 4. Synthesize relative phases under control and budget a single total norm error. |
+| 5 | minor | The reading guide fixes the promise-class convention. Quoting the class equality outside it could suggest a statement about total languages alone. The converse uses a single promise comparison with unary precision. | Spell out PromiseQMA and PromiseBPP, a uniform estimator and the unary accuracy parameter. Inside the excluded interval both branches retain the target value. |
+| 6 | minor | Proposition 24 supplies the charged scalar it states. The older diagnostic asks for the scalar relative to the neutral energy, which is implicit in the odd-root extension. | If retaining the full S3 claim, compute the three-spin neutral root minimum and the cut scalar, then subtract them. The full formula and strip rescaling are in fix 6. |
+| 7 | minor | The initial central-half placement wording conflicts with k equal to the whole order. The explicit singleton branch already supplies valid trial states. | Require central placement only when s is at least 16. Otherwise use arbitrary distinct sites and the elementary 1024Bt/s² bound. |
+| 8 | minor | The instruction to increase the width to a multiple of 162 should include the translated right and bottom margins. Divisibility alone does not ensure room. | Choose a sufficiently large multiple after translation. One explicit choice has m0 at least 81w+162 and 3m0 at least 81h+72. |
+| 9 | minor | All these indices could include crossing heights. Those odd heights do not have the digit property. | Say all mark indices and distinguish parity for signs from nonempty descendants for the cut. |
+| 10 | minor | The two short grid readbacks share coordinates with the producer. A common topology error would be missed. The supplied notes disclose this limitation. | Retain that qualification, distinguish digest replays from independent checks, and include a second layout fixture. The independent mesh.py and longmesh.py match all three short and all six long example digests. |

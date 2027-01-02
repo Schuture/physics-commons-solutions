@@ -1,0 +1,156 @@
+{
+  "verdict": "proved",
+  "statement": "The canonical one-electron removal energy of the centered repulsive Hubbard model is QMA-complete to decide with an inverse-polynomial promise under deterministic classical many-one reductions. Hardness holds on complete even-sided square grids with only positive logarithmic-bit dyadic hoppings, maximum weighted degree 1/6 or less, and a computable neutral cancellation. The same holds for the minimum cost per charge. A separate construction gives any fixed rational comparison center in [9/20,1/2). When the hopping radius W is within a factor two of N^(-β), the precision exponent for both problems is max(3β/2,2β−1) up to arbitrary fixed positive power losses. The proof includes a polynomial-bit randomized neutral estimator and a particle-number-checked QMA verifier. With logarithmic-bit rational data one may impose exactly W=3/50 at center 29/64. With polynomial-bit rational data one may impose W=N^(-β) at the shrinking scale with a shifted size-only center.",
+  "reviewer_material": "repaired",
+  "claims": [
+    {
+      "claim": "QMA-completeness for the full one-electron cost under the stated promise and deterministic reduction. Hardness already holds with every square-grid bond present.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 1, Sections 1–8"
+    },
+    {
+      "claim": "The neutral sector attains the unrestricted minimum. The neutral estimate uses rational determinants, a specialized exchange sampler and polynomially many random bits. Energy verification includes a particle-number check.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 3, Sections 2.1–2.5"
+    },
+    {
+      "claim": "The charge floor sqrt((1/2-W)^2−2W^2) per net electron follows from an independent winding-curve proof.",
+      "status": "proved",
+      "where": "proofs.tex Section 9"
+    },
+    {
+      "claim": "Both 729-bond sign patterns and an 81-bond variant preserve an inverse-polynomial signed Heisenberg promise, with deterministic cut estimates by reverse subdivision.",
+      "status": "proved",
+      "where": "proofs.tex Sections 3–4"
+    },
+    {
+      "claim": "The marked tree layout works for arbitrary rectangular signs. Exact exterior transport gives route Eq. (1) with a supported remainder, the orbital gaps and a common isometry.",
+      "status": "proved",
+      "where": "proofs.tex Sections 5–6"
+    },
+    {
+      "claim": "Finite-repulsion neutral and charged bands obey route Eq. (3) with unrounded comparison residual at most 2^38 N^2 x^2 in spin units. Including cut and rounding the error is below a tenth of the scaled source gap.",
+      "status": "proved",
+      "where": "proofs.tex Sections 7–8"
+    },
+    {
+      "claim": "On the hard outputs one vacancy uniquely sets the minimum cost per charge with an inverse-polynomial separation from larger deficits. The same decision hardness holds for the onset cost.",
+      "status": "proved",
+      "where": "proofs.tex Sections 8.1, 11 and 14.4"
+    },
+    {
+      "claim": "Fixed rational threshold centers in [9/20,1/2) are possible, with two thirds as many constant-strength internal bonds as physical sites.",
+      "status": "proved",
+      "where": "proofs.tex Section 11"
+    },
+    {
+      "claim": "For a normalized square source of m bonds with clipped gap η, a variant has physical promise at least c η^18 m^(-17). It includes an extra computable scalar for spin displacement.",
+      "status": "proved",
+      "where": "proofs.tex Sections 12–13"
+    },
+    {
+      "claim": "The auxiliary eight-site series has removal-energy coefficients 1/2, −1, 4, 7/2, −9 in degrees 0, 6, 12, 16, 17 and zero at the remaining degrees through 17.",
+      "status": "computer-assisted",
+      "where": "proofs.tex Section 13.7, code/eight.py"
+    },
+    {
+      "claim": "For W of order N^(-β), fixed positive rational β and ε, gaps N^(-f+ε) are in P and gaps N^(-f−ε) give QMA-completeness, f=max(3β/2,2β−1).",
+      "status": "proved",
+      "where": "proofs.tex Theorem 2, Sections 10 and 14"
+    },
+    {
+      "claim": "The worst-case absolute error using only N and W is of order min(N W^2,W^(3/2)) for each charge observable for even N≥4 and rational 0<W≤1/6.",
+      "status": "proved",
+      "where": "proofs.tex Sections 10 and 16"
+    },
+    {
+      "claim": "The first loss of saturated spin is at order L^(-6) on uniform open squares and L^(-4) on perimeter-compensated even squares. A weighted scalar criterion gives general rectangle bounds.",
+      "status": "proved",
+      "where": "proofs.tex Sections 10 and 15"
+    },
+    {
+      "claim": "Even squares with bounded relative bond strengths and squared Perron amplitudes comparable to 1/n have restricted thresholds of order 1/[nj(1+log(n/j))] and a macroscopic spin jump. This includes compensated squares.",
+      "status": "proved",
+      "where": "proofs.tex Section 15.1"
+    },
+    {
+      "claim": "Under the uniform or product-sine orbital bounds, for k≥2 and t≤c(k/n)^2 the per-hole excess over 1/2-W has order tk/n on full even-sided squares.",
+      "status": "proved",
+      "where": "proofs.tex Section 16"
+    },
+    {
+      "claim": "The six-site cell gives 4y^22/3 ferromagnetic strength, error O(y^24) and contact error O(y^2). One hole can supply many contacts.",
+      "status": "proved",
+      "where": "proofs.tex Appendix A"
+    },
+    {
+      "claim": "The displayed uniform path perturbation bound in contacts step 5 is below 1/4 for all numbers of pairs.",
+      "status": "refuted",
+      "where": "proofs.tex Appendix A, code/square_exact.py, m=10^8"
+    },
+    {
+      "claim": "An 8L row bound repairs the path argument. A tuned version has a deterministic shift.",
+      "status": "proved",
+      "where": "proofs.tex Appendix A"
+    },
+    {
+      "claim": "A one-hole band simulates signed square-grid spins or the distance-one and distance-two strip, with a spectator only for even target order.",
+      "status": "proved",
+      "where": "proofs.tex Appendix B"
+    },
+    {
+      "claim": "The asymmetric four-cycle exhibits a spectral crossing in [28.01760,28.01762]. The uniform U/t=24 square has a neutral singlet and a charged quartet.",
+      "status": "computer-assisted",
+      "where": "proofs.tex Appendix C, code/fermion.py and code/square_exact.py"
+    },
+    {
+      "claim": "A site of the asymmetric ring realizes an arbitrarily accurate scaled spin contact in the eight-state band anywhere in the bracket.",
+      "status": "refuted",
+      "where": "proofs.tex Appendix C, all sites have distance greater than 0.01072"
+    },
+    {
+      "claim": "The crossing is near 28.017606276894. Finite-cell spectra, trimer coefficients and small spin thresholds agree with the analytic mechanisms tested.",
+      "status": "numerical",
+      "where": "code/spectra.py, code/trimers.py, code/saturation.py and code/magnetization.py"
+    },
+    {
+      "claim": "The implementation passes exact bond, layout, row and promise checks on the documented finite examples.",
+      "status": "computer-assisted",
+      "where": "code/README.md, code/compile_grid.py, code/batch.py, code/layout.py, code/tiles.py, code/identities.py and code/bases.py"
+    },
+    {
+      "claim": "A full-family randomized additive estimator in time polynomial in input size and inverse error is equivalent to promise QMA = BPP. The imbalanced log-trace task would imply this equality.",
+      "status": "proved",
+      "where": "proofs.tex Section 2.5"
+    },
+    {
+      "claim": "On the auxiliary crossing and anchor graphs the coefficient of x^(2r+4) in the charged minus neutral cost is 0 and 1/24 respectively for r=8 and r=64.",
+      "status": "computer-assisted",
+      "where": "proofs.tex Appendix D, code/bridge_exact.py"
+    },
+    {
+      "claim": "Radius exactly 3/50 and center 29/64 are possible simultaneously. Hardness at the weak-hopping exponent persists for exactly W=N^(-β) with a different size-only center. These variants allow polynomial-bit rationals.",
+      "status": "proved",
+      "where": "proofs.tex Section 17, code/radius.py for finite arithmetic tests"
+    },
+    {
+      "claim": "Fixed rational radius and fixed center can be enforced with O(log N) bits per rational hopping, with at least N/2 equal bonds bounded below by a positive constant.",
+      "status": "proved",
+      "where": "proofs.tex Section 17, Corollary 22 and the fixed-center choices of Theorem 21"
+    },
+    {
+      "claim": "The two complete 152 by 152 output tests pass exact threshold reconstruction and all 45,904 hopping checks. Maximum hopping error is below 0.446 mesh units.",
+      "status": "computer-assisted",
+      "where": "code/README.md, code/compile_grid.py and code/readback.py"
+    },
+    {
+      "claim": "The isolated six-site upper and lower doublet offsets and next excitation above the quartet in the specified units agree with the ten reported triples to absolute error 10^(-11).",
+      "status": "computer-assisted",
+      "where": "proofs.tex Appendix A, code/six_exact.py"
+    }
+  ],
+  "weakest_step": "For the basic theorem, Section 7.2 controls all two-hop charged processes using the private-pair charge before estimating leakage. The most delicate strengthening is Section 14.3. It compares the minima with an extensive collection of weak bridges by local conjugation and a quadratic-form bound in the triplet count, without a global isolation assumption on that extensive band.",
+  "strongest_prior": "O’Gorman, Irani, Whitfield and Fefferman, PRX Quantum 3, 020322 (2022), Theorem 2 and Appendix B, establish field-free half-filled absolute-energy hardness on general graphs. Here the observable is a difference on one bipartite grid with no other terms. Cubitt, Montanaro and Piddock, extended version Lemma 47 and Section 10.1 Theorem 48, supply the signed square spin source. Goel, Hexagon 2612.05912v2, Theorems 1.2–1.3, gives a nearby charge scaling result for homogeneous tori.",
+  "novelty_check": "The search scope, links and inaccessible or rate-limited parts including direct Google Scholar and some OpenAlex requests are described in report.md. No earlier exact target solution was identified in that search.",
+  "next_step": "Independently referee the extensive singlet comparison and resolve the fixed-factor precision window. Uniform or bounded-ratio hopping hardness remains open here."
+}
