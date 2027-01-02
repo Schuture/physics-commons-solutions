@@ -1258,40 +1258,98 @@ def evolve_spindown_ode(B_G, eps_gw=0.0, alpha_r=0.0, P0_ms=0.884, M_ns=0.91, R_
 
 
 def run_pillar2b_spindown_constraints():
-    """Confront Zhang+2025's newborn mass-shedding NS against PWN, SNR, and slow-rotation bounds."""
+    """Confront Zhang+2025's newborn mass-shedding NS against observational PWN and SNR bounds (no unmeasured spin-frequency cut)."""
     z25_bench = evolve_spindown_ode(1.0e11, eps_gw=0.0, alpha_r=0.0, P0_ms=1000.0/1131.0, I_45=1.0, t_age_kyr=4.5)
+
+    # Exact analytic low-B pure-dipole ceiling (negligible spin-down over 2-6 kyr: f(t) ~ f_0 = 1131.22 Hz):
+    # Edot_dip = (2/3) * B^2 * R^6 * Om0^4 / c^3 <= Edot_lim
+    R_cm = 10.0 * KM_CM
+    Om0_fid = 2.0 * math.pi / 0.884e-3
+    B_dip_max_analytic_1e35 = math.sqrt(3.0 * (C_CGS**3) * 1.0e35 / (2.0 * (R_cm**6) * (Om0_fid**4)))
+    B_dip_max_analytic_1e36 = math.sqrt(3.0 * (C_CGS**3) * 1.0e36 / (2.0 * (R_cm**6) * (Om0_fid**4)))
 
     B_vals = np.geomspace(1.0e7, 1.0e15, 33)
     pure_dip = []
     for Bv in B_vals:
         r45 = evolve_spindown_ode(float(Bv), eps_gw=0.0, alpha_r=0.0, I_45=0.80, t_age_kyr=4.5)
         ok_pwn = r45["Edot_dip_final_erg_s"] <= 1.0e35
+        ok_pwn36 = r45["Edot_dip_final_erg_s"] <= 1.0e36
         ok_snr = r45["E_EM_inj_erg"] <= 2.0e51
-        ok_slow = r45["f_final_Hz"] <= 400.0
         pure_dip.append({
             "B_G": float(Bv), "f_final_Hz": round(r45["f_final_Hz"], 2),
             "E_EM_51": round(r45["E_EM_inj_erg"] / 1e51, 4),
             "log10_Edot": round(math.log10(max(r45["Edot_dip_final_erg_s"], 1e-30)), 3),
-            "passes_PWN": ok_pwn, "passes_SNR": ok_snr, "passes_slow": ok_slow,
-            "passes_all": bool(ok_pwn and ok_snr and ok_slow),
+            "passes_PWN": ok_pwn, "passes_PWN_1e36": ok_pwn36, "passes_SNR": ok_snr,
+            "passes_all": bool(ok_pwn and ok_snr),
+            "passes_all_1e36": bool(ok_pwn36 and ok_snr),
         })
 
-    B_2d = np.geomspace(1.0e8, 1.0e13, 25)
+    # Exact numerical continuous pure-dipole boundaries at t = 4.5 kyr
+    B_dip_max_1e35 = 10.0 ** optimize.brentq(
+        lambda lb: evolve_spindown_ode(10.0**lb, 0.0, 0.0, I_45=0.80, t_age_kyr=4.5)["Edot_dip_final_erg_s"] - 1.0e35,
+        7.0, 9.5
+    )
+    B_dip_max_1e36 = 10.0 ** optimize.brentq(
+        lambda lb: evolve_spindown_ode(10.0**lb, 0.0, 0.0, I_45=0.80, t_age_kyr=4.5)["Edot_dip_final_erg_s"] - 1.0e36,
+        7.0, 9.5
+    )
+    B_dip_snr_4p5 = 10.0 ** optimize.brentq(
+        lambda lb: evolve_spindown_ode(10.0**lb, 0.0, 0.0, I_45=0.80, t_age_kyr=4.5)["E_EM_inj_erg"] - 2.0e51,
+        9.0, 12.0
+    )
+
+    B_2d = np.geomspace(1.0e7, 1.0e13, 25)
     eps_2d = np.geomspace(1.0e-7, 1.0e-2, 25)
     viable_gw = []
     grid_status = np.zeros((len(eps_2d), len(B_2d)), dtype=int)
+    grid_log_edot = np.zeros((len(eps_2d), len(B_2d)), dtype=float)
+    grid_log_eem = np.zeros((len(eps_2d), len(B_2d)), dtype=float)
     for i, ev in enumerate(eps_2d):
         for j, bv in enumerate(B_2d):
             res = evolve_spindown_ode(float(bv), eps_gw=float(ev), alpha_r=0.0, I_45=0.80, t_age_kyr=4.5)
             code = 0
             if res["Edot_dip_final_erg_s"] <= 1.0e35: code |= 1
             if res["E_EM_inj_erg"] <= 2.0e51: code |= 2
-            if res["f_final_Hz"] <= 400.0: code |= 4
             grid_status[i, j] = code
-            if code == 7:
+            grid_log_edot[i, j] = math.log10(max(res["Edot_dip_final_erg_s"], 1e-30))
+            grid_log_eem[i, j] = math.log10(max(res["E_EM_inj_erg"], 1e-30))
+            if code == 3:
                 viable_gw.append({"B_G": float(bv), "eps_gw": float(ev), "f_final_Hz": round(res["f_final_Hz"], 1),
-                                  "E_EM_51": round(res["E_EM_inj_erg"]/1e51, 3),
+                                  "E_EM_erg": float(res["E_EM_inj_erg"]),
+                                  "E_EM_51": round(res["E_EM_inj_erg"]/1e51, 6),
                                   "log10_Edot": round(math.log10(res["Edot_dip_final_erg_s"]), 2)})
+
+    viable_gw_above_Bdip = [x for x in viable_gw if x["B_G"] > B_dip_max_1e35]
+
+    # Exact continuous minimum eps_GW(B) at benchmark fields above B_dip_max (t = 4.5 kyr)
+    gw_min_eps_benchmarks = []
+    for bv in [1.0e8, 1.0e9, 1.0e10, 1.0e11, 1.0e12]:
+        row_b = {"B_G": bv}
+        for lbl, edot_lim in [("1e35", 1.0e35), ("1e36", 1.0e36)]:
+            r0 = evolve_spindown_ode(bv, 0.0, 0.0, I_45=0.80, t_age_kyr=4.5)
+            if r0["Edot_dip_final_erg_s"] <= edot_lim and r0["E_EM_inj_erg"] <= 2.0e51:
+                row_b[f"min_eps_{lbl}"] = 0.0
+                row_b[f"f_at_min_eps_{lbl}_Hz"] = round(r0["f_final_Hz"], 1)
+            else:
+                le = optimize.brentq(
+                    lambda x: max(
+                        evolve_spindown_ode(bv, 10.0**x, 0.0, I_45=0.80, t_age_kyr=4.5)["Edot_dip_final_erg_s"] / edot_lim - 1.0,
+                        evolve_spindown_ode(bv, 10.0**x, 0.0, I_45=0.80, t_age_kyr=4.5)["E_EM_inj_erg"] / 2.0e51 - 1.0,
+                    ),
+                    -8.0, -1.0
+                )
+                rm = evolve_spindown_ode(bv, 10.0**le, 0.0, I_45=0.80, t_age_kyr=4.5)
+                row_b[f"min_eps_{lbl}"] = float(10.0**le)
+                row_b[f"f_at_min_eps_{lbl}_Hz"] = round(rm["f_final_Hz"], 1)
+        gw_min_eps_benchmarks.append(row_b)
+
+    B_max_eps1e2_1e35 = 10.0 ** optimize.brentq(
+        lambda lb: max(
+            evolve_spindown_ode(10.0**lb, 1.0e-2, 0.0, I_45=0.80, t_age_kyr=4.5)["Edot_dip_final_erg_s"] / 1.0e35 - 1.0,
+            evolve_spindown_ode(10.0**lb, 1.0e-2, 0.0, I_45=0.80, t_age_kyr=4.5)["E_EM_inj_erg"] / 2.0e51 - 1.0,
+        ),
+        11.5, 13.0
+    )
 
     rmode_scan = []
     for bv in [1.0e9, 3.0e9, 1.0e10, 3.0e10, 1.0e11, 3.0e11]:
@@ -1301,7 +1359,8 @@ def run_pillar2b_spindown_constraints():
                 "B_G": bv, "alpha_r": ar, "f_final_Hz": round(res["f_final_Hz"], 1),
                 "E_EM_51": round(res["E_EM_inj_erg"]/1e51, 3),
                 "log10_Edot": round(math.log10(res["Edot_dip_final_erg_s"]), 2),
-                "passes_all": bool((res["Edot_dip_final_erg_s"] <= 1e35) and (res["E_EM_inj_erg"] <= 2e51) and (res["f_final_Hz"] <= 400.0)),
+                "passes_all": bool((res["Edot_dip_final_erg_s"] <= 1e35) and (res["E_EM_inj_erg"] <= 2e51)),
+                "passes_all_1e36": bool((res["Edot_dip_final_erg_s"] <= 1e36) and (res["E_EM_inj_erg"] <= 2e51)),
             })
 
     # 4. Age [2, 6] kyr & conservative PWN ceiling (1e35 vs 1e36 erg/s) robustness sweep
@@ -1311,25 +1370,59 @@ def run_pillar2b_spindown_constraints():
         gw_runs = [(float(bv), float(ev), evolve_spindown_ode(float(bv), eps_gw=float(ev), alpha_r=0.0, I_45=0.80, t_age_kyr=t_kyr))
                    for ev in eps_2d for bv in B_2d] if t_kyr != 4.5 else None
         for edot_lim in [1.0e35, 1.0e36]:
-            n_dip = sum(1 for r in dip_runs if r["Edot_dip_final_erg_s"] <= edot_lim and r["E_EM_inj_erg"] <= 2.0e51 and r["f_final_Hz"] <= 400.0)
+            b_dip_lim = 10.0 ** optimize.brentq(
+                lambda lb: evolve_spindown_ode(10.0**lb, 0.0, 0.0, I_45=0.80, t_age_kyr=t_kyr)["Edot_dip_final_erg_s"] - edot_lim,
+                7.0, 9.5
+            )
+            n_dip = sum(1 for r in dip_runs if r["Edot_dip_final_erg_s"] <= edot_lim and r["E_EM_inj_erg"] <= 2.0e51)
             if t_kyr == 4.5 and edot_lim == 1.0e35:
                 n_gw = len(viable_gw)
-                min_e = float(min(x["eps_gw"] for x in viable_gw))
+                n_gw_req = len(viable_gw_above_Bdip)
+                min_e_req = float(min(x["eps_gw"] for x in viable_gw_above_Bdip)) if viable_gw_above_Bdip else None
                 max_b = float(max(x["B_G"] for x in viable_gw))
             else:
                 runs = gw_runs if gw_runs is not None else [
                     (float(bv), float(ev), evolve_spindown_ode(float(bv), eps_gw=float(ev), alpha_r=0.0, I_45=0.80, t_age_kyr=4.5))
                     for ev in eps_2d for bv in B_2d
                 ]
-                v_sub = [(bv, ev) for bv, ev, r in runs if r["Edot_dip_final_erg_s"] <= edot_lim and r["E_EM_inj_erg"] <= 2.0e51 and r["f_final_Hz"] <= 400.0]
+                v_sub = [(bv, ev) for bv, ev, r in runs if r["Edot_dip_final_erg_s"] <= edot_lim and r["E_EM_inj_erg"] <= 2.0e51]
+                v_req = [(bv, ev) for bv, ev in v_sub if bv > b_dip_lim]
                 n_gw = len(v_sub)
-                min_e = float(min(x[1] for x in v_sub)) if v_sub else None
+                n_gw_req = len(v_req)
+                min_e_req = float(min(x[1] for x in v_req)) if v_req else None
                 max_b = float(max(x[0] for x in v_sub)) if v_sub else None
             age_pwn_robustness.append({
                 "t_age_kyr": t_kyr, "Edot_limit_erg_s": edot_lim,
                 "pure_dipole_pass": n_dip, "pure_dipole_total": len(B_vals),
-                "gw_corridor_viable": n_gw, "gw_corridor_min_eps": min_e, "gw_corridor_max_B": max_b,
+                "pure_dipole_B_max_G": float(b_dip_lim),
+                "gw_corridor_viable": n_gw,
+                "gw_corridor_viable_above_Bdip_max": n_gw_req,
+                "gw_corridor_min_eps_above_Bdip_max": min_e_req,
+                "gw_corridor_max_B": max_b,
             })
+
+    # Sensitivity of the pure-dipole ceiling B_max_dip to I_45, R, and Spitkovsky (2006) force-free MHD torque
+    pure_dipole_sensitivity = []
+    for lbl, r_km_s, ff_fac in [
+        ("fiducial_vacuum_orth_R10p0", 10.0, 1.0),
+        ("doroshenko22_R10p4_vacuum_orth", 10.4, 1.0),
+        ("spitkovsky06_force_free_aligned_alpha0", 10.0, 1.5),
+        ("spitkovsky06_force_free_orth_alpha90", 10.0, 3.0),
+    ]:
+        r_cm_s = r_km_s * KM_CM
+        b35_s = math.sqrt(3.0 * (C_CGS**3) * 1.0e35 / (2.0 * ff_fac * (r_cm_s**6) * (Om0_fid**4)))
+        b36_s = math.sqrt(3.0 * (C_CGS**3) * 1.0e36 / (2.0 * ff_fac * (r_cm_s**6) * (Om0_fid**4)))
+        pure_dipole_sensitivity.append({
+            "case": lbl, "R_km": r_km_s, "torque_factor_vs_vacuum_orth": ff_fac,
+            "B_max_1e35_G": float(b35_s), "B_max_1e36_G": float(b36_s),
+        })
+    pure_dip_I1p0_counts = {}
+    for t_kyr in [2.0, 4.5, 6.0]:
+        runs_i1 = [evolve_spindown_ode(float(Bv), 0.0, 0.0, I_45=1.0, t_age_kyr=t_kyr) for Bv in B_vals]
+        pure_dip_I1p0_counts[f"t_{t_kyr:.1f}kyr"] = {
+            "pass_1e35": sum(1 for r in runs_i1 if r["Edot_dip_final_erg_s"] <= 1.0e35 and r["E_EM_inj_erg"] <= 2.0e51),
+            "pass_1e36": sum(1 for r in runs_i1 if r["Edot_dip_final_erg_s"] <= 1.0e36 and r["E_EM_inj_erg"] <= 2.0e51),
+        }
 
     M_ow, R_ow = 1.4 * M_SUN, 12.53 * KM_CM
     Om_ow = math.sqrt(G_CGS * M_ow / (R_ow**3)) * math.sqrt(0.75)
@@ -1339,14 +1432,32 @@ def run_pillar2b_spindown_constraints():
         "owen1998_table1_tau_GR_s": round(tau_gr_owen_s, 4),
         "zhang2025_benchmark_B1e11_I1e45": z25_bench,
         "pure_dipole_any_pass": any(x["passes_all"] for x in pure_dip),
+        "pure_dipole_N_pass_1e35": sum(1 for x in pure_dip if x["passes_all"]),
+        "pure_dipole_N_pass_1e36": sum(1 for x in pure_dip if x["passes_all_1e36"]),
+        "pure_dipole_B_max_1e35_G": float(B_dip_max_1e35),
+        "pure_dipole_B_max_1e36_G": float(B_dip_max_1e36),
+        "pure_dipole_B_max_analytic_1e35_G": float(B_dip_max_analytic_1e35),
+        "pure_dipole_B_max_analytic_1e36_G": float(B_dip_max_analytic_1e36),
+        "pure_dipole_B_SNR_4p5kyr_G": float(B_dip_snr_4p5),
+        "pure_dipole_sensitivity": pure_dipole_sensitivity,
+        "pure_dipole_I45_1p0_counts": pure_dip_I1p0_counts,
         "pure_dipole_scan": pure_dip,
         "gw_corridor_B_grid": B_2d.tolist(),
         "gw_corridor_eps_grid": eps_2d.tolist(),
         "gw_corridor_status": grid_status.tolist(),
+        "gw_corridor_log_edot": grid_log_edot.tolist(),
+        "gw_corridor_log_eem": grid_log_eem.tolist(),
         "gw_corridor_N_viable": len(viable_gw),
-        "gw_corridor_min_eps": float(min(x["eps_gw"] for x in viable_gw)) if viable_gw else None,
+        "gw_corridor_N_viable_above_Bdip_max": len(viable_gw_above_Bdip),
+        "gw_corridor_passing_f_range_Hz": [min(x["f_final_Hz"] for x in viable_gw), max(x["f_final_Hz"] for x in viable_gw)],
+        "gw_corridor_passing_E_EM_max_erg": float(max(x["E_EM_erg"] for x in viable_gw)),
+        "gw_corridor_min_eps_above_Bdip_max": float(min(x["eps_gw"] for x in viable_gw_above_Bdip)) if viable_gw_above_Bdip else None,
         "gw_corridor_max_B": float(max(x["B_G"] for x in viable_gw)) if viable_gw else None,
+        "gw_corridor_exact_B_max_at_eps1e2_1e35_G": float(B_max_eps1e2_1e35),
+        "gw_min_eps_benchmarks_4p5kyr": gw_min_eps_benchmarks,
         "rmode_scan": rmode_scan,
+        "rmode_N_pass_1e35": sum(1 for x in rmode_scan if x["passes_all"]),
+        "rmode_N_pass_1e36": sum(1 for x in rmode_scan if x["passes_all_1e36"]),
         "age_and_pwn_robustness": age_pwn_robustness,
     }
 
@@ -1562,32 +1673,45 @@ def make_figures(p1, p2a, p2b, p2c):
 
     B2 = np.array(p2b["gw_corridor_B_grid"])
     E2 = np.array(p2b["gw_corridor_eps_grid"])
-    ST = np.array(p2b["gw_corridor_status"])
-    pass_all = (ST == 7).astype(float)
-    fail_snr = ((ST & 2) == 0).astype(float)
-    fail_pwn = ((ST & 1) == 0).astype(float)
-    fail_slow = ((ST & 4) == 0).astype(float)
+    LED = np.array(p2b["gw_corridor_log_edot"])
+    LEM = np.array(p2b["gw_corridor_log_eem"])
     BB, EE = np.meshgrid(B2, E2)
-    ax2.contourf(BB, EE, pass_all, levels=[0.5, 1.5], colors=["#a1d99b"], alpha=0.85)
-    ax2.contour(BB, EE, fail_snr, levels=[0.5], colors=["#d62728"], linewidths=1.8, linestyles="-")
-    ax2.contour(BB, EE, fail_pwn, levels=[0.5], colors=["#1f77b4"], linewidths=1.8, linestyles="--")
-    ax2.contour(BB, EE, fail_slow, levels=[0.5], colors=["#ff7f0e"], linewidths=1.6, linestyles=":")
+    margin_35 = np.maximum(LED - 35.0, LEM - math.log10(2.0e51))
+    ax2.contourf(BB, EE, margin_35, levels=[-100.0, 0.0], colors=["#a1d99b"], alpha=0.85)
+    ax2.contour(BB, EE, LEM - math.log10(2.0e51), levels=[0.0], colors=["#d62728"], linewidths=1.8, linestyles="-")
+    ax2.contour(BB, EE, LED - 35.0, levels=[0.0], colors=["#1f77b4"], linewidths=1.9, linestyles="--")
+    ax2.contour(BB, EE, LED - 36.0, levels=[0.0], colors=["#17becf"], linewidths=1.6, linestyles=":")
+    ax2.axvline(p2b["pure_dipole_B_max_1e35_G"], color="#2b5c8f", ls="-.", lw=1.1, alpha=0.75)
+    ax2.annotate(
+        "Pure dipole viable ($\\epsilon_{\\rm GW}{=}0$)\n$B\\leq 3.98{\\times}10^7\\,$G, $f\\approx 1131\\,$Hz",
+        xy=(2.1e7, 1.5e-6), xytext=(2.8e8, 3.2e-5),
+        fontsize=6.2, color="#154360", ha="center", va="center",
+        bbox=dict(boxstyle="round,pad=0.28", fc="white", ec="#2b5c8f", alpha=0.92, lw=0.75),
+        arrowprops=dict(arrowstyle="->", color="#154360", lw=1.1, connectionstyle="arc3,rad=0.14"),
+    )
+    ax2.scatter([1.0e11], [1.4e-7], marker="*", c="#000000", s=140, zorder=8)
+    ax2.annotate(
+        "Zhang+25 ($\\epsilon_{\\rm GW}{=}0$)",
+        xy=(1.0e11, 1.02e-7), xytext=(1.0e11, 4.2e-7),
+        fontsize=6.1, color="#111111", ha="center", va="bottom",
+        arrowprops=dict(arrowstyle="->", color="#111111", lw=0.9),
+    )
     from matplotlib.patches import Patch
     from matplotlib.lines import Line2D
     handles = [
-        Patch(facecolor="#a1d99b", edgecolor="k", label=r"Jointly viable GW-damped corridor (PWN + SNR + slow)"),
+        Patch(facecolor="#a1d99b", edgecolor="k", label=r"Jointly viable (PWN $\leq 10^{35}\,$erg s$^{-1}$ + SNR $\leq 2\times 10^{51}\,$erg; no $f$ cut)"),
+        Line2D([0], [0], color="#1f77b4", lw=1.9, ls="--", label=r"No-PWN ceiling ($\dot{E}_{\rm dip}=10^{35}\,$erg s$^{-1}$)"),
+        Line2D([0], [0], color="#2b5c8f", lw=1.1, ls="-.", label=r"Pure-dipole ceiling ($B=3.98\times 10^7\,$G at $10^{35}\,$erg s$^{-1}$)"),
+        Line2D([0], [0], color="#17becf", lw=1.6, ls=":", label=r"Looser PWN ceiling ($\dot{E}_{\rm dip}=10^{36}\,$erg s$^{-1}$; pure dip. $\leq 1.26\times 10^8\,$G)"),
         Line2D([0], [0], color="#d62728", lw=1.8, ls="-", label=r"EM SNR budget ceiling ($E_{\rm EM} = 2\times 10^{51}\,$erg)"),
-        Line2D([0], [0], color="#1f77b4", lw=1.8, ls="--", label=r"No-PWN ceiling ($\dot{E}_{\rm dip}(4.5\,\mathrm{kyr}) = 10^{35}\,$erg s$^{-1}$)"),
-        Line2D([0], [0], color="#ff7f0e", lw=1.6, ls=":", label=r"Slow-rotation ceiling ($f(4.5\,\mathrm{kyr}) = 400\,$Hz)"),
-        Line2D([0], [0], marker="*", color="w", markerfacecolor="#000000", ms=11, label=r"Zhang+25 fiducial ($B=10^{11}\,$G, $\epsilon_{\rm GW}=0$: $E_{\rm EM}=2\times 10^{52}$)"),
+        Line2D([0], [0], marker="*", color="w", markerfacecolor="#000000", ms=11, label=r"Zhang+25 fiducial ($B=10^{11}\,$G, $\epsilon_{\rm GW}=0$: $E_{\rm EM}=2\times 10^{52}\,$erg)"),
     ]
-    ax2.scatter([1.0e11], [1.4e-7], marker="*", c="#000000", s=140, zorder=8)
     ax2.set_xscale("log"); ax2.set_yscale("log")
-    ax2.set_xlim(1e8, 1e13); ax2.set_ylim(1e-7, 1e-2)
+    ax2.set_xlim(1e7, 1e13); ax2.set_ylim(1e-7, 1e-2)
     ax2.set_xlabel(r"Surface Dipole Magnetic Field $B_{\rm dip}$ [G]")
     ax2.set_ylabel(r"Quadrupolar Ellipticity $\epsilon_{\rm GW}$")
-    ax2.set_title("Newborn Mass-Shedding NS Spin-Down Corridor ($t=4.5\\,$kyr)")
-    ax2.legend(handles=handles, loc="lower left", fontsize=6.6, framealpha=0.94)
+    ax2.set_title("Newborn Mass-Shedding NS Spin-Down Viability ($t=4.5\\,$kyr)")
+    ax2.legend(handles=handles, loc="upper left", fontsize=5.8, framealpha=0.95)
     ax2.grid(True, which="both", alpha=0.22)
 
     fig.tight_layout()
@@ -1720,10 +1844,14 @@ def main():
     zb = p2b["zhang2025_benchmark_B1e11_I1e45"]
     print(f"  Owen+1998 Table I unit check: tau_GR(1.4 Msun, 12.53 km) = {p2b['owen1998_table1_tau_GR_s']:.4f} s")
     print(f"  Zhang+25 bench (B=1e11 G, I=1e45, 4.5 kyr): f={zb['f_final_Hz']:.1f} Hz, E_EM={zb['E_EM_inj_erg']:.2e} erg, Edot={zb['Edot_dip_final_erg_s']:.2e} erg/s")
-    print(f"  Pure dipole passes ALL for ANY B in [1e7,1e15]: {p2b['pure_dipole_any_pass']}")
-    print(f"  GW-damped corridor (25x25): N_viable={p2b['gw_corridor_N_viable']}, min eps_GW={p2b['gw_corridor_min_eps']:.2e}, max B={p2b['gw_corridor_max_B']:.2e} G")
+    print(f"  Pure dipole passes PWN+SNR in [1e7,1e15] (no f cut): {p2b['pure_dipole_N_pass_1e35']}/33 at <=1e35 (B<={p2b['pure_dipole_B_max_1e35_G']:.3e} G), "
+          f"{p2b['pure_dipole_N_pass_1e36']}/33 at <=1e36 (B<={p2b['pure_dipole_B_max_1e36_G']:.3e} G)")
+    print(f"  2D (B, eps_GW) grid [1e7,1e13]x[1e-7,1e-2] (25x25): N_viable={p2b['gw_corridor_N_viable']}/625 "
+          f"(above B_dip_max: {p2b['gw_corridor_N_viable_above_Bdip_max']}, min eps_GW={p2b['gw_corridor_min_eps_above_Bdip_max']:.2e}, "
+          f"max grid B={p2b['gw_corridor_max_B']:.2e} G, exact B_max(eps=1e-2)={p2b['gw_corridor_exact_B_max_at_eps1e2_1e35_G']:.3e} G)")
     for row in p2b["age_and_pwn_robustness"]:
-        print(f"    Age={row['t_age_kyr']:.1f} kyr, Edot<={row['Edot_limit_erg_s']:.0e}: pure_dip={row['pure_dipole_pass']}/{row['pure_dipole_total']}, GW={row['gw_corridor_viable']}/625")
+        print(f"    Age={row['t_age_kyr']:.1f} kyr, Edot<={row['Edot_limit_erg_s']:.0e}: pure_dip={row['pure_dipole_pass']}/{row['pure_dipole_total']} "
+              f"(B<={row['pure_dipole_B_max_G']:.3e} G), 2D={row['gw_corridor_viable']}/625 (above B_dip_max: {row['gw_corridor_viable_above_Bdip_max']})")
 
     print("\n=== PILLAR 2C: POST-SN BINARY KINEMATICS & IRAS 17287-3443 ===")
     p2c = run_pillar2c_binary_kinematics(n_mc=50000, seed=2026)
@@ -1742,7 +1870,7 @@ def main():
     summary = {
         "pillar1_tov_baryon_floor": p1,
         "pillar2a_tidal_and_am": {k: v for k, v in p2a.items() if k != "sweep"},
-        "pillar2b_spindown": {k: v for k, v in p2b.items() if k not in ("gw_corridor_status",)},
+        "pillar2b_spindown": {k: v for k, v in p2b.items() if k not in ("gw_corridor_status", "gw_corridor_log_edot", "gw_corridor_log_eem")},
         "pillar2c_kinematics": p2c,
         "pillar4_convergence": conv,
     }
