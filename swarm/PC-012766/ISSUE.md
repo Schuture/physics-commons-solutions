@@ -1,4 +1,4 @@
-# [PC-12766] Solution: ω Centauri joint fit: if fast stars are bound, a 1.8–2.0×10⁴ M☉ black hole plus 2.7–3.0×10⁵ M☉ of extended dark mass
+# [PC-12766] Solution: ω Centauri joint fit: if fast stars are bound, a 1.8–2.1×10⁴ M☉ black hole plus 2.7–3.0×10⁵ M☉ of extended dark mass
 
 ### Problem
 
@@ -14,7 +14,7 @@ None
 
 ### Result
 
-Assuming spherical, non-rotating models with strictly non-negative isotropic fast-star distribution functions (shallow γ = 1.0 and Bahcall-Wolf γ = 1.5 cusps) and that the five fast stars used (including the JWST/NIRSpec line-of-sight velocities of Stars A, C and D from Goold et al. 2026) are bound, a joint fit to stellar kinematics, 8 timed millisecond pulsars and those stars gives M_BH = 1.8–2.0×10⁴ M☉ (range of medians 1.76–2.02×10⁴ M☉ over model variants) plus 2.7–3.0×10⁵ M☉ of extended dark mass. Without the fast stars, M_BH < 5,390 M☉ (99.7%, Plummer dark cluster). Including Stars A, C and D's line-of-sight velocities raises the nominal composite escape-velocity mass floor from 7,226 M☉ (7,319 M☉ at the M0 median) to 14,145 M☉ (Monte Carlo 14,183 +1,741/−1,448 M☉ at r_tid = 80 pc; 13,698 M☉ at infinity), still 2.14× below the pure-Keplerian floor (30,269 M☉). With no black hole, a single Plummer dark cluster forced to bind Star A's 2D speed (≥113 km/s) fits worse by 2Δ(−ln L) ≥ +283.5 (16.8σ), and binding the 3D speeds of Stars A and C (124.8 and 127.2 km/s) worsens the fit by 2Δ(−ln L) ≥ +291.0 (17.1σ).
+Assuming spherical, non-rotating models with strictly non-negative isotropic fast-star distribution functions (shallow γ = 1.0 and Bahcall-Wolf γ = 1.5 cusps) and that the five fast stars used (including the JWST/NIRSpec line-of-sight velocities of Stars A, C and D from Goold et al. 2026) are bound, a joint fit to stellar kinematics, 8 timed millisecond pulsars and those stars—using per-model exact-profile fast-star likelihood tables validated directly across 200 posterior draws per model (RMS 0.0016–0.0102, Importance-Sampling ESS 99.99%–100.00%)—gives M_BH = 1.8–2.1×10⁴ M☉ (range of medians 1.81–2.09×10⁴ M☉ over model variants) plus 2.7–3.0×10⁵ M☉ of extended dark mass. Without the fast stars, M_BH < 5,780 M☉ (99.7%, Plummer dark cluster). Including Stars A, C and D's line-of-sight velocities raises the nominal composite escape-velocity mass floor from 7,226 M☉ (7,319 M☉ at the M0 median) to 14,145 M☉ (Monte Carlo 14,183 +1,741/−1,448 M☉ at r_tid = 80 pc; 13,698 M☉ at infinity), still 2.14× below the pure-Keplerian floor (30,269 M☉). With no black hole, a single Plummer dark cluster forced to bind Star A's 2D speed (≥113 km/s) fits worse by 2Δ(−ln L) ≥ +283.5 (16.8σ), and binding the 3D speeds of Stars A and C (124.8 and 127.2 km/s) worsens the fit by 2Δ(−ln L) ≥ +291.0 (17.1σ).
 
 ### Claim
 

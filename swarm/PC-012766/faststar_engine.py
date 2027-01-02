@@ -497,3 +497,63 @@ def mc_escape_mass_floor(stars, jeans_model, M_star, M_dark, r_dark,
         "q01": float(qs[0]), "q05": float(qs[1]), "q16": float(qs[2]),
         "q50": float(qs[3]), "q84": float(qs[4]), "q95": float(qs[5]), "q99": float(qs[6]),
     }
+
+
+def pack_stars_arrays(stars):
+    """Pack fast-star list of dicts into contiguous NumPy arrays for Numba grid evaluation."""
+    return (
+        np.array([s["dra_as"] for s in stars], dtype=np.float64),
+        np.array([s["ddec_as"] for s in stars], dtype=np.float64),
+        np.array([s["mu_ra"] for s in stars], dtype=np.float64),
+        np.array([s["dmu_ra"] for s in stars], dtype=np.float64),
+        np.array([s["mu_dec"] for s in stars], dtype=np.float64),
+        np.array([s["dmu_dec"] for s in stars], dtype=np.float64),
+        np.array([s["acc_ra"] for s in stars], dtype=np.float64),
+        np.array([s["dacc_ra"] for s in stars], dtype=np.float64),
+        np.array([s["acc_dec"] for s in stars], dtype=np.float64),
+        np.array([s["dacc_dec"] for s in stars], dtype=np.float64),
+        np.array([s["v_los"] is not None for s in stars], dtype=np.bool_),
+        np.array([s["v_los"] if s["v_los"] is not None else 0.0 for s in stars], dtype=np.float64),
+        np.array([s["dv_los"] if s["dv_los"] is not None else 1.0 for s in stars], dtype=np.float64),
+    )
+
+
+@njit(cache=True)
+def _eval_stars_xy_grid_num(
+    dra, ddec, mura, dmura, mudec, dmudec, accra, daccra, accdec, daccdec,
+    has_vlos, vlos, dvlos,
+    M_star, M_dark, r_dark, Mbh, dark_profile,
+    log_r, M_unit, Phi_unit, phi_tid,
+    d_kpc, x0_grid, y0_grid, r_max_orb, r_min_peri,
+    gh_x, gh_w, gl_zx, gl_zw, gl_vzx, gl_vzw,
+    include_acc, use_edd, E_edd, f_edd, bound_mode
+):
+    """Evaluate unnormalized joint log-likelihood sum_k ln L_k(x0, y0) over (x0, y0) grid."""
+    nx = len(x0_grid)
+    ny = len(y0_grid)
+    ns = len(dra)
+    out = np.full((nx, ny), -np.inf)
+    for ix in range(nx):
+        x0 = x0_grid[ix]
+        for iy in range(ny):
+            y0 = y0_grid[iy]
+            lp = 0.0
+            ok = True
+            for k in range(ns):
+                val = _composite_star_marginal_like(
+                    dra[k], ddec[k], mura[k], dmura[k], mudec[k], dmudec[k],
+                    accra[k], daccra[k], accdec[k], daccdec[k],
+                    has_vlos[k], vlos[k], dvlos[k],
+                    M_star, M_dark, r_dark, Mbh, dark_profile,
+                    log_r, M_unit, Phi_unit, phi_tid,
+                    d_kpc, x0, y0, r_max_orb, r_min_peri,
+                    gh_x, gh_w, gl_zx, gl_zw, gl_vzx, gl_vzw,
+                    include_acc, use_edd, E_edd, f_edd, bound_mode
+                )
+                if val <= 0.0:
+                    ok = False
+                    break
+                lp += math.log(val)
+            if ok:
+                out[ix, iy] = lp
+    return out
