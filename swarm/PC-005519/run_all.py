@@ -1963,6 +1963,599 @@ def make_figures(het_boss, val_boss, p2_dens, p3_dens, p4_dict, p6_dict):
     fig.savefig(os.path.join(OUT_DIR, "fig3_doppler_beaming_effect.png"), dpi=160)
     plt.close(fig)
     print("  Saved 3 diagnostic PNG figures in outputs/")
+    make_fig4()
+
+
+def make_fig4():
+    """Generate Figure 4 summarizing the high-frequency selection audit and targeting cut sensitivity."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    sel_path = os.path.join(OUT_DIR, "pillar3c_hf_selection_model.csv")
+    tgt_path = os.path.join(OUT_DIR, "pillar1b_targeting_mode_comparison.csv")
+    if not (os.path.isfile(sel_path) and os.path.isfile(tgt_path)):
+        return
+    df_sel = pd.read_csv(sel_path)
+    df_tgt = pd.read_csv(tgt_path)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 4.9))
+    ms = df_sel[(df_sel["cut"] == "mask_cut") & (df_sel["hf_model"] == "step")]
+    mc = df_sel[(df_sel["cut"] == "mask_cut") & (df_sel["hf_model"] == "calibrated")]
+    cats = ["FI-only\n(First 4)", "VL-only\n(First 4)", "Dual\n(First 4)", "FI-only\n(All 8)", "VL-only\n(All 8)", "Dual\n(All 8)"]
+    obs_v = [ms["obs_FI_only"].iloc[:4].sum(), ms["obs_VL_only"].iloc[:4].sum(), ms["obs_Dual"].iloc[:4].sum(),
+             ms["obs_FI_only"].sum(), ms["obs_VL_only"].sum(), ms["obs_Dual"].sum()]
+    stp_v = [ms["mock_FI_only"].iloc[:4].sum(), ms["mock_VL_only"].iloc[:4].sum(), ms["mock_Dual"].iloc[:4].sum(),
+             ms["mock_FI_only"].sum(), ms["mock_VL_only"].sum(), ms["mock_Dual"].sum()]
+    cal_v = [mc["mock_FI_only"].iloc[:4].sum(), mc["mock_VL_only"].iloc[:4].sum(), mc["mock_Dual"].iloc[:4].sum(),
+             mc["mock_FI_only"].sum(), mc["mock_VL_only"].sum(), mc["mock_Dual"].sum()]
+    x = np.arange(len(cats)); w = 0.26
+    ax1.bar(x - w, obs_v, w, color="black", label="Observed (HETDEX)")
+    ax1.bar(x, stp_v, w, color="lightcoral", edgecolor="crimson", label="Free-spline mocks (step HF)")
+    ax1.bar(x + w, cal_v, w, color="steelblue", edgecolor="navy", label="Free-spline mocks (calibrated HF)")
+    ax1.axvline(2.5, color="gray", ls="--", lw=1.0, alpha=0.7)
+    ax1.set_xticks(x); ax1.set_xticklabels(cats, fontsize=8.5)
+    ax1.set_ylabel("Quasar Detections")
+    ax1.set_title("High-Frequency Selection Model Audit (Observed vs. Mocks)")
+    ax1.legend(fontsize=8.0, loc="upper left")
+    ax1.grid(axis="y", alpha=0.25)
+
+    c8 = df_tgt[df_tgt["is_core8"]].copy()
+    bins_order = list(dict.fromkeys(c8["bin"].values))
+    short_lbls = ["z0.2-0.8\nM-24", "z0.8-1.4\nM-26*", "z0.8-1.4\nM-25", "z0.8-1.4\nM-24",
+                  "z1.4-2.0\nM-26", "z1.4-2.0\nM-25", "z2.0-2.6\nM-27", "z2.0-2.6\nM-26"]
+    x2 = np.arange(len(bins_order))
+    def get_col(cut, col):
+        s = c8[c8["cut"] == cut].set_index("bin")
+        return [float(s.loc[b, col]) for b in bins_order]
+    ax2.plot(x2, get_col("mask_cut", "J3step_NP_2dObj"), "o--", color="crimson", lw=1.6, ms=6, label="mask_cut + step HF")
+    ax2.plot(x2, get_col("mask_cut", "J3cal_NP_2dObj"), "s-", color="darkorange", lw=1.8, ms=6, label="mask_cut + calibrated HF")
+    ax2.plot(x2, get_col("opt_wise_qso", "J3cal_NP_2dObj"), "^-", color="navy", lw=2.0, ms=6.5, label="opt_wise_qso + calibrated HF")
+    ax2.plot(x2, get_col("opt_qso_main", "J3cal_NP_2dObj"), "d:", color="forestgreen", lw=1.4, ms=5.5, label="opt_qso_main + calibrated HF")
+    ax2.axhline(2.32, color="gray", ls=":", lw=1.0, alpha=0.8, label="Prior 7-bin max (2.32)")
+    ax2.set_xticks(x2); ax2.set_xticklabels(short_lbls, fontsize=8.0)
+    ax2.set_ylabel(r"Joint 3-Band Non-Parametric $2\Delta\mathrm{Obj}$")
+    ax2.set_title("5 GHz Mode Tests Across Targeting Cuts & HF Models")
+    ax2.set_ylim(-0.2, 8.2)
+    ax2.legend(fontsize=7.6, loc="upper right")
+    ax2.grid(alpha=0.25)
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT_DIR, "fig4_targeting_and_hf_calibration.png"), dpi=160)
+    plt.close(fig)
+    print("  Saved fig4_targeting_and_hf_calibration.png in outputs/")
+
+
+def run_pillar1_targeting_audit(het, het_boss, val_boss):
+    """Pillar 1B: Audit the legacy negative mask cut (Btarg1 >= 0 & ~radio_only) against
+    documented positive optical / optical+WISE / optical-variability QSO targeting cuts
+    (opt_wise_qso, opt_qso_main, opt_pure_nowise) and quantify the impact on all mode comparisons
+    (15 LoTSS bins, 8 core Joint 3-Band 5 GHz bins under both step and calibrated HF models, and
+    pooled HETDEX + disjoint VAL PAV/dip tests).
+    """
+    print("\n[Pillar 1B] Positive optical targeting cut audit & mode-comparison sensitivity...")
+    rng = np.random.default_rng(SEED + 111)
+    yg329 = np.linspace(-3.0, 5.2, 329)
+
+    # 1. Detailed bitmask composition audit on baseline mask sample (het_boss, val_boss)
+    def audit_mask_composition(dfb, name):
+        b1 = np.where(dfb["Btarg1"].values > 0, dfb["Btarg1"].values, 0)
+        e0 = np.where(dfb["eBOSST0"].values > 0, dfb["eBOSST0"].values, 0)
+        e1 = np.where(dfb["eBOSST1"].values > 0, dfb["eBOSST1"].values, 0)
+        e2 = np.where(dfb["eBOSST2"].values > 0, dfb["eBOSST2"].values, 0)
+        a1 = np.where(dfb["Atarg1"].values > 0, dfb["Atarg1"].values, 0)
+        a2 = np.where(dfb["Atarg2"].values > 0, dfb["Atarg2"].values, 0)
+        fi = dfb["f_fi_tot_mJy"].values > 0
+        all_zero_be = (b1 == 0) & (e0 == 0) & (e1 == 0) & (e2 == 0)
+        ow = dfb["opt_wise_qso"].values
+        om = dfb["opt_qso_main"].values
+        op = dfb["opt_pure_nowise"].values
+        leaked_first = dfb["has_first_bit"].values & (~ow)
+        radio_anc_only = dfb["has_radio_anc_bit"].values & (~ow)
+        rm_only = ((a2 & ((1 << 54) | (1 << 55))) != 0) & (~ow)
+        spiders_only = ((((e0 & (0b1111 << 20)) != 0) | ((e1 & (1 << 31)) != 0) | ((e2 & 0x1FF) != 0)) & (~ow))
+        reobs_known_only = (
+            (((b1 & ((1 << 12) | (1 << 13) | (1 << 44))) != 0)
+             | ((e0 & ((1 << 12) | (1 << 15) | (1 << 16) | (1 << 17) | (1 << 18))) != 0)
+             | ((e1 & ((1 << 12) | (1 << 15) | (1 << 16) | (1 << 17) | (1 << 18))) != 0))
+            & (~ow)
+        )
+        tdss_fes_only = (
+            (((e0 & (0b11111 << 31)) != 0) | ((e2 & ((1 << 21) | (1 << 22) | (1 << 23) | (1 << 24) | (1 << 25) | (1 << 27))) != 0))
+            & (~ow)
+        )
+
+        def rec(m):
+            n = int(np.sum(m))
+            nf = int(np.sum(fi & m))
+            return {"N": n, "N_first": nf, "first_frac": float(nf / max(n, 1))}
+
+        out = {
+            "dataset": name,
+            "mask_cut": rec(np.ones(len(dfb), dtype=bool)),
+            "all_zero_Btarg1_eBOSST012_ancillary_only": rec(all_zero_be),
+            "opt_wise_qso": rec(ow),
+            "opt_qso_main": rec(om),
+            "opt_pure_nowise": rec(op),
+            "excluded_not_opt_wise": rec(~ow),
+            "leaked_first_bit_not_opt_wise": rec(leaked_first),
+            "radio_or_blazar_ancillary_not_opt_wise": rec(radio_anc_only),
+            "spiders_xray_not_opt_wise": rec(spiders_only),
+            "tdss_fes_followup_not_opt_wise": rec(tdss_fes_only),
+            "reobs_or_known_not_opt_wise": rec(reobs_known_only),
+            "sdss_rm_only_not_opt_wise": rec(rm_only),
+        }
+        print(f"  {name:6s} audit: mask={out['mask_cut']['N']} (FI {out['mask_cut']['first_frac']:.2%}), "
+              f"anc_only={out['all_zero_Btarg1_eBOSST012_ancillary_only']['N']}, "
+              f"opt_wise={out['opt_wise_qso']['N']} ({out['opt_wise_qso']['first_frac']:.2%}), "
+              f"opt_main={out['opt_qso_main']['N']} ({out['opt_qso_main']['first_frac']:.2%}), "
+              f"excl={out['excluded_not_opt_wise']['N']} ({out['excluded_not_opt_wise']['first_frac']:.2%}, "
+              f"leaked_FIRST={out['leaked_first_bit_not_opt_wise']['N']}, radio_anc={out['radio_or_blazar_ancillary_not_opt_wise']['N']})", flush=True)
+        return out
+
+    comp_het = audit_mask_composition(het_boss, "HETDEX")
+    comp_val = audit_mask_composition(val_boss, "VAL")
+
+    # 2. Mode comparisons across all 15 LoTSS bins and all 8 Core Joint 3-Band bins
+    core8_set = set(BINS_CORE8)
+    rows = []
+    for z1, z2, m1, m2 in BINS_15:
+        bname = f"z[{z1:.1f},{z2:.1f})_M[{int(m1)},{int(m2)})"
+        is_c8 = (z1, z2, m1, m2) in core8_set
+        sub_base = het_boss[(het_boss["z"] >= z1) & (het_boss["z"] < z2) & (het_boss["Mi_z2"] >= m1) & (het_boss["Mi_z2"] < m2)]
+        cut_specs = [
+            ("mask_cut", sub_base),
+            ("opt_wise_qso", sub_base[sub_base["opt_wise_qso"]]),
+            ("opt_qso_main", sub_base[sub_base["opt_qso_main"]]),
+        ]
+        if is_c8:
+            cut_specs.append(("opt_pure_nowise", sub_base[sub_base["opt_pure_nowise"]]))
+        for cut_name, sub in cut_specs:
+            N = len(sub)
+            n_fi = int((sub["f_fi_tot_mJy"] > 0).sum())
+            n_vl = int((sub["f_vl_tot_mJy"] > 0).sum())
+            row = {
+                "bin": bname, "is_core8": is_c8, "cut": cut_name, "N": int(N),
+                "n_first": n_fi, "first_frac": float(n_fi / max(N, 1)), "n_vlass": n_vl,
+            }
+            if N >= 100:
+                K144 = rm.build_lotss_kernel(sub, yg329)
+                pm144 = rm.fit_all_parametric_models(K144, yg329)
+                np144 = rm.fit_nonparam_spline_lrt(K144, yg329, n_knots=33, lam_smooth=2.0)
+                row.update({
+                    "L144_dBIC_skt_M2": float(pm144["M1_skt"]["bic"] - pm144["M2_bi"]["bic"]),
+                    "L144_M2_2dLL": float(2.0 * (pm144["M2_bi"]["ll"] - pm144["M2_uni"]["ll"])),
+                    "L144_NP_2dObj": float(np144["two_dObj"]),
+                    "L144_M2_dip": float(pm144["M2_bi"]["modes"][4]),
+                })
+                if is_c8:
+                    for hf_lbl in ("step", "calibrated"):
+                        Kj = rm.build_joint_3band_kernel(sub, yg329, alpha_mode="universal_steep_flat", n_alpha=45, hf_model=hf_lbl)
+                        pmj = rm.fit_all_parametric_models(Kj, yg329)
+                        npj = rm.fit_nonparam_spline_lrt(Kj, yg329, n_knots=33, lam_smooth=2.0)
+                        pref = "J3step" if hf_lbl == "step" else "J3cal"
+                        row.update({
+                            f"{pref}_M2_2dLL": float(2.0 * (pmj["M2_bi"]["ll"] - pmj["M2_uni"]["ll"])),
+                            f"{pref}_M2_dip": float(pmj["M2_bi"]["modes"][4]),
+                            f"{pref}_NP_2dObj": float(npj["two_dObj"]),
+                            f"{pref}_NP_dip": float(npj["modes_free"][4]),
+                        })
+            rows.append(row)
+        if is_c8:
+            r_m = [r for r in rows if r["bin"] == bname and r["cut"] == "mask_cut"][0]
+            r_w = [r for r in rows if r["bin"] == bname and r["cut"] == "opt_wise_qso"][0]
+            r_q = [r for r in rows if r["bin"] == bname and r["cut"] == "opt_qso_main"][0]
+            print(f"  Core {bname:22s}: mask(N={r_m['N']:4d}) L144={r_m['L144_NP_2dObj']:.2f} J3s={r_m['J3step_NP_2dObj']:.2f} J3c={r_m['J3cal_NP_2dObj']:.2f} | "
+                  f"optW(N={r_w['N']:4d}) L144={r_w['L144_NP_2dObj']:.2f} J3s={r_w['J3step_NP_2dObj']:.2f} J3c={r_w['J3cal_NP_2dObj']:.2f} | "
+                  f"main(N={r_q['N']:4d}) J3s={r_q['J3step_NP_2dObj']:.2f} J3c={r_q['J3cal_NP_2dObj']:.2f}", flush=True)
+
+    df_t = pd.DataFrame(rows)
+    df_t.to_csv(os.path.join(OUT_DIR, "pillar1b_targeting_mode_comparison.csv"), index=False)
+
+    # 3. Pooled PAV & Hartigan dip tests across targeting cuts (HETDEX and disjoint VAL)
+    edges = np.arange(0.50, 4.25, 0.25)
+    pav_cuts = []
+    for ds_name, dfb, is_val in [("HETDEX", het_boss, False), ("VAL_LoTSS2", val_boss, True)]:
+        dfb_e = add_empirical_R(dfb, is_val=is_val)
+        pmask = (dfb_e["z"] >= 0.2) & (dfb_e["z"] < 2.6) & (dfb_e["Mi_z2"] >= -27) & (dfb_e["Mi_z2"] < -23)
+        for cut_name, cmask in [
+            ("mask_cut", pmask),
+            ("opt_wise_qso", pmask & dfb_e["opt_wise_qso"]),
+            ("opt_qso_main", pmask & dfb_e["opt_qso_main"]),
+            ("opt_pure_nowise", pmask & dfb_e["opt_pure_nowise"]),
+        ]:
+            sub = dfb_e[cmask]
+            h5, _ = np.histogram(sub["y5_emp"].dropna(), bins=edges)
+            g2, lam = rm.isotonic_poisson_unimodal_lrt(h5)
+            sim = rng.poisson(lam[None, :], size=(5000, len(h5)))
+            p5 = float(np.mean([rm.isotonic_poisson_unimodal_lrt(r)[0] >= g2 for r in sim])) if g2 > 1e-12 else 1.0
+            v5 = sub["y5_emp"].dropna().values
+            v5 = v5[(v5 >= 0.50) & (v5 < 4.00)]
+            dp = float(diptest.diptest(v5)[1])
+            pav_cuts.append({
+                "dataset": ds_name, "cut": cut_name, "N_tot": int(len(sub)), "N_ge_0p5": int(len(v5)),
+                "G2_5GHz": float(g2), "p_5GHz": p5, "dip_p_5GHz": dp,
+                "counts_5GHz": ",".join(str(int(x)) for x in h5),
+            })
+            print(f"  Pooled PAV {ds_name:10s} {cut_name:15s}: N={len(sub):5d}, N>=0.5={len(v5):4d}, G2={g2:4.2f}, p={p5:.3f}, dip_p={dp:.3f}", flush=True)
+
+    # Summarize 15-bin LoTSS maxima per cut
+    lotss15_summary = {}
+    for cut_name in ("mask_cut", "opt_wise_qso", "opt_qso_main"):
+        sc = df_t[df_t["cut"] == cut_name]
+        lotss15_summary[cut_name] = {
+            "n_total_15bins": int(sc["N"].sum()),
+            "max_L144_NP_2dObj": float(sc["L144_NP_2dObj"].max()),
+            "sum_L144_NP_2dObj": float(sc["L144_NP_2dObj"].sum()),
+            "max_L144_M2_2dLL": float(sc["L144_M2_2dLL"].max()),
+            "n_skt_beats_M2_bic": int((sc["L144_dBIC_skt_M2"] < 0).sum()),
+        }
+    return {
+        "hetdex_composition": comp_het,
+        "val_composition": comp_val,
+        "lotss15_by_cut": lotss15_summary,
+        "pooled_pav_by_cut": pav_cuts,
+    }
+
+
+def run_pillar3_hf_selection_audit(het_boss, val_boss):
+    """Pillar 3C/3D/4C-cal: Audit the high-frequency (FIRST/VLASS) selection model against
+    observed FIRST-only, VLASS-only, and dual detections across all 8 core bins (and disjoint VAL),
+    evaluate the empirically calibrated smooth-completeness + variability/curvature HF model on both
+    the baseline mask cut and opt_wise_qso, and test whether Joint 3-Band injection-recovery and
+    pooled forward-simulated composite-tail PAV exclusion bounds survive.
+    """
+    print("\n[Pillar 3C] High-frequency (FIRST/VLASS) selection model audit, calibrated 5 GHz fits & recovery...")
+    rng = np.random.default_rng(SEED + 333)
+    yg165 = np.linspace(-3.0, 5.2, 165); dy165 = yg165[1] - yg165[0]
+    yg329 = np.linspace(-3.0, 5.2, 329); dy329 = yg329[1] - yg329[0]
+
+    # 1. Empirical diagnostics on Dual band-to-band scatter & bright extended FI-only sources
+    dual_all = het_boss[(het_boss["f_fi_tot_mJy"] > 0) & (het_boss["f_vl_tot_mJy"] > 0)]
+    al_lf_d = np.log10(dual_all["f_fi_tot_mJy"].values / np.maximum(dual_all["f144_mJy"].values, 0.05)) / np.log10(1.4 / 0.144)
+    al_fv_d = np.log10((dual_all["f_vl_tot_mJy"].values / 0.85) / dual_all["f_fi_tot_mJy"].values) / np.log10(3.0 / 1.4)
+    resid30_d = (al_fv_d - al_lf_d) * np.log10(3.0 / 1.4)
+    fo_br = het_boss[(het_boss["f_fi_tot_mJy"] >= 10.0) & (het_boss["f_vl_tot_mJy"] == 0)]
+    val_p = val_boss[(val_boss["z"] >= 0.2) & (val_boss["z"] < 2.6) & (val_boss["Mi_z2"] >= -27) & (val_boss["Mi_z2"] < -23)]
+    vd14, vd30 = val_p["f_fi_tot_mJy"] > 0, val_p["f_vl_tot_mJy"] > 0
+    het_p = het_boss[(het_boss["z"] >= 0.2) & (het_boss["z"] < 2.6) & (het_boss["Mi_z2"] >= -27) & (het_boss["Mi_z2"] < -23)]
+    hd14, hd30 = het_p["f_fi_tot_mJy"] > 0, het_p["f_vl_tot_mJy"] > 0
+    emp_diag = {
+        "hf_cal_params": dict(rm.HF_CAL_PARAMS),
+        "dual_N": int(len(dual_all)),
+        "dual_resid30_med_dex": float(np.median(resid30_d)),
+        "dual_resid30_std_dex": float(np.std(resid30_d)),
+        "dual_resid30_iqr_sig_dex": float((np.quantile(resid30_d, 0.75) - np.quantile(resid30_d, 0.25)) / 1.349),
+        "bright_FIonly_ge10mJy_N": int(len(fo_br)),
+        "bright_FIonly_ge10mJy_multicomp_N": int((fo_br["n_fi_30"] > 1).sum()),
+        "bright_FIonly_ge10mJy_nocore_N": int((fo_br["f_fi_core_mJy"] == 0).sum()),
+        "hetdex_pooled_hf_counts": {"FI_only": int((hd14 & ~hd30).sum()), "VL_only": int((~hd14 & hd30).sum()), "Dual": int((hd14 & hd30).sum())},
+        "val_pooled_hf_counts": {"FI_only": int((vd14 & ~vd30).sum()), "VL_only": int((~vd14 & vd30).sum()), "Dual": int((vd14 & vd30).sum())},
+    }
+
+    # 2. Free-spline mock (FI-only, VL-only, Dual) audit & 8-bin 5 GHz fits: step vs calibrated
+    sel_rows = []
+    cal_obs_map = {}
+    for cut_lbl, dset in [("mask_cut", het_boss), ("opt_wise_qso", het_boss[het_boss["opt_wise_qso"]].reset_index(drop=True))]:
+        for hf_lbl in ("step", "calibrated"):
+            obs4 = np.zeros(3); mk4 = np.zeros(3)
+            obs8 = np.zeros(3); mk8 = np.zeros(3)
+            sum_ll = 0.0
+            for idx, (z1, z2, m1, m2) in enumerate(BINS_CORE8):
+                bn = f"z[{z1:.1f},{z2:.1f})_M[{int(m1)},{int(m2)})"
+                sub = dset[(dset["z"] >= z1) & (dset["z"] < z2) & (dset["Mi_z2"] >= m1) & (dset["Mi_z2"] < m2)].reset_index(drop=True)
+                K = rm.build_joint_3band_kernel(sub, yg329, alpha_mode="universal_steep_flat", n_alpha=45, hf_model=hf_lbl)
+                pm = rm.fit_all_parametric_models(K, yg329)
+                npr = rm.fit_nonparam_spline_lrt(K, yg329, n_knots=33, lam_smooth=2.0)
+                sum_ll += float(npr["ll_free"])
+                d14_o, d30_o = sub["f_fi_tot_mJy"] > 0, sub["f_vl_tot_mJy"] > 0
+                o = np.array([(d14_o & ~d30_o).sum(), (~d14_o & d30_o).sum(), (d14_o & d30_o).sum()], dtype=float)
+                cdf = np.cumsum(npr["p_free"]); cdf /= cdf[-1]
+                ms = np.zeros(3)
+                n_mk = 25
+                for _ in range(n_mk):
+                    y5 = np.interp(rng.random(len(sub)), cdf, yg329)
+                    al = rm.draw_alpha_prior(rng, len(sub), "universal_steep_flat")
+                    mk = rm.simulate_3band_catalog(sub, y5, al, rng, hf_model=hf_lbl)
+                    md14, md30 = mk["f_fi_tot_mJy"] > 0, mk["f_vl_tot_mJy"] > 0
+                    ms += np.array([(md14 & ~md30).sum(), (~md14 & md30).sum(), (md14 & md30).sum()])
+                ms /= n_mk
+                obs8 += o; mk8 += ms
+                if idx < 4:
+                    obs4 += o; mk4 += ms
+                row = {
+                    "cut": cut_lbl, "hf_model": hf_lbl, "bin": bn, "N": int(len(sub)),
+                    "obs_FI_only": int(o[0]), "obs_VL_only": int(o[1]), "obs_Dual": int(o[2]),
+                    "mock_FI_only": float(ms[0]), "mock_VL_only": float(ms[1]), "mock_Dual": float(ms[2]),
+                    "ll_NP_free": float(npr["ll_free"]),
+                    "J3_NP_2dObj": float(npr["two_dObj"]), "J3_NP_dip": float(npr["modes_free"][4]),
+                    "J3_M2_2dLL": float(2.0 * (pm["M2_bi"]["ll"] - pm["M2_uni"]["ll"])),
+                    "J3_M2_dip": float(pm["M2_bi"]["modes"][4]),
+                    "J3_M2_mu1": float(pm["M2_bi"]["mu1"]), "J3_M2_s1": float(pm["M2_bi"]["s1"]),
+                }
+                sel_rows.append(row)
+                if cut_lbl == "mask_cut" and hf_lbl == "calibrated":
+                    cal_obs_map[bn] = row
+            print(f"  {cut_lbl:12s} {hf_lbl:10s}: 8bin_ll={sum_ll:8.1f} | First4 OBS=({obs4[0]:.0f},{obs4[1]:.0f},{obs4[2]:.0f}) MOCK=({mk4[0]:.1f},{mk4[1]:.1f},{mk4[2]:.1f}) | "
+                  f"All8 OBS=({obs8[0]:.0f},{obs8[1]:.0f},{obs8[2]:.0f}) MOCK=({mk8[0]:.1f},{mk8[1]:.1f},{mk8[2]:.1f})", flush=True)
+
+    df_sel = pd.DataFrame(sel_rows)
+    df_sel.to_csv(os.path.join(OUT_DIR, "pillar3c_hf_selection_model.csv"), index=False)
+
+    # 3. Joint 3-Band Injection-Recovery & Unimodal Null Calibration under calibrated HF model
+    def cal_s2(w, mu1, s1, mu2, d_target):
+        lo, hi = 0.15, 1.30
+        for _ in range(30):
+            mid = 0.5 * (lo + hi)
+            p = (1.0 - w) * norm.pdf(yg165, mu1, s1) + w * norm.pdf(yg165, mu2, mid)
+            p /= (p.sum() * dy165)
+            if rm.count_modes(yg165, p)[4] < d_target:
+                lo = mid
+            else:
+                hi = mid
+        s2 = 0.5 * (lo + hi)
+        p = (1.0 - w) * norm.pdf(yg165, mu1, s1) + w * norm.pdf(yg165, mu2, s2)
+        p /= (p.sum() * dy165)
+        return s2, rm.count_modes(yg165, p)
+
+    def sample_pdf165(pdf, n):
+        cdf = np.cumsum(pdf); cdf /= cdf[-1]
+        return np.interp(rng.random(n), cdf, yg165)
+
+    cal_ref_max = max(cal_obs_map[f"z[{z1:.1f},{z2:.1f})_M[{int(m1)},{int(m2)})"]["J3_NP_2dObj"]
+                      for (z1, z2, m1, m2) in BINS_CORE8 if not (z1 == 0.8 and m1 == -26.0))
+    ir_rows = []
+    null_q95_map = {}
+
+    # Unimodal nulls on Bin 1 (32), Bin 2 (48), Bin 3 (24)
+    for (z1, z2, m1, m2, n_tr) in [(0.2, 0.8, -24.0, -23.0, 32), (0.8, 1.4, -26.0, -25.0, 48), (0.8, 1.4, -25.0, -24.0, 24)]:
+        bn = f"z[{z1:.1f},{z2:.1f})_M[{int(m1)},{int(m2)})"
+        sub = het_boss[(het_boss["z"] >= z1) & (het_boss["z"] < z2) & (het_boss["Mi_z2"] >= m1) & (het_boss["Mi_z2"] < m2)].reset_index(drop=True)
+        obs_v = cal_obs_map[bn]["J3_NP_2dObj"]
+        K0 = rm.build_joint_3band_kernel(sub, yg165, alpha_mode="universal_steep_flat", n_alpha=45, hf_model="calibrated")
+        np0 = rm.fit_nonparam_spline_lrt(K0, yg165, n_knots=33, lam_smooth=2.0)
+        arr = []
+        for _ in range(n_tr):
+            y5 = sample_pdf165(np0["p_uni"], len(sub))
+            al = rm.draw_alpha_prior(rng, len(sub), "universal_steep_flat")
+            mk = rm.simulate_3band_catalog(sub, y5, al, rng, hf_model="calibrated")
+            Km = rm.build_joint_3band_kernel(mk, yg165, alpha_mode="universal_steep_flat", n_alpha=45, hf_model="calibrated")
+            arr.append(rm.fit_nonparam_spline_lrt(Km, yg165, n_knots=33, lam_smooth=2.0)["two_dObj"])
+        arr = np.array(arr)
+        q95 = float(np.quantile(arr, 0.95))
+        null_q95_map[bn] = q95
+        ir_rows.append({
+            "bin": bn, "cut": "mask_cut", "N": int(len(sub)), "method": "Joint_3Band_cal_null", "alpha_gen": "steep_flat",
+            "injected_dip": 1.0, "xmin": np.nan, "n_trials": n_tr, "obs_2dObj": obs_v, "ref_max_nonoutlier": cal_ref_max,
+            "null_q95": q95, "med_2dObj": float(np.median(arr)), "q16_2dObj": float(np.quantile(arr, 0.16)),
+            "q84_2dObj": float(np.quantile(arr, 0.84)), "max_2dObj": float(np.max(arr)),
+            "frac_gt_obs": float(np.mean(arr >= obs_v)), "frac_gt_ref": float(np.mean(arr > cal_ref_max)),
+            "frac_gt_2p32": float(np.mean(arr > 2.317)), "frac_gt_q95": float(np.mean(arr > q95)),
+        })
+        print(f"  Cal-Null {bn:22s} ({n_tr} tr): obs={obs_v:.2f}, med={np.median(arr):.2f}, q95={q95:.2f}, max={np.max(arr):.2f}, p(>=obs)={np.mean(arr>=obs_v):.3f}", flush=True)
+
+    # Injection-recovery D=0.34 across all 7 non-outlier core bins (+ D=0.50 on Bin 1 & Bin 3, + mismatch on Bin 1)
+    ir_specs = [
+        (0.2, 0.8, -24.0, -23.0, 24, 0.041, -0.16, 0.38, [0.34, 0.50], ["steep_flat"]),
+        (0.2, 0.8, -24.0, -23.0, 16, 0.041, -0.16, 0.38, [0.34], ["universal_gauss", "sf_steep_rl_mix"]),
+        (0.8, 1.4, -25.0, -24.0, 16, 0.035, None, None, [0.34, 0.50], ["steep_flat"]),
+        (0.8, 1.4, -24.0, -23.0, 16, 0.035, None, None, [0.34], ["steep_flat"]),
+        (1.4, 2.0, -26.0, -25.0, 16, 0.035, None, None, [0.34], ["steep_flat"]),
+        (1.4, 2.0, -25.0, -24.0, 16, 0.035, None, None, [0.34], ["steep_flat"]),
+        (2.0, 2.6, -27.0, -26.0, 16, 0.035, None, None, [0.34], ["steep_flat"]),
+        (2.0, 2.6, -26.0, -25.0, 16, 0.035, None, None, [0.34], ["steep_flat"]),
+    ]
+    for (z1, z2, m1, m2, n_tr, wb, mu1_o, s1_o, d_list, agen_list) in ir_specs:
+        bn = f"z[{z1:.1f},{z2:.1f})_M[{int(m1)},{int(m2)})"
+        sub = het_boss[(het_boss["z"] >= z1) & (het_boss["z"] < z2) & (het_boss["Mi_z2"] >= m1) & (het_boss["Mi_z2"] < m2)].reset_index(drop=True)
+        obs_v = cal_obs_map[bn]["J3_NP_2dObj"]
+        mu1_b = cal_obs_map[bn]["J3_M2_mu1"] if mu1_o is None else mu1_o
+        s1_b = cal_obs_map[bn]["J3_M2_s1"] if s1_o is None else s1_o
+        q95_b = null_q95_map.get(bn, np.nan)
+        for agen in agen_list:
+            for d_tgt in d_list:
+                s2_b, mc_b = cal_s2(wb, mu1_b, s1_b, 2.25, d_tgt)
+                arr = []
+                for _ in range(n_tr):
+                    is_rl = rng.random(len(sub)) < wb
+                    y5 = np.where(is_rl, rng.normal(2.25, s2_b, len(sub)), rng.normal(mu1_b, s1_b, len(sub)))
+                    if agen == "steep_flat":
+                        al = rm.draw_alpha_prior(rng, len(sub), "universal_steep_flat")
+                    elif agen == "universal_gauss":
+                        al = rm.draw_alpha_prior(rng, len(sub), "universal_gauss")
+                    else:
+                        al = np.where(is_rl, rm.draw_alpha_prior(rng, len(sub), "universal_steep_flat"),
+                                      np.clip(rng.normal(-0.73, 0.18, len(sub)), -1.6, 0.8))
+                    mk = rm.simulate_3band_catalog(sub, y5, al, rng, hf_model="calibrated")
+                    Km = rm.build_joint_3band_kernel(mk, yg165, alpha_mode="universal_steep_flat", n_alpha=45, hf_model="calibrated")
+                    arr.append(rm.fit_nonparam_spline_lrt(Km, yg165, n_knots=33, lam_smooth=2.0)["two_dObj"])
+                arr = np.array(arr)
+                mlbl = "Joint_3Band_cal" if agen == "steep_flat" else "Joint_3Band_cal_mismatch"
+                ir_rows.append({
+                    "bin": bn, "cut": "mask_cut", "N": int(len(sub)), "method": mlbl, "alpha_gen": agen,
+                    "injected_dip": float(mc_b[4]), "xmin": float(mc_b[2]), "n_trials": n_tr,
+                    "obs_2dObj": obs_v, "ref_max_nonoutlier": cal_ref_max, "null_q95": q95_b,
+                    "med_2dObj": float(np.median(arr)), "q16_2dObj": float(np.quantile(arr, 0.16)),
+                    "q84_2dObj": float(np.quantile(arr, 0.84)), "max_2dObj": float(np.max(arr)),
+                    "frac_gt_obs": float(np.mean(arr > obs_v)), "frac_gt_ref": float(np.mean(arr > cal_ref_max)),
+                    "frac_gt_2p32": float(np.mean(arr > 2.317)),
+                    "frac_gt_q95": float(np.mean(arr > q95_b)) if np.isfinite(q95_b) else np.nan,
+                })
+                print(f"  Cal-IR {bn:22s} ({agen:15s}) D={mc_b[4]:.2f} xmin={mc_b[2]:.2f}: "
+                      f"med={np.median(arr):.2f}, >obs={int(np.sum(arr>obs_v))}/{n_tr}, >{cal_ref_max:.2f}={int(np.sum(arr>cal_ref_max))}/{n_tr}, >2.32={int(np.sum(arr>2.317))}/{n_tr}", flush=True)
+
+    df_ir_cal = pd.DataFrame(ir_rows)
+    df_ir_cal.to_csv(os.path.join(OUT_DIR, "pillar3d_hf_calibrated_injrec.csv"), index=False)
+
+    # 4. Pooled Forward-Simulated Composite-Tail PAV Bound under calibrated HF model (Pillar 4C-cal)
+    edges = np.arange(0.50, 4.25, 0.25)
+    sub_pool = het_boss[(het_boss["z"] >= 0.2) & (het_boss["z"] < 2.6) & (het_boss["Mi_z2"] >= -27) & (het_boss["Mi_z2"] < -23)].reset_index(drop=True)
+    N_pool = len(sub_pool)
+    sub_pe = add_empirical_R(sub_pool, is_val=False)
+    h5_pool, _ = np.histogram(sub_pe["y5_emp"].dropna(), bins=edges)
+    g2_pool_obs, lam_pool_null = rm.isotonic_poisson_unimodal_lrt(h5_pool)
+    g2_null_95 = float(np.quantile([rm.isotonic_poisson_unimodal_lrt(rng.poisson(lam_pool_null))[0] for _ in range(4000)], 0.95))
+    obs15_pool = np.concatenate([[N_pool - h5_pool.sum()], h5_pool])
+
+    hp = rm.HF_CAL_PARAMS
+    z_p = sub_pool["z"].values.astype(float); nu5_p = 5.0 / (1.0 + z_p)
+    f44_p = sub_pool["f4400_sed_mJy"].values.astype(float); ef144_p = sub_pool["ef144_mJy"].values.astype(float)
+    rms14_p = sub_pool["rms_fi_mJy"].values.astype(float); vsc_p = 1.0 / 0.85
+    rms30_p = sub_pool["rms_vl_mJy"].values.astype(float) * vsc_p
+    l50_14_p = np.log10(hp["c14"] * np.maximum(1.0, 5.0 * rms14_p + 0.25))
+    l50_30_p = np.log10(hp["c30"] * np.maximum(0.75 * vsc_p, 5.0 * rms30_p))
+    nu144_p, nu1400_p, nu3000_p = 0.144 * (1.0 + z_p) / 5.0, 1.400 * (1.0 + z_p) / 5.0, 3.000 * (1.0 + z_p) / 5.0
+    l_fv, l_lf, l_lv = np.log10(3.0 / 1.4), np.log10(1.4 / 0.144), np.log10(3.0 / 0.144)
+    nu5_14, nu5_30, nu5_144 = nu5_p / 1.4, nu5_p / 3.0, nu5_p / 0.144
+
+    def sim_y5_cal(y5, al, t144, e14c, e14r, u14m, e30c, e30r, u30m):
+        R5 = 10.0 ** y5
+        S144 = f44_p * R5 * (nu144_p ** al)
+        S1400 = f44_p * R5 * (nu1400_p ** al)
+        S3000 = f44_p * R5 * (nu3000_p ** al) * (10.0 ** hp["dlog30"])
+        f144 = S144 + np.hypot(1.05 * ef144_p, 0.10 * S144) * t144
+        f14_r = S1400 * (10.0 ** (hp["shf14"] * e14c)) + rms14_p * e14r
+        p14 = (1.0 - hp["eps14"]) * ndtr((np.log10(np.maximum(f14_r, 1e-5)) - l50_14_p) / hp["sc14"])
+        d14 = (f14_r > 0.0) & (u14m < p14)
+        f14 = np.where(d14, f14_r, 0.0)
+        f30_r = S3000 * (10.0 ** (hp["shf30"] * e30c)) + rms30_p * e30r
+        p30 = (1.0 - hp["eps30"]) * ndtr((np.log10(np.maximum(f30_r, 1e-5)) - l50_30_p) / hp["sc30"])
+        d30 = (f30_r > 0.0) & (u30m < p30)
+        f30 = np.where(d30, f30_r, 0.0)
+        c1 = d14 & d30
+        al_fv = np.where(c1, np.clip(np.log10(np.maximum(f30, 1e-4) / np.maximum(f14, 1e-4)) / l_fv, -2.0, 1.5), -0.7)
+        al_lf = np.where(d14 & (f144 > 0), np.clip(np.log10(np.maximum(f14, 1e-4) / np.maximum(f144, 1e-4)) / l_lf, -2.0, 1.0), -0.7)
+        al_lv = np.where(d30 & (f144 > 0), np.clip(np.log10(np.maximum(f30, 1e-4) / np.maximum(f144, 1e-4)) / l_lv, -1.5, 1.5), 0.0)
+        al_ul = np.where(f144 > 5.0, np.minimum(-0.7, np.log10(1.0 / np.maximum(f144, 1e-4)) / l_lf), -0.7)
+        f5 = np.where(
+            c1, f14 * (nu5_14 ** al_fv),
+            np.where(d14, f14 * (nu5_14 ** al_lf),
+                     np.where(d30, f30 * (nu5_30 ** al_lv),
+                              np.where(f144 > 0, f144 * (nu5_144 ** al_ul), np.nan)))
+        )
+        y5_emp = np.where(f5 > 0, np.log10(f5 / f44_p), np.nan)
+        h, _ = np.histogram(y5_emp[np.isfinite(y5_emp)], bins=edges)
+        return h, int((d14 & ~d30).sum()), int((~d14 & d30).sum()), int(c1.sum())
+
+    def cal_s2_329(w, m1, s1, m2, target_dip):
+        lo, hi = 0.12, 2.50
+        for _ in range(32):
+            mid = 0.5 * (lo + hi)
+            p = (1.0 - w) * norm.pdf(yg329, m1, s1) + w * norm.pdf(yg329, m2, mid)
+            p /= (p.sum() * dy329)
+            if rm.count_modes(yg329, p)[4] < target_dip:
+                lo = mid
+            else:
+                hi = mid
+        s2 = 0.5 * (lo + hi)
+        p = (1.0 - w) * norm.pdf(yg329, m1, s1) + w * norm.pdf(yg329, m2, s2)
+        p /= (p.sum() * dy329)
+        return s2, rm.count_modes(yg329, p)
+
+    pav_cal_rows = []
+    pav_cal_meta = {}
+    for amode, n_rep, d_list, init_th, soff in [
+        ("universal_steep_flat", 300, [0.10, 0.25, 0.40, 0.55, 0.70, 0.85], [-3.4, -0.18, np.log(0.45), 2.15, np.log(0.85)], 11),
+        ("sf_steep_rl_mix", 200, [0.25, 0.40, 0.55, 0.70], [-3.5, -0.22, np.log(0.39), 2.15, np.log(0.85)], 12),
+        ("universal_gauss", 200, [0.25, 0.40, 0.55, 0.70], [-3.5, -0.20, np.log(0.35), 2.15, np.log(0.85)], 13),
+    ]:
+        rng_f = np.random.default_rng(SEED + 500 + soff)
+        M_cal = 8
+        u_c = [rng_f.random(N_pool) for _ in range(M_cal)]
+        z1_c = [rng_f.standard_normal(N_pool) for _ in range(M_cal)]
+        z2_c = [rng_f.standard_normal(N_pool) for _ in range(M_cal)]
+        if amode == "sf_steep_rl_mix":
+            al_rq_c = [np.clip(rng_f.normal(-0.73, 0.18, N_pool), -1.6, 0.8) for _ in range(M_cal)]
+            al_rl_c = [rm.draw_alpha_prior(rng_f, N_pool, "universal_steep_flat") for _ in range(M_cal)]
+        else:
+            al_c = [rm.draw_alpha_prior(rng_f, N_pool, amode) for _ in range(M_cal)]
+        t144_c = [rng_f.standard_t(5.0, N_pool) for _ in range(M_cal)]
+        e14c_c = [rng_f.standard_normal(N_pool) for _ in range(M_cal)]
+        e14r_c = [rng_f.standard_normal(N_pool) for _ in range(M_cal)]
+        u14m_c = [rng_f.random(N_pool) for _ in range(M_cal)]
+        e30c_c = [rng_f.standard_normal(N_pool) for _ in range(M_cal)]
+        e30r_c = [rng_f.standard_normal(N_pool) for _ in range(M_cal)]
+        u30m_c = [rng_f.random(N_pool) for _ in range(M_cal)]
+
+        def exp_h(w, m1, s1, m2, s2):
+            hs = np.zeros(len(edges) - 1)
+            hf_sum = np.zeros(3)
+            for k in range(M_cal):
+                is_rl = u_c[k] < w
+                y5 = np.where(is_rl, m2 + s2 * z2_c[k], m1 + s1 * z1_c[k])
+                al_k = np.where(is_rl, al_rl_c[k], al_rq_c[k]) if amode == "sf_steep_rl_mix" else al_c[k]
+                h, fo, vo, du = sim_y5_cal(y5, al_k, t144_c[k], e14c_c[k], e14r_c[k], u14m_c[k], e30c_c[k], e30r_c[k], u30m_c[k])
+                hs += h; hf_sum += [fo, vo, du]
+            return hs / M_cal, hf_sum / M_cal
+
+        def nll_cal(th):
+            lw, m1, ls1, m2, ls2 = th
+            w = 1.0 / (1.0 + np.exp(-lw)); s1, s2 = np.exp(ls1), np.exp(ls2)
+            if s1 < 0.10 or s1 > 0.7 or s2 < 0.3 or s2 > 2.0 or m1 < -1.0 or m1 > 0.3 or m2 < 1.0 or m2 > 3.5:
+                return 1e12
+            he, _ = exp_h(w, m1, s1, m2, s2)
+            lam = np.concatenate([[max(N_pool - he.sum(), 1.0)], np.maximum(he, 0.1)])
+            return float(np.sum(lam - obs15_pool * np.log(lam)))
+
+        rc = minimize(nll_cal, init_th, method="Nelder-Mead", options={"maxiter": 200, "fatol": 0.5})
+        wf = float(1.0 / (1.0 + np.exp(-rc.x[0])))
+        m1f, s1f, m2f, s2f = float(rc.x[1]), float(np.exp(rc.x[2])), float(rc.x[3]), float(np.exp(rc.x[4]))
+        h_fit, hf_fit = exp_h(wf, m1f, s1f, m2f, s2f)
+
+        # Forward unimodal null check under calibrated HF model
+        g2_u = []
+        for _ in range(n_rep):
+            is_t = rng_f.random(N_pool) < 0.060
+            y5_u = np.where(is_t, rng_f.normal(1.30, 1.25, N_pool), rng_f.normal(m1f, s1f, N_pool))
+            al_u = np.where(is_t, rm.draw_alpha_prior(rng_f, N_pool, "universal_steep_flat"), np.clip(rng_f.normal(-0.73, 0.18, N_pool), -1.6, 0.8)) if amode == "sf_steep_rl_mix" else rm.draw_alpha_prior(rng_f, N_pool, amode)
+            hu, _, _, _ = sim_y5_cal(
+                y5_u, al_u, rng_f.standard_t(5.0, N_pool),
+                rng_f.standard_normal(N_pool), rng_f.standard_normal(N_pool), rng_f.random(N_pool),
+                rng_f.standard_normal(N_pool), rng_f.standard_normal(N_pool), rng_f.random(N_pool),
+            )
+            g2_u.append(rm.isotonic_poisson_unimodal_lrt(hu)[0])
+        g2_u = np.array(g2_u)
+        pav_cal_meta[amode] = {
+            "w": wf, "mu1": m1f, "s1": s1f, "mu2": m2f, "s2": s2f,
+            "fit_N_ge_0p5": float(h_fit.sum()), "fit_N_ge_1p5": float(h_fit[4:].sum()),
+            "fit_HF_counts": {"FI_only": float(hf_fit[0]), "VL_only": float(hf_fit[1]), "Dual": float(hf_fit[2])},
+            "uni_null_med_G2": float(np.median(g2_u)), "uni_null_q95_G2": float(np.quantile(g2_u, 0.95)),
+        }
+        print(f"  Cal-4C ({amode}): w={wf:.4f}, mu1={m1f:.3f}, s1={s1f:.3f}, N>=0.5={h_fit.sum():.0f}, N>=1.5={h_fit[4:].sum():.0f}, "
+              f"HF=({hf_fit[0]:.0f},{hf_fit[1]:.0f},{hf_fit[2]:.0f}) [obs 142,66,487], uni_q95={np.quantile(g2_u,0.95):.2f}", flush=True)
+
+        for scenario, m2_t in [("Valley_mu2=2.00", 2.00), ("Valley_mu2=2.45", 2.45)]:
+            for d_t in d_list:
+                s2_c, mc = cal_s2_329(wf, m1f, s1f, m2_t, d_t)
+                sim_g2 = np.empty(n_rep)
+                n15_a = np.empty(n_rep)
+                for ri in range(n_rep):
+                    is_rl = rng_f.random(N_pool) < wf
+                    y5 = np.where(is_rl, rng_f.normal(m2_t, s2_c, N_pool), rng_f.normal(m1f, s1f, N_pool))
+                    al = np.where(is_rl, rm.draw_alpha_prior(rng_f, N_pool, "universal_steep_flat"), np.clip(rng_f.normal(-0.73, 0.18, N_pool), -1.6, 0.8)) if amode == "sf_steep_rl_mix" else rm.draw_alpha_prior(rng_f, N_pool, amode)
+                    hs, _, _, _ = sim_y5_cal(
+                        y5, al, rng_f.standard_t(5.0, N_pool),
+                        rng_f.standard_normal(N_pool), rng_f.standard_normal(N_pool), rng_f.random(N_pool),
+                        rng_f.standard_normal(N_pool), rng_f.standard_normal(N_pool), rng_f.random(N_pool),
+                    )
+                    sim_g2[ri] = rm.isotonic_poisson_unimodal_lrt(hs)[0]
+                    n15_a[ri] = hs[4:].sum()
+                pav_cal_rows.append({
+                    "alpha_mode": amode, "scenario": scenario, "target_dip": d_t, "actual_dip": float(mc[4]),
+                    "xmin": float(mc[2]), "xmax2": float(mc[3]), "n_rep": n_rep,
+                    "expected_N_ge_1p5": float(np.mean(n15_a)),
+                    "median_G2_inj": float(np.median(sim_g2)),
+                    "power_exceed_obs_G2": float(np.mean(sim_g2 > g2_pool_obs)),
+                    "power_detect_95pct": float(np.mean(sim_g2 > g2_null_95)),
+                })
+                print(f"    {amode[:10]:10s} {scenario:15s} D={mc[4]:.2f} (xmin={mc[2]:+.2f}): medG2={np.median(sim_g2):5.2f}, "
+                      f"P(>obs)={pav_cal_rows[-1]['power_exceed_obs_G2']:.3f}, P(det95)={pav_cal_rows[-1]['power_detect_95pct']:.3f}", flush=True)
+
+    df_p4c_cal = pd.DataFrame(pav_cal_rows)
+    df_p4c_cal.to_csv(os.path.join(OUT_DIR, "pillar4c_hf_calibrated_pav_bound.csv"), index=False)
+
+    return {
+        "empirical_diagnostics": emp_diag,
+        "cal_nonoutlier_max_2dObj": float(cal_ref_max),
+        "pav_cal_meta": pav_cal_meta,
+    }
 
 
 def run_limiting_case_checks():
@@ -1987,6 +2580,13 @@ def run_limiting_case_checks():
     cc_id_err = float(np.max(np.abs(g_cc_id - g_ln)))
     g2_mono, _ = rm.isotonic_poisson_unimodal_lrt([100, 60, 30, 15, 10, 5, 2, 1])
     g2_bi, _ = rm.isotonic_poisson_unimodal_lrt([100, 30, 5, 5, 25, 30, 10, 2])
+    # Calibrated HF selection probability conservation check: int p(D=1, l | mu) dl + P(D=0 | mu) == 1
+    hp = rm.HF_CAL_PARAMS
+    lg_grid = np.linspace(-3.0, 5.0, 4001); dlg = lg_grid[1] - lg_grid[0]
+    mu_test, l50_test, st_test = 0.25, np.log10(1.40), np.hypot(hp["shf14"], 0.04)
+    p_det_int = float(np.sum((1.0 - hp["eps14"]) * ndtr((lg_grid - l50_test) / hp["sc14"]) * norm.pdf(lg_grid, mu_test, st_test)) * dlg)
+    p_nd_ana = float((1.0 - hp["eps14"]) * ndtr((l50_test - mu_test) / np.hypot(st_test, hp["sc14"])) + hp["eps14"])
+    hf_cal_prob_sum = p_det_int + p_nd_ana
     checks = {
         "t5_pdf_max_rel_err": t5_pdf_err,
         "t5_cdf_max_rel_err": t5_cdf_err,
@@ -1999,6 +2599,7 @@ def run_limiting_case_checks():
         "doppler_compact_core_Gam1_err": cc_id_err,
         "pav_monotone_G2": g2_mono,
         "pav_bimodal_G2": g2_bi,
+        "hf_calibrated_prob_conservation": hf_cal_prob_sum,
     }
     assert (
         t5_pdf_err < 1e-13 and t5_cdf_err < 1e-8
@@ -2010,10 +2611,11 @@ def run_limiting_case_checks():
         and abs(g_cc.sum() * dv - 1.0) < 1e-6
         and cc_id_err == 0.0
         and g2_mono < 1e-12 and g2_bi > 20.0
+        and abs(hf_cal_prob_sum - 1.0) < 1e-6
     )
     print(f"[Self-Tests PASSED] t5_cdf_err={t5_cdf_err:.2e}, conv_int={p_conv.sum()*dy:.6f}, "
           f"2g_diff={two_gauss_diff:.2e}, beam_int={g_bm.sum()*dv:.6f}, bm_cont={bm_cont_err:.2e}, "
-          f"cc_int={g_cc.sum()*dv:.6f}, PAV(mono)={g2_mono:.1e}, PAV(bimodal)={g2_bi:.1f}", flush=True)
+          f"cc_int={g_cc.sum()*dv:.6f}, hf_prob={hf_cal_prob_sum:.8f}, PAV(mono)={g2_mono:.1e}, PAV(bimodal)={g2_bi:.1f}", flush=True)
     return checks
 
 
@@ -2022,6 +2624,7 @@ def main():
     parser = argparse.ArgumentParser(description="PC-005519 Quasar Radio-Loudness Bimodality Pipeline")
     parser.add_argument("--data-dir", default=DATA_DIR, help="Directory with hetdex_quasars.parquet & val_lotss2_quasars.parquet")
     parser.add_argument("--out-dir", default=OUT_DIR, help="Output directory for CSV, JSON, and PNG artifacts")
+    parser.add_argument("--only-revision", action="store_true", help="Run only revision audits (Pillars 1B & 3C/3D/4C-cal) and merge into existing summary.json")
     args = parser.parse_args()
     DATA_DIR = args.data_dir
     OUT_DIR = args.out_dir
@@ -2033,10 +2636,25 @@ def main():
     checks = run_limiting_case_checks()
     het, het_allopt, het_boss, val_boss = load_samples()
 
+    if args.only_revision:
+        sum_path = os.path.join(OUT_DIR, "summary.json")
+        summary = json.load(open(sum_path)) if os.path.isfile(sum_path) else {}
+        summary["limiting_case_checks"] = checks
+        summary["pillar1b_targeting_audit"] = run_pillar1_targeting_audit(het, het_boss, val_boss)
+        summary["pillar3c_hf_selection_audit"] = run_pillar3_hf_selection_audit(het_boss, val_boss)
+        make_fig4()
+        summary["revision_runtime_sec"] = round(time.time() - t0, 2)
+        with open(sum_path, "w") as f:
+            json.dump(summary, f, indent=2)
+        print(f"\nREVISION AUDITS COMPLETE in {time.time() - t0:.1f}s -> {sum_path}", flush=True)
+        return
+
     p1 = run_pillar1(het, het_allopt, het_boss, val_boss)
+    p1b = run_pillar1_targeting_audit(het, het_boss, val_boss)
     df_p2, p2_sum, p2_dens = run_pillar2(het_boss)
     df_p3, p3_extra, p3_dens = run_pillar3(het_boss)
     df_p3_ir, p3_ir_sum = run_pillar3_injrec(het_boss, df_p3)
+    p3c = run_pillar3_hf_selection_audit(het_boss, val_boss)
     df_p4, p4_dict = run_pillar4(het_boss, val_boss)
     df_p5, p5_cf = run_pillar5(het_boss)
     df_p5b, p5b_rows = run_pillar5_joint5ghz(het_boss)
@@ -2048,9 +2666,11 @@ def main():
         "runtime_sec": round(time.time() - t0, 2),
         "limiting_case_checks": checks,
         "pillar1_audit": p1,
+        "pillar1b_targeting_audit": p1b,
         "pillar2_lotss_15bins_summary": p2_sum,
         "pillar3_multifreq_extra": p3_extra,
         "pillar3_joint_injrec": p3_ir_sum,
+        "pillar3c_hf_selection_audit": p3c,
         "pillar4_tests": p4_dict,
         "pillar5_sf_counterfactual": p5_cf,
         "pillar5b_sf_agn_joint5ghz": p5b_rows,
@@ -2059,7 +2679,7 @@ def main():
     }
     with open(os.path.join(OUT_DIR, "summary.json"), "w") as f:
         json.dump(summary, f, indent=2)
-    print(f"\nALL 7 PILLARS COMPLETE in {time.time() - t0:.1f}s -> {OUT_DIR}/summary.json", flush=True)
+    print(f"\nALL 7 PILLARS + REVISION AUDITS COMPLETE in {time.time() - t0:.1f}s -> {OUT_DIR}/summary.json", flush=True)
 
 
 if __name__ == "__main__":

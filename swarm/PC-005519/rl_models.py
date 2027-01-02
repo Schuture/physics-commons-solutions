@@ -206,16 +206,37 @@ def build_censored_hf_kernel(sub, y_grid, survey="FIRST", alpha_r=-0.70, vlass_s
     return np.maximum(K, 1e-300)
 
 
+# Empirically calibrated smooth high-frequency (FIRST 1.4 GHz + VLASS 3.0 GHz) selection,
+# multi-epoch variability (~23 yr baseline), and concave-upward curvature (+0.04 dex) parameters.
+# Reproduces observed (FIRST-only, VLASS-only, Dual) counts in first 4 core bins (53, 24, 167)
+# and all 8 core bins (118, 59, 396) within ~0.2-0.8 sigma while improving 8-bin sum logL by +490.
+HF_CAL_PARAMS = {
+    "c14": 1.40,
+    "sc14": 0.16,
+    "eps14": 0.05,
+    "shf14": 0.19,
+    "c30": 1.40,
+    "sc30": 0.14,
+    "eps30": 0.10,
+    "shf30": 0.21,
+    "dlog30": 0.040,
+}
+
+
 def build_joint_3band_kernel(
     sub, y_grid, alpha_mode="universal_steep_flat", kappa=1.05, df_t=5.0,
     f_cal=0.10, vlass_scale=1.0/0.85, eps_miss=0.005, opt_col="f4400_sed_mJy",
-    n_alpha=45, beam_params=None
+    n_alpha=45, beam_params=None, hf_model="step", hf_params=None
 ):
     """Exact joint 3-frequency likelihood kernel:
       K[i, g] = int p(alpha) P(F144_i | y_g, alpha) P(F1400_i^cens | y_g, alpha) P(F3000_i^cens | y_g, alpha) d(alpha) * dy
     Uses Gauss-Legendre quadrature over alpha on [-1.6, +0.8] (converged to <=0.003 logL at n_alpha=45 vs 75).
     For all universal alpha modes, p(alpha) is strictly independent of y_5, guaranteeing
     zero selection-boundary or step-transition artifacts in y_5!
+    hf_model:
+      - "step": original sharp flux-limit censoring model (eps_miss=0.005, 0.06/0.08 dex).
+      - "calibrated": empirically calibrated smooth completeness roll-off + asymptotic high-flux
+        miss floor + multi-epoch variability/curvature scatter (HF_CAL_PARAMS or custom hf_params).
     """
     dy = y_grid[1] - y_grid[0]
     y_lo = y_grid - 0.5 * dy
@@ -235,12 +256,45 @@ def build_joint_3band_kernel(
     slim30 = np.maximum(0.75 * vlass_scale, 5.0 * rms30)
     det14 = f1400 > 0
     det30 = f3000 > 0
-    s14_err = np.where(det14, np.hypot(0.06, rms14 / np.maximum(f1400, 0.1) / np.log(10.0)), 0.08)[:, None]
-    s30_err = np.where(det30, np.hypot(0.08, rms30 / np.maximum(f3000, 0.1) / np.log(10.0)), 0.10)[:, None]
     lf14 = np.log10(np.maximum(f1400, 1e-4))[:, None]
     lf30 = np.log10(np.maximum(f3000, 1e-4))[:, None]
-    llim14 = np.log10(slim14)[:, None]
-    llim30 = np.log10(slim30)[:, None]
+
+    if hf_model == "step":
+        s14_err = np.where(det14, np.hypot(0.06, rms14 / np.maximum(f1400, 0.1) / np.log(10.0)), 0.08)[:, None]
+        s30_err = np.where(det30, np.hypot(0.08, rms30 / np.maximum(f3000, 0.1) / np.log(10.0)), 0.10)[:, None]
+        llim14 = np.log10(slim14)[:, None]
+        llim30 = np.log10(slim30)[:, None]
+        eps14_use, eps30_use = eps_miss, eps_miss
+        pdet14_obs, pdet30_obs = None, None
+        dlog30 = 0.0
+    elif hf_model == "calibrated":
+        hp = dict(HF_CAL_PARAMS)
+        if hf_params is not None:
+            hp.update(hf_params)
+        s50_14 = hp["c14"] * slim14
+        s50_30 = hp["c30"] * slim30
+        llim14 = np.log10(s50_14)[:, None]
+        llim30 = np.log10(s50_30)[:, None]
+        sc14, sc30 = hp["sc14"], hp["sc30"]
+        shf14, shf30 = hp["shf14"], hp["shf30"]
+        eps14_use, eps30_use = hp["eps14"], hp["eps30"]
+        dlog30 = hp["dlog30"]
+        smeas14_th = rms14 / np.maximum(s50_14, 0.1) / np.log(10.0)
+        smeas30_th = rms30 / np.maximum(s50_30, 0.1) / np.log(10.0)
+        s14_err = np.where(
+            det14,
+            np.hypot(shf14, rms14 / np.maximum(f1400, 0.1) / np.log(10.0)),
+            np.sqrt(shf14 * shf14 + smeas14_th * smeas14_th + sc14 * sc14),
+        )[:, None]
+        s30_err = np.where(
+            det30,
+            np.hypot(shf30, rms30 / np.maximum(f3000, 0.1) / np.log(10.0)),
+            np.sqrt(shf30 * shf30 + smeas30_th * smeas30_th + sc30 * sc30),
+        )[:, None]
+        pdet14_obs = (1.0 - eps14_use) * ndtr((lf14 - llim14) / sc14)
+        pdet30_obs = (1.0 - eps30_use) * ndtr((lf30 - llim30) / sc30)
+    else:
+        raise ValueError(f"Unknown hf_model: {hf_model}")
 
     nu144_r = 0.144 * (1.0 + z) / 5.0
     nu1400_r = 1.400 * (1.0 + z) / 5.0
@@ -314,16 +368,20 @@ def build_joint_3band_kernel(
         if len(i_d14):
             z14 = (lf14[i_d14] - lS14[i_d14]) / s14_err[i_d14]
             L_14[i_d14] = _INV_SQRT2PI * np.exp(-0.5 * z14 * z14) / s14_err[i_d14]
+            if pdet14_obs is not None:
+                L_14[i_d14] *= pdet14_obs[i_d14]
         if len(i_n14):
-            L_14[i_n14] = (1.0 - eps_miss) * ndtr((llim14[i_n14] - lS14[i_n14]) / s14_err[i_n14]) + eps_miss
+            L_14[i_n14] = (1.0 - eps14_use) * ndtr((llim14[i_n14] - lS14[i_n14]) / s14_err[i_n14]) + eps14_use
 
-        lS30 = lf4400 + al * lnu3000_r + y_grid[None, :]
+        lS30 = lf4400 + al * lnu3000_r + dlog30 + y_grid[None, :]
         L_30 = np.empty((N, G), dtype=np.float64)
         if len(i_d30):
             z30 = (lf30[i_d30] - lS30[i_d30]) / s30_err[i_d30]
             L_30[i_d30] = _INV_SQRT2PI * np.exp(-0.5 * z30 * z30) / s30_err[i_d30]
+            if pdet30_obs is not None:
+                L_30[i_d30] *= pdet30_obs[i_d30]
         if len(i_n30):
-            L_30[i_n30] = (1.0 - eps_miss) * ndtr((llim30[i_n30] - lS30[i_n30]) / s30_err[i_n30]) + eps_miss
+            L_30[i_n30] = (1.0 - eps30_use) * ndtr((llim30[i_n30] - lS30[i_n30]) / s30_err[i_n30]) + eps30_use
 
         K_tot += w * (L_144 * L_14 * L_30)
     return np.maximum(K_tot, 1e-300)
@@ -354,7 +412,8 @@ def draw_alpha_prior(rng, n, alpha_mode="universal_steep_flat"):
 
 
 def simulate_3band_catalog(sub, y5_true, alpha_true, rng, kappa=1.05, df_t=5.0,
-                           f_cal=0.10, eps_miss=0.005, vlass_scale=1.0/0.85, opt_col="f4400_sed_mJy"):
+                           f_cal=0.10, eps_miss=0.005, vlass_scale=1.0/0.85, opt_col="f4400_sed_mJy",
+                           hf_model="step", hf_params=None):
     """Forward-simulate noisy 3-band radio observations (LoTSS forced t5, FIRST & VLASS left-censored)
     matching the exact likelihood model in build_joint_3band_kernel, given true rest-frame 5 GHz y5_true
     and per-source spectral indices alpha_true.
@@ -380,13 +439,30 @@ def simulate_3band_catalog(sub, y5_true, alpha_true, rng, kappa=1.05, df_t=5.0,
         f144_obs = S144 + sc144 * rng.standard_t(df=df_t, size=N)
 
     slim14 = np.maximum(1.0, 5.0 * rms14 + 0.25)
-    f14_raw = S1400 * (10.0 ** (0.06 * rng.standard_normal(N))) + rms14 * rng.standard_normal(N)
-    det14 = (f14_raw >= slim14) & (rng.random(N) >= eps_miss)
-    f14_obs = np.where(det14, f14_raw, 0.0)
-
     slim30 = np.maximum(0.75 * vlass_scale, 5.0 * rms30)
-    f30_raw = S3000 * (10.0 ** (0.08 * rng.standard_normal(N))) + rms30 * rng.standard_normal(N)
-    det30 = (f30_raw >= slim30) & (rng.random(N) >= eps_miss)
+
+    if hf_model == "step":
+        f14_raw = S1400 * (10.0 ** (0.06 * rng.standard_normal(N))) + rms14 * rng.standard_normal(N)
+        det14 = (f14_raw >= slim14) & (rng.random(N) >= eps_miss)
+        f30_raw = S3000 * (10.0 ** (0.08 * rng.standard_normal(N))) + rms30 * rng.standard_normal(N)
+        det30 = (f30_raw >= slim30) & (rng.random(N) >= eps_miss)
+    elif hf_model == "calibrated":
+        hp = dict(HF_CAL_PARAMS)
+        if hf_params is not None:
+            hp.update(hf_params)
+        S3000 = S3000 * (10.0 ** hp["dlog30"])
+        l50_14 = np.log10(hp["c14"] * slim14)
+        l50_30 = np.log10(hp["c30"] * slim30)
+        f14_raw = S1400 * (10.0 ** (hp["shf14"] * rng.standard_normal(N))) + rms14 * rng.standard_normal(N)
+        p14 = (1.0 - hp["eps14"]) * ndtr((np.log10(np.maximum(f14_raw, 1e-5)) - l50_14) / hp["sc14"])
+        det14 = (f14_raw > 0.0) & (rng.random(N) < p14)
+        f30_raw = S3000 * (10.0 ** (hp["shf30"] * rng.standard_normal(N))) + rms30 * rng.standard_normal(N)
+        p30 = (1.0 - hp["eps30"]) * ndtr((np.log10(np.maximum(f30_raw, 1e-5)) - l50_30) / hp["sc30"])
+        det30 = (f30_raw > 0.0) & (rng.random(N) < p30)
+    else:
+        raise ValueError(f"Unknown hf_model: {hf_model}")
+
+    f14_obs = np.where(det14, f14_raw, 0.0)
     f30_obs_raw = np.where(det30, f30_raw / vlass_scale, 0.0)
 
     return pd.DataFrame({

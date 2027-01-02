@@ -19,7 +19,10 @@ from astropy.coordinates import SkyCoord, search_around_sky
 from astropy.cosmology import FlatLambdaCDM
 import astropy.units as u
 
-VIZIER_URL = "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv"
+VIZIER_URLS = [
+    "https://vizier.idia.ac.za/viz-bin/asu-tsv",
+    "https://vizier.cfa.harvard.edu/viz-bin/asu-tsv",
+]
 COSMO = FlatLambdaCDM(H0=67.6, Om0=0.31)  # Matches SDSS DR16Q Note (4)
 
 
@@ -30,8 +33,18 @@ def fetch_vizier_tsv(source, cols, ra_range=None, dec_range=None, raw_path=None)
     if dec_range is not None:
         params["DEJ2000"] = dec_range
     t0 = time.time()
-    r = requests.get(VIZIER_URL, params=params, timeout=120)
-    r.raise_for_status()
+    last_err = None
+    r = None
+    for url in VIZIER_URLS:
+        try:
+            r = requests.get(url, params=params, timeout=120)
+            r.raise_for_status()
+            break
+        except Exception as exc:
+            last_err = exc
+            r = None
+    if r is None:
+        raise RuntimeError(f"All VizieR mirrors failed for {source}: {last_err}")
     if raw_path is not None:
         os.makedirs(os.path.dirname(raw_path), exist_ok=True)
         with open(raw_path, "wb") as f:
@@ -74,23 +87,104 @@ def compute_optical_4400(df):
     return f4400_sed, f4400_iband, mags[:, 1], mags[:, 3], logL4400_ergs
 
 
+def _bitmask(bits):
+    m = 0
+    for b in bits:
+        m |= (1 << int(b))
+    return m
+
+
+# Official SDSS-III/IV documented positive photometric/variability QSO targeting bitmasks
+# (sdssMaskbits.par; Ross+12, Dawson+13, Alam+15, Myers+15):
+# Strictly excludes FIRST radio bits, radio/blazar ancillary bits, X-ray SPIDERS/XMM/Chandra,
+# known/re-observed SDSS-I/II/BOSS bits, DR9_CALIB_TARGET, and TDSS_FES known-QSO follow-up.
+BOSS_OPT_MASK = _bitmask((10, 11, 14, 15, 16, 17, 19, 40, 41, 42, 43))
+EBOSS0_OPT_MASK = _bitmask((10, 11, 13, 30, 40))
+EBOSS1_OPT_MASK = _bitmask((9, 10, 11, 13))
+EBOSS2_OPT_MASK = _bitmask((20, 26, 31))
+ATARG1_OPT_MASK = _bitmask((29, 30, 31))  # QSO_GRI, QSO_HIZ, QSO_RIZ
+ATARG2_OPT_WISE_MASK = _bitmask((8, 9, 10, 14, 15, 27, 31, 56))  # optical/WISE/var QSO ancillary
+
+# Strictly pure-optical subset (no WISE or UKIDSS IR color dependency)
+BOSS_PURE_OPT_MASK = _bitmask((10, 11, 14, 16, 17, 19, 40, 41, 42, 43))
+EBOSS0_PURE_OPT_MASK = _bitmask((11, 13, 30, 40))
+EBOSS1_PURE_OPT_MASK = _bitmask((9, 11, 13))
+EBOSS2_PURE_OPT_MASK = _bitmask((20, 26))
+ATARG2_PURE_OPT_MASK = _bitmask((8, 15, 27, 56))
+
+# Explicit radio / blazar ancillary targeting bits
+ATARG1_RADIO_MASK = _bitmask((6, 7, 8, 9, 10, 25, 26, 27, 50, 51, 52, 53, 54, 56))
+ATARG2_RADIO_MASK = _bitmask((5, 58, 59, 60, 61, 62))  # RADIO_2LOBE_QSO, ELAIS_N1_LOFAR/FIRST/GMRT/JVLA
+
+
 def flag_targeting(df):
-    """Identify purely radio-selected (FIRST-only) targets and BOSS/eBOSS vs SDSS-I/II."""
+    """Parse SDSS DR16Q targeting bitmasks (Btarg1, eBOSST0/1/2, Atarg1/2) and return a dict of:
+      - is_boss_eboss: Btarg1 >= 0 (excludes SDSS-I/II Legacy Btarg1 == -1)
+      - radio_only: legacy negative mask (FIRST bit set with no other nonzero bit in Btarg1/eBOSST0/1/2)
+      - opt_qso_main: positive documented main-survey BOSS/eBOSS optical/optical+WISE/variability QSO bit
+      - opt_wise_qso: opt_qso_main OR documented radio-independent optical/WISE QSO ancillary bit
+      - opt_pure_nowise: strictly optical photometric/variability bit with no WISE/UKIDSS dependency
+      - has_first_bit / has_radio_anc_bit / radio_only_strict
+      - raw int64 bitmasks Btarg1, eBOSST0, eBOSST1, eBOSST2, Atarg1, Atarg2 (sentinel -1 preserved)
+    """
     bt1 = pd.to_numeric(df["Btarg1"], errors="coerce").fillna(-1).astype(np.int64).values
     et0 = pd.to_numeric(df["eBOSST0"], errors="coerce").fillna(-1).astype(np.int64).values
     et1 = pd.to_numeric(df["eBOSST1"], errors="coerce").fillna(-1).astype(np.int64).values
     et2 = pd.to_numeric(df["eBOSST2"], errors="coerce").fillna(-1).astype(np.int64).values
+    at1 = pd.to_numeric(df["Atarg1"], errors="coerce").fillna(-1).astype(np.int64).values if "Atarg1" in df.columns else np.full(len(df), -1, dtype=np.int64)
+    at2 = pd.to_numeric(df["Atarg2"], errors="coerce").fillna(-1).astype(np.int64).values if "Atarg2" in df.columns else np.full(len(df), -1, dtype=np.int64)
 
     is_boss_eboss = bt1 >= 0  # SDSS-I/II legacy DR7Q records have Btarg1 == -1
     b1 = np.where(bt1 > 0, bt1, 0)
     e0 = np.where(et0 > 0, et0, 0)
     e1 = np.where(et1 > 0, et1, 0)
     e2 = np.where(et2 > 0, et2, 0)
+    a1 = np.where(at1 > 0, at1, 0)
+    a2 = np.where(at2 > 0, at2, 0)
+
     # FIRST radio-match targeting bits: BOSS_TARGET1 bit 18, EBOSS_TARGET0 bit 14, EBOSS_TARGET1 bit 14
     has_first_bit = ((b1 & (1 << 18)) != 0) | ((e0 & (1 << 14)) != 0) | ((e1 & (1 << 14)) != 0)
-    has_opt_bit = ((b1 & ~(1 << 18)) != 0) | ((e0 & ~(1 << 14)) != 0) | ((e1 & ~(1 << 14)) != 0) | (e2 != 0)
-    radio_only = has_first_bit & (~has_opt_bit)
-    return is_boss_eboss, radio_only
+    has_radio_anc_bit = ((a1 & ATARG1_RADIO_MASK) != 0) | ((a2 & ATARG2_RADIO_MASK) != 0)
+
+    # Legacy negative mask cut (retained for traceability of baseline mask sample)
+    has_other_be_bit = ((b1 & ~(1 << 18)) != 0) | ((e0 & ~(1 << 14)) != 0) | ((e1 & ~(1 << 14)) != 0) | (e2 != 0)
+    radio_only = has_first_bit & (~has_other_be_bit)
+
+    # Positive documented independent optical / optical+WISE / optical-variability targeting routes
+    opt_qso_main = is_boss_eboss & (
+        ((b1 & BOSS_OPT_MASK) != 0)
+        | ((e0 & EBOSS0_OPT_MASK) != 0)
+        | ((e1 & EBOSS1_OPT_MASK) != 0)
+        | ((e2 & EBOSS2_OPT_MASK) != 0)
+    )
+    opt_wise_qso = opt_qso_main | (
+        is_boss_eboss & (((a1 & ATARG1_OPT_MASK) != 0) | ((a2 & ATARG2_OPT_WISE_MASK) != 0))
+    )
+    opt_pure_nowise = is_boss_eboss & (
+        ((b1 & BOSS_PURE_OPT_MASK) != 0)
+        | ((e0 & EBOSS0_PURE_OPT_MASK) != 0)
+        | ((e1 & EBOSS1_PURE_OPT_MASK) != 0)
+        | ((e2 & EBOSS2_PURE_OPT_MASK) != 0)
+        | ((a1 & ATARG1_OPT_MASK) != 0)
+        | ((a2 & ATARG2_PURE_OPT_MASK) != 0)
+    )
+    radio_only_strict = (has_first_bit | has_radio_anc_bit) & (~opt_wise_qso)
+    return {
+        "is_boss_eboss": is_boss_eboss,
+        "radio_only": radio_only,
+        "opt_qso_main": opt_qso_main,
+        "opt_wise_qso": opt_wise_qso,
+        "opt_pure_nowise": opt_pure_nowise,
+        "has_first_bit": has_first_bit,
+        "has_radio_anc_bit": has_radio_anc_bit,
+        "radio_only_strict": radio_only_strict,
+        "Btarg1": bt1,
+        "eBOSST0": et0,
+        "eBOSST1": et1,
+        "eBOSST2": et2,
+        "Atarg1": at1,
+        "Atarg2": at2,
+    }
 
 
 def match_multicomp(c_q, c_r, flux_arr, rms_arr, ra_r, dec_r, core_r=2.5, lobe_r=30.0, cent_r=6.0):
@@ -141,7 +235,7 @@ def build_hetdex(out_dir, tmp_dir):
     )
     d = fetch_vizier_tsv(
         "VII/289/dr16q",
-        "SDSS,RAJ2000,DEJ2000,z,QSO,umag,gmag,rmag,imag,zmag,e_imag,Extu,Extg,Extr,Exti,Extz,iMAG,Btarg1,eBOSST0,eBOSST1,eBOSST2,FIRST",
+        "SDSS,RAJ2000,DEJ2000,z,QSO,umag,gmag,rmag,imag,zmag,e_imag,Extu,Extg,Extr,Exti,Extz,iMAG,Btarg1,eBOSST0,eBOSST1,eBOSST2,Atarg1,Atarg2,FIRST",
         ra_range="160.5..231.5", dec_range="45.0..57.5",
         raw_path=os.path.join(tmp_dir, "dr16q_hetdex.tsv"),
     )
@@ -173,7 +267,7 @@ def build_hetdex(out_dir, tmp_dir):
     g_ok = gh.loc[ok].reset_index(drop=True)
 
     f4400_sed, f4400_iband, gmag_dered, imag_dered, logL4400 = compute_optical_4400(m)
-    is_boss_eboss, radio_only = flag_targeting(m)
+    tf = flag_targeting(m)
 
     for c in ["p(S)", "Fpeak", "Fint", "Rms"]:
         fi[c] = pd.to_numeric(fi[c], errors="coerce")
@@ -204,8 +298,20 @@ def build_hetdex(out_dir, tmp_dir):
         "f4400_sed_mJy": f4400_sed.astype(np.float32),
         "f4400_iband_mJy": f4400_iband.astype(np.float32),
         "logL4400": logL4400.astype(np.float32),
-        "is_boss_eboss": is_boss_eboss,
-        "radio_only": radio_only,
+        "is_boss_eboss": tf["is_boss_eboss"],
+        "radio_only": tf["radio_only"],
+        "opt_qso_main": tf["opt_qso_main"],
+        "opt_wise_qso": tf["opt_wise_qso"],
+        "opt_pure_nowise": tf["opt_pure_nowise"],
+        "has_first_bit": tf["has_first_bit"],
+        "has_radio_anc_bit": tf["has_radio_anc_bit"],
+        "radio_only_strict": tf["radio_only_strict"],
+        "Btarg1": tf["Btarg1"],
+        "eBOSST0": tf["eBOSST0"],
+        "eBOSST1": tf["eBOSST1"],
+        "eBOSST2": tf["eBOSST2"],
+        "Atarg1": tf["Atarg1"],
+        "Atarg2": tf["Atarg2"],
         "lotss_cat_det": (g_ok["LOFAR"].astype(str).str.strip() != "N/A").values,
         "f144_mJy": (g_ok["F150"].values * 1e3).astype(np.float32),
         "ef144_mJy": (g_ok["e_F150"].values * 1e3).astype(np.float32),
@@ -222,8 +328,10 @@ def build_hetdex(out_dir, tmp_dir):
     })
     out_path = os.path.join(out_dir, "hetdex_quasars.parquet")
     out.to_parquet(out_path, index=False)
-    print(f"  Saved {out_path}: N={len(out)} (BOSS/eBOSS optical={(out['is_boss_eboss'] & ~out['radio_only']).sum()}, "
-          f"SDSS-I/II={(~out['is_boss_eboss']).sum()}, radio_only={out['radio_only'].sum()}), "
+    print(f"  Saved {out_path}: N={len(out)} (mask_cut={(out['is_boss_eboss'] & ~out['radio_only']).sum()}, "
+          f"opt_wise_qso={out['opt_wise_qso'].sum()}, opt_qso_main={out['opt_qso_main'].sum()}, "
+          f"SDSS-I/II={(~out['is_boss_eboss']).sum()}, radio_only={out['radio_only'].sum()}, "
+          f"radio_only_strict={out['radio_only_strict'].sum()}), "
           f"max FIRST nn={sep_fi_am.max():.1f}', max VLASS nn={sep_vl_am.max():.1f}'")
 
 
@@ -231,7 +339,7 @@ def build_validation_lotss2(out_dir, tmp_dir):
     print("\n=== Building Disjoint Out-of-Sample Validation Catalog (RA 185..205, Dec 30..40) ===")
     d = fetch_vizier_tsv(
         "VII/289/dr16q",
-        "SDSS,RAJ2000,DEJ2000,z,QSO,umag,gmag,rmag,imag,zmag,e_imag,Extu,Extg,Extr,Exti,Extz,iMAG,Btarg1,eBOSST0,eBOSST1,eBOSST2,FIRST",
+        "SDSS,RAJ2000,DEJ2000,z,QSO,umag,gmag,rmag,imag,zmag,e_imag,Extu,Extg,Extr,Exti,Extz,iMAG,Btarg1,eBOSST0,eBOSST1,eBOSST2,Atarg1,Atarg2,FIRST",
         ra_range="185.0..205.0", dec_range="30.0..40.0",
         raw_path=os.path.join(tmp_dir, "val_dr16q.tsv"),
     )
@@ -258,7 +366,7 @@ def build_validation_lotss2(out_dir, tmp_dir):
         d[c] = pd.to_numeric(d[c], errors="coerce")
     d = d[(d["QSO"] == 1) & (d["z"] >= 0.2) & (d["z"] < 3.4)].reset_index(drop=True)
     f4400_sed, f4400_iband, gmag_dered, imag_dered, logL4400 = compute_optical_4400(d)
-    is_boss_eboss, radio_only = flag_targeting(d)
+    tf = flag_targeting(d)
 
     for c in ["p(S)", "Fpeak", "Fint", "Rms"]:
         fi[c] = pd.to_numeric(fi[c], errors="coerce")
@@ -297,8 +405,20 @@ def build_validation_lotss2(out_dir, tmp_dir):
         "f4400_sed_mJy": f4400_sed[in_lo2].astype(np.float32),
         "f4400_iband_mJy": f4400_iband[in_lo2].astype(np.float32),
         "logL4400": logL4400[in_lo2].astype(np.float32),
-        "is_boss_eboss": is_boss_eboss[in_lo2],
-        "radio_only": radio_only[in_lo2],
+        "is_boss_eboss": tf["is_boss_eboss"][in_lo2],
+        "radio_only": tf["radio_only"][in_lo2],
+        "opt_qso_main": tf["opt_qso_main"][in_lo2],
+        "opt_wise_qso": tf["opt_wise_qso"][in_lo2],
+        "opt_pure_nowise": tf["opt_pure_nowise"][in_lo2],
+        "has_first_bit": tf["has_first_bit"][in_lo2],
+        "has_radio_anc_bit": tf["has_radio_anc_bit"][in_lo2],
+        "radio_only_strict": tf["radio_only_strict"][in_lo2],
+        "Btarg1": tf["Btarg1"][in_lo2],
+        "eBOSST0": tf["eBOSST0"][in_lo2],
+        "eBOSST1": tf["eBOSST1"][in_lo2],
+        "eBOSST2": tf["eBOSST2"][in_lo2],
+        "Atarg1": tf["Atarg1"][in_lo2],
+        "Atarg2": tf["Atarg2"][in_lo2],
         "f_lo_core_mJy": f_lo_core[in_lo2].astype(np.float32),
         "f_lo_tot_mJy": f_lo_tot[in_lo2].astype(np.float32),
         "rms_lo_mJy": rms_lo[in_lo2].astype(np.float32),
@@ -311,7 +431,8 @@ def build_validation_lotss2(out_dir, tmp_dir):
     })
     out_path = os.path.join(out_dir, "val_lotss2_quasars.parquet")
     out.to_parquet(out_path, index=False)
-    print(f"  Saved {out_path}: N={len(out)} (BOSS/eBOSS optical={(out['is_boss_eboss'] & ~out['radio_only']).sum()})")
+    print(f"  Saved {out_path}: N={len(out)} (mask_cut={(out['is_boss_eboss'] & ~out['radio_only']).sum()}, "
+          f"opt_wise_qso={out['opt_wise_qso'].sum()}, opt_qso_main={out['opt_qso_main'].sum()})")
 
 
 if __name__ == "__main__":
