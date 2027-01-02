@@ -1102,147 +1102,1289 @@
   },
   "petkova_mutant_corrs": {
     "POL23": {
-      "wt": {
-        "N_emp": 102,
-        "r": [
-          0.863,
-          0.905,
-          0.803,
-          0.988
-        ],
-        "mean_r": 0.89
+      "wt_separate": {
+        "main_wt": {
+          "r": [
+            0.863,
+            0.905,
+            0.803,
+            0.988
+          ],
+          "mean_r": 0.89,
+          "mean_r_expressed": 0.89,
+          "rmse": [
+            0.188,
+            0.158,
+            0.197,
+            0.059
+          ],
+          "mean_rmse": 0.15,
+          "emp_norm_max": [
+            0.948,
+            0.996,
+            0.999,
+            1.0
+          ],
+          "pred_norm_max": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "N_wt": 102
+        },
+        "main_wt_40_44": {
+          "r": [
+            0.855,
+            0.898,
+            0.796,
+            0.987
+          ],
+          "mean_r": 0.884,
+          "mean_r_expressed": 0.884,
+          "rmse": [
+            0.194,
+            0.163,
+            0.2,
+            0.063
+          ],
+          "mean_rmse": 0.155,
+          "emp_norm_max": [
+            0.954,
+            0.994,
+            0.998,
+            1.0
+          ],
+          "pred_norm_max": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "N_wt_40_44": 38
+        },
+        "slide_wt_cohorts": {
+          "etsl": {
+            "N_wt_slide": 37,
+            "r": [
+              0.853,
+              0.895,
+              0.787,
+              0.988
+            ],
+            "mean_r": 0.881,
+            "mean_rmse": 0.154
+          },
+          "osk": {
+            "N_wt_slide": 43,
+            "r": [
+              0.85,
+              0.922,
+              0.789,
+              0.988
+            ],
+            "mean_r": 0.887,
+            "mean_rmse": 0.152
+          },
+          "bcdE1": {
+            "N_wt_slide": 29,
+            "r": [
+              0.881,
+              0.926,
+              0.818,
+              0.992
+            ],
+            "mean_r": 0.904,
+            "mean_rmse": 0.138
+          },
+          "bcd_tsl": {
+            "N_wt_slide": 24,
+            "r": [
+              0.899,
+              0.925,
+              0.766,
+              0.989
+            ],
+            "mean_r": 0.895,
+            "mean_rmse": 0.143
+          },
+          "bcd_osk": {
+            "N_wt_slide": 32,
+            "r": [
+              0.894,
+              0.919,
+              0.828,
+              0.985
+            ],
+            "mean_r": 0.906,
+            "mean_rmse": 0.136
+          },
+          "bcd_only": {
+            "N_wt_slide": 25,
+            "r": [
+              0.931,
+              0.945,
+              0.847,
+              0.991
+            ],
+            "mean_r": 0.928,
+            "mean_rmse": 0.118
+          },
+          "bcd_nos_tsl": {
+            "N_wt_slide": 15,
+            "r": [
+              0.918,
+              0.921,
+              0.84,
+              0.977
+            ],
+            "mean_r": 0.914,
+            "mean_rmse": 0.133
+          }
+        }
       },
-      "etsl": {
-        "N_emp": 77,
-        "r": [
-          0.896,
-          0.82,
-          0.692,
-          0.902
-        ],
-        "mean_r": 0.828
+      "mutants_6_patterned": {
+        "etsl": {
+          "r": [
+            0.868,
+            0.778,
+            0.606,
+            0.773
+          ],
+          "mean_r": 0.756,
+          "mean_r_expressed": 0.756,
+          "rmse": [
+            0.183,
+            0.257,
+            0.292,
+            0.254
+          ],
+          "mean_rmse": 0.246,
+          "emp_norm_max": [
+            1.03,
+            1.196,
+            0.975,
+            1.204
+          ],
+          "pred_norm_max": [
+            1.0,
+            0.998,
+            0.999,
+            1.039
+          ],
+          "N_mut": 40,
+          "N_wt_slide": 37
+        },
+        "osk": {
+          "r": [
+            0.959,
+            0.958,
+            0.75,
+            -0.317
+          ],
+          "mean_r": 0.587,
+          "mean_r_expressed": 0.889,
+          "rmse": [
+            0.24,
+            0.251,
+            0.171,
+            0.039
+          ],
+          "mean_rmse": 0.175,
+          "emp_norm_max": [
+            1.356,
+            0.632,
+            0.784,
+            0.03
+          ],
+          "pred_norm_max": [
+            1.001,
+            0.97,
+            1.04,
+            0.085
+          ],
+          "N_mut": 28,
+          "N_wt_slide": 43
+        },
+        "bcdE1": {
+          "r": [
+            -0.003,
+            0.577,
+            -0.159,
+            -0.303
+          ],
+          "mean_r": 0.028,
+          "mean_r_expressed": 0.028,
+          "rmse": [
+            0.2,
+            0.084,
+            0.228,
+            0.434
+          ],
+          "mean_rmse": 0.236,
+          "emp_norm_max": [
+            0.44,
+            0.261,
+            0.542,
+            0.534
+          ],
+          "pred_norm_max": [
+            0.367,
+            0.178,
+            0.055,
+            0.975
+          ],
+          "N_mut": 20,
+          "N_wt_slide": 29
+        },
+        "bcd_tsl": {
+          "r": [
+            -0.037,
+            0.656,
+            0.279,
+            -0.028
+          ],
+          "mean_r": 0.217,
+          "mean_r_expressed": 0.217,
+          "rmse": [
+            0.077,
+            0.216,
+            0.345,
+            0.484
+          ],
+          "mean_rmse": 0.28,
+          "emp_norm_max": [
+            0.173,
+            0.721,
+            0.651,
+            0.611
+          ],
+          "pred_norm_max": [
+            0.042,
+            0.17,
+            0.241,
+            1.058
+          ],
+          "N_mut": 31,
+          "N_wt_slide": 24
+        },
+        "bcd_osk": {
+          "r": [
+            0.564,
+            0.912,
+            0.465,
+            0.704
+          ],
+          "mean_r": 0.661,
+          "mean_r_expressed": 0.647,
+          "rmse": [
+            0.149,
+            0.234,
+            0.057,
+            0.046
+          ],
+          "mean_rmse": 0.121,
+          "emp_norm_max": [
+            0.492,
+            0.507,
+            0.186,
+            0.037
+          ],
+          "pred_norm_max": [
+            0.359,
+            0.171,
+            0.022,
+            0.115
+          ],
+          "N_mut": 15,
+          "N_wt_slide": 32
+        },
+        "bcd_only": {
+          "r": [
+            0.949,
+            0.989,
+            0.824,
+            0.958
+          ],
+          "mean_r": 0.93,
+          "mean_r_expressed": 0.93,
+          "rmse": [
+            0.164,
+            0.118,
+            0.191,
+            0.153
+          ],
+          "mean_rmse": 0.157,
+          "emp_norm_max": [
+            0.652,
+            1.249,
+            0.733,
+            1.08
+          ],
+          "pred_norm_max": [
+            0.993,
+            1.009,
+            0.997,
+            1.068
+          ],
+          "N_mut": 19,
+          "N_wt_slide": 25
+        }
       },
-      "osk": {
-        "N_emp": 71,
-        "r": [
-          0.958,
-          0.874,
-          0.811,
-          0.525
-        ],
-        "mean_r": 0.792
+      "mutants_6_summary": {
+        "mean_r": 0.53,
+        "mean_r_expressed": 0.578,
+        "mean_rmse": 0.203,
+        "mean_r_40_44": 0.545,
+        "mean_rmse_40_44": 0.2,
+        "per_mutant_40_44": {
+          "etsl": {
+            "N_mut_40_44": 24,
+            "mean_r": 0.753,
+            "mean_rmse": 0.247
+          },
+          "osk": {
+            "N_mut_40_44": 12,
+            "mean_r": 0.62,
+            "mean_rmse": 0.177
+          },
+          "bcdE1": {
+            "N_mut_40_44": 10,
+            "mean_r": 0.059,
+            "mean_rmse": 0.226
+          },
+          "bcd_tsl": {
+            "N_mut_40_44": 10,
+            "mean_r": 0.26,
+            "mean_rmse": 0.282
+          },
+          "bcd_osk": {
+            "N_mut_40_44": 4,
+            "mean_r": 0.645,
+            "mean_rmse": 0.121
+          },
+          "bcd_only": {
+            "N_mut_40_44": 10,
+            "mean_r": 0.934,
+            "mean_rmse": 0.149
+          }
+        }
       },
-      "bcdE1": {
-        "N_emp": 49,
-        "r": [
-          -0.132,
-          0.863,
-          0.133,
-          0.647
+      "triple_null_bcd_nos_tsl": {
+        "N_mut": 16,
+        "N_wt_slide": 15,
+        "emp_norm_mean": [
+          0.067,
+          0.847,
+          0.0,
+          0.021
         ],
-        "mean_r": 0.378
+        "emp_norm_std": [
+          0.015,
+          0.041,
+          0.001,
+          0.008
+        ],
+        "wt_t0_ic": {
+          "rmse": [
+            0.054,
+            0.749,
+            0.02,
+            0.09
+          ],
+          "mean_rmse": 0.228,
+          "pred_norm_max": [
+            0.053,
+            0.169,
+            0.038,
+            0.143
+          ]
+        },
+        "zero_zyg_ic": {
+          "rmse": [
+            0.121,
+            0.795,
+            0.002,
+            0.01
+          ],
+          "mean_rmse": 0.232,
+          "pred_uniform_mean": [
+            0.188,
+            0.053,
+            0.002,
+            0.015
+          ]
+        }
       },
-      "bcd_tsl": {
-        "N_emp": 55,
-        "r": [
-          0.837,
-          0.961,
-          -0.035,
-          0.486
-        ],
-        "mean_r": 0.562
-      },
-      "bcd_osk": {
-        "N_emp": 47,
-        "r": [
-          0.034,
-          0.868,
-          0.153,
-          0.71
-        ],
-        "mean_r": 0.441
-      },
-      "bcd_only": {
-        "N_emp": 44,
-        "r": [
-          0.926,
-          0.568,
-          0.552,
-          0.166
-        ],
-        "mean_r": 0.553
+      "sensitivity_checks": {
+        "bcd_only_orig_uniform_mhb": {
+          "r": [
+            0.88,
+            0.323,
+            0.026,
+            0.254
+          ],
+          "mean_r": 0.371,
+          "mean_r_expressed": 0.371,
+          "rmse": [
+            0.267,
+            0.464,
+            0.442,
+            0.456
+          ],
+          "mean_rmse": 0.407,
+          "emp_norm_max": [
+            0.652,
+            1.249,
+            0.733,
+            1.08
+          ],
+          "pred_norm_max": [
+            1.001,
+            0.973,
+            1.041,
+            0.117
+          ]
+        },
+        "mut6_with_orig_bcd_only_mean_r": 0.437,
+        "mut6_with_orig_bcd_only_mean_rmse": 0.244,
+        "bcd_only_zero_hb_ic": {
+          "r": [
+            -0.259,
+            0.978,
+            0.571,
+            0.259
+          ],
+          "mean_r": 0.387,
+          "mean_r_expressed": 0.387,
+          "rmse": [
+            0.254,
+            0.426,
+            0.338,
+            0.577
+          ],
+          "mean_rmse": 0.399,
+          "emp_norm_max": [
+            0.652,
+            1.249,
+            0.733,
+            1.08
+          ],
+          "pred_norm_max": [
+            0.305,
+            0.339,
+            1.14,
+            1.114
+          ]
+        },
+        "zero_zyg_ic_all_6mut_mean_r": 0.181,
+        "zero_zyg_ic_all_6mut_mean_rmse": 0.286
       }
     },
     "Scaled_R1b": {
-      "wt": {
-        "N_emp": 102,
-        "r": [
-          0.934,
-          0.922,
-          0.802,
-          0.991
-        ],
-        "mean_r": 0.912
+      "wt_separate": {
+        "main_wt": {
+          "r": [
+            0.934,
+            0.922,
+            0.802,
+            0.991
+          ],
+          "mean_r": 0.912,
+          "mean_r_expressed": 0.912,
+          "rmse": [
+            0.134,
+            0.149,
+            0.225,
+            0.055
+          ],
+          "mean_rmse": 0.141,
+          "emp_norm_max": [
+            0.948,
+            0.996,
+            0.999,
+            1.0
+          ],
+          "pred_norm_max": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "N_wt": 102
+        },
+        "main_wt_40_44": {
+          "r": [
+            0.928,
+            0.916,
+            0.796,
+            0.991
+          ],
+          "mean_r": 0.908,
+          "mean_r_expressed": 0.908,
+          "rmse": [
+            0.14,
+            0.154,
+            0.228,
+            0.058
+          ],
+          "mean_rmse": 0.145,
+          "emp_norm_max": [
+            0.954,
+            0.994,
+            0.998,
+            1.0
+          ],
+          "pred_norm_max": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "N_wt_40_44": 38
+        },
+        "slide_wt_cohorts": {
+          "etsl": {
+            "N_wt_slide": 37,
+            "r": [
+              0.925,
+              0.914,
+              0.79,
+              0.993
+            ],
+            "mean_r": 0.905,
+            "mean_rmse": 0.143
+          },
+          "osk": {
+            "N_wt_slide": 43,
+            "r": [
+              0.941,
+              0.934,
+              0.794,
+              0.968
+            ],
+            "mean_r": 0.909,
+            "mean_rmse": 0.146
+          },
+          "bcdE1": {
+            "N_wt_slide": 29,
+            "r": [
+              0.952,
+              0.942,
+              0.82,
+              0.985
+            ],
+            "mean_r": 0.925,
+            "mean_rmse": 0.129
+          },
+          "bcd_tsl": {
+            "N_wt_slide": 24,
+            "r": [
+              0.962,
+              0.941,
+              0.773,
+              0.985
+            ],
+            "mean_r": 0.915,
+            "mean_rmse": 0.132
+          },
+          "bcd_osk": {
+            "N_wt_slide": 32,
+            "r": [
+              0.946,
+              0.935,
+              0.833,
+              0.997
+            ],
+            "mean_r": 0.928,
+            "mean_rmse": 0.121
+          },
+          "bcd_only": {
+            "N_wt_slide": 25,
+            "r": [
+              0.972,
+              0.957,
+              0.845,
+              0.988
+            ],
+            "mean_r": 0.941,
+            "mean_rmse": 0.115
+          },
+          "bcd_nos_tsl": {
+            "N_wt_slide": 15,
+            "r": [
+              0.96,
+              0.937,
+              0.839,
+              0.991
+            ],
+            "mean_r": 0.932,
+            "mean_rmse": 0.122
+          }
+        }
       },
-      "etsl": {
-        "N_emp": 77,
-        "r": [
-          0.574,
-          0.876,
-          0.698,
-          0.97
-        ],
-        "mean_r": 0.779
+      "mutants_6_patterned": {
+        "etsl": {
+          "r": [
+            0.519,
+            0.84,
+            0.506,
+            0.877
+          ],
+          "mean_r": 0.685,
+          "mean_r_expressed": 0.685,
+          "rmse": [
+            0.437,
+            0.221,
+            0.336,
+            0.199
+          ],
+          "mean_rmse": 0.298,
+          "emp_norm_max": [
+            1.03,
+            1.196,
+            0.975,
+            1.204
+          ],
+          "pred_norm_max": [
+            1.0,
+            1.004,
+            1.023,
+            1.028
+          ],
+          "N_mut": 40,
+          "N_wt_slide": 37
+        },
+        "osk": {
+          "r": [
+            0.872,
+            0.823,
+            0.7,
+            -0.276
+          ],
+          "mean_r": 0.53,
+          "mean_r_expressed": 0.798,
+          "rmse": [
+            0.263,
+            0.323,
+            0.181,
+            0.025
+          ],
+          "mean_rmse": 0.198,
+          "emp_norm_max": [
+            1.356,
+            0.632,
+            0.784,
+            0.03
+          ],
+          "pred_norm_max": [
+            1.001,
+            1.014,
+            0.962,
+            0.06
+          ],
+          "N_mut": 28,
+          "N_wt_slide": 43
+        },
+        "bcdE1": {
+          "r": [
+            0.74,
+            0.698,
+            -0.005,
+            -0.151
+          ],
+          "mean_r": 0.321,
+          "mean_r_expressed": 0.321,
+          "rmse": [
+            0.129,
+            0.197,
+            0.403,
+            0.497
+          ],
+          "mean_rmse": 0.306,
+          "emp_norm_max": [
+            0.44,
+            0.261,
+            0.542,
+            0.534
+          ],
+          "pred_norm_max": [
+            0.295,
+            0.616,
+            0.94,
+            1.091
+          ],
+          "N_mut": 20,
+          "N_wt_slide": 29
+        },
+        "bcd_tsl": {
+          "r": [
+            0.953,
+            0.699,
+            0.783,
+            0.355
+          ],
+          "mean_r": 0.698,
+          "mean_r_expressed": 0.698,
+          "rmse": [
+            0.309,
+            0.184,
+            0.219,
+            0.4
+          ],
+          "mean_rmse": 0.278,
+          "emp_norm_max": [
+            0.173,
+            0.721,
+            0.651,
+            0.611
+          ],
+          "pred_norm_max": [
+            0.886,
+            0.685,
+            0.956,
+            1.097
+          ],
+          "N_mut": 31,
+          "N_wt_slide": 24
+        },
+        "bcd_osk": {
+          "r": [
+            0.885,
+            0.852,
+            0.86,
+            0.359
+          ],
+          "mean_r": 0.739,
+          "mean_r_expressed": 0.866,
+          "rmse": [
+            0.132,
+            0.14,
+            0.25,
+            0.333
+          ],
+          "mean_rmse": 0.214,
+          "emp_norm_max": [
+            0.492,
+            0.507,
+            0.186,
+            0.037
+          ],
+          "pred_norm_max": [
+            0.283,
+            0.652,
+            0.786,
+            0.912
+          ],
+          "N_mut": 15,
+          "N_wt_slide": 32
+        },
+        "bcd_only": {
+          "r": [
+            0.594,
+            0.896,
+            0.619,
+            0.915
+          ],
+          "mean_r": 0.756,
+          "mean_r_expressed": 0.756,
+          "rmse": [
+            0.462,
+            0.206,
+            0.292,
+            0.211
+          ],
+          "mean_rmse": 0.293,
+          "emp_norm_max": [
+            0.652,
+            1.249,
+            0.733,
+            1.08
+          ],
+          "pred_norm_max": [
+            0.997,
+            1.009,
+            1.024,
+            1.039
+          ],
+          "N_mut": 19,
+          "N_wt_slide": 25
+        }
       },
-      "osk": {
-        "N_emp": 71,
-        "r": [
-          0.903,
-          0.909,
-          0.85,
-          0.661
-        ],
-        "mean_r": 0.831
+      "mutants_6_summary": {
+        "mean_r": 0.622,
+        "mean_r_expressed": 0.687,
+        "mean_rmse": 0.265,
+        "mean_r_40_44": 0.633,
+        "mean_rmse_40_44": 0.262,
+        "per_mutant_40_44": {
+          "etsl": {
+            "N_mut_40_44": 24,
+            "mean_r": 0.681,
+            "mean_rmse": 0.302
+          },
+          "osk": {
+            "N_mut_40_44": 12,
+            "mean_r": 0.566,
+            "mean_rmse": 0.198
+          },
+          "bcdE1": {
+            "N_mut_40_44": 10,
+            "mean_r": 0.352,
+            "mean_rmse": 0.298
+          },
+          "bcd_tsl": {
+            "N_mut_40_44": 10,
+            "mean_r": 0.719,
+            "mean_rmse": 0.277
+          },
+          "bcd_osk": {
+            "N_mut_40_44": 4,
+            "mean_r": 0.72,
+            "mean_rmse": 0.214
+          },
+          "bcd_only": {
+            "N_mut_40_44": 10,
+            "mean_r": 0.762,
+            "mean_rmse": 0.284
+          }
+        }
       },
-      "bcdE1": {
-        "N_emp": 49,
-        "r": [
-          0.202,
-          0.599,
-          0.312,
-          0.842
+      "triple_null_bcd_nos_tsl": {
+        "N_mut": 16,
+        "N_wt_slide": 15,
+        "emp_norm_mean": [
+          0.067,
+          0.847,
+          0.0,
+          0.021
         ],
-        "mean_r": 0.489
+        "emp_norm_std": [
+          0.015,
+          0.041,
+          0.001,
+          0.008
+        ],
+        "wt_t0_ic": {
+          "rmse": [
+            0.372,
+            0.687,
+            0.314,
+            0.372
+          ],
+          "mean_rmse": 0.436,
+          "pred_norm_max": [
+            0.883,
+            0.731,
+            0.821,
+            0.954
+          ]
+        },
+        "zero_zyg_ic": {
+          "rmse": [
+            0.044,
+            0.506,
+            0.002,
+            0.008
+          ],
+          "mean_rmse": 0.14,
+          "pred_uniform_mean": [
+            0.026,
+            0.343,
+            0.002,
+            0.021
+          ]
+        }
       },
-      "bcd_tsl": {
-        "N_emp": 55,
-        "r": [
-          0.098,
-          0.835,
-          0.777,
-          0.846
-        ],
-        "mean_r": 0.639
+      "sensitivity_checks": {
+        "bcd_only_orig_uniform_mhb": {
+          "r": [
+            0.568,
+            0.603,
+            0.293,
+            0.758
+          ],
+          "mean_r": 0.555,
+          "mean_r_expressed": 0.555,
+          "rmse": [
+            0.53,
+            0.378,
+            0.36,
+            0.483
+          ],
+          "mean_rmse": 0.438,
+          "emp_norm_max": [
+            0.652,
+            1.249,
+            0.733,
+            1.08
+          ],
+          "pred_norm_max": [
+            1.001,
+            1.017,
+            0.962,
+            0.068
+          ]
+        },
+        "mut6_with_orig_bcd_only_mean_r": 0.588,
+        "mut6_with_orig_bcd_only_mean_rmse": 0.289,
+        "bcd_only_zero_hb_ic": {
+          "r": [
+            -0.263,
+            0.822,
+            0.483,
+            0.295
+          ],
+          "mean_r": 0.334,
+          "mean_r_expressed": 0.334,
+          "rmse": [
+            0.483,
+            0.272,
+            0.358,
+            0.466
+          ],
+          "mean_rmse": 0.395,
+          "emp_norm_max": [
+            0.652,
+            1.249,
+            0.733,
+            1.08
+          ],
+          "pred_norm_max": [
+            0.897,
+            0.986,
+            1.038,
+            1.131
+          ]
+        },
+        "zero_zyg_ic_all_6mut_mean_r": 0.392,
+        "zero_zyg_ic_all_6mut_mean_rmse": 0.361
+      }
+    },
+    "robustness_checks": {
+      "timepoint_and_per_circuit": {
+        "T7_40.6m": {
+          "POL23": {
+            "wt_r": 0.897,
+            "wt_rmse": 0.145,
+            "mut6_ens_r": 0.521,
+            "mut6_ens_rmse": 0.194,
+            "per_circ_r_med": 0.509,
+            "per_circ_r_range": [
+              0.358,
+              0.59
+            ],
+            "per_circ_rmse_med": 0.192,
+            "per_circ_rmse_range": [
+              0.177,
+              0.377
+            ]
+          },
+          "Scaled_R1b": {
+            "wt_r": 0.907,
+            "wt_rmse": 0.147,
+            "mut6_ens_r": 0.61,
+            "mut6_ens_rmse": 0.258,
+            "per_circ_r_med": 0.608,
+            "per_circ_r_range": [
+              0.564,
+              0.626
+            ],
+            "per_circ_rmse_med": 0.255,
+            "per_circ_rmse_range": [
+              0.246,
+              0.265
+            ]
+          },
+          "Scaled_R3b": {
+            "wt_r": 0.872,
+            "wt_rmse": 0.172,
+            "mut6_ens_r": 0.475,
+            "mut6_ens_rmse": 0.289,
+            "per_circ_r_med": 0.464,
+            "per_circ_r_range": [
+              0.42,
+              0.567
+            ],
+            "per_circ_rmse_med": 0.285,
+            "per_circ_rmse_range": [
+              0.267,
+              0.307
+            ]
+          },
+          "RAW23": {
+            "wt_r": 0.743,
+            "wt_rmse": 0.236,
+            "mut6_ens_r": 0.599,
+            "mut6_ens_rmse": 0.269,
+            "per_circ_r_med": 0.586,
+            "per_circ_r_range": [
+              0.439,
+              0.627
+            ],
+            "per_circ_rmse_med": 0.29,
+            "per_circ_rmse_range": [
+              0.224,
+              0.377
+            ]
+          }
+        },
+        "Mid_43.8m": {
+          "POL23": {
+            "wt_r": 0.895,
+            "wt_rmse": 0.147,
+            "mut6_ens_r": 0.525,
+            "mut6_ens_rmse": 0.198,
+            "per_circ_r_med": 0.513,
+            "per_circ_r_range": [
+              0.347,
+              0.602
+            ],
+            "per_circ_rmse_med": 0.196,
+            "per_circ_rmse_range": [
+              0.18,
+              0.384
+            ]
+          },
+          "Scaled_R1b": {
+            "wt_r": 0.91,
+            "wt_rmse": 0.143,
+            "mut6_ens_r": 0.617,
+            "mut6_ens_rmse": 0.261,
+            "per_circ_r_med": 0.616,
+            "per_circ_r_range": [
+              0.561,
+              0.633
+            ],
+            "per_circ_rmse_med": 0.26,
+            "per_circ_rmse_range": [
+              0.247,
+              0.268
+            ]
+          },
+          "Scaled_R3b": {
+            "wt_r": 0.863,
+            "wt_rmse": 0.177,
+            "mut6_ens_r": 0.477,
+            "mut6_ens_rmse": 0.293,
+            "per_circ_r_med": 0.471,
+            "per_circ_r_range": [
+              0.418,
+              0.568
+            ],
+            "per_circ_rmse_med": 0.288,
+            "per_circ_rmse_range": [
+              0.272,
+              0.312
+            ]
+          },
+          "RAW23": {
+            "wt_r": 0.724,
+            "wt_rmse": 0.244,
+            "mut6_ens_r": 0.6,
+            "mut6_ens_rmse": 0.279,
+            "per_circ_r_med": 0.593,
+            "per_circ_r_range": [
+              0.421,
+              0.631
+            ],
+            "per_circ_rmse_med": 0.307,
+            "per_circ_rmse_range": [
+              0.227,
+              0.381
+            ]
+          }
+        },
+        "T8_46.9m": {
+          "POL23": {
+            "wt_r": 0.89,
+            "wt_rmse": 0.151,
+            "mut6_ens_r": 0.53,
+            "mut6_ens_rmse": 0.203,
+            "per_circ_r_med": 0.516,
+            "per_circ_r_range": [
+              0.329,
+              0.612
+            ],
+            "per_circ_rmse_med": 0.202,
+            "per_circ_rmse_range": [
+              0.184,
+              0.391
+            ]
+          },
+          "Scaled_R1b": {
+            "wt_r": 0.912,
+            "wt_rmse": 0.141,
+            "mut6_ens_r": 0.621,
+            "mut6_ens_rmse": 0.265,
+            "per_circ_r_med": 0.621,
+            "per_circ_r_range": [
+              0.557,
+              0.637
+            ],
+            "per_circ_rmse_med": 0.266,
+            "per_circ_rmse_range": [
+              0.249,
+              0.272
+            ]
+          },
+          "Scaled_R3b": {
+            "wt_r": 0.851,
+            "wt_rmse": 0.185,
+            "mut6_ens_r": 0.476,
+            "mut6_ens_rmse": 0.3,
+            "per_circ_r_med": 0.473,
+            "per_circ_r_range": [
+              0.414,
+              0.566
+            ],
+            "per_circ_rmse_med": 0.294,
+            "per_circ_rmse_range": [
+              0.279,
+              0.319
+            ]
+          },
+          "RAW23": {
+            "wt_r": 0.703,
+            "wt_rmse": 0.253,
+            "mut6_ens_r": 0.595,
+            "mut6_ens_rmse": 0.298,
+            "per_circ_r_med": 0.589,
+            "per_circ_r_range": [
+              0.403,
+              0.628
+            ],
+            "per_circ_rmse_med": 0.329,
+            "per_circ_rmse_range": [
+              0.233,
+              0.385
+            ]
+          }
+        }
       },
-      "bcd_osk": {
-        "N_emp": 47,
-        "r": [
-          0.121,
-          0.843,
-          0.425,
-          0.86
-        ],
-        "mean_r": 0.562
+      "maternal_hb_ic_fraction_sweep": {
+        "frac_0.00": {
+          "POL23": {
+            "mut6_r": 0.479,
+            "mut6_rmse": 0.263
+          },
+          "Scaled_R1b": {
+            "mut6_r": 0.545,
+            "mut6_rmse": 0.297
+          }
+        },
+        "frac_0.25": {
+          "POL23": {
+            "mut6_r": 0.555,
+            "mut6_rmse": 0.204
+          },
+          "Scaled_R1b": {
+            "mut6_r": 0.62,
+            "mut6_rmse": 0.272
+          }
+        },
+        "frac_0.50": {
+          "POL23": {
+            "mut6_r": 0.53,
+            "mut6_rmse": 0.203
+          },
+          "Scaled_R1b": {
+            "mut6_r": 0.621,
+            "mut6_rmse": 0.265
+          }
+        },
+        "frac_0.75": {
+          "POL23": {
+            "mut6_r": 0.491,
+            "mut6_rmse": 0.208
+          },
+          "Scaled_R1b": {
+            "mut6_r": 0.63,
+            "mut6_rmse": 0.248
+          }
+        },
+        "frac_1.00": {
+          "POL23": {
+            "mut6_r": 0.444,
+            "mut6_rmse": 0.214
+          },
+          "Scaled_R1b": {
+            "mut6_r": 0.631,
+            "mut6_rmse": 0.244
+          }
+        }
       },
-      "bcd_only": {
-        "N_emp": 44,
-        "r": [
-          0.752,
-          0.782,
-          0.778,
-          0.765
-        ],
-        "mean_r": 0.769
+      "embryo_bootstrap_95ci_B500": {
+        "etsl": {
+          "delta_r_ci95": [
+            -0.074,
+            -0.067
+          ],
+          "delta_rmse_ci95": [
+            0.047,
+            0.055
+          ]
+        },
+        "osk": {
+          "delta_r_ci95": [
+            -0.065,
+            -0.05
+          ],
+          "delta_rmse_ci95": [
+            0.018,
+            0.027
+          ]
+        },
+        "bcdE1": {
+          "delta_r_ci95": [
+            0.286,
+            0.299
+          ],
+          "delta_rmse_ci95": [
+            0.064,
+            0.076
+          ]
+        },
+        "bcd_tsl": {
+          "delta_r_ci95": [
+            0.46,
+            0.495
+          ],
+          "delta_rmse_ci95": [
+            -0.017,
+            0.014
+          ]
+        },
+        "bcd_osk": {
+          "delta_r_ci95": [
+            0.012,
+            0.136
+          ],
+          "delta_rmse_ci95": [
+            0.082,
+            0.103
+          ]
+        },
+        "bcd_only": {
+          "delta_r_ci95": [
+            -0.187,
+            -0.16
+          ],
+          "delta_rmse_ci95": [
+            0.126,
+            0.146
+          ]
+        },
+        "mut6_mean": {
+          "delta_r_ci95": [
+            0.079,
+            0.102
+          ],
+          "delta_rmse_ci95": [
+            0.058,
+            0.066
+          ]
+        }
       }
     }
   },
@@ -1252,5 +2394,5 @@
     "R1a_Full": 384.55,
     "R1a_NoCross": 221.99
   },
-  "elapsed_sec": 1230.65
+  "elapsed_sec": 1166.45
 }

@@ -12,20 +12,21 @@ ablations, and convergence checks for PC-001156:
   5. Scaled_R1b 5-circuit family stochastic 2x2 factorial (Raw & Copula WBC, tr(C), rms|S|, bdry_SD),
      multi-seed N=582, bootstrap N_sim = 582/2000/5000, and fresh non-duplicated Bcd N_sim = 582/2000/5000
      + 5-circuit N=2000 MC convergence (with marginal vs. correlation variability split),
-     Petkova (2019) maternal mutants (all 7), Wu (2015) +20% large-embryo test, domain-BC [29-98%] check,
-     and Crombach dm_hkgn53_sss check.
+     Petkova (2019) mutant-only vs. separate WT comparison (6 patterned mutants + triple-null control),
+     Wu (2015) +20% large-embryo test, domain-BC [29-98%] check, and Crombach dm_hkgn53_sss check.
 """
 import os, re, json, time, ctypes, subprocess
 import numpy as np
 from scipy.special import digamma, ndtri
 from scipy.stats import rankdata
 from scipy.integrate import solve_ivp
+import scipy.io
 
 t0 = time.time()
 HERE = os.path.dirname(os.path.abspath(__file__))
 so_path = os.path.join(HERE, "libgapcircuit.so")
 c_path  = os.path.join(HERE, "gap_circuit.c")
-if not os.path.exists(so_path):
+if (not os.path.exists(so_path)) or (os.path.getmtime(c_path) > os.path.getmtime(so_path)):
     subprocess.check_call(["gcc", "-O3", "-shared", "-fPIC", "-o", so_path, c_path, "-lm"])
 
 lib = ctypes.CDLL(so_path)
@@ -666,29 +667,246 @@ S70 = solve_tan(c007, G70, V70g, V70m, M_full, np.vstack([d_warp(G70["V0"][0],xs
 dom_rel_pct = float(100.0 * np.sqrt(np.mean((S58[:,-1,7:52]-S70[:,-1,13:58])**2)) / np.sqrt(np.mean(S58[:,-1,7:52]**2)))
 dom_rms_dV  = float(np.sqrt(np.mean((Vb0[:,-1,7:52]-V70[:,-1,13:58])**2)))
 
-# 2j. Petkova mutant correlations (all 7 mutants) for POL23 and Scaled_R1b
+# 2j. Petkova (2019) mutant-only (genotype==2) comparison with WT (genotype==1) reported separately
 pet_corrs = {}
 cad_u_g = np.repeat(np.max(G58["cad_g"],1,keepdims=True), 58, 1)
 cad_u_m = np.repeat(np.max(G58["cad_m"],1,keepdims=True), 58, 1)
 mhb_u = np.full(58, G58["V0"][0,0])
+PAT_MUTS = ["etsl", "osk", "bcdE1", "bcd_tsl", "bcd_osk", "bcd_only"]
+ALL_MUTS = PAT_MUTS + ["bcd_nos_tsl"]
+
+def run_pet_mutant(fam, mn, bcd_only_mode="germline_half_wt", zero_zyg_ic=False):
+    Vs = []
+    for cid, c in sorted(fam.items()):
+        V0m = G58["V0"].copy(); bm = G58["bcd"].copy(); cgm = G58["cad_g"].copy(); cmm = G58["cad_m"].copy(); tgm = G58["tll_g"].copy(); tmm = G58["tll_m"].copy()
+        if zero_zyg_ic and mn != "wt":
+            V0m[1:] = 0.0
+        if mn == "etsl":
+            tgm[:] = 0; tmm[:] = 0
+        elif mn == "osk":
+            V0m[0] = mhb_u
+        elif mn == "bcdE1":
+            bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; V0m[0] *= 0.5
+        elif mn == "bcd_tsl":
+            bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; tgm[:] = 0; tmm[:] = 0; V0m[0] *= 0.5
+        elif mn == "bcd_osk":
+            bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; V0m[0] = mhb_u * 0.5
+        elif mn == "bcd_only":
+            tgm[:] = 0; tmm[:] = 0
+            if bcd_only_mode == "germline_half_wt":
+                V0m[0] *= 0.5
+            elif bcd_only_mode == "orig_mhb_u":
+                V0m[0] = mhb_u
+            elif bcd_only_mode == "zero_hb":
+                V0m[0] = 0.0
+        elif mn == "bcd_nos_tsl":
+            bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; tgm[:] = 0; tmm[:] = 0; V0m[0] = mhb_u * 0.5
+        Vs.append(solve_nl(c, dict(G58, V0=V0m, bcd=bm, cad_g=cgm, cad_m=cmm, tll_g=tgm, tll_m=tmm))[:,-1])
+    return np.median(Vs, 0)
+
+def score_against_emp(emp_norm, pred_norm):
+    rs = [round(float(np.corrcoef(emp_norm[g], pred_norm[g])[0,1]), 3) if (np.std(pred_norm[g]) > 1e-6 and np.std(emp_norm[g]) > 1e-6) else None for g in range(4)]
+    rmses = [round(float(np.sqrt(np.mean((emp_norm[g] - pred_norm[g])**2))), 3) for g in range(4)]
+    valid_r = [r for r in rs if r is not None]
+    expr_r = [rs[g] for g in range(4) if rs[g] is not None and float(np.std(emp_norm[g])) > 0.03]
+    return dict(
+        r=rs,
+        mean_r=round(float(np.mean(valid_r)), 3) if valid_r else None,
+        mean_r_expressed=round(float(np.mean(expr_r)), 3) if expr_r else None,
+        rmse=rmses,
+        mean_rmse=round(float(np.mean(rmses)), 3),
+        emp_norm_max=[round(float(emp_norm[g].max()), 3) for g in range(4)],
+        pred_norm_max=[round(float(pred_norm[g].max()), 3) for g in range(4)],
+    )
+
 for fam_lbl, fam in [("POL23", pol23), ("Scaled_R1b", scR1b)]:
-    pet_corrs[fam_lbl] = {}
-    for mn in ["wt", "etsl", "osk", "bcdE1", "bcd_tsl", "bcd_osk", "bcd_only"]:
-        pet_arr = emp[f"pet_{mn}"].astype(float)
-        Vs = []
-        for cid, c in sorted(fam.items()):
-            V0m = G58["V0"].copy(); bm = G58["bcd"].copy(); cgm = G58["cad_g"].copy(); cmm = G58["cad_m"].copy(); tgm = G58["tll_g"].copy(); tmm = G58["tll_m"].copy()
-            if mn == "etsl": tgm[:] = 0; tmm[:] = 0
-            elif mn == "osk": V0m[0] = mhb_u
-            elif mn == "bcdE1": bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; V0m[0] *= 0.5
-            elif mn == "bcd_tsl": bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; tgm[:] = 0; tmm[:] = 0; V0m[0] *= 0.5
-            elif mn == "bcd_osk": bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; V0m[0] = mhb_u*0.5
-            elif mn == "bcd_only": tgm[:] = 0; tmm[:] = 0; V0m[0] = mhb_u
-            Vs.append(solve_nl(c, dict(G58, V0=V0m, bcd=bm, cad_g=cgm, cad_m=cmm, tll_g=tgm, tll_m=tmm))[:,-1])
-        Vm = np.median(Vs, 0)
-        rs = [round(float(np.corrcoef(pet_arr[g], Vm[g])[0,1]), 3) if np.std(Vm[g]) > 1e-6 else None for g in range(4)]
-        valid_r = [r for r in rs if r is not None]
-        pet_corrs[fam_lbl][mn] = dict(N_emp=int(emp[f"pet_N_{mn}"]), r=rs, mean_r=round(float(np.mean(valid_r)), 3))
+    Vw = run_pet_mutant(fam, "wt")
+    wmin = Vw.min(axis=1, keepdims=True); wmax = Vw.max(axis=1, keepdims=True)
+    norm_pred = lambda V: (V - wmin) / (wmax - wmin)
+    Vw_n = norm_pred(Vw)
+
+    # Wild type reported separately (main wt + 40-44m + 7 simultaneous slide-WT cohorts)
+    wt_main_s = score_against_emp(emp["pet_wt_norm"].astype(float), Vw_n)
+    wt_main_s["N_wt"] = int(emp["pet_N_wt"])
+    wt_40_s = score_against_emp(emp["pet_40_44_wt_norm"].astype(float), Vw_n)
+    wt_40_s["N_wt_40_44"] = int(emp["pet_N_40_44_wt"])
+    slide_wt = {}
+    for mn in ALL_MUTS:
+        sw = score_against_emp(emp[f"pet_slidewt_{mn}_norm"].astype(float), Vw_n)
+        slide_wt[mn] = dict(N_wt_slide=int(emp[f"pet_N_slidewt_{mn}"]), r=sw["r"], mean_r=sw["mean_r"], mean_rmse=sw["mean_rmse"])
+
+    # 6 patterned maternal mutants (strictly genotype == 2; germline-clone bcd_only)
+    mut6, mut6_40 = {}, {}
+    for mn in PAT_MUTS:
+        Vm_n = norm_pred(run_pet_mutant(fam, mn, bcd_only_mode="germline_half_wt", zero_zyg_ic=False))
+        s = score_against_emp(emp[f"pet_{mn}_norm"].astype(float), Vm_n)
+        s["N_mut"] = int(emp[f"pet_N_{mn}"])
+        s["N_wt_slide"] = int(emp[f"pet_N_slidewt_{mn}"])
+        mut6[mn] = s
+        s40 = score_against_emp(emp[f"pet_40_44_{mn}_norm"].astype(float), Vm_n)
+        mut6_40[mn] = dict(N_mut_40_44=int(emp[f"pet_N_40_44_{mn}"]), mean_r=s40["mean_r"], mean_rmse=s40["mean_rmse"])
+
+    # Triple-null control bcd_nos_tsl (strictly genotype == 2, empirically flat profiles)
+    emp_tri = emp["pet_bcd_nos_tsl_norm"].astype(float)
+    Vtri_wtIC = norm_pred(run_pet_mutant(fam, "bcd_nos_tsl", zero_zyg_ic=False))
+    Vtri_zIC  = norm_pred(run_pet_mutant(fam, "bcd_nos_tsl", zero_zyg_ic=True))
+    tri_res = dict(
+        N_mut=int(emp["pet_N_bcd_nos_tsl"]),
+        N_wt_slide=int(emp["pet_N_slidewt_bcd_nos_tsl"]),
+        emp_norm_mean=[round(float(emp_tri[g].mean()), 3) for g in range(4)],
+        emp_norm_std=[round(float(emp_tri[g].std()), 3) for g in range(4)],
+        wt_t0_ic=dict(
+            rmse=[round(float(np.sqrt(np.mean((emp_tri[g]-Vtri_wtIC[g])**2))), 3) for g in range(4)],
+            mean_rmse=round(float(np.mean([np.sqrt(np.mean((emp_tri[g]-Vtri_wtIC[g])**2)) for g in range(4)])), 3),
+            pred_norm_max=[round(float(Vtri_wtIC[g].max()), 3) for g in range(4)],
+        ),
+        zero_zyg_ic=dict(
+            rmse=[round(float(np.sqrt(np.mean((emp_tri[g]-Vtri_zIC[g])**2))), 3) for g in range(4)],
+            mean_rmse=round(float(np.mean([np.sqrt(np.mean((emp_tri[g]-Vtri_zIC[g])**2)) for g in range(4)])), 3),
+            pred_uniform_mean=[round(float(Vtri_zIC[g].mean()), 3) for g in range(4)],
+        ),
+    )
+
+    # Sensitivity checks: (a) unrevised bcd_only mhb_u rule; (b) bcd_only V0[0]=0; (c) zeroed zygotic T0 ICs across all 6 mutants
+    s_orig_bo = score_against_emp(emp["pet_bcd_only_norm"].astype(float), norm_pred(run_pet_mutant(fam, "bcd_only", bcd_only_mode="orig_mhb_u")))
+    s_zero_bo = score_against_emp(emp["pet_bcd_only_norm"].astype(float), norm_pred(run_pet_mutant(fam, "bcd_only", bcd_only_mode="zero_hb")))
+    orig_6_r = round(float(np.mean([mut6[m]["mean_r"] for m in PAT_MUTS[:-1]] + [s_orig_bo["mean_r"]])), 3)
+    orig_6_rmse = round(float(np.mean([mut6[m]["mean_rmse"] for m in PAT_MUTS[:-1]] + [s_orig_bo["mean_rmse"]])), 3)
+    z_rs, z_rmses = [], []
+    for mn in PAT_MUTS:
+        sz = score_against_emp(emp[f"pet_{mn}_norm"].astype(float), norm_pred(run_pet_mutant(fam, mn, bcd_only_mode="zero_hb", zero_zyg_ic=True)))
+        z_rs.append(sz["mean_r"]); z_rmses.append(sz["mean_rmse"])
+
+    pet_corrs[fam_lbl] = dict(
+        wt_separate=dict(main_wt=wt_main_s, main_wt_40_44=wt_40_s, slide_wt_cohorts=slide_wt),
+        mutants_6_patterned=mut6,
+        mutants_6_summary=dict(
+            mean_r=round(float(np.mean([mut6[m]["mean_r"] for m in PAT_MUTS])), 3),
+            mean_r_expressed=round(float(np.mean([mut6[m]["mean_r_expressed"] for m in PAT_MUTS])), 3),
+            mean_rmse=round(float(np.mean([mut6[m]["mean_rmse"] for m in PAT_MUTS])), 3),
+            mean_r_40_44=round(float(np.mean([mut6_40[m]["mean_r"] for m in PAT_MUTS])), 3),
+            mean_rmse_40_44=round(float(np.mean([mut6_40[m]["mean_rmse"] for m in PAT_MUTS])), 3),
+            per_mutant_40_44=mut6_40,
+        ),
+        triple_null_bcd_nos_tsl=tri_res,
+        sensitivity_checks=dict(
+            bcd_only_orig_uniform_mhb=s_orig_bo,
+            mut6_with_orig_bcd_only_mean_r=orig_6_r,
+            mut6_with_orig_bcd_only_mean_rmse=orig_6_rmse,
+            bcd_only_zero_hb_ic=s_zero_bo,
+            zero_zyg_ic_all_6mut_mean_r=round(float(np.mean(z_rs)), 3),
+            zero_zyg_ic_all_6mut_mean_rmse=round(float(np.mean(z_rmses)), 3),
+        ),
+    )
+
+# 2j-ii. Petkova robustness checks: T7/midpoint/T8 timepoints, per-circuit distributions (POL23, Scaled_R1b, Scaled_R3b, RAW23),
+#        maternal-Hb IC fraction sweep, and embryo-level bootstrap 95% CIs (B=500)
+def _sim_mut_all_t(c, mn, frac=0.5):
+    V0m = G58["V0"].copy(); bm = G58["bcd"].copy(); cgm = G58["cad_g"].copy(); cmm = G58["cad_m"].copy(); tgm = G58["tll_g"].copy(); tmm = G58["tll_m"].copy()
+    if mn == "etsl": tgm[:] = 0; tmm[:] = 0
+    elif mn == "osk": V0m[0] = mhb_u
+    elif mn == "bcdE1": bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; V0m[0] *= frac
+    elif mn == "bcd_tsl": bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; tgm[:] = 0; tmm[:] = 0; V0m[0] *= frac
+    elif mn == "bcd_osk": bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; V0m[0] = mhb_u * frac
+    elif mn == "bcd_only": tgm[:] = 0; tmm[:] = 0; V0m[0] *= frac
+    return solve_nl(c, dict(G58, V0=V0m, bcd=bm, cad_g=cgm, cad_m=cmm, tll_g=tgm, tll_m=tmm))
+
+def _pair_score(emp_n, pred_n):
+    rs = [float(np.corrcoef(emp_n[g], pred_n[g])[0,1]) for g in range(4)]
+    rm = [float(np.sqrt(np.mean((emp_n[g] - pred_n[g])**2))) for g in range(4)]
+    return float(np.mean(rs)), float(np.mean(rm))
+
+raw23 = json.load(open(os.path.join(HERE, "manu23_circuits.json")))
+scR3b = json.load(open(os.path.join(HERE, "scaled_circuits_R3b.json")))
+pet_time_pc = {}
+for t_lbl, t_fn in [("T7_40.6m", lambda V: V[:, 7]), ("Mid_43.8m", lambda V: 0.5*(V[:,7]+V[:,8])), ("T8_46.9m", lambda V: V[:, 8])]:
+    pet_time_pc[t_lbl] = {}
+    for fam_lbl, fam in [("POL23", pol23), ("Scaled_R1b", scR1b), ("Scaled_R3b", scR3b), ("RAW23", raw23)]:
+        Vw_all = {cid: t_fn(_sim_mut_all_t(c, "wt")) for cid, c in sorted(fam.items())}
+        Vm_all = {mn: {cid: t_fn(_sim_mut_all_t(c, mn)) for cid, c in sorted(fam.items())} for mn in PAT_MUTS}
+        Vw = np.median(list(Vw_all.values()), 0); wmin, wmax = Vw.min(1, keepdims=True), Vw.max(1, keepdims=True)
+        wt_r, wt_rm = _pair_score(emp["pet_wt_norm"].astype(float), (Vw - wmin)/(wmax - wmin))
+        mr_e, mrm_e = [], []
+        for mn in PAT_MUTS:
+            Vm = np.median(list(Vm_all[mn].values()), 0)
+            r, rm = _pair_score(emp[f"pet_{mn}_norm"].astype(float), (Vm - wmin)/(wmax - wmin))
+            mr_e.append(r); mrm_e.append(rm)
+        pc_r, pc_rm = [], []
+        for cid in sorted(fam.keys()):
+            Vwc = Vw_all[cid]; cmin, cmax = Vwc.min(1, keepdims=True), Vwc.max(1, keepdims=True)
+            rs_c, rms_c = [], []
+            for mn in PAT_MUTS:
+                rc, rmc = _pair_score(emp[f"pet_{mn}_norm"].astype(float), (Vm_all[mn][cid] - cmin)/(cmax - cmin))
+                rs_c.append(rc); rms_c.append(rmc)
+            pc_r.append(np.mean(rs_c)); pc_rm.append(np.mean(rms_c))
+        pet_time_pc[t_lbl][fam_lbl] = dict(
+            wt_r=round(wt_r, 3), wt_rmse=round(wt_rm, 3),
+            mut6_ens_r=round(float(np.mean(mr_e)), 3), mut6_ens_rmse=round(float(np.mean(mrm_e)), 3),
+            per_circ_r_med=round(float(np.median(pc_r)), 3), per_circ_r_range=[round(float(min(pc_r)), 3), round(float(max(pc_r)), 3)],
+            per_circ_rmse_med=round(float(np.median(pc_rm)), 3), per_circ_rmse_range=[round(float(min(pc_rm)), 3), round(float(max(pc_rm)), 3)],
+        )
+
+pet_frac_sweep = {}
+for frac in [0.0, 0.25, 0.5, 0.75, 1.0]:
+    fk = f"frac_{frac:.2f}"
+    pet_frac_sweep[fk] = {}
+    for fam_lbl, fam in [("POL23", pol23), ("Scaled_R1b", scR1b)]:
+        Vw = np.median([_sim_mut_all_t(c, "wt")[:, 8] for c in fam.values()], 0)
+        wmin, wmax = Vw.min(1, keepdims=True), Vw.max(1, keepdims=True)
+        rs_m, rm_m = [], []
+        for mn in PAT_MUTS:
+            Vm = np.median([_sim_mut_all_t(c, mn, frac=frac)[:, 8] for c in fam.values()], 0)
+            r, rm = _pair_score(emp[f"pet_{mn}_norm"].astype(float), (Vm - wmin)/(wmax - wmin))
+            rs_m.append(r); rm_m.append(rm)
+        pet_frac_sweep[fk][fam_lbl] = dict(mut6_r=round(float(np.mean(rs_m)), 3), mut6_rmse=round(float(np.mean(rm_m)), 3))
+
+# Embryo-level bootstrap 95% CIs (B=500) on Delta_r and Delta_RMSE (Scaled_R1b - POL23)
+pet_boot = {}
+raw_dir = os.path.join(HERE, "petkova_raw")
+if os.path.isdir(raw_dir):
+    _fmap = dict(etsl="gap_data_raw_dorsal_wt_etsl.mat", osk="gap_data_raw_dorsal_wt_osk.mat",
+                 bcdE1="gap_data_raw_dorsal_wt_bcdE1.mat", bcd_tsl="gap_data_raw_dorsal_wt_bcd_tsl.mat",
+                 bcd_osk="gap_data_raw_dorsal_wt_bcd_osk.mat", bcd_only="gap_data_raw_dorsal_wt_bcd_only_germline_clones.mat")
+    _genes = ["Hb", "Kr", "Gt", "Kni"]; _xs1000 = (np.arange(1000) + 0.5) / 1000.0; _xsn = np.linspace(0.10, 0.90, 801)
+    _preds = {}
+    for fam_lbl, fam in [("POL23", pol23), ("Scaled_R1b", scR1b)]:
+        Vw = run_pet_mutant(fam, "wt"); wmin, wmax = Vw.min(1, keepdims=True), Vw.max(1, keepdims=True)
+        _preds[fam_lbl] = {mn: (run_pet_mutant(fam, mn, "germline_half_wt", False) - wmin)/(wmax - wmin) for mn in PAT_MUTS}
+    _raw_c = {}
+    for mn, fn in _fmap.items():
+        mat = scipy.io.loadmat(os.path.join(raw_dir, fn), squeeze_me=True)["data"]
+        g1 = [i for i in range(len(mat)) if int(mat[i]["genotype"])==1 and int(mat[i]["orient"])==1]
+        g2 = [i for i in range(len(mat)) if int(mat[i]["genotype"])==2 and int(mat[i]["orient"])==1]
+        _raw_c[mn] = (
+            np.array([[np.interp(_xsn, _xs1000, np.asarray(mat[i][gn], float)) for gn in _genes] for i in g1]),
+            np.array([[np.interp(xs_58, _xs1000, np.asarray(mat[i][gn], float)) for gn in _genes] for i in g2]),
+        )
+    rng_b = np.random.default_rng(42)
+    b_dr = {mn: [] for mn in PAT_MUTS}; b_dm = {mn: [] for mn in PAT_MUTS}; b_dr6, b_dm6 = [], []
+    for _ in range(500):
+        dr_i, dm_i = [], []
+        for mn in PAT_MUTS:
+            wt_ng, mut58 = _raw_c[mn]
+            wm = wt_ng[rng_b.integers(0, len(wt_ng), size=len(wt_ng))].mean(0)
+            mnorm = (mut58[rng_b.integers(0, len(mut58), size=len(mut58))].mean(0) - wm.min(1, keepdims=True)) / (wm.max(1, keepdims=True) - wm.min(1, keepdims=True))
+            rp, rmp = _pair_score(mnorm, _preds["POL23"][mn]); rs, rms = _pair_score(mnorm, _preds["Scaled_R1b"][mn])
+            b_dr[mn].append(rs - rp); b_dm[mn].append(rms - rmp); dr_i.append(rs - rp); dm_i.append(rms - rmp)
+        b_dr6.append(np.mean(dr_i)); b_dm6.append(np.mean(dm_i))
+    for mn in PAT_MUTS:
+        pet_boot[mn] = dict(
+            delta_r_ci95=[round(float(x), 3) for x in np.percentile(b_dr[mn], [2.5, 97.5])],
+            delta_rmse_ci95=[round(float(x), 3) for x in np.percentile(b_dm[mn], [2.5, 97.5])],
+        )
+    pet_boot["mut6_mean"] = dict(
+        delta_r_ci95=[round(float(x), 3) for x in np.percentile(b_dr6, [2.5, 97.5])],
+        delta_rmse_ci95=[round(float(x), 3) for x in np.percentile(b_dm6, [2.5, 97.5])],
+    )
+
+pet_corrs["robustness_checks"] = dict(
+    timepoint_and_per_circuit=pet_time_pc,
+    maternal_hb_ic_fraction_sweep=pet_frac_sweep,
+    embryo_bootstrap_95ci_B500=pet_boot,
+)
 
 # 2k. Independent Crombach/Jaeger dm_hkgn53_sss check
 txt_dm = open(os.path.join(HERE, "dm_hkgn53_sss")).read()

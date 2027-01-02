@@ -10,7 +10,7 @@ Usage:
 
 Inputs (all present in this directory):
   - gap_circuit.c                 (compiled automatically into libgapcircuit.so)
-  - empirical_data_compact.npz    (90-bin arrays from Nikolic et al. 2024 PNAS & Petkova et al. 2019 Cell)
+  - empirical_data_compact.npz    (Nikolic et al. 2024 PNAS 90-bin arrays & Petkova et al. 2019 Cell mutant-only/WT arrays via extract_petkova.py)
   - figr_fly_xntg.txt             (Manu Lab FlyEx 58-nucleus x 9-timepoint x 7-gene dataset)
   - manu23_circuits.json          (All 23 published Manu et al. 2009 Table S3 circuits)
   - manu23_polished.json          (23 sign-preserving FlyEx-polished circuits, median RMS = 9.12)

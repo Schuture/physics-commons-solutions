@@ -12,11 +12,14 @@ for Points 1 & 2 of PC-001156:
      B_e(x_s) = A_e exp(-x_s L_e / lam_e) + eps_e fitted to individual empirical Bcd
      profiles (N=2000 across all 4 factorial cells on ScR1b_007), testing whether
      Point 2 variability conclusions hold under an independent nonlinear Bcd generator.
+  4. Petkova (2019) mutant-only RMSE spatial decomposition (mid-trunk [0.35, 0.74] vs.
+     posterior [0.75, 0.92]) and causal 3-parameter swap ablation reverting
+     (E_cad[Gt], E_tll[Gt], T[Hb<-Gt]) in Scaled_R1b back to matched POL23 values.
 
 Output:
   - robustness_summary.json
 """
-import ctypes, json, os, subprocess, time
+import copy, ctypes, json, os, subprocess, time
 import numpy as np
 from scipy.special import digamma, ndtri
 from scipy.spatial import cKDTree
@@ -333,11 +336,71 @@ for tag, jm, Mm in [("BcdOnly_NoCross", False, M_diag), ("JointMat_NoCross", Tru
     param_bcd_2x2[tag] = dict(cop=cop, **stat)
     print(f"  {tag:18s}: Cop tot={cop['tot']:.4f} (M={cop['mean']:.4f}, V={cop['var']:.4f} [marg={cop['var_marg']:.4f}, corr={cop['var_corr']:.4f}]) | rms|S|={stat['rms_S']:.4f} bdry_SD={stat['bdry_SD_pct']:.2f}%")
 
+# =====================================================================
+# 4. PETKOVA MUTANT-ONLY SPATIAL RMSE DECOMPOSITION & CAUSAL 3-PARAM SWAP
+# =====================================================================
+print("\n=== 4. PETKOVA MUTANT-ONLY SPATIAL RMSE & CAUSAL SWAP (E_cad[Gt], E_tll[Gt], T[Hb<-Gt]) ===")
+cad_u_g = np.repeat(np.max(G58["cad_g"], 1, keepdims=True), 58, 1)
+cad_u_m = np.repeat(np.max(G58["cad_m"], 1, keepdims=True), 58, 1)
+mhb_u = np.full(58, G58["V0"][0, 0])
+PAT_MUTS = ["etsl", "osk", "bcdE1", "bcd_tsl", "bcd_osk", "bcd_only"]
+
+def _solve_mut(c, mn):
+    R, T, mb, Ec, Et, h, D, lam = gp(c)
+    V0m = G58["V0"].copy(); bm = G58["bcd"].copy()
+    cgm = G58["cad_g"].copy(); cmm = G58["cad_m"].copy()
+    tgm = G58["tll_g"].copy(); tmm = G58["tll_m"].copy()
+    if mn == "etsl": tgm[:] = 0; tmm[:] = 0
+    elif mn == "osk": V0m[0] = mhb_u
+    elif mn == "bcdE1": bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; V0m[0] *= 0.5
+    elif mn == "bcd_tsl": bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; tgm[:] = 0; tmm[:] = 0; V0m[0] *= 0.5
+    elif mn == "bcd_osk": bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; V0m[0] = mhb_u * 0.5
+    elif mn == "bcd_only": tgm[:] = 0; tmm[:] = 0; V0m[0] *= 0.5
+    V_out = np.empty((9, 4, 58))
+    lib.integrate_nonlinear(58, ns, dt, 1.0, dp(R), dp(T), dp(M_full), dp(mb), dp(Ec), dp(Et), dp(h), dp(D), dp(lam),
+        dp(V0m), dp(bm), dp(cgm), dp(cmm), dp(tgm), dp(tmm), NULL_DP, NULL_DP, 9, ss.ctypes.data_as(c_ip), dp(V_out), NULL_DP, NULL_DP)
+    return V_out.transpose(1, 0, 2)[:, -1]
+
+def _eval_fam_pet(fam):
+    Vw = np.median([_solve_mut(c, "wt") for c in fam.values()], 0)
+    wmin, wmax = Vw.min(1, keepdims=True), Vw.max(1, keepdims=True)
+    return {mn: (np.median([_solve_mut(c, mn) for c in fam.values()], 0) - wmin) / (wmax - wmin) for mn in PAT_MUTS}
+
+sc_swap = {}
+for cid, c in scR1b.items():
+    cs = copy.deepcopy(c); cp = pol23[cid]
+    cs["E_cad"][2] = cp["E_cad"][2]; cs["E_tll"][2] = cp["E_tll"][2]; cs["T"][0][2] = cp["T"][0][2]
+    sc_swap[cid] = cs
+
+pred_pol, pred_sc, pred_sw = _eval_fam_pet(pol23), _eval_fam_pet(scR1b), _eval_fam_pet(sc_swap)
+m_mid = xs_58 < 0.75; m_pos = xs_58 >= 0.75
+pet_causal = {}
+for mn in PAT_MUTS:
+    e = emp[f"pet_{mn}_norm"].astype(float)
+    rm_full_pol = [round(float(np.sqrt(np.mean((e[g] - pred_pol[mn][g]) ** 2))), 3) for g in range(4)]
+    rm_full_sc  = [round(float(np.sqrt(np.mean((e[g] - pred_sc[mn][g]) ** 2))), 3) for g in range(4)]
+    rm_full_sw  = [round(float(np.sqrt(np.mean((e[g] - pred_sw[mn][g]) ** 2))), 3) for g in range(4)]
+    rm_mid_pol  = [round(float(np.sqrt(np.mean((e[g, m_mid] - pred_pol[mn][g, m_mid]) ** 2))), 3) for g in range(4)]
+    rm_mid_sc   = [round(float(np.sqrt(np.mean((e[g, m_mid] - pred_sc[mn][g, m_mid]) ** 2))), 3) for g in range(4)]
+    rm_pos_pol  = [round(float(np.sqrt(np.mean((e[g, m_pos] - pred_pol[mn][g, m_pos]) ** 2))), 3) for g in range(4)]
+    rm_pos_sc   = [round(float(np.sqrt(np.mean((e[g, m_pos] - pred_sc[mn][g, m_pos]) ** 2))), 3) for g in range(4)]
+    pet_causal[mn] = dict(
+        full_rmse=dict(POL23=rm_full_pol, POL23_mean=round(float(np.mean(rm_full_pol)), 3),
+                       Scaled_R1b=rm_full_sc, Scaled_R1b_mean=round(float(np.mean(rm_full_sc)), 3),
+                       Scaled_R1b_3param_swap=rm_full_sw, Scaled_R1b_3param_swap_mean=round(float(np.mean(rm_full_sw)), 3)),
+        mid_trunk_035_074=dict(POL23_Hb=rm_mid_pol[0], POL23_mean=round(float(np.mean(rm_mid_pol)), 3),
+                               Scaled_R1b_Hb=rm_mid_sc[0], Scaled_R1b_mean=round(float(np.mean(rm_mid_sc)), 3)),
+        posterior_075_092=dict(POL23_Hb=rm_pos_pol[0], POL23_mean=round(float(np.mean(rm_pos_pol)), 3),
+                               Scaled_R1b_Hb=rm_pos_sc[0], Scaled_R1b_mean=round(float(np.mean(rm_pos_sc)), 3)),
+    )
+    print(f"  {mn:9s}: Hb RMSE POL23={rm_full_pol[0]:.3f} | ScR1b={rm_full_sc[0]:.3f} (mid={rm_mid_sc[0]:.3f}, post={rm_pos_sc[0]:.3f}) -> 3p-swap={rm_full_sw[0]:.3f} | mean={np.mean(rm_full_sc):.3f}->{np.mean(rm_full_sw):.3f}")
+
 out = dict(
     point1_mzero_and_per_gene=p1_robust,
     point2_noise_sweep_fresh_N2000=noise_sweep,
     point2_fresh_bin_convergence_N2000=bin_conv_fresh,
     point2_parametric_exp_fresh_bcd_N2000=param_bcd_2x2,
+    petkova_spatial_and_causal_3param_swap=pet_causal,
     elapsed_sec=round(time.time() - t0, 2),
 )
 json.dump(out, open(os.path.join(HERE, "robustness_summary.json"), "w"), indent=2)

@@ -1,0 +1,408 @@
+{
+  "source": "Petkova et al. (2019), Cell 176(4):844-855 (PMC6526179); raw .mat files from juliettelavoie/gapgenes_autoencoder DataPetkova/Data/Gap",
+  "grid_xs": [
+    0.35,
+    0.92,
+    58
+  ],
+  "genes": [
+    "Hb",
+    "Kr",
+    "Gt",
+    "Kni"
+  ],
+  "normalization": "Per-slide simultaneous WT (genotype==1) mean min/max on [0.10, 0.90] EL",
+  "cohorts": {
+    "wt": {
+      "file": "gap_data_raw_dorsal_wt.mat",
+      "sha256": "eb5f79c5a834660a285dfb70308c8b0c96f4783b9f904645455143b9fd39a6cc",
+      "description": "Oregon-R wild type",
+      "N_total_file": 102,
+      "N_wt": 102,
+      "N_mut": 0,
+      "N_wt_40_44": 38,
+      "age_wt_min_max": [
+        38.18,
+        48.47
+      ],
+      "Hb_x035_wt_raw": 1360.84,
+      "max_wt_raw": [
+        1404.85,
+        851.61,
+        1116.24,
+        1101.58
+      ]
+    },
+    "etsl": {
+      "file": "gap_data_raw_dorsal_wt_etsl.mat",
+      "sha256": "c9b415614447dc9ef12c59d4469e60980d0761ed01e5fb15ff7caf1cdb762631",
+      "description": "tsl4 (terminal loss)",
+      "N_total_file": 77,
+      "N_mut": 40,
+      "N_wt_slide": 37,
+      "N_mut_40_44": 24,
+      "N_wt_slide_40_44": 11,
+      "age_mut_min_max": [
+        39.36,
+        48.58
+      ],
+      "age_wt_slide_min_max": [
+        38.88,
+        48.63
+      ],
+      "Hb_x035_mut_raw": 1359.87,
+      "Hb_x035_slidewt_raw": 1387.38,
+      "mut_norm_min": [
+        -0.006,
+        -0.016,
+        0.0,
+        0.018
+      ],
+      "mut_norm_max": [
+        1.03,
+        1.196,
+        0.975,
+        1.204
+      ],
+      "mut_norm_std": [
+        0.368,
+        0.402,
+        0.31,
+        0.38
+      ],
+      "corr_mut_vs_slidewt": [
+        0.9749,
+        0.9764,
+        0.5481,
+        0.7995
+      ],
+      "mean_corr_mut_vs_slidewt": 0.8247,
+      "corr_mut_vs_mainwt": [
+        0.9783,
+        0.9677,
+        0.5533,
+        0.7905
+      ],
+      "mean_corr_mut_vs_mainwt": 0.8224,
+      "mean_corr_slidewt_vs_mainwt": 0.9985
+    },
+    "osk": {
+      "file": "gap_data_raw_dorsal_wt_osk.mat",
+      "sha256": "f80ee6e664a80cc3f8e457d4a572eb315f5ac1b98ef6ce278d251aa1e07897ba",
+      "description": "osk166 (posterior/Nanos loss)",
+      "N_total_file": 71,
+      "N_mut": 28,
+      "N_wt_slide": 43,
+      "N_mut_40_44": 12,
+      "N_wt_slide_40_44": 15,
+      "age_mut_min_max": [
+        39.27,
+        48.98
+      ],
+      "age_wt_slide_min_max": [
+        38.24,
+        48.69
+      ],
+      "Hb_x035_mut_raw": 1479.59,
+      "Hb_x035_slidewt_raw": 1091.59,
+      "mut_norm_min": [
+        0.028,
+        -0.016,
+        -0.018,
+        -0.004
+      ],
+      "mut_norm_max": [
+        1.356,
+        0.632,
+        0.784,
+        0.03
+      ],
+      "mut_norm_std": [
+        0.483,
+        0.224,
+        0.244,
+        0.008
+      ],
+      "corr_mut_vs_slidewt": [
+        0.9421,
+        0.563,
+        0.7162,
+        -0.1376
+      ],
+      "mean_corr_mut_vs_slidewt": 0.5209,
+      "corr_mut_vs_mainwt": [
+        0.9642,
+        0.6327,
+        0.7266,
+        -0.1482
+      ],
+      "mean_corr_mut_vs_mainwt": 0.5438,
+      "mean_corr_slidewt_vs_mainwt": 0.9912
+    },
+    "bcdE1": {
+      "file": "gap_data_raw_dorsal_wt_bcdE1.mat",
+      "sha256": "7307e170ac059001471036bcdab261a1fcfa6d5249c2a5077e3b22ed8fe99016",
+      "description": "bcdE1 (anterior Bcd null)",
+      "N_total_file": 49,
+      "N_mut": 20,
+      "N_wt_slide": 29,
+      "N_mut_40_44": 10,
+      "N_wt_slide_40_44": 11,
+      "age_mut_min_max": [
+        38.88,
+        48.42
+      ],
+      "age_wt_slide_min_max": [
+        38.27,
+        46.28
+      ],
+      "Hb_x035_mut_raw": 173.19,
+      "Hb_x035_slidewt_raw": 1653.17,
+      "mut_norm_min": [
+        -0.011,
+        -0.035,
+        -0.016,
+        -0.014
+      ],
+      "mut_norm_max": [
+        0.44,
+        0.261,
+        0.542,
+        0.534
+      ],
+      "mut_norm_std": [
+        0.156,
+        0.092,
+        0.186,
+        0.188
+      ],
+      "corr_mut_vs_slidewt": [
+        -0.2963,
+        -0.0076,
+        -0.3024,
+        -0.1992
+      ],
+      "mean_corr_mut_vs_slidewt": -0.2014,
+      "corr_mut_vs_mainwt": [
+        -0.3654,
+        -0.0314,
+        -0.3265,
+        -0.2149
+      ],
+      "mean_corr_mut_vs_mainwt": -0.2346,
+      "mean_corr_slidewt_vs_mainwt": 0.997
+    },
+    "bcd_tsl": {
+      "file": "gap_data_raw_dorsal_wt_bcd_tsl.mat",
+      "sha256": "52e507dfedeb90d44a35d2c55ea9e9e1c0877f35be8f38fa84068a509c7c7050",
+      "description": "bcdE1 etsl1 (Bcd + terminal null)",
+      "N_total_file": 55,
+      "N_mut": 31,
+      "N_wt_slide": 24,
+      "N_mut_40_44": 10,
+      "N_wt_slide_40_44": 9,
+      "age_mut_min_max": [
+        38.3,
+        48.5
+      ],
+      "age_wt_slide_min_max": [
+        38.28,
+        48.73
+      ],
+      "Hb_x035_mut_raw": 244.77,
+      "Hb_x035_slidewt_raw": 1811.99,
+      "mut_norm_min": [
+        -0.0,
+        -0.033,
+        0.0,
+        0.01
+      ],
+      "mut_norm_max": [
+        0.173,
+        0.721,
+        0.651,
+        0.611
+      ],
+      "mut_norm_std": [
+        0.062,
+        0.231,
+        0.243,
+        0.186
+      ],
+      "corr_mut_vs_slidewt": [
+        -0.1699,
+        -0.0005,
+        -0.1267,
+        0.183
+      ],
+      "mean_corr_mut_vs_slidewt": -0.0285,
+      "corr_mut_vs_mainwt": [
+        -0.3018,
+        -0.0201,
+        -0.1268,
+        0.1625
+      ],
+      "mean_corr_mut_vs_mainwt": -0.0716,
+      "mean_corr_slidewt_vs_mainwt": 0.9922
+    },
+    "bcd_osk": {
+      "file": "gap_data_raw_dorsal_wt_bcd_osk.mat",
+      "sha256": "77af94ef47523f5818012139d05c00d51058328213fab6d045b73ae5ea0b7c7f",
+      "description": "bcdE2 osk166 (Bcd + posterior null)",
+      "N_total_file": 47,
+      "N_mut": 15,
+      "N_wt_slide": 32,
+      "N_mut_40_44": 4,
+      "N_wt_slide_40_44": 16,
+      "age_mut_min_max": [
+        38.15,
+        47.77
+      ],
+      "age_wt_slide_min_max": [
+        38.27,
+        48.06
+      ],
+      "Hb_x035_mut_raw": 261.87,
+      "Hb_x035_slidewt_raw": 1441.12,
+      "mut_norm_min": [
+        0.05,
+        0.007,
+        -0.002,
+        0.012
+      ],
+      "mut_norm_max": [
+        0.492,
+        0.507,
+        0.186,
+        0.037
+      ],
+      "mut_norm_std": [
+        0.152,
+        0.204,
+        0.05,
+        0.008
+      ],
+      "corr_mut_vs_slidewt": [
+        -0.1252,
+        0.7177,
+        0.3039,
+        0.4102
+      ],
+      "mean_corr_mut_vs_slidewt": 0.3266,
+      "corr_mut_vs_mainwt": [
+        -0.2066,
+        0.6651,
+        0.2155,
+        0.3947
+      ],
+      "mean_corr_mut_vs_mainwt": 0.2672,
+      "mean_corr_slidewt_vs_mainwt": 0.995
+    },
+    "bcd_only": {
+      "file": "gap_data_raw_dorsal_wt_bcd_only_germline_clones.mat",
+      "sha256": "6dd1c0c6e0456f09df5bdababb05a04d7635783370ec545dd274587085fce58d",
+      "description": "hbFB nosBN tsl4 germline clones (Bcd-only; lacks maternal hb, nos, tsl)",
+      "N_total_file": 44,
+      "N_mut": 19,
+      "N_wt_slide": 25,
+      "N_mut_40_44": 10,
+      "N_wt_slide_40_44": 8,
+      "age_mut_min_max": [
+        38.19,
+        49.02
+      ],
+      "age_wt_slide_min_max": [
+        38.17,
+        47.58
+      ],
+      "Hb_x035_mut_raw": 890.82,
+      "Hb_x035_slidewt_raw": 1275.75,
+      "mut_norm_min": [
+        -0.002,
+        -0.027,
+        0.007,
+        0.063
+      ],
+      "mut_norm_max": [
+        0.652,
+        1.249,
+        0.733,
+        1.08
+      ],
+      "mut_norm_std": [
+        0.202,
+        0.429,
+        0.292,
+        0.324
+      ],
+      "corr_mut_vs_slidewt": [
+        0.8375,
+        0.7237,
+        0.1856,
+        0.896
+      ],
+      "mean_corr_mut_vs_slidewt": 0.6607,
+      "corr_mut_vs_mainwt": [
+        0.8655,
+        0.6481,
+        0.1524,
+        0.882
+      ],
+      "mean_corr_mut_vs_mainwt": 0.637,
+      "mean_corr_slidewt_vs_mainwt": 0.987
+    },
+    "bcd_nos_tsl": {
+      "file": "gap_data_raw_dorsal_wt_bcd_nos_tsl.mat",
+      "sha256": "4fdbaeab89c20feec5679c75a72c27d0adc3028262a3cd8cf4d6f7111c4158d3",
+      "description": "bcdE1 nosBN etsl1 (triple maternal null control)",
+      "N_total_file": 31,
+      "N_mut": 16,
+      "N_wt_slide": 15,
+      "N_mut_40_44": 8,
+      "N_wt_slide_40_44": 4,
+      "age_mut_min_max": [
+        39.72,
+        48.54
+      ],
+      "age_wt_slide_min_max": [
+        38.2,
+        48.15
+      ],
+      "Hb_x035_mut_raw": 216.54,
+      "Hb_x035_slidewt_raw": 1765.03,
+      "mut_norm_min": [
+        0.024,
+        0.735,
+        -0.001,
+        0.012
+      ],
+      "mut_norm_max": [
+        0.081,
+        0.914,
+        0.002,
+        0.047
+      ],
+      "mut_norm_std": [
+        0.015,
+        0.041,
+        0.001,
+        0.008
+      ],
+      "corr_mut_vs_slidewt": [
+        0.2653,
+        -0.5469,
+        0.3159,
+        -0.3538
+      ],
+      "mean_corr_mut_vs_slidewt": -0.0799,
+      "corr_mut_vs_mainwt": [
+        0.4036,
+        -0.5379,
+        0.3106,
+        -0.3203
+      ],
+      "mean_corr_mut_vs_mainwt": -0.036,
+      "mean_corr_slidewt_vs_mainwt": 0.9915
+    }
+  }
+}

@@ -78,7 +78,9 @@ HELDOUT_5  = ["011", "026", "051", "065", "083"]
 def load_data():
     emp = np.load(os.path.join(HERE, "empirical_data_compact.npz"))
     L_bcd = emp["L_bcd"].astype(float); P_bcd = emp["P_bcd"].astype(float); xs_bcd = emp["xs_bcd"].astype(float)
-    pet_data = {mn: emp[f"pet_{mn}"].astype(float) for mn in ["wt", "etsl", "osk", "bcdE1", "bcd_tsl", "bcd_osk", "bcd_only"]}
+    pet_keys = ["wt", "etsl", "osk", "bcdE1", "bcd_tsl", "bcd_osk", "bcd_only", "bcd_nos_tsl"]
+    pet_data = {mn: emp[f"pet_{mn}_norm"].astype(float) for mn in pet_keys}
+    pet_N = {mn: int(emp[f"pet_N_{mn}"]) for mn in pet_keys}
     lines_d = [l.strip() for l in open(os.path.join(HERE, "figr_fly_xntg.txt")) if l.strip()]
     A_fly = np.array([float(x) for l in lines_d[4:] for x in l.split()]).reshape(7, 9, 58)
     tt_fly = np.array([0.00, 3.125, 9.375, 15.625, 21.875, 28.125, 34.375, 40.625, 46.875])
@@ -118,6 +120,7 @@ def load_data():
         S0_p=np.ascontiguousarray(np.vstack([d_warp(V0[0], "post"), np.zeros((3, 58))])),
         Z0=np.zeros((4, 58)),
         pet_data=pet_data,
+        pet_N=pet_N,
     )
 
 M_full = np.ones((4, 4), np.float64)
@@ -260,29 +263,57 @@ def eval_petkova_ensemble(circuits_dict, D):
     cad_u_g = np.repeat(np.max(D["cg"], 1, keepdims=True), 58, 1)
     cad_u_m = np.repeat(np.max(D["cm"], 1, keepdims=True), 58, 1)
     mhb_u = np.full(58, D["V0"][0, 0])
-    res_p = {}
-    for mn in ["wt", "etsl", "osk", "bcdE1", "bcd_tsl", "bcd_osk", "bcd_only"]:
-        pet_arr = D["pet_data"][mn]
+    pat_muts = ["etsl", "osk", "bcdE1", "bcd_tsl", "bcd_osk", "bcd_only"]
+
+    def run_mn(mn, bcd_only_mode="germline_half_wt", zero_zyg_ic=False):
         Vs = []
         for cid, c in sorted(circuits_dict.items()):
             R, T, mb, Ec, Et, h, Df, lam = unpack40(pack40(c))
             V0m = D["V0"].copy(); bm = D["bcd"].copy()
             cgm = D["cg"].copy(); cmm = D["cm"].copy(); tgm = D["tg"].copy(); tmm = D["tm"].copy()
+            if zero_zyg_ic and mn != "wt": V0m[1:] = 0.0
             if mn == "etsl": tgm[:] = 0; tmm[:] = 0
             elif mn == "osk": V0m[0] = mhb_u
             elif mn == "bcdE1": bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; V0m[0] *= 0.5
             elif mn == "bcd_tsl": bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; tgm[:] = 0; tmm[:] = 0; V0m[0] *= 0.5
             elif mn == "bcd_osk": bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; V0m[0] = mhb_u * 0.5
-            elif mn == "bcd_only": tgm[:] = 0; tmm[:] = 0; V0m[0] = mhb_u
+            elif mn == "bcd_only":
+                tgm[:] = 0; tmm[:] = 0
+                V0m[0] = (V0m[0] * 0.5) if bcd_only_mode == "germline_half_wt" else mhb_u
+            elif mn == "bcd_nos_tsl":
+                bm[:] = 0; cgm[:] = cad_u_g; cmm[:] = cad_u_m; tgm[:] = 0; tmm[:] = 0; V0m[0] = mhb_u * 0.5
             V_out = np.empty((9, 4, 58))
             lib.integrate_nonlinear(58, D["ns"], D["dt"], 1.0, dp(R), dp(T), dp(M_full), dp(mb), dp(Ec), dp(Et), dp(h), dp(Df), dp(lam),
                 dp(V0m), dp(bm), dp(cgm), dp(cmm), dp(tgm), dp(tmm), NULL_DP, NULL_DP, 9, D["ss"].ctypes.data_as(c_ip), dp(V_out), NULL_DP, NULL_DP)
             Vs.append(V_out.transpose(1, 0, 2)[:, -1])
-        Vm = np.median(Vs, 0)
-        rs = [round(float(np.corrcoef(pet_arr[g], Vm[g])[0, 1]), 3) for g in range(4)]
-        res_p[mn] = dict(r=rs, mean_r=round(float(np.mean(rs)), 3))
-    res_p["overall_mean_r"] = round(float(np.mean([v["mean_r"] for k, v in res_p.items() if k != "overall_mean_r"])), 3)
-    return res_p
+        return np.median(Vs, 0)
+
+    Vw = run_mn("wt")
+    wmin = Vw.min(axis=1, keepdims=True); wmax = Vw.max(axis=1, keepdims=True)
+    norm_p = lambda V: (V - wmin) / (wmax - wmin)
+
+    def score(mn, Vn):
+        emp_n = D["pet_data"][mn]
+        rs = [round(float(np.corrcoef(emp_n[g], Vn[g])[0, 1]), 3) if (np.std(Vn[g]) > 1e-6 and np.std(emp_n[g]) > 1e-6) else None for g in range(4)]
+        rmses = [round(float(np.sqrt(np.mean((emp_n[g] - Vn[g]) ** 2))), 3) for g in range(4)]
+        valid = [r for r in rs if r is not None]
+        return dict(N=D["pet_N"][mn], r=rs, mean_r=round(float(np.mean(valid)), 3) if valid else None, rmse=rmses, mean_rmse=round(float(np.mean(rmses)), 3))
+
+    wt_res = score("wt", norm_p(Vw))
+    muts = {mn: score(mn, norm_p(run_mn(mn, "germline_half_wt", False))) for mn in pat_muts}
+    bo_orig = score("bcd_only", norm_p(run_mn("bcd_only", "orig_mhb_u", False)))
+    tri_wt = score("bcd_nos_tsl", norm_p(run_mn("bcd_nos_tsl", zero_zyg_ic=False)))
+    tri_z  = score("bcd_nos_tsl", norm_p(run_mn("bcd_nos_tsl", zero_zyg_ic=True)))
+    return dict(
+        wt_separate=wt_res,
+        mutants_6=muts,
+        mut6_mean_r=round(float(np.mean([muts[m]["mean_r"] for m in pat_muts])), 3),
+        mut6_mean_rmse=round(float(np.mean([muts[m]["mean_rmse"] for m in pat_muts])), 3),
+        mut6_orig_bcd_only_mean_r=round(float(np.mean([muts[m]["mean_r"] for m in pat_muts[:-1]] + [bo_orig["mean_r"]])), 3),
+        mut6_orig_bcd_only_mean_rmse=round(float(np.mean([muts[m]["mean_rmse"] for m in pat_muts[:-1]] + [bo_orig["mean_rmse"]])), 3),
+        triple_null_bcd_nos_tsl_rmse_wtIC=tri_wt["mean_rmse"],
+        triple_null_bcd_nos_tsl_rmse_zeroIC=tri_z["mean_rmse"],
+    )
 
 def fit_ff_null(c_init, D, self_only=False, max_nfev=100):
     V_out = np.empty((9, 4, 58))
@@ -368,10 +399,18 @@ def main():
         m_raw2sc011["stage1_polish_rms"] = round(c_pol011["rms"], 4)
         print(f"  [Two-stage raw->pol->R1b 011] pol_rms={m_raw2sc011['stage1_polish_rms']:.2f} -> WT={m_raw2sc011['wt_rms']:.2f} FULL={m_raw2sc011['rms_s_full']:.1f} atten={m_raw2sc011['cross_atten_pct']:+.1f}%")
 
-        # 3c. Out-of-sample Petkova (2019) mutant generalization on refitted selected & held-out 5-circuit ensembles
+        # 3c. Petkova (2019) mutant-only comparison (with WT separate) on POL23, shipped, refit selected-5, & held-out-5
+        pet_pol = eval_petkova_ensemble(pol23, D)
+        pet_ship = eval_petkova_ensemble(orig_r1b, D)
         pet_sel = eval_petkova_ensemble(sel_circuits, D)
         pet_held = eval_petkova_ensemble(held_circuits, D)
-        print(f"  [Petkova OOS 7-mutant mean r] refit selected-5={pet_sel['overall_mean_r']:.3f}, held-out-5={pet_held['overall_mean_r']:.3f} (vs POL23=0.635, shipped Scaled_R1b=0.712)")
+        print(
+            f"  [Petkova mutant-only 6-mut] "
+            f"POL23 r={pet_pol['mut6_mean_r']:.3f}/RMSE={pet_pol['mut6_mean_rmse']:.3f} (WT r={pet_pol['wt_separate']['mean_r']:.3f}), "
+            f"shipped R1b r={pet_ship['mut6_mean_r']:.3f}/RMSE={pet_ship['mut6_mean_rmse']:.3f} (WT r={pet_ship['wt_separate']['mean_r']:.3f}), "
+            f"refit sel-5 r={pet_sel['mut6_mean_r']:.3f}/RMSE={pet_sel['mut6_mean_rmse']:.3f}, "
+            f"held-out-5 r={pet_held['mut6_mean_r']:.3f}/RMSE={pet_held['mut6_mean_rmse']:.3f}"
+        )
 
         # 4. Verify R3b on 007 and both feedforward nulls
         c_r3b007, _ = fit_scaled_one("007", pol23["007"], D, "R3b", w_scale=args.w_scale, max_nfev=nfev)
@@ -393,8 +432,10 @@ def main():
             heldout_5_R1b=held_metrics,
             heldout_5_medians=med_summary(held_metrics),
             two_stage_raw_to_R1b_011=m_raw2sc011,
-            petkova_oos_refit_selected_5=pet_sel,
-            petkova_oos_refit_heldout_5=pet_held,
+            petkova_mutant_only_pol23=pet_pol,
+            petkova_mutant_only_shipped_R1b=pet_ship,
+            petkova_mutant_only_refit_selected_5=pet_sel,
+            petkova_mutant_only_refit_heldout_5=pet_held,
             r3b_007=m_r3b,
             ff_nulls=dict(FF_no_gap_T0_rms_T1_T8=round(c_ff0["rms"], 2), FF_self_only_Tdiag_rms_T1_T8=round(c_ffd["rms"], 2)),
             elapsed_sec=round(time.time() - t0, 2),
