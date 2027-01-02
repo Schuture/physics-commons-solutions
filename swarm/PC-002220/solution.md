@@ -65,6 +65,8 @@ The global sampling coordinate meets its first milestone in 2/9 of the held isol
 
 The joint label is also imperfectly specific in liquid. It marks 7/270 sites on the held Ih inserts in mW and 5/270 in ML-mW. Both Ic sets give 0/270. Thus even an individual positive label on a surface need not identify a site of the inserted phase.
 
+Decomposing the held ice-0 sites by graph depth from the non-target boundary explains why recall collapses at small sizes and in thin caps ([depth table](data/tables/seed_depth.csv)). At interior sites at least two 3.5 Å bonds inside the target (where ~15.8–16.0 of the 16 nearest neighbors belong to the insert), the joint test recovers 9/11 sites in 80-site mW inserts, 7/10 in 80-site ML-mW inserts, and 4/5 (mW) and 2/3 (ML-mW) across the 20–40-site inserts. However, only 5/270 (mW) and 3/270 (ML-mW) sites in the 20–40-site balls — and 0/270 and 1/270 in the 20–40-site caps — lie at that interior depth; over 80% sit directly on the boundary, where liquid neighbors disrupt both the 4-NN ring multiset and the 16-NN orientational average. Simply loosening the orientational thresholds does not fix this ([threshold sweep](data/tables/seed_threshold_sweep.csv)): lowering the dot-product and connection cutoffs to $S_{ij}>0.65$ and 10 neighbors raises held 20–40-site ice-0 recall only to 50/270 in mW (4/9 inserts with $c_0\ge4$) and 33/270 in ML-mW (2/9), while pushing plain-bath $Q_{\max}$ to 22.7 and 14.7 (47 and 33 false joint hits in three baths) and held Ih false positives to 18/270 and 10/270.
+
 Some released inserts lost more than 4% of their original bonds. Restricting the isolated ice-0 check to inserts retaining at least 96% leaves 7/9 mW inserts (0/200 joint hits) and 5/9 ML-mW inserts (0/150 hits). The held inserts give the cleanest evidence of missed sites. The released values measure label persistence on tracked molecules, with no independent assignment of their final phase.
 
 ![Original site tests versus inserted size and phase](figures/fig1_validation_and_liquid_bg.png)
@@ -82,9 +84,9 @@ The archive has up to the first 40 successful configurations per retained stage.
 | mW, 200 K | S3–S6 | 160 | 25 | 29 | 2 | 1 | 0 |
 | ML-mW, 206 K | S4–S8 | 182 | 70 | 74 | 1 | 0 | 0 |
 
-The single $c_0=4$ row is mW `s6_17.xyz`, with $X=5$, $Q=30$ and $C=16$. In that case all five joint labels in the box are in the largest orientational component, so the connected group also lies inside it. The [stage table](data/tables/snapshots.csv) separates counts and ancestry coverage. Eight final mW and two final ML-mW snapshots lack a matching successful-trial row in the truncated stage logs. They are counted as snapshots and have unknown roots.
+The single $c_0=4$ row is mW `s6_17.xyz`, with $X=5$, $Q=30$ and $C=16$. In that case all five joint labels in the box are in the largest orientational component, so the connected group also lies inside it (all five lie outside both the detected ice-I core and its first shell). Across all 952 replayed ML-mW segments, one failed S8 trial (`trial 108`, observation 15, $Q=24$) transiently reached $c_0=4$ even though $0/182$ archived snapshots did, illustrating how terminal snapshots can miss transient in-segment events. The [stage table](data/tables/snapshots.csv) separates counts and ancestry coverage. Eight final mW and two final ML-mW snapshots lack a matching successful-trial row in the truncated stage logs. They are counted as snapshots and have unknown roots.
 
-The [precision check](data/tables/crossing_match.csv) reproduces the last observation from the saved full-precision coordinates of 42 successful mW and 143 successful ML-mW segments. Of these endpoints, 12 and 69 have corresponding archived snapshots. All 18 recorded numerical fields match for each of these snapshots after writing coordinates to the original six significant figures. Rounding changes one field in each model. For mW `s3_36.xyz` the largest orientational component grows from 11 to 12 sites. For ML-mW `s6_9.xyz` the count passing the exact-ring and tetrahedrality test (`n_I0_qt08`) changes from 127 to 128. We use the archived values in the snapshot inventory and full precision in the replay.
+The [precision check](data/tables/crossing_match.csv) reproduces the last observation from the saved full-precision coordinates of all 323 successful mW and 293 successful ML-mW segments. Of these endpoints, 152 and 180 have corresponding archived snapshots (every archived snapshot with a retained stage record). All 18 recorded numerical fields match for each of these 332 snapshots after writing coordinates to the original six significant figures. Rounding changes at least one field in three snapshots per model: in mW, `s3_36.xyz` (`n_Q12_max`: 11 → 12), `s6_8.xyz` (`n_I0_qt08`, `n_I0_4a`), and `s6_14.xyz` (`n_Q12_max`: 31 → 30); in ML-mW, `s4_37.xyz` (`n_I0_ring`, `n_I0_qt08`, `n_I0_4a`), `s6_9.xyz` (`n_I0_qt08`: 127 → 128), and `s8_18.xyz` (`n_Q12_max`: 26 → 22). We use the archived values in the snapshot inventory and full precision in the replay.
 
 Two further checks illustrate the dependence on the label.
 
@@ -111,40 +113,40 @@ To check the shell contrast on a known target, consider the 20-, 30- and 40-site
 
 ### Matched replay of archived trials
 
-The posted segment averages lack the simultaneous shell and outside counts needed to repair the ratios algebraically. We replayed a sample from the two primary runs with the original parent indices, RNG streams, integration settings and 0.5 ps observation spacing. We checked every retained trial field, including duration, outcome and structural maxima. [AUDIT.md](AUDIT.md) gives the information-loss example, sampling rule and verification procedure. Historical ratios were removed from all runs, including supplementary runs without a replay.
+The posted segment averages lack the simultaneous shell and outside counts needed to repair the ratios algebraically. We replayed a complete census of all retained segments from both primary runs with the original parent indices, RNG streams, integration settings and 0.5 ps observation spacing. We checked every retained trial field, including duration, outcome and structural maxima. [AUDIT.md](AUDIT.md) gives the information-loss example, replay design and verification procedure. Historical ratios were removed from all runs, including supplementary runs without a replay.
 
 We use observations with $5\le C<85$ and the geometric conditions above. We average frame ratios within each segment, then weight the included segments equally within a stage. The original pool of successes determines parent selection in both runs. We include success and failure segments. A root is a first crossing from which later segments descend.
 
-**mW.** We replayed all 78 retained segments belonging to the first 6 retained crossings in chronological order (root IDs 1, 2, 5, 7, 8, 9). These include 69 of the 525 eligible archived segments. The estimates describe only this group of early crossings. The S6 value comes from just one segment with 18 eligible frames. These data give no sampling-error estimate for the other roots.
+**mW.** We replayed all 546 retained segments across all 40 retained first crossings (root IDs 1 through 54), covering all 525/525 eligible archived segments (4,464 eligible frames).
 
-**ML-mW.** We replayed 201 segments and used 107/535 eligible segments for estimation. The sample covers all eligible archived trials at S1–S3. We sampled 20 trials at S4 and 10 per stage at S5–S8 by shuffling the eligible records within each stage and drawing without replacement. Ancestors replayed solely to reach a draw receive no weight.
+**ML-mW.** We replayed all 952 retained segments across all 22 retained first crossings (root IDs 0 through 21), covering all 535/535 eligible archived segments (3,880 eligible frames).
 
-Fractions show the number used over all eligible segments retained at that stage. We give one standard error only for random subsampling of the fixed list. It excludes variation from run to run, shared ancestry and uncertainty about the detector. Both final stages have truncated archives.
+Fractions show the number used over all eligible segments retained at that stage. Because every retained eligible trial is included, finite-list subsampling error is zero; this still excludes variation from run to run, shared ancestry and uncertainty about the detector. Both final stages have truncated archives.
 
 | Model | Stage | Used / eligible | Roots used | Frames | Mixed five-ring $E$ | Exact-ring $E$ |
 |---|---:|---:|---:|---:|---:|---:|
-| mW | 1 | 6/39 | 6 | 11 | 1.085 | 0.310 |
-| mW | 2 | 13/108 | 5 | 18 | 1.074 | 0.461 |
-| mW | 3 | 18/113 | 5 | 49 | 1.072 | 0.403 |
-| mW | 4 | 18/119 | 5 | 189 | 1.066 | 0.457 |
-| mW | 5 | 13/100 | 3 | 161 | 1.040 | 0.452 |
-| mW | 6 | 1/46 | 1 | 18 | 1.055 | 0.517 |
+| mW | 1 | 39/39 | 39 | 116 | 1.027 | 0.241 |
+| mW | 2 | 108/108 | 39 | 182 | 1.027 | 0.228 |
+| mW | 3 | 113/113 | 27 | 314 | 1.023 | 0.266 |
+| mW | 4 | 119/119 | 22 | 897 | 1.022 | 0.249 |
+| mW | 5 | 100/100 | 15 | 1390 | 1.029 | 0.233 |
+| mW | 6 | 46/46 | 9 | 1565 | 1.037 | 0.212 |
 | ML-mW | 1 | 5/5 | 5 | 6 | 0.944 | 1.416 |
 | ML-mW | 2 | 16/16 | 9 | 17 | 1.044 | 0.566 |
 | ML-mW | 3 | 26/26 | 7 | 36 | 1.046 | 0.763 |
-| ML-mW | 4 | 20/45 | 6 | 31 | 1.078 ± 0.022 | 0.741 |
-| ML-mW | 5 | 10/68 | 4 | 41 | 1.112 ± 0.022 | 0.431 |
-| ML-mW | 6 | 10/110 | 4 | 37 | 1.110 ± 0.018 | 0.482 |
-| ML-mW | 7 | 10/148 | 4 | 42 | 1.082 ± 0.026 | 0.611 |
-| ML-mW | 8 | 10/117 | 3 | 86 | 1.015 ± 0.044 | 0.505 |
+| ML-mW | 4 | 45/45 | 7 | 61 | 1.063 | 0.771 |
+| ML-mW | 5 | 68/68 | 5 | 188 | 1.080 | 0.575 |
+| ML-mW | 6 | 110/110 | 5 | 453 | 1.099 | 0.493 |
+| ML-mW | 7 | 148/148 | 5 | 1056 | 1.094 | 0.476 |
+| ML-mW | 8 | 117/117 | 4 | 2063 | 1.065 | 0.432 |
 
 For example, in ML-mW S1, trial 15, observation 1 (indices start at zero), 778 mixed sites split into 3 in the core, 9 in the shell and 766 outside. The ratio is $(9/11)/(766/984)=1.051$ for that observation. A high prevalence in the shell alone is unsurprising because the mixed mask already covers much of the outside.
 
-The original figure compared mW S5 and ML-mW S7. The revised segment means there are 1.040 and 1.082. Weighting all eligible frames equally instead gives 1.040 and 1.071. Of the included segments, 1/13 and 2/10 reached the next milestone, respectively. Pooling all shell and outside counts gives 1.039 and 1.067, respectively. [A standalone calculation](AUDIT.md#direct-check-of-the-two-corrected-comparisons) shows the integer counts for both comparisons. The samples need not be representative of successful paths.
+The original figure compared mW S5 and ML-mW S7. The full-census segment means there are 1.029 (100/100 trials) and 1.094 (148/148 trials). Weighting all eligible frames equally instead gives 1.031 and 1.107. Of the included segments, 49/100 and 30/148 reached the next milestone, respectively; separating successes from failures gives mixed five-ring trial means of 1.025 vs. 1.032 at mW S5 and 1.070 vs. 1.100 at ML-mW S7. Pooling all shell and outside counts gives 1.031 and 1.102, respectively. [A standalone calculation](AUDIT.md#direct-check-of-the-two-corrected-comparisons) shows the integer counts for both comparisons. Tracing complete ancestor-to-endpoint lineages to the final retained stage gives [32 mW S1–S6 lineages](data/tables/replay_lineages.csv) (8 roots; mean mixed five-ring $E=1.026$, range 0.948–1.099; exact-ring $E=0.226$; $c_0\ge4$ in 1/32) and 38 ML-mW S1–S8 lineages (4 roots; mean mixed five-ring $E=1.049$, range 0.971–1.163; exact-ring $E=0.358$; $c_0\ge4$ in 0/38). Even these traced lineages end before a verified ice-I product basin and remain subject to the detector limitations in Section 2.
 
-At ML-mW S7 the [nested samples](data/tables/sampling_sensitivity.csv) of 2, 4, 6, 8 and 10 trials give means of 1.148, 1.112, 1.099, 1.088 and 1.082. Each larger sample retains all earlier draws. The estimates illustrate sensitivity to the number of draws and do not constitute independent replications. This comparison provides no basis for the previous claim of strong enrichment. It cannot resolve modest differences from unity across trajectories. The [full table](data/tables/corrected_surface.csv) also includes equal-root means and pooled site counts. The [coverage table](data/tables/replay_coverage.csv) includes every retained stage. The [replay records](data/replay) give the underlying integer partitions.
+For comparison with smaller replays, at ML-mW S7 the [nested random subsamples](data/tables/sampling_sensitivity.csv) of 2, 4, 6, 8 and 10 trials give means of 1.148, 1.112, 1.099, 1.088 and 1.082, compared with the exact census mean of 1.094. This comparison provides no basis for the previous claim of strong enrichment. It cannot resolve modest differences from unity across trajectories. The [full table](data/tables/corrected_surface.csv) also includes equal-root means and pooled site counts. The [coverage table](data/tables/replay_coverage.csv) includes every retained stage. The [replay records](data/replay) give the underlying integer partitions.
 
-![Corrected mixed and exact ring shell ratios with finite-table sampling errors](figures/fig2_ffs_and_pathway_contrast.png)
+![Corrected mixed and exact ring shell ratios across all retained eligible archived trials](figures/fig2_ffs_and_pathway_contrast.png)
 
 ### Ring-only check on the archived configurations
 

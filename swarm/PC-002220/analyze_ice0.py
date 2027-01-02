@@ -458,7 +458,7 @@ def stage_surface(est, population, frames, motif, upper):
 def replay_summary():
     from replay import plan
     table, inventory, backgrounds = [], {}, []
-    coverage_rows, prefixes = [], []
+    coverage_rows, prefixes, lineages = [], [], []
     for model,m in SYSTEMS.items():
         folder = DATA/"replay"/m["prefix"]
         design = json.loads((folder/"design.json").read_text())
@@ -488,9 +488,10 @@ def replay_summary():
         check({r["stage"] for r in domain}==set(recovered), "incomplete stage coverage")
         # Reproduce smaller prefixes of the same shuffled lists. These are
         # overlapping samples from one archive, not additional MD runs.
-        if limit is None and design["depth"] is not None:
+        if limit is None and (design["depth"] is not None or model == "ML-mW"):
             lookup = {(r["stage"], r["trial"]):r for r in replay if r["selected"]}
-            depths = sorted(set(range(2,design["depth"]+1,2)) | {design["depth"]})
+            depths = (sorted(set(range(2,design["depth"]+1,2)) | {design["depth"]})
+                      if design["depth"] is not None else [2, 4, 6, 8, 10])
             for d in depths:
                 members = [lookup[key] for key,sel,_,_ in plan(model,d) if sel]
                 for stage_id,g in grouped(members,lambda r:r["stage"]).items():
@@ -523,6 +524,34 @@ def replay_summary():
             if limit is not None:
                 for motif in ("iso5","ring"):
                     table[-1][motif+"_design_se"] = None  # no random draw across roots
+        if limit is None and design["depth"] is None:
+            max_s = max(recovered)
+            succ_by_s = {s: [r for r in recovered[s] if r["succ"]] for s in recovered}
+            l_iso, l_ring, l_c0, l_pre, l_roots = [], [], [], [], set()
+            for end_row in succ_by_s[max_s]:
+                chain, cur = [], end_row
+                for s in range(max_s, 0, -1):
+                    chain.append(cur)
+                    if s > 1:
+                        cur = succ_by_s[s-1][cur["parent"]]
+                l_roots.add(end_row["root"])
+                l_c0.append(max(r["max_c0_q12"] for r in chain))
+                l_pre.append(max(r["max_c0_q12_pre"] for r in chain))
+                pf = [f for r in chain for f in by_trial[(r["stage"], r["trial"])]]
+                ei = [v for f in pf if (v := frame_E(f, "iso5", upper)) is not None]
+                er = [v for f in pf if (v := frame_E(f, "ring", upper)) is not None]
+                if ei:
+                    l_iso.append(mean(ei))
+                if er:
+                    l_ring.append(mean(er))
+            n_p = len(succ_by_s[max_s])
+            lineages.append(dict(
+                model=model, final_stage=max_s, paths=n_p, roots=len(l_roots),
+                c0_ge1=sum(x>=1 for x in l_c0), c0_ge2=sum(x>=2 for x in l_c0),
+                c0_ge4=sum(x>=4 for x in l_c0), c0_max=max(l_c0),
+                pre_c0_ge1=sum(x>=1 for x in l_pre),
+                iso5_E_mean=avg(l_iso), iso5_E_min=min(l_iso) if l_iso else None,
+                iso5_E_max=max(l_iso) if l_iso else None, ring_E_mean=avg(l_ring)))
         bg = read_csv(folder/"background.csv")
         for f in bg:
             frame_check(f)
@@ -542,6 +571,8 @@ def replay_summary():
                                     f_iso5=mean(f["iso5"]/f["N"] for f in group)))
         scope = ("All retained segments descending from the indicated early crossings only. "
                  "No extrapolation to other roots." if limit is not None else
+                 "Complete census of all retained archived segments (all eligible trials included)."
+                 if design["depth"] is None else
                  "All eligible retained S1 trials and simple random samples within later stages.")
         inventory[model] = dict(sampling=scope,
                                 archived_segments=len(old), replayed_segments=len(replay),
@@ -560,7 +591,9 @@ def replay_summary():
     save_csv("replay_coverage",coverage_rows)
     if prefixes:
         save_csv("sampling_sensitivity",prefixes)
-    return dict(coverage=inventory, by_stage=table)
+    if lineages:
+        save_csv("replay_lineages",lineages)
+    return dict(coverage=inventory, by_stage=table, lineages=lineages)
 
 
 def result(s):
@@ -586,6 +619,17 @@ def result(s):
                                  for k,g in ctrl.items()},
             coverage=s["replay"]["coverage"][model],
             corrected_stage_example={k:primary[model][k] for k in fields})
+    def _trial_note(model):
+        d = s["replay"]["coverage"][model]["design"]
+        row = primary[model]
+        if d.get("through_root") is not None:
+            return f"{row['sampled']} trials from early crossings"
+        if d.get("depth") is None:
+            return f"all {row['sampled']} eligible trials"
+        return f"{row['sampled']} sampled trials"
+    all_census = all(s["replay"]["coverage"][m]["design"].get("depth") is None and
+                     s["replay"]["coverage"][m]["design"].get("through_root") is None
+                     for m in SYSTEMS)
     return dict(
         title="Ice-0 labels in mW and ML-mW snapshots — the counts do not exclude small ice-0 nuclei",
         verdict="partial",
@@ -598,11 +642,12 @@ def result(s):
         systems=systems,
         correction=("One mixed five-ring mask is used in the core, shell and outside. The corrected ratio "
                     "compares the shell fraction with the fraction outside both core and shell. "
-                    "The earlier mixed-motif enrichment claim is withdrawn. In the replay sample the "
+                    "The earlier mixed-motif enrichment claim is withdrawn. In the "
+                    + ("full replay census" if all_census else "replay sample") + " the "
                     f"trial-mean ratios are {primary['mW']['iso5_E']:.3f} at mW S5 "
-                    f"({primary['mW']['sampled']} trials from early crossings) and "
+                    f"({_trial_note('mW')}) and "
                     f"{primary['ML-mW']['iso5_E']:.3f} at ML-mW S7 "
-                    f"({primary['ML-mW']['sampled']} sampled trials)."),
+                    f"({_trial_note('ML-mW')})."),
         shooting="The short-window outcomes concern a Q12 milestone. They do not establish the sign or size of an effect of ice 0 on freezing.",
         still_open=("The fraction of reactive paths reaching ice I that visit an extended ice-0 nucleus "
                     "or form an ordered ice-0 layer, and the effect on commitment, remain open even in "
@@ -612,12 +657,13 @@ def result(s):
                               "estimated nucleation rates from seeded simulations in another model."),
         searches=["Prior record and peer review for PC-002220","Leoni et al. Q12 criterion",
                   "Chan et al. mW and ML-mW parameters and melting points","GenIce2 ice0.py coordinates"],
-        verification=("analyze_ice0.py checks the archive, observed counts, frame partitions and sampled trial "
+        verification=("analyze_ice0.py checks the archive, observed counts, frame partitions and trial "
                       "averages. controls.py remeasures seeds from saved coordinates. reference.py independently "
                       "rebuilds local labels on representative coordinates. See README.md and AUDIT.md."),
-        weakest_step=("Limited finite-seed recall and possible coordinate-dependent selection. The retrospective "
-                      "sample covers part of the retained trials. Stage records end early, ancestry is shared, "
-                      "and the shooting boundaries have no demonstrated equivalence to liquid and product basins."))
+        weakest_step=("Limited finite-seed recall and possible coordinate-dependent selection. "
+                      + ("" if all_census else "The retrospective sample covers part of the retained trials. ")
+                      + "Stage records end early, ancestry is shared, and the shooting boundaries have no "
+                      "demonstrated equivalence to liquid and product basins."))
 
 
 def summary():

@@ -68,29 +68,63 @@
         }
       },
       "coverage": {
-        "sampling": "All retained segments descending from the indicated early crossings only. No extrapolation to other roots.",
+        "sampling": "Complete census of all retained archived segments (all eligible trials included).",
         "archived_segments": 546,
-        "replayed_segments": 78,
+        "replayed_segments": 546,
         "eligible_trials": 525,
-        "scope_eligible": 69,
+        "scope_eligible": 525,
         "scope_roots": [
           1,
           2,
           5,
           7,
           8,
-          9
+          9,
+          11,
+          12,
+          13,
+          14,
+          15,
+          17,
+          19,
+          20,
+          21,
+          22,
+          23,
+          25,
+          27,
+          28,
+          29,
+          30,
+          31,
+          33,
+          34,
+          35,
+          37,
+          39,
+          41,
+          42,
+          43,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          52,
+          53,
+          54
         ],
-        "sampled_trials": 69,
-        "frames": 489,
-        "sampled_eligible_frames": 446,
-        "largest_core_replayed": 24,
+        "sampled_trials": 525,
+        "frames": 4652,
+        "sampled_eligible_frames": 4464,
+        "largest_core_replayed": 35,
         "background_segments": 7,
         "background_fraction_iso5": 0.8036102040816326,
         "design": {
           "model": "mW",
           "depth": null,
-          "through_root": 9,
+          "through_root": null,
           "rng_offset": 20261226,
           "core_limit": 85
         }
@@ -98,14 +132,14 @@
       "corrected_stage_example": {
         "stage": 5,
         "eligible": 100,
-        "in_scope": 13,
-        "sampled": 13,
-        "sampled_successes": 1,
-        "roots": 3,
-        "valid_frames": 161,
-        "iso5_E": 1.0404246997332751,
-        "iso5_design_se": null,
-        "ring_E": 0.45209410780250386
+        "in_scope": 100,
+        "sampled": 100,
+        "sampled_successes": 49,
+        "roots": 15,
+        "valid_frames": 1390,
+        "iso5_E": 1.028913624588329,
+        "iso5_design_se": 0.0,
+        "ring_E": 0.23319763902823698
       }
     },
     "ML-mW": {
@@ -173,9 +207,9 @@
         }
       },
       "coverage": {
-        "sampling": "All eligible retained S1 trials and simple random samples within later stages.",
+        "sampling": "Complete census of all retained archived segments (all eligible trials included).",
         "archived_segments": 952,
-        "replayed_segments": 201,
+        "replayed_segments": 952,
         "eligible_trials": 535,
         "scope_eligible": 535,
         "scope_roots": [
@@ -202,15 +236,15 @@
           20,
           21
         ],
-        "sampled_trials": 107,
-        "frames": 1158,
-        "sampled_eligible_frames": 296,
+        "sampled_trials": 535,
+        "frames": 8572,
+        "sampled_eligible_frames": 3880,
         "largest_core_replayed": 23,
         "background_segments": 20,
         "background_fraction_iso5": 0.8055027380952381,
         "design": {
           "model": "ML-mW",
-          "depth": 10,
+          "depth": null,
           "through_root": null,
           "rng_offset": 20261226,
           "core_limit": 85
@@ -220,17 +254,17 @@
         "stage": 7,
         "eligible": 148,
         "in_scope": 148,
-        "sampled": 10,
-        "sampled_successes": 2,
-        "roots": 4,
-        "valid_frames": 42,
-        "iso5_E": 1.0821492671113386,
-        "iso5_design_se": 0.026067742443897823,
-        "ring_E": 0.611420754087038
+        "sampled": 148,
+        "sampled_successes": 30,
+        "roots": 5,
+        "valid_frames": 1056,
+        "iso5_E": 1.0936158334963186,
+        "iso5_design_se": 0.0,
+        "ring_E": 0.47592067214771433
       }
     }
   },
-  "correction": "One mixed five-ring mask is used in the core, shell and outside. The corrected ratio compares the shell fraction with the fraction outside both core and shell. The earlier mixed-motif enrichment claim is withdrawn. In the replay sample the trial-mean ratios are 1.040 at mW S5 (13 trials from early crossings) and 1.082 at ML-mW S7 (10 sampled trials).",
+  "correction": "One mixed five-ring mask is used in the core, shell and outside. The corrected ratio compares the shell fraction with the fraction outside both core and shell. The earlier mixed-motif enrichment claim is withdrawn. In the full replay census the trial-mean ratios are 1.029 at mW S5 (all 100 eligible trials) and 1.094 at ML-mW S7 (all 148 eligible trials).",
   "shooting": "The short-window outcomes concern a Q12 milestone. They do not establish the sign or size of an effect of ice 0 on freezing.",
   "still_open": "The fraction of reactive paths reaching ice I that visit an extended ice-0 nucleus or form an ordered ice-0 layer, and the effect on commitment, remain open even in these two coarse-grained models. No inference for atomistic or ab initio water.",
   "closest_prior_result": "Leoni et al. (https://arxiv.org/abs/1907.05465) studied mW cluster energetics and grain boundaries. Piaggi et al. (https://arxiv.org/abs/2203.01376) estimated nucleation rates from seeded simulations in another model.",
@@ -240,6 +274,6 @@
     "Chan et al. mW and ML-mW parameters and melting points",
     "GenIce2 ice0.py coordinates"
   ],
-  "verification": "analyze_ice0.py checks the archive, observed counts, frame partitions and sampled trial averages. controls.py remeasures seeds from saved coordinates. reference.py independently rebuilds local labels on representative coordinates. See README.md and AUDIT.md.",
-  "weakest_step": "Limited finite-seed recall and possible coordinate-dependent selection. The retrospective sample covers part of the retained trials. Stage records end early, ancestry is shared, and the shooting boundaries have no demonstrated equivalence to liquid and product basins."
+  "verification": "analyze_ice0.py checks the archive, observed counts, frame partitions and trial averages. controls.py remeasures seeds from saved coordinates. reference.py independently rebuilds local labels on representative coordinates. See README.md and AUDIT.md.",
+  "weakest_step": "Limited finite-seed recall and possible coordinate-dependent selection. Stage records end early, ancestry is shared, and the shooting boundaries have no demonstrated equivalence to liquid and product basins."
 }

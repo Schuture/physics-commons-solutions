@@ -60,13 +60,12 @@ def ring_lengths(i, shell, graph):
     return sorted(lengths)
 
 
-def recompute(raw, n, support=0):
+def _raw_features(raw):
     f = io.BytesIO(raw)
     N, *side = [float(x) for x in f.readline().split()]
     pos = np.loadtxt(f)
     N = int(N)
     A.check(pos.shape == (N, 3), "invalid coordinate file")
-    # Direct all-pairs periodic distances, stable ties by site number.
     side = np.asarray(side)
     dr = pos[None,:,:]-pos[:,None,:]
     dr -= side*np.rint(dr/side)
@@ -83,6 +82,28 @@ def recompute(raw, n, support=0):
     for i in range(N):
         for j in shell[i]:
             graph[j].add(i)
+    v = u[:,:4,:]
+    tetra = 1 - .375*sum(((v[:,a]*v[:,b]).sum(axis=1)+1/3)**2
+                         for a,b in combinations(range(4), 2))
+    ring, mixed = np.zeros((2,N),dtype=bool)
+    for i in range(N):
+        if len(shell[i])==4 and tetra[i]>=0:
+            lengths = ring_lengths(i,shell[i],graph)
+            ring[i] = lengths in ([5,5,5,5,6,6], [5,5,5,6,6,7])
+            mixed[i] = not ring[i] and 5 in lengths
+    use = radius<6.2
+    theta = np.arccos(np.clip(u[:,:,2],-1,1))
+    phi = np.arctan2(u[:,:,1], u[:,:,0])
+    y = sph_harm_y(12,np.arange(-12,13),theta[:,:,None],phi[:,:,None])
+    q = (y*use[:,:,None]).sum(axis=1)/np.maximum(1,use.sum(axis=1))[:,None]
+    vec = q+(q[idx]*use[:,:,None]).sum(axis=1)
+    vec /= np.maximum(np.linalg.norm(vec,axis=1,keepdims=True),1.e-20)
+    dot = (vec[:,None,:].conj()*vec[idx]).real.sum(axis=2)
+    return N, idx, radius, u, near, tetra, ring, mixed, use, dot
+
+
+def recompute(raw, n, support=0):
+    N, idx, radius, u, near, tetra, ring, mixed, use, dot = _raw_features(raw)
 
     # P3 form of normalized sum_m q_3m(i) q_3m(j)*.
     def kernel(d):
@@ -100,26 +121,6 @@ def recompute(raw, n, support=0):
     shell_I = set().union(*(near[i] for i in core)) - core
     outside = set(range(N)) - core - shell_I
 
-    # Independent ring and mixed-five masks.
-    tetra = 1 - .375*sum(((v[:,a]*v[:,b]).sum(axis=1)+1/3)**2
-                         for a,b in combinations(range(4), 2))
-    ring, mixed = np.zeros((2,N),dtype=bool)
-    for i in range(N):
-        if len(shell[i])==4 and tetra[i]>=0:
-            lengths = ring_lengths(i,shell[i],graph)
-            ring[i] = lengths in ([5,5,5,5,6,6], [5,5,5,6,6,7])
-            mixed[i] = not ring[i] and 5 in lengths
-
-    # Full complex basis (including negative m). At most 16 neighbors
-    # inside 6.2 A contribute. Only complete neighborhoods can be flagged.
-    use = radius<6.2
-    theta = np.arccos(np.clip(u[:,:,2],-1,1))
-    phi = np.arctan2(u[:,:,1], u[:,:,0])
-    y = sph_harm_y(12,np.arange(-12,13),theta[:,:,None],phi[:,:,None])
-    q = (y*use[:,:,None]).sum(axis=1)/np.maximum(1,use.sum(axis=1))[:,None]
-    vec = q+(q[idx]*use[:,:,None]).sum(axis=1)
-    vec /= np.maximum(np.linalg.norm(vec,axis=1,keepdims=True),1.e-20)
-    dot = (vec[:,None,:].conj()*vec[idx]).real.sum(axis=2)
     orient = (np.sum(dot>.75,axis=1)>=13) & use.all(axis=1)
     joint = orient & ring
     qmax = largest(orient, near)
@@ -176,12 +177,93 @@ def bath_check(report):
     A.save_csv("bath_mask_comparison",rows)
 
 
+def seed_diagnostics():
+    """Depth decomposition and (S_ij, q12_nconn_min) trade-off on stored controls."""
+    rows = [r for r in A.read_csv("controls/seed_frames.csv") if r["state"] in ("bath", "held")]
+    depth_acc = {}
+    cache = []
+    with zipfile.ZipFile(A.DATA/"controls"/"xyz.zip") as archive:
+        for r in rows:
+            _, idx, _, _, near, _, ring, _, use, dot = _raw_features(archive.read(r["key"]+".xyz"))
+            all16 = use.all(axis=1)
+            n = r["n"]
+            if r["state"] == "held" and r["phase"] in ("I0", "I0_on_Ic"):
+                depth = [-1]*n
+                q = deque()
+                for i in range(n):
+                    if any(j >= n for j in near[i]):
+                        depth[i] = 0
+                        q.append(i)
+                while q:
+                    u0 = q.popleft()
+                    for v0 in near[u0]:
+                        if v0 < n and depth[v0] == -1:
+                            depth[v0] = depth[u0] + 1
+                            q.append(v0)
+                qf = (np.sum(dot > .75, axis=1) >= 13) & all16
+                jf = qf & ring
+                nn16_tgt = np.sum(idx[:n] < n, axis=1)
+                for i in range(n):
+                    d = min(depth[i], 2)
+                    key = (r["model"], r["phase"], n, d)
+                    st = depth_acc.setdefault(key, [0, 0, 0, 0, 0])
+                    st[0] += 1; st[1] += int(ring[i]); st[2] += int(qf[i])
+                    st[3] += int(jf[i]); st[4] += int(nn16_tgt[i])
+            if r["state"] == "bath" or (r["state"] == "held" and n in (20, 30, 40)):
+                cache.append((r, ring, dot, all16, near))
+    depth_rows = []
+    for model in A.SYSTEMS:
+        for phase in ("I0", "I0_on_Ic"):
+            for n in (12, 20, 30, 40, 80):
+                for d, dlab in [(0, "surface"), (1, "subsurface"), (2, "interior")]:
+                    st = depth_acc.get((model, phase, n, d))
+                    if st:
+                        depth_rows.append(dict(
+                            model=model, phase=phase, n=n, depth=dlab, sites=st[0],
+                            mean_nn16_in_target=st[4]/st[0], ring_hits=st[1],
+                            Q_hits=st[2], joint_hits=st[3]))
+    A.save_csv("seed_depth", depth_rows)
+    sweep_rows = []
+    for model in A.SYSTEMS:
+        for s_thr in (0.75, 0.70, 0.65):
+            for qmin in (13, 12, 11, 10):
+                b_qmax, b_i0q = [], 0
+                counts = {"I0": 0, "I0_on_Ic": 0, "Ic": 0, "Ih": 0}
+                i0_cc4 = 0
+                for r, ring, dot, all16, near in cache:
+                    if r["model"] != model:
+                        continue
+                    qf = (np.sum(dot > s_thr, axis=1) >= qmin) & all16
+                    jf = qf & ring
+                    if r["state"] == "bath":
+                        b_qmax.append(len(largest(qf, near)))
+                        b_i0q += int(jf.sum())
+                    else:
+                        n = r["n"]
+                        counts[r["phase"]] += int(jf[:n].sum())
+                        if r["phase"] == "I0" and len(largest(jf[:n], near)) >= 4:
+                            i0_cc4 += 1
+                sweep_rows.append(dict(
+                    model=model, S_ij_min=s_thr, q12_nconn_min=qmin,
+                    bath_mean_Qmax=A.mean(b_qmax), bath_joint_hits=b_i0q,
+                    I0_target_hits=counts["I0"], I0_cc_ge4=i0_cc4,
+                    cap_target_hits=counts["I0_on_Ic"],
+                    Ic_target_hits=counts["Ic"], Ih_target_hits=counts["Ih"]))
+    A.save_csv("seed_threshold_sweep", sweep_rows)
+    print("Seed depth and threshold diagnostics saved for", len(rows), "held/bath frames")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all", action="store_true", help="check all control frames")
     parser.add_argument("--controls-only", action="store_true",
                         help="check all stored controls, independently of the replay")
+    parser.add_argument("--diagnostics", action="store_true",
+                        help="compute depth decomposition and Q12 threshold sweep on stored controls")
     args = parser.parse_args()
+    if args.diagnostics:
+        seed_diagnostics()
+        return
     report = []
     with zipfile.ZipFile(A.DATA/"controls"/"xyz.zip") as archive:
         for r in A.read_csv("controls/seed_frames.csv"):

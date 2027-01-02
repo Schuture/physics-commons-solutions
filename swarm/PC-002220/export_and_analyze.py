@@ -94,15 +94,20 @@ def surface_figure(summary):
     title(fig,"First-shell concentration relative to the outside region",
           "Each point averages the included trial means at one stage. Fractions show trials used / eligible in the archive.")
     xmax=max(1.6,max(r[k+"_E"]+(r[k+"_design_se"] or 0) for r in rows for k in ("ring","iso5"))+.07)
+    has_se = any((r[k+"_design_se"] or 0) > 0 for r in rows for k in ("iso5", "ring"))
     for ax,(model,m) in zip(axes,A.SYSTEMS.items()):
         sub=[r for r in rows if r["model"]==model]
         y=np.arange(len(sub),dtype=float)
         ax.axvline(1,color="#677b87",ls="--",lw=1.4)
         for k,shift,lab,col,mk in [("iso5",-.14,"Mixed five-ring site",TEAL,"o"),
                                    ("ring",.14,"Exact ring signature",OCHRE,"D")]:
-            ax.errorbar([r[k+"_E"] for r in sub],y+shift,
-                        xerr=[r[k+"_design_se"] or 0 for r in sub],
-                        fmt=mk,ms=5.6,color=col,elinewidth=1.5,capsize=2.4,label=lab)
+            if has_se:
+                ax.errorbar([r[k+"_E"] for r in sub],y+shift,
+                            xerr=[r[k+"_design_se"] or 0 for r in sub],
+                            fmt=mk,ms=5.6,color=col,elinewidth=1.5,capsize=2.4,label=lab)
+            else:
+                ax.plot([r[k+"_E"] for r in sub],y+shift,
+                        ls="none",marker=mk,ms=5.6,color=col,label=lab)
         ax.set_title(f"{model}   ·   {m['T']} K",loc="left")
         ax.set_yticks(y,labels=[f"S{r['stage']}     {r['sampled']} / {r['eligible']}" for r in sub])
         ax.set_xlim(-.045,xmax)
@@ -114,10 +119,16 @@ def surface_figure(summary):
     handles += [Line2D([0],[0],color="#677b87",ls="--",lw=1.3)]
     fig.legend(handles,labels+["Equal concentration"],ncol=3,loc="center",bbox_to_anchor=(.50,.823),
                fontsize=10,columnspacing=3)
-    fig.text(.055,.059,"mW covers descendants of early crossings only. ML-mW bars show one standard error from subsampling within a stage.",
-             color=MUTED,fontsize=9.5)
-    fig.text(.055,.025,"The bars exclude uncertainty from shared trajectories, finite size and motif classification.",
-             color=MUTED,fontsize=9.5)
+    if has_se:
+        fig.text(.055,.059,"mW covers descendants of early crossings only. ML-mW bars show one standard error from subsampling within a stage.",
+                 color=MUTED,fontsize=9.5)
+        fig.text(.055,.025,"The bars exclude uncertainty from shared trajectories, finite size and motif classification.",
+                 color=MUTED,fontsize=9.5)
+    else:
+        fig.text(.055,.059,"Complete census of all retained eligible archived trials at every stage (no finite-list subsampling error).",
+                 color=MUTED,fontsize=9.5)
+        fig.text(.055,.025,"Points do not quantify run-to-run variability, shared trajectories, finite size or motif classification error.",
+                 color=MUTED,fontsize=9.5)
     save(fig,"fig2_ffs_and_pathway_contrast.png")
 
 
