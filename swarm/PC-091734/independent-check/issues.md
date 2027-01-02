@@ -1,0 +1,11 @@
+# Independent review (GPT-6.3 Astra, 30 minutes)
+
+Verdict: sound with fixes. Critical issues: 0, major: 0, minor: 5.
+
+| # | Severity | Issue | Requested fix |
+|---|---|---|---|
+| 1 | minor | The supremum over all earlier cuts needs the leaf-boundary convention indicated at line 627. With M=d=4, one unit leaf, xi=2π, phi=−π/2 and uncontrolled Z, all full-leaf Dyson coefficients of positive order vanish, yet the half-leaf norm at complex amplitude 8i is exp(8/π)>2. This breaks a continuous-prefix reading only. | Specify stopping antichains of leaf boundaries for the charges, every earlier cut in the supremum and the threshold argument. These are all the cuts the application uses. |
+| 2 | minor | The standalone confidence claims omit the common error range. Uniform positive lower bounds cannot extend unchanged to errors arbitrarily close to 1/2. The quantified theorems and the main target use the appropriate range. | Add a common 0 < epsilon <= 1/3 qualifier to the summary and to the unit-cell theorem. |
+| 3 | minor | Applying the conditional Lean induction requires skipping midpoints at or before a block's start. A zero-charge join still requires localGram, which can fail for the physical adjoint there. The four-leaf example in submission/code/boundaries.py gives squared norm 1.341369 instead of at most one. The paper handles the skip correctly. | Document the map to Estimate that reuses the right subtree certificate in this case. The left and node contributions vanish. |
+| 4 | minor | The finite-window values reproduce, but the remaining tail at cutoff 9 can dominate the reported amplitude leakage. For amplitude 1 and detuning +20 it changes from 5.77e−20 to 1.48e−21 at cutoff 14. This is a numerical interpretation issue only. | Add the tail bound a exp(−H²/2)/H and a larger-window calculation beside the finite-cutoff leakage. |
+| 5 | minor | The general CP grouping argument needs the classical interface specified when used for full-reset trees. Grouping after outcome-dependent repreparation can leave a state dependent on the previous input even when continuation effects coincide. | Put a fixed dummy state at the measurement output, include the new preparation in the continuation, net its scalar probabilities, sum POVM effects in each cell and prepare only the representative state. |
