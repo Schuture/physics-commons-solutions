@@ -3,10 +3,13 @@
 PC-005786: Magnetic, Ballistic, and Ambient Contributions to Astrophysical Jet Collimation
 ===========================================================================================
 Unified analytical + numerical framework establishing:
-  1. Theorem 1 (Exact Ballistic Concavity & Minimum Confining-Impulse Lower Bound) +
-     exact Chebyshev equioscillation minimax straight-cone mimicry horizon U_max(k, eps)
-     falsifying pure ballistic propagation in observed parabolic zones (incorporating VLBI
-     core-shift r_0 corrections and 1-sigma k_1 uncertainty propagation).
+  1. Theorem 1 (Exact Ballistic Concavity Bound, Profile-Weighted Paraxial Wall-Impulse
+     Bound, and Chebyshev Minimax Straight-Cone Curve Comparison): establishes the convex-flow
+     slope bound, the radial-virial profile-weighted paraxial wall-impulse bound (with moment
+     zeta_M in (0, 1]; zeta_M = 1/2 for uniform top-hat profiles such as B1/B2), and the exact
+     Chebyshev equioscillation minimax straight-cone residual eps_min(U, k) comparing straight
+     cones against published power-law fits (incorporating VLBI core-shift r_0 corrections and
+     1-sigma k_1 uncertainty propagation).
   2. Theorem 2 (Exact Flat-Space Covariant Relativistic Radial Virial Identity & Paraxial
      Curvature Reduction): from exact flat-space covariant conservation
      (1/r) d_r(r T^{rr}) - T^{phi,phi}/r + d_z T^{zr} = 0 and the tilted-boundary normal
@@ -18,8 +21,10 @@ Unified analytical + numerical framework establishing:
      momentum-flux limit (noting T^{zr}_EM = r'(E_r^2 - B_z^2)/(4*pi) != r' T^{zz}_EM in general).
      Corollary 2A provides a relativistic radial-virial formulation of the known external-
      confinement requirement (Spruit 2010, arXiv:0804.3096, Secs. 6 & 6.1; Jannaud et al.
-     2026, arXiv:2603.27829), while Corollary 2B quantifies radiating-spine pressure leverage
-     and relativistic O(1/Gamma^2) electric pinch cancellation on interior flux surfaces.
+     2026, arXiv:2603.27829), while Corollary 2B evaluates the net radiating-spine pressure
+     drop across the return-current sheath in our examples (noting pressure is not radially
+     monotonic and rises slightly near R_tot where B_phi, E_perp -> 0 and K_z > 0) and
+     quantifies relativistic O(1/Gamma^2) electric pinch cancellation on interior flux surfaces.
   3. Converged Relativistic & Non-Relativistic MHD Transfield + Inertial Envelope Solvers
      (fixed-grid 4th-order RK4 across N_t = 64, 128, 256, 512 + longitudinal N_z = 36 vs 72),
      audited against Lyubarsky (2009), relativistic/non-relativistic hydro nozzles, exact
@@ -31,11 +36,13 @@ Unified analytical + numerical framework establishing:
      rotating isothermal MHD/hydro equilibria on HH 212 YSO scales (Y1 Open MHD, Y2 Closed
      Spine-Sheath MHD, Y3 Isothermal Hydro; retaining exact Ferraro isorotation, angular-
      momentum conservation, centrifugal rotation rho*v_phi^2/r, and curvature + axial
-     acceleration terms).
-  5. Direct quantitative classification of verified observational benchmarks extracted
-     verbatim from opened arXiv papers: Kovalev et al. (2020, 1907.01485, Tables 2 & 4:
-     10 AGN + M87 + 1H 0323+342), Okino et al. (2022, 2112.12233: 3C 273), Park et al. (2024,
-     2408.09069: NGC 315), and Lee et al. (2022, 2203.00961: HH 212 YSO).
+     acceleration terms). Local Mach-angle ratios chi = u_z * theta_j / u_w are treated as
+     local diagnostics rather than derived global characteristic criteria.
+  5. Curve-level straight-cone comparison for 12 AGN broken power-law fits extracted from
+     Kovalev et al. (2020, 1907.01485, Tables 2 & 4: 10 AGN + M87 break + 1H 0323+342),
+     Asada & Nakamura (2012, 1110.1793: M87), Nokhrina et al. (2019, 1904.05665: M87),
+     Okino et al. (2022, 2112.12233: 3C 273), Park et al. (2024, 2408.09069: NGC 315),
+     and Lee et al. (2022, 2203.00961: HH 212 YSO).
 
 Reproduction command:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 python3 jet_collimation_diagnostics.py
@@ -58,7 +65,7 @@ import matplotlib.pyplot as plt
 
 
 # =============================================================================
-# 1. THEOREM 1: EXACT BALLISTIC CONCAVITY & STRAIGHT-CONE MIMICRY HORIZON
+# 1. THEOREM 1: EXACT BALLISTIC CONCAVITY & STRAIGHT-CONE CURVE-COMPARISON HORIZON
 # =============================================================================
 
 def ballistic_k_min(z_ratio, k_obs):
@@ -85,9 +92,9 @@ def minimax_straight_cone_error(z_ratio, k_obs):
     return float((1.0 - h_min) / (1.0 + h_min))
 
 
-def max_cone_mimicry_ratio(k_obs, eps_tol):
+def max_cone_curve_span(k_obs, eps_tol):
     """Exact maximum dynamic range (z_1/z_0)_max over which ANY straight cone R_0 + theta_0 z
-    can fit R ~ z^k within relative uncertainty +-eps_tol."""
+    approximates R ~ z^k within relative curve tolerance +-eps_tol."""
     if k_obs >= 1.0:
         return float("inf")
     def f(logU):
@@ -314,6 +321,10 @@ def solve_rel_mhd_slice(R_target, curv_Kz=0.0, sigma_0=150.0, gamma_in=1.5,
     if sheath_mode == "open":
         R_tot = R_rad
         p_ext = p_rad_edge
+        p_sheath_min = p_rad_edge
+        s_at_p_sheath_min = 1.0
+        p_sheath_max = p_rad_edge
+        s_at_p_sheath_max = 1.0
         I_edge = float(I1[-1])
         Gamma_max = float(np.max(g1))
         k_peakI = int(np.argmax(I1))
@@ -338,6 +349,12 @@ def solve_rel_mhd_slice(R_target, curv_Kz=0.0, sigma_0=150.0, gamma_in=1.5,
         P_kin += 2.0 * math.pi * simpson_t(t2, (g2 / sigma_0) * ds2)
         R_tot = float(math.sqrt(x2_2[-1]))
         p_ext = float(p_2[-1])
+        idx_min_sh = int(np.argmin(p_2))
+        p_sheath_min = float(p_2[idx_min_sh])
+        s_at_p_sheath_min = float(s2[idx_min_sh])
+        idx_max_sh = int(np.argmax(p_2))
+        p_sheath_max = float(p_2[idx_max_sh])
+        s_at_p_sheath_max = float(s2[idx_max_sh])
         I_edge = float(I2[-1])
         Gamma_max = float(max(np.max(g1), np.max(g2)))
         I_all = np.concatenate([I1[:-1], I2])
@@ -366,6 +383,12 @@ def solve_rel_mhd_slice(R_target, curv_Kz=0.0, sigma_0=150.0, gamma_in=1.5,
     out_dict = {
         "R_rad": R_rad, "R_tot": R_tot, "sheath_ratio": R_tot / R_rad,
         "p_ext": p_ext, "p_axis": float(p_1[0]), "p_rad_edge": p_rad_edge,
+        "p_sheath_min": p_sheath_min,
+        "s_at_p_sheath_min": s_at_p_sheath_min,
+        "p_ext_over_p_sheath_min": float(p_ext / max(p_sheath_min, 1e-300)),
+        "p_sheath_max": p_sheath_max,
+        "s_at_p_sheath_max": s_at_p_sheath_max,
+        "p_sheath_max_over_p_rad": float(p_sheath_max / max(p_rad_edge, 1e-300)),
         "p_core_leverage": float(p_1[0] / p_ext),
         "p_rad_leverage": float(p_rad_edge / p_ext),
         "Gamma_avg": Gamma_avg,
@@ -865,6 +888,8 @@ def solve_nr_yso_mhd_slice(R_cm, z_cm, ke_v, Kz_cm2, vz_cm, dvz_dz,
     if sheath_mode == "open":
         r2_end = R_cm**2
         p_ext = p_rad
+        p_sheath_min = p_rad
+        s_at_p_sheath_min = 1.0
         I_edge_statA = 0.5 * c_cgs * R_cm * Bphi_rad
         s_prof, r_prof, Bz_prof = sa1, np.sqrt(r2_1), Bz_1
     else:
@@ -882,6 +907,9 @@ def solve_nr_yso_mhd_slice(R_cm, z_cm, ke_v, Kz_cm2, vz_cm, dvz_dz,
                                         - Rp_over_R * eta0 * dvz_dz) * ds2)
         r2_end = float(r2_2[-1])
         p_ext = float(p_2[-1])
+        idx_min_sh = int(np.argmin(p_2))
+        p_sheath_min = float(p_2[idx_min_sh])
+        s_at_p_sheath_min = float(sa2[idx_min_sh])
         I_edge_statA = 0.0
         s_prof = np.concatenate([sa1[:-1], sa2])
         r_prof = np.sqrt(np.maximum(np.concatenate([r2_1[:-1], r2_2]), 0.0))
@@ -902,6 +930,9 @@ def solve_nr_yso_mhd_slice(R_cm, z_cm, ke_v, Kz_cm2, vz_cm, dvz_dz,
         "p_axis_cgs": float(p_ax),
         "p_rad_cgs": float(p_rad),
         "p_ext_cgs": float(p_ext),
+        "p_sheath_min_cgs": float(p_sheath_min),
+        "s_at_p_sheath_min": float(s_at_p_sheath_min),
+        "p_ext_over_p_sheath_min": float(p_ext / max(p_sheath_min, 1e-300)),
         "p_ax_over_ext": float(p_ax / p_ext),
         "p_rad_over_ext": float(p_rad / p_ext),
         "Bz_axis_G": float(Bz_1[0]),
@@ -1064,14 +1095,14 @@ def main():
     th1_checks = []
     for k_t in [0.45, 0.55, 0.66, 0.75]:
         for eps_t in [0.05, 0.10, 0.15]:
-            U_max = max_cone_mimicry_ratio(k_t, eps_t)
+            U_max = max_cone_curve_span(k_t, eps_t)
             u_g = np.linspace(1.0, U_max, 2000)
             a1 = (U_max**k_t - 1.0) / (U_max - 1.0)
             a0 = 1.0 - a1
             err_num = float(np.max(np.abs(((1.0 + eps_t) * (a0 + a1 * u_g)) / (u_g**k_t) - 1.0)))
             th1_checks.append({"k": k_t, "eps": eps_t, "U_max": U_max, "num_check_err": abs(err_num - eps_t)})
-    print(f"  [Limit 1D Theorem 1 Minimax Cone] k=0.55: U_max(5%)={max_cone_mimicry_ratio(0.55,0.05):.2f}, "
-          f"U_max(10%)={max_cone_mimicry_ratio(0.55,0.10):.2f}, U_max(15%)={max_cone_mimicry_ratio(0.55,0.15):.2f}; "
+    print(f"  [Limit 1D Theorem 1 Minimax Cone] k=0.55: U_max(5%)={max_cone_curve_span(0.55,0.05):.2f}, "
+          f"U_max(10%)={max_cone_curve_span(0.55,0.10):.2f}, U_max(15%)={max_cone_curve_span(0.55,0.15):.2f}; "
           f"max analytic-vs-num err={max(x['num_check_err'] for x in th1_checks):.2e}")
 
     print("\n" + "=" * 78)
@@ -1115,7 +1146,7 @@ def main():
             uz_rad = math.sqrt(max(tw["Gamma_rad"]**2 - 1.0, 1e-12))
             tw["u_z"] = float(uz_rad)
             tw["Gamma_theta"] = float(tw["Gamma_rad"] * th_v)
-            tw["chi_causal"] = float(uz_rad * th_v / math.sqrt(max(tw["sigma_avg"], 1e-12)))
+            tw["chi_mach"] = float(uz_rad * th_v / math.sqrt(max(tw["sigma_avg"], 1e-12)))
         twins_A1.append(a1); A1_profs.append((s1, x1, m1))
         twins_A2.append(a2); A2_profs.append((s2, x2, m2))
 
@@ -1147,7 +1178,7 @@ def main():
             tw[k]["theta"] = float(th_arr[k])
             tw[k]["k_eff"] = float(keff_arr[k])
             tw[k]["Gamma_theta"] = float(tw[k]["Gamma"] * th_arr[k])
-            tw[k]["chi_causal"] = float(tw[k]["u_z"] * th_arr[k] / max(tw[k]["us"], 1e-12))
+            tw[k]["chi_mach"] = float(tw[k]["u_z"] * th_arr[k] / max(tw[k]["us"], 1e-12))
 
     # EOS sensitivity check: Taub-Mathews trans-relativistic ideal gas (gamma_eff: 4/3 -> 5/3)
     def tm_minimax_loss(params):
@@ -1165,12 +1196,12 @@ def main():
     twins_B1_TM = solve_tm_hydro_twin(R_arr, Kz_arr, P_jet_target=P_jet_ref, Theta0=Th0_tm, Gamma0=G0_tm)
     for k in range(len(z_grid)):
         twins_B1_TM[k]["z"] = float(z_grid[k])
-        twins_B1_TM[k]["chi_causal"] = float(twins_B1_TM[k]["u_z"] * th_arr[k] / max(twins_B1_TM[k]["us"], 1e-12))
+        twins_B1_TM[k]["chi_mach"] = float(twins_B1_TM[k]["u_z"] * th_arr[k] / max(twins_B1_TM[k]["us"], 1e-12))
     G_TM_vec = np.array([x["Gamma"] for x in twins_B1_TM])
     Pi_TM_vec = np.array([x["Pi_ext"] for x in twins_B1_TM])
     Pi_A1_vec = np.array([x["Pi_ext_obs"] for x in twins_A1])
-    chi_TM_vec = np.array([x["chi_causal"] for x in twins_B1_TM])
-    chi_A1_vec = np.array([x["chi_causal"] for x in twins_A1])
+    chi_TM_vec = np.array([x["chi_mach"] for x in twins_B1_TM])
+    chi_A1_vec = np.array([x["chi_mach"] for x in twins_A1])
 
     G_B1_vec = np.array([x["Gamma"] for x in twins_B1])
     b1_max_rel_G_err = float(np.max(np.abs(G_B1_vec / G_A1_vec - 1.0)))
@@ -1244,10 +1275,10 @@ def main():
         z_v = z_grid[idx]
         a1, a2, b1, b2 = twins_A1[idx], twins_A2[idx], twins_B1[idx], twins_B2[idx]
         print(f"  z={z_v:8.1f} (R={a1['R_rad']:6.1f}, k={a1['k_eff']:.2f}, th={a1['theta']:.3f}):")
-        print(f"    A1(Open MHD):   Pi_ext={a1['Pi_ext_obs']:.3e}, G={a1['Gamma_rad']:5.2f}, sig={a1['sigma_avg']:5.2f}, chi={a1['chi_causal']:.3f}, I/sqrtP={a1['I_rad_over_sqrtP']:.3f}")
-        print(f"    A2(Closed MHD): Pi_ext={a2['Pi_ext_obs']:.3e}, G={a2['Gamma_rad']:5.2f}, sig={a2['sigma_avg']:5.2f}, Rtot/R={a2['sheath_ratio']:.2f}, chi={a2['chi_causal']:.3f}, I/sqrtP={a2['I_rad_over_sqrtP']:.3f}")
-        print(f"    B1(Hot Hydro):  Pi_ext={b1['Pi_ext']:.3e}, G={b1['Gamma']:5.2f}, h={b1['h']:5.2f}, chi={b1['chi_causal']:.3f}, B1/A1_Pi={b1['Pi_ext']/a1['Pi_ext_obs']:.2f}x, B1/A2_Pi={b1['Pi_ext']/a2['Pi_ext_obs']:.2f}x")
-        print(f"    B2(Cold Hydro): Pi_ext={b2['Pi_ext']:.3e}, G={b2['Gamma']:5.2f}, h={b2['h']:5.2f}, chi={b2['chi_causal']:.3f}")
+        print(f"    A1(Open MHD):   Pi_ext={a1['Pi_ext_obs']:.3e}, G={a1['Gamma_rad']:5.2f}, sig={a1['sigma_avg']:5.2f}, chi={a1['chi_mach']:.3f}, I/sqrtP={a1['I_rad_over_sqrtP']:.3f}")
+        print(f"    A2(Closed MHD): Pi_ext={a2['Pi_ext_obs']:.3e}, G={a2['Gamma_rad']:5.2f}, sig={a2['sigma_avg']:5.2f}, Rtot/R={a2['sheath_ratio']:.2f}, chi={a2['chi_mach']:.3f}, I/sqrtP={a2['I_rad_over_sqrtP']:.3f}, p_ext/p_min={a2['p_ext_over_p_sheath_min']:.4f}")
+        print(f"    B1(Hot Hydro):  Pi_ext={b1['Pi_ext']:.3e}, G={b1['Gamma']:5.2f}, h={b1['h']:5.2f}, chi={b1['chi_mach']:.3f}, B1/A1_Pi={b1['Pi_ext']/a1['Pi_ext_obs']:.2f}x, B1/A2_Pi={b1['Pi_ext']/a2['Pi_ext_obs']:.2f}x")
+        print(f"    B2(Cold Hydro): Pi_ext={b2['Pi_ext']:.3e}, G={b2['Gamma']:5.2f}, h={b2['h']:5.2f}, chi={b2['chi_mach']:.3f}")
 
     m_par = (z_grid >= 100.0) & (z_grid <= 3000.0)
     def accel_slope(g_list, R_vec, mask):
@@ -1264,12 +1295,33 @@ def main():
                 for i in np.where(m_par_f)[0]]
     b1_f = solve_rel_hydro_twin(R_f, Kz_f, P_jet_target=P_jet_ref,
                                 gamma_ad=4.0/3.0, h0=h0_B1, Gamma0=Gamma0_B1)
+    b2_f = solve_rel_hydro_twin(R_f, Kz_f, P_jet_target=P_jet_ref,
+                                gamma_ad=4.0/3.0, h0=1.08, Gamma0=15.0)
 
+    idx_par = np.where(m_par)[0]
     imp_A1_36 = float(np.trapezoid([2.0 * x["Pi_ext_obs"] / x["R_rad"] for x in np.array(twins_A1)[m_par]], z_grid[m_par]))
     imp_A1_72 = float(np.trapezoid([2.0 * x["Pi_ext_obs"] / x["R_rad"] for x in a1_f_par], z_grid_fine[m_par_f]))
+    imp_A2_obs_36 = float(np.trapezoid([2.0 * x["Pi_ext_obs"] / x["R_rad"] for x in np.array(twins_A2)[m_par]], z_grid[m_par]))
+    imp_A2_tot_36 = float(np.trapezoid([2.0 * x["Pi_ext_tot"] / x["R_tot"] for x in np.array(twins_A2)[m_par]], z_grid[m_par]))
     imp_B1_36 = float(np.trapezoid([2.0 * x["Pi_ext"] / x["R"] for x in np.array(twins_B1)[m_par]], z_grid[m_par]))
     imp_B1_72 = float(np.trapezoid([2.0 * x["Pi_ext"] / x["R"] for x in np.array(b1_f)[m_par_f]], z_grid_fine[m_par_f]))
-    idx_par = np.where(m_par)[0]
+    imp_B2_36 = float(np.trapezoid([2.0 * x["Pi_ext"] / x["R"] for x in np.array(twins_B2)[m_par]], z_grid[m_par]))
+    imp_B2_72 = float(np.trapezoid([2.0 * x["Pi_ext"] / x["R"] for x in np.array(b2_f)[m_par_f]], z_grid_fine[m_par_f]))
+    imp_B1_curv_36 = float(np.trapezoid([2.0 * x["Pi_ext"] * x["curv_frac"] / x["R"] for x in np.array(twins_B1)[m_par]], z_grid[m_par]))
+    imp_B2_curv_36 = float(np.trapezoid([2.0 * x["Pi_ext"] * x["curv_frac"] / x["R"] for x in np.array(twins_B2)[m_par]], z_grid[m_par]))
+    # Profile-weighted Virial curvature bounds for A1 and A2
+    a1_zetas, a1_curv_terms, a2_curv_terms = [], [], []
+    for i_p in idx_par:
+        s1_p, x1_p, m1_p = A1_profs[i_p]
+        int_m1 = float(np.trapezoid(m1_p, s1_p))
+        int_x2m1 = float(np.trapezoid((x1_p**2) * m1_p, s1_p))
+        a1_zetas.append(int_x2m1 / ((twins_A1[i_p]["R_tot"]**2) * int_m1))
+        a1_curv_terms.append((2.0 * math.pi * Kz_arr[i_p] * int_x2m1) / (twins_A1[i_p]["R_tot"] * twins_A1[i_p]["P_jet"]))
+        s2_p, x2_p, m2_p = A2_profs[i_p]
+        int_x2m2 = float(np.trapezoid((x2_p**2) * m2_p, s2_p))
+        a2_curv_terms.append((2.0 * math.pi * Kz_arr[i_p] * int_x2m2) / (twins_A2[i_p]["R_tot"] * twins_A2[i_p]["P_jet"]))
+    imp_A1_curv_36 = float(np.trapezoid(a1_curv_terms, z_grid[m_par]))
+    imp_A2_curv_tot_36 = float(np.trapezoid(a2_curv_terms, z_grid[m_par]))
     th1_impulse_min = float(th_arr[idx_par[0]] - th_arr[idx_par[-1]])
 
     # AGN parameter-space robustness: (sigma_0, k_1) sweep + B1 retuned directly to A2 + A2 Kz=0 bracket at z_b
@@ -1280,7 +1332,7 @@ def main():
             Pia1_r = Pi_A1_vec
             chia1_r = chi_A1_vec
             Pib1_r = np.array([x["Pi_ext"] for x in twins_B1])
-            chib1_r = np.array([x["chi_causal"] for x in twins_B1])
+            chib1_r = np.array([x["chi_mach"] for x in twins_B1])
             h0_r, G0_r, max_dG_r, rms_dG_r = h0_B1, Gamma0_B1, b1_max_rel_G_err, b1_rms_rel_G_err
         else:
             u_r = z_grid / z_b; uk_r = u_r**k1_r
@@ -1371,28 +1423,31 @@ def main():
             "I_rad_over_sqrtP_zb": w_list[22]["I_over_sqrtP"],
             "max_vir_err": float(max(x["vir_err"] for x in w_list)),
         })
-    # Interpolate critical Poynting fraction where chi_causal(z_b) = 1.0
+    # Linear interpolation between the two bracketing sampled models (sigma_0 = 75 and 45) for chi(z_b) = 1.0
     w_hi, w_lo = warm_hybrid_family[1], warm_hybrid_family[2]
     frac_c = (1.0 - w_hi["chi_at_zb"]) / (w_lo["chi_at_zb"] - w_hi["chi_at_zb"])
-    fP_crit_z0 = w_hi["f_P_z0"] + frac_c * (w_lo["f_P_z0"] - w_hi["f_P_z0"])
-    fP_crit_zb = w_hi["f_P_zb"] + frac_c * (w_lo["f_P_zb"] - w_hi["f_P_zb"])
-    I_crit_zb = w_hi["I_rad_over_sqrtP_zb"] + frac_c * (w_lo["I_rad_over_sqrtP_zb"] - w_hi["I_rad_over_sqrtP_zb"])
-    print(f"  Warm-MHD hybrid family (5 intermediate points, max|dG/G|<={100*max(r['max_rel_Gamma_diff_vs_A1'] for r in warm_hybrid_family):.2f}%, "
+    fP_interp_z0 = w_hi["f_P_z0"] + frac_c * (w_lo["f_P_z0"] - w_hi["f_P_z0"])
+    fP_interp_zb = w_hi["f_P_zb"] + frac_c * (w_lo["f_P_zb"] - w_hi["f_P_zb"])
+    I_interp_zb = w_hi["I_rad_over_sqrtP_zb"] + frac_c * (w_lo["I_rad_over_sqrtP_zb"] - w_hi["I_rad_over_sqrtP_zb"])
+    print(f"  Warm-MHD hybrid family (5 sampled points, max|dG/G|={100*max(r['max_rel_Gamma_diff_vs_A1'] for r in warm_hybrid_family):.2f}%, "
           f"max_vir={max(r['max_vir_err'] for r in warm_hybrid_family):.2e}): "
-          f"chi(z_b)<=1 requires f_P(z0)>={100*fP_crit_z0:.1f}% (f_P(zb)>={100*fP_crit_zb:.1f}%, I/sqrtP>={I_crit_zb:.2f})")
+          f"linear interpolation between sig0=75 and 45 gives chi(z_b)=1 at f_P(z0)={100*fP_interp_z0:.1f}% (f_P(zb)={100*fP_interp_zb:.1f}%, I/sqrtP={I_interp_zb:.2f})")
 
     diag_summary = {
         "P_jet_ref": float(P_jet_ref),
         "max_vir_err_A1": float(max(x["vir_err"] for x in twins_A1)),
         "max_vir_err_A2": float(max(x["vir_err"] for x in twins_A2)),
+        "A2_max_p_ext_over_p_sheath_min": float(max(x["p_ext_over_p_sheath_min"] for x in twins_A2)),
+        "A2_max_p_sheath_max_over_p_rad": float(max(x["p_sheath_max_over_p_rad"] for x in twins_A2)),
         "agn_parameter_robustness": agn_param_rob,
         "B1_matched_to_A2": b1_matched_to_A2,
         "A2_Kz0_bracket_zb": a2_kz0_bracket_zb,
         "warm_mhd_hybrid_family": {
             "models": warm_hybrid_family,
-            "fP_crit_z0_for_chi1_zb": float(fP_crit_z0),
-            "fP_crit_zb_for_chi1_zb": float(fP_crit_zb),
-            "I_crit_zb_for_chi1_zb": float(I_crit_zb),
+            "fP_interp_z0_at_chi1_zb": float(fP_interp_z0),
+            "fP_interp_zb_at_chi1_zb": float(fP_interp_zb),
+            "I_interp_zb_at_chi1_zb": float(I_interp_zb),
+            "note": "Linear interpolation between the sigma_0=75 and sigma_0=45 models within this five-model sampled family at the baseline profile",
         },
         "B1_retuned_params": {
             "h0": h0_B1, "Gamma0": Gamma0_B1, "mu_h": mu_h_B1,
@@ -1430,9 +1485,15 @@ def main():
             "B2_cold_hydro": pext_slope([x["p_ext"] for x in twins_B2], z_grid, m_par),
         },
         "parabolic_wall_impulse": {
-            "Theorem1_min_Delta_theta": th1_impulse_min,
+            "thin_shell_Delta_theta": th1_impulse_min,
+            "uniform_tophat_bound_0p5_Delta_theta": 0.5 * th1_impulse_min,
             "A1_Nz36": imp_A1_36, "A1_Nz72": imp_A1_72,
-            "B1_Nz36": imp_B1_36, "B1_Nz72": imp_B1_72,
+            "A1_curv_bound_Nz36": imp_A1_curv_36,
+            "A1_zeta_M_range": [float(min(a1_zetas)), float(max(a1_zetas))],
+            "A2_obs_Nz36": imp_A2_obs_36, "A2_tot_Nz36": imp_A2_tot_36,
+            "A2_curv_bound_tot_Nz36": imp_A2_curv_tot_36,
+            "B1_Nz36": imp_B1_36, "B1_Nz72": imp_B1_72, "B1_curv_bound_Nz36": imp_B1_curv_36,
+            "B2_Nz36": imp_B2_36, "B2_Nz72": imp_B2_72, "B2_curv_bound_Nz36": imp_B2_curv_36,
         },
         "break_diagnostics_z1e4": {
             "A1": twins_A1[22], "A2": twins_A2[22], "B1": twins_B1[22], "B2": twins_B2[22]
@@ -1654,69 +1715,102 @@ def main():
     }
 
     print("\n" + "=" * 78)
-    print("MODULE 4: DIRECT CLASSIFICATION OF VERIFIED AGN BROKEN POWER-LAW SAMPLE")
+    print("MODULE 4: STRAIGHT-CONE CURVE COMPARISON FOR 12 AGN BROKEN POWER-LAW FITS")
     print("=" * 78)
 
+    # Tuple format:
+    # (name, ref, r_min, r_max, r_shift, k1, k1_err_minus, k1_err_plus,
+    #  k2, k2_err_minus, k2_err_plus, db_pc, zb_pc, range_illustrative, note)
     obs_sample = [
-        ("0111+021", "Kovalev+20 (1907.01485)", 0.2, 1.5, 0.157, 0.497, 0.077, 0.934, 0.054, 0.28, 27.31, "Stationary feature at break"),
-        ("0238-084 (NGC 1052)", "Kovalev+20 (1907.01485)", 0.3, 2.5, 0.740, 0.391, 0.048, 1.052, 0.081, 0.05, 0.49, "Large core-shift r0=0.740 mas!"),
-        ("0415+379 (3C 111)", "Kovalev+20 (1907.01485)", 0.2, 6.0, 0.044, 0.468, 0.026, 1.175, 0.046, 0.74, 29.00, "Longest Kovalev+20 span (24.8x apex)"),
-        ("0430+052 (3C 120)", "Kovalev+20 (1907.01485)", 0.2, 2.0, 0.188, 0.556, 0.070, 1.131, 0.027, 0.29, 5.77, "Apex span 5.6x (core 10x)"),
-        ("0815-094", "Kovalev+20 (1907.01485)", 0.2, 1.0, 0.163, 0.527, 0.044, 1.032, 0.049, None, None, "Apex span 3.2x (cone-degenerate!)"),
-        ("1133+704 (Mrk 180)", "Kovalev+20 (1907.01485)", 0.3, 1.5, 0.069, 0.528, 0.040, 0.828, 0.047, 0.50, 14.80, "Apex span 4.3x; outer k2=0.83"),
-        ("1514+004", "Kovalev+20 (1907.01485)", 0.2, 3.5, 0.189, 0.564, 0.048, 0.886, 0.022, 0.34, 13.10, "Apex span 9.5x; stationary feature"),
-        ("1637+826 (NGC 6251)", "Kovalev+20 (1907.01485)", 0.2, 3.0, 0.204, 0.506, 0.041, 0.730, 0.029, 0.16, 3.30, "Apex span 7.9x; outer k2=0.73<1"),
-        ("1807+698 (3C 371)", "Kovalev+20 (1907.01485)", 0.2, 1.4, 0.133, 0.388, 0.087, 1.023, 0.025, 0.25, 12.83, "Apex span 4.6x; stationary feature"),
-        ("2200+420 (BL Lac)", "Kovalev+20 (1907.01485)", 0.9, 2.0, 0.067, 0.537, 0.057, 1.124, 0.009, 0.95, 24.57, "Apex span 2.1x (cone-degenerate!)"),
-        ("M87 (1228+126)", "Asada+12 / Kovalev+20 T4", 1e2, 1e5, 0.0, 0.560, 0.030, 1.000, 0.050, 1.20, 43.41, "1000x span; HST-1 near r_B"),
-        ("3C 273", "Okino+22 (2112.12233)", 1e5, 1.1e7, 0.0, 0.660, 0.050, 1.280, 0.080, None, None, "110x span; z_b=1.1e7 R_s > r_SGI"),
+        ("0111+021", "Kovalev+20 (1907.01485)", 0.2, 1.5, 0.157, 0.497, 0.077, 0.077, 0.934, 0.054, 0.054, 0.28, 27.31, False, "K20 T2/T4 exact range & fit"),
+        ("0238-084 (NGC 1052)", "Kovalev+20 (1907.01485)", 0.3, 2.5, 0.740, 0.391, 0.048, 0.048, 1.052, 0.081, 0.081, 0.05, 0.49, False, "Large core-shift r0=0.740 mas"),
+        ("0415+379 (3C 111)", "Kovalev+20 (1907.01485)", 0.2, 6.0, 0.044, 0.468, 0.026, 0.026, 1.175, 0.046, 0.046, 0.74, 29.00, False, "Longest Kovalev+20 span (24.8x apex)"),
+        ("0430+052 (3C 120)", "Kovalev+20 (1907.01485)", 0.2, 2.0, 0.188, 0.556, 0.070, 0.070, 1.131, 0.027, 0.027, 0.29, 5.77, False, "Apex span 5.6x (core 10x)"),
+        ("0815-094", "Kovalev+20 (1907.01485)", 0.2, 1.0, 0.163, 0.527, 0.044, 0.044, 1.032, 0.049, 0.049, None, None, False, "Apex span 3.2x"),
+        ("1133+704 (Mrk 180)", "Kovalev+20 (1907.01485)", 0.3, 1.5, 0.069, 0.528, 0.040, 0.040, 0.828, 0.047, 0.047, 0.50, 14.80, False, "Apex span 4.3x; outer k2=0.828"),
+        ("1514+004", "Kovalev+20 (1907.01485)", 0.2, 3.5, 0.189, 0.564, 0.048, 0.048, 0.886, 0.022, 0.022, 0.34, 13.10, False, "Apex span 9.5x"),
+        ("1637+826 (NGC 6251)", "Kovalev+20 (1907.01485)", 0.2, 3.0, 0.204, 0.506, 0.041, 0.041, 0.730, 0.029, 0.029, 0.16, 3.30, False, "Apex span 7.9x; outer k2=0.730"),
+        ("1807+698 (3C 371)", "Kovalev+20 (1907.01485)", 0.2, 1.4, 0.133, 0.388, 0.087, 0.087, 1.023, 0.025, 0.025, 0.25, 12.83, False, "Apex span 4.6x"),
+        ("2200+420 (BL Lac)", "Kovalev+20 (1907.01485)", 0.9, 2.0, 0.067, 0.537, 0.057, 0.057, 1.124, 0.009, 0.009, 0.95, 24.57, False, "Apex span 2.1x"),
+        ("M87 (1228+126)", "Asada+12 (1110.1793); break K20 T4/N19", 200.0, 2.5e5, 0.0, 1.0/1.73, 1.0/1.73 - 1.0/1.78, 1.0/1.68 - 1.0/1.73, 1.0/0.96, 1.0/0.96 - 1.0/1.06, 1.0/0.86 - 1.0/0.96, 1.20, 43.41, True, "A12 a1=1.73+-0.05, a2=0.96+-0.10; illustrative inner endpoint ~200 r_s from Fig. 2 to ~2.5e5 r_s"),
+        ("3C 273", "Okino+22 (2112.12233)", 1.0e5, 4.0e6, 0.0, 0.66, 0.05, 0.04, 1.28, 0.05, 0.08, None, None, True, "O22 Sec. 3.4 upstream single-PL fit z<4e6 R_s (4e6-1e7 R_s excluded); illustrative text inner bound ~1e5 R_s (Fig. 6 innermost 86 GHz pt 1.62e5 R_s -> U=24.7, eps=12.99%)"),
     ]
 
     obs_classified = []
-    for (name, ref, r0_min, r1_max, r_shift, k1, k1e, k2, k2e, db_pc, zb_pc, note) in obs_sample:
+    for (name, ref, r0_min, r1_max, r_shift, k1, k1em, k1ep, k2, k2em, k2ep, db_pc, zb_pc, rng_ill, note) in obs_sample:
         U_core = r1_max / r0_min
         U_apex = (r1_max + r_shift) / (r0_min + r_shift)
         k_bal_lb_apex = ballistic_k_min(U_apex, k1)
         eps_cone_core = minimax_straight_cone_error(U_core, k1)
         eps_cone_apex = minimax_straight_cone_error(U_apex, k1)
-        eps_ap_1s = [minimax_straight_cone_error(U_apex, max(k1 - k1e, 0.05)),
-                     minimax_straight_cone_error(U_apex, min(k1 + k1e, 0.99))]
-        U_max_10 = max_cone_mimicry_ratio(k1, 0.10)
-        U_max_05 = max_cone_mimicry_ratio(k1, 0.05)
+        k1_grid_1s = np.linspace(max(k1 - k1em, 0.05), min(k1 + k1ep, 0.99), 21)
+        eps_ap_1s = [minimax_straight_cone_error(U_apex, float(kv)) for kv in k1_grid_1s] + [eps_cone_apex]
+        U_max_10 = max_cone_curve_span(k1, 0.10)
+        U_max_05 = max_cone_curve_span(k1, 0.05)
         theta_b_rad = (0.5 * db_pc / zb_pc) if (db_pc is not None and zb_pc is not None) else None
-        Gamma_causal = (1.0 / theta_b_rad) if theta_b_rad is not None else None
+        Gamma_1 = (zb_pc / (0.5 * db_pc)) if (db_pc is not None and zb_pc is not None) else None
         if eps_cone_apex > 0.10:
-            bal_status = "FALSIFIED (>10% cone residual)"
+            curve_band = "Curve diff. >10%"
         elif eps_cone_apex > 0.05:
-            bal_status = "DISFAVORED (5-10% residual)"
+            curve_band = "Curve diff. 5-10%"
         else:
-            bal_status = "CONE-DEGENERATE (<5% residual!)"
+            curve_band = "Curve diff. <5%"
         obs_classified.append({
             "source": name, "ref": ref,
+            "r_min_input": float(r0_min), "r_max_input": float(r1_max),
+            "range_is_illustrative": bool(rng_ill),
             "U_core": float(U_core), "U_apex": float(U_apex), "r0_shift": float(r_shift),
-            "k1": k1, "k1_err": k1e, "k2": k2, "k2_err": k2e,
+            "k1": float(k1), "k1_err_minus": float(k1em), "k1_err_plus": float(k1ep),
+            "k2": float(k2), "k2_err_minus": float(k2em), "k2_err_plus": float(k2ep),
             "k_bal_min_apex": float(k_bal_lb_apex),
             "eps_cone_core_pct": float(100.0 * eps_cone_core),
             "eps_cone_apex_pct": float(100.0 * eps_cone_apex),
             "eps_cone_apex_1sigma_pct": [float(100.0 * min(eps_ap_1s)), float(100.0 * max(eps_ap_1s))],
             "U_max_5pct": float(U_max_05), "U_max_10pct": float(U_max_10),
             "theta_break_deg": float(math.degrees(theta_b_rad)) if theta_b_rad is not None else None,
-            "Gamma_causal_break": float(Gamma_causal) if Gamma_causal is not None else None,
-            "ballistic_inner_status": bal_status,
-            "outer_regime": "Ballistic/Free-Conical (k2>=0.9)" if k2 >= 0.90 else "Partially Confined (k2<0.9)",
+            "Gamma_1_break": float(Gamma_1) if Gamma_1 is not None else None,
+            "curve_comparison_band": curve_band,
             "note": note
         })
-        th_str = f"{math.degrees(theta_b_rad):4.2f} deg (Gc={Gamma_causal:4.1f})" if theta_b_rad is not None else "   N/A           "
+        th_str = f"{math.degrees(theta_b_rad):4.2f} deg (1/th={Gamma_1:4.1f})" if theta_b_rad is not None else "   N/A           "
         print(f"  {name:20s}: U_ap={U_apex:6.1f} (Uc={U_core:6.1f}), k1={k1:.3f}, eps_ap={100*eps_cone_apex:5.2f}% "
-              f"(1s max {100*max(eps_ap_1s):5.2f}%), th_b={th_str} | {bal_status}")
+              f"(1s [{100*min(eps_ap_1s):5.2f},{100*max(eps_ap_1s):5.2f}]%), th_b={th_str} | {curve_band}")
 
     th_0323 = 0.5 * 1.16 / 106.07
     results["extra_verified_benchmarks"] = {
         "1H_0323+342_Kovalev20_T4": {
             "d_break_pc": 1.16, "r_break_deproj_pc": 106.07,
             "theta_break_deg": float(math.degrees(th_0323)),
-            "Gamma_causal_break": float(1.0 / th_0323),
+            "Gamma_1_break": float(1.0 / th_0323),
             "stationary_feature": True
+        },
+        "M87_Nokhrina19_Kovalev20_T4_variant": {
+            "k1": 0.57, "k2": 0.90, "r_min_pc_illustrative": 0.1, "r_break_deproj_pc": 43.41,
+            "U_illustrative": float(43.41 / 0.1),
+            "eps_cone_pct": float(100.0 * minimax_straight_cone_error(43.41 / 0.1, 0.57)),
+            "d_break_pc": 1.20, "theta_break_deg": float(math.degrees(0.5 * 1.20 / 43.41)),
+            "Gamma_1_break": float(1.0 / (0.5 * 1.20 / 43.41)),
+        },
+        "M87_Asada12_Nakamura18_span_variant": {
+            "k1": float(1.0 / 1.73), "z_range_rg": [400.0, 4.0e5], "U_illustrative": 1000.0,
+            "eps_cone_pct": float(100.0 * minimax_straight_cone_error(1000.0, 1.0 / 1.73)),
+            "eps_cone_1sigma_pct": [
+                float(100.0 * minimax_straight_cone_error(1000.0, 1.0 / 1.68)),
+                float(100.0 * minimax_straight_cone_error(1000.0, 1.0 / 1.78)),
+            ],
+        },
+        "3C273_Okino22_Fig6_innermost_pt_variant": {
+            "k1": 0.66, "k1_err_minus": 0.05, "k1_err_plus": 0.04,
+            "z_min_Rs_fig6": 1.62e5, "z_max_Rs_upstream_cut": 4.0e6,
+            "U_fig6": float(4.0e6 / 1.62e5),
+            "eps_cone_pct": float(100.0 * minimax_straight_cone_error(4.0e6 / 1.62e5, 0.66)),
+            "eps_cone_1sigma_pct": [
+                float(100.0 * minimax_straight_cone_error(4.0e6 / 1.62e5, 0.70)),
+                float(100.0 * minimax_straight_cone_error(4.0e6 / 1.62e5, 0.61)),
+            ],
+            "joint_broken_pl": {"a_u": 0.67, "a_u_err_minus": 0.04, "a_u_err_plus": 0.02,
+                                "a_d": 1.31, "a_d_err_minus": 0.06, "a_d_err_plus": 0.10,
+                                "z_b_Rs": 1.1e7, "excluded_zone_Rs": [4.0e6, 1.0e7]},
         },
         "NGC_315_Park24_2408.09069": {
             "M_BH_Msun": 2.08e9, "break_Rg_approx": 1e5,
@@ -1724,7 +1818,7 @@ def main():
             "note": "Direct observational evidence for spine-sheath / radiating-layer distinction (Theorem 2 / Twin A2)"
         }
     }
-    results["observational_classification"] = obs_classified
+    results["observational_curve_comparison"] = obs_classified
 
     json_path = os.path.join(out_dir, "results_data.json")
     with open(json_path, "w") as f:
@@ -1762,7 +1856,7 @@ def make_figures(results, out_dir):
     axes[0, 1].axvline(1e4, color="gray", ls=":", lw=1.3)
     axes[0, 1].set_xlabel(r"Altitude $z / R_L$")
     axes[0, 1].set_ylabel(r"$\Pi_{\rm ext}^{\rm obs} = \pi R_{\rm obs}^2 p_{\rm ext} c / P_{\rm jet}$")
-    axes[0, 1].set_title(r"(b) External Pressure Ratio $\Pi_{\rm ext}^{\rm obs}$ (A1 $\approx$ B1; A2 $7$–$25\times$ Lower)")
+    axes[0, 1].set_title(r"(b) External Pressure $\Pi_{\rm ext}^{\rm obs}$ (A1 $\approx$ B1; A2 $7$–$25\times$ Lower, $z \geq z_b$)")
     axes[0, 1].legend(fontsize=7.9, loc="lower left")
     axes[0, 1].grid(True, alpha=0.3)
 
@@ -1778,43 +1872,43 @@ def make_figures(results, out_dir):
     axes[1, 0].legend(fontsize=7.9, loc="lower right")
     axes[1, 0].grid(True, alpha=0.3)
 
-    # Panel (d): Diagnostics 3 & 4 — Unified relativistic chi_causal & current proxy I_rad/sqrt(P_jet)
+    # Panel (d): Diagnostics 3 & 4 — Local Mach-angle diagnostic chi & current proxy I_rad/sqrt(P_jet)
     ax_d = axes[1, 1]
-    ax_d.loglog(z, [x["chi_causal"] for x in dt["A1"]], "C0-", lw=2.2, label=r"A1: $\chi_{\rm causal} = u_z\theta_j/\sqrt{\sigma}$")
-    ax_d.loglog(z, [x["chi_causal"] for x in dt["A2"]], "C2:", lw=2.0, label=r"A2: $\chi_{\rm causal}$ (closed MHD)")
-    ax_d.loglog(z, [x["chi_causal"] for x in dt["B1"]], "C3--", lw=2.2, label=r"B1: $\chi_{\rm causal} = u_z\theta_j/u_s$ (disconnects early!)")
+    ax_d.loglog(z, [x["chi_mach"] for x in dt["A1"]], "C0-", lw=2.2, label=r"A1: $\chi = u_z\theta_j/\sqrt{\sigma}$")
+    ax_d.loglog(z, [x["chi_mach"] for x in dt["A2"]], "C2:", lw=2.0, label=r"A2: $\chi$ (closed MHD)")
+    ax_d.loglog(z, [x["chi_mach"] for x in dt["B1"]], "C3--", lw=2.2, label=r"B1: $\chi = u_z\theta_j/u_s$ ($\chi > 1$ before $z_b$)")
     ax_d.loglog(z, [x["I_rad_over_sqrtP"] for x in dt["A1"]], "C4-.", lw=2.0, label=r"A1: $I_{\rm rad}/\sqrt{P_{\rm jet}}$ (B1/B2 $\equiv 0$)")
     ax_d.loglog(z, [x["I_rad_over_sqrtP"] for x in dt["A2"]], "C2-.", lw=2.0, label=r"A2: $I_{\rm rad}/\sqrt{P_{\rm jet}}$ (closed sheath)")
     ax_d.axhline(1.0, color="k", ls="--", lw=1.1, alpha=0.7)
     ax_d.axvline(1e4, color="gray", ls=":", lw=1.3)
     ax_d.set_ylim(0.04, 8.5)
     ax_d.set_xlabel(r"Altitude $z / R_L$")
-    ax_d.set_ylabel(r"$\chi_{\rm causal} = u_z\theta_j / u_w$ and $I_{\rm rad}/\sqrt{P_{\rm jet}}$")
-    ax_d.set_title(r"(d) Breaking A1 vs. B1: Causal Parameter $\chi_{\rm causal}$ & Current $I_{\rm rad}$")
+    ax_d.set_ylabel(r"Local Mach-angle $\chi = u_z\theta_j / u_w$ and $I_{\rm rad}/\sqrt{P_{\rm jet}}$")
+    ax_d.set_title(r"(d) Breaking A1 vs. B1: Local Mach-Angle $\chi$ & Current $I_{\rm rad}$")
     ax_d.legend(fontsize=7.6, loc="upper left")
     ax_d.grid(True, alpha=0.3)
 
     fig.savefig(os.path.join(out_dir, "fig1_degenerate_twins_diagnostics.png"), dpi=160)
     plt.close(fig)
 
-    # Figure 2: Theorem 1 Ballistic Falsification Plane (12 AGN) + Balanced Rotating MHD HH 212 Equilibria
+    # Figure 2: Theorem 1 Straight-Cone vs. Power-Law Curve Comparison (12 AGN) + Balanced Rotating MHD HH 212 Equilibria
     fig, axes = plt.subplots(1, 2, figsize=(12.6, 4.9), constrained_layout=True)
     ks = np.linspace(0.32, 0.85, 120)
     for eps, col, ls in [(0.05, "C0", "-"), (0.10, "C3", "--"), (0.15, "C2", "-.")]:
-        Ums = [max_cone_mimicry_ratio(k, eps) for k in ks]
-        axes[0].semilogy(ks, Ums, color=col, ls=ls, lw=2.0, label=f"Minimax cone ceiling $\\varepsilon={int(100*eps)}\\%$")
+        Ums = [max_cone_curve_span(k, eps) for k in ks]
+        axes[0].semilogy(ks, Ums, color=col, ls=ls, lw=2.0, label=f"Minimax cone diff. $\\varepsilon={int(100*eps)}\\%$")
 
     label_offsets = {
-        "M87 (1228+126)": (6, -4),
-        "3C 273": (6, -3),
-        "0415+379 (3C 111)": (6, 2),
+        "M87 (1228+126)": (7, -4),
+        "3C 273": (7, 2),
+        "0415+379 (3C 111)": (-36, -12),
         "2200+420 (BL Lac)": (6, -4),
-        "0238-084 (NGC 1052)": (6, -5),
+        "0238-084 (NGC 1052)": (6, -4),
         "1514+004": (6, 2),
-        "0815-094": (-44, -10),
+        "0815-094": (-44, -9),
     }
-    for row in results["observational_classification"]:
-        is_star = any(s in row["source"] for s in ("M87", "3C 273"))
+    for row in results["observational_curve_comparison"]:
+        is_star = row["range_is_illustrative"]
         mk = "*" if is_star else "o"
         ms = 10 if is_star else 6
         col = "C1" if row["eps_cone_apex_pct"] < 5.0 else ("C4" if row["eps_cone_apex_pct"] < 10.0 else "k")
@@ -1824,20 +1918,25 @@ def make_figures(results, out_dir):
         axes[0].plot(row["k1"], row["U_apex"], mk, ms=ms, color=col, zorder=5)
         if row["source"] in label_offsets:
             if row["source"] == "3C 273":
-                short = "3C 273"
+                short = "3C 273*"
+            elif "M87" in row["source"]:
+                short = "M87*"
             elif "(" in row["source"] and "1228" not in row["source"]:
                 short = row["source"].split("(")[-1].rstrip(")")
             else:
                 short = row["source"].split(" ")[0]
             axes[0].annotate(short, (row["k1"], row["U_apex"]), textcoords="offset points",
                              xytext=label_offsets[row["source"]], fontsize=7.6)
+    axes[0].plot([], [], "o", ms=5, color="C1", label=r"$<5\%$ (orange), $5$–$10\%$ (purple), $>10\%$ (black)")
+    axes[0].plot([], [], "*", ms=8, color="k", label=r"$^*$Illustrative inner end (M87, 3C 273)")
+    axes[0].plot([], [], color="gray", lw=1.0, marker="o", ms=3.5, mfc="none", label=r"Core-shift stem: $U_{\rm core}\to U_{\rm apex}$")
 
-    axes[0].set_ylim(1.5, 2500)
+    axes[0].set_ylim(1.5, 3000)
     axes[0].set_xlim(0.32, 0.82)
-    axes[0].set_xlabel(r"Observed inner width slope $k_1 = d\ln R / d\ln z$")
-    axes[0].set_ylabel(r"Apex-corrected parabolic span $U_{\rm apex} = (r_{\max}+r_0)/(r_{\min}+r_0)$")
-    axes[0].set_title("Theorem 1: Ballistic Straight-Cone Falsification Plane (12 AGN)")
-    axes[0].legend(loc="lower right", fontsize=8.0)
+    axes[0].set_xlabel(r"Published inner power-law slope $k_1 = d\ln R / d\ln z$")
+    axes[0].set_ylabel(r"Apex-corrected span $U_{\rm apex} = (r_{\max}+r_0)/(r_{\min}+r_0)$")
+    axes[0].set_title("(a) Theorem 1: Straight-Cone vs. Power-Law Curves (12 AGN)")
+    axes[0].legend(loc="upper left", fontsize=6.9, framealpha=0.92)
     axes[0].grid(True, alpha=0.3)
 
     # Panel (b): Balanced rotating exact finite-M_A^2 HH 212 equilibria
@@ -1856,7 +1955,7 @@ def make_figures(results, out_dir):
         exp = int(math.floor(math.log10(v)))
         man = v / (10.0**exp)
         return rf"{man:.1f}\times 10^{{{exp}}}"
-    axes[1].set_title(rf"Balanced Rotating HH 212 Equilibria ($E_r^2/B_\phi^2 \in [{fmt_sci(e2_lo)},\, {fmt_sci(e2_hi)}]$)", fontsize=9.6)
+    axes[1].set_title(rf"(b) Balanced Rotating HH 212 Equilibria ($E_r^2/B_\phi^2 \in [{fmt_sci(e2_lo)},\, {fmt_sci(e2_hi)}]$)", fontsize=9.3)
     axes[1].legend(fontsize=7.4, loc="lower left")
     axes[1].grid(True, alpha=0.3)
 
