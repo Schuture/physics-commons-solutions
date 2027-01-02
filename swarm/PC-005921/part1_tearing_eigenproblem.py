@@ -100,10 +100,25 @@ def verify_symbolic_theory():
     k_max = sp.simplify(sp.sqrt(k2_expr.subs(Lam, Lam_max)))
     g_max = sp.simplify(k_max * Lam_max)
 
-    # Exact KREHM (alpha_beta = 0) sub-ion Harris adjoint Fredholm dispersion:
-    h_expr = 1 - k_s**2 - (2 / sp.pi**2) * de_s**2 / k_s**4
-    k_max_h = sp.solve(sp.diff(h_expr, k_s), k_s)[0]
-    corr_h = sp.simplify(1 - h_expr.subs(k_s, k_max_h))
+    # Exact KREHM / small-mu sub-ion Harris adjoint Fredholm dispersion from Eq. (16)
+    # retaining the mu/4 term of I(mu) = (pi/2)*(1 + mu/4 + O(mu^2)), mu = alpha_beta / Lambda^2:
+    #   gamma = (2/pi)*d_e * [1 - C_alpha*k^2 - (2/pi^2)*d_e^2/k^4 + ...]
+    #   C_alpha = 1 + (pi^2 / 16) * alpha_beta / d_e^2.
+    # For alpha_beta = 0 or alpha_beta << d_e^2, C_alpha -> 1; for alpha_beta = d_e^2,
+    # mu -> 0 as d_e^(2/3) yet C_alpha = 1 + pi^2/16 changes both peak coefficients at leading order.
+    C_a_sym = 1 + sp.pi**2 * ab / (16 * de_s**2)
+    delta_h_sym = C_a_sym * k_s**2 + (2 / sp.pi**2) * de_s**2 / k_s**4
+    k_max_h_ca = sp.simplify(sp.solve(sp.diff(delta_h_sym, k_s), k_s)[0])
+    corr_h_ca = sp.simplify(delta_h_sym.subs(k_s, k_max_h_ca))
+    k_max_h = sp.simplify(k_max_h_ca.subs(ab, 0))
+    corr_h = sp.simplify(corr_h_ca.subs(ab, 0))
+    k_max_h_de2 = sp.simplify(k_max_h_ca.subs(ab, de_s**2))
+    corr_h_de2 = sp.simplify(corr_h_ca.subs(ab, de_s**2))
+    k_max_h_mid_pref = sp.simplify(sp.limit(k_max_h_ca / (ab ** (-sp.Rational(1, 6)) * de_s ** sp.Rational(2, 3)), ab, sp.oo))
+    corr_h_mid_pref = sp.simplify(sp.limit(corr_h_ca / (ab / de_s) ** sp.Rational(2, 3), ab, sp.oo))
+    res_h_ca_ab0 = sp.simplify(
+        k_max_h - (4 / sp.pi**2) ** sp.Rational(1, 6) * de_s ** sp.Rational(1, 3)
+    )
 
     # Exact EMHD (alpha_beta >> Lambda^2) sub-ion sinusoidal & Harris asymptotics:
     C0 = sp.pi * sp.gamma(sp.Rational(3, 4)) / sp.gamma(sp.Rational(1, 4))
@@ -148,7 +163,16 @@ def verify_symbolic_theory():
             "k_max_over_de_1_3": float(sp.N(k_max_h / de_s ** sp.Rational(1, 3), 15)),
             "Lambda_max_over_de_2_3": float(sp.N((2 / sp.pi) / (k_max_h / de_s ** sp.Rational(1, 3)), 15)),
             "subleading_coeff_de_2_3": float(sp.N(corr_h / de_s ** sp.Rational(2, 3), 15)),
-            "k_max_formula": str(k_max_h),
+            "k_max_formula_ab0": str(k_max_h),
+            "k_max_formula_with_C_alpha": str(k_max_h_ca),
+            "delta_formula_with_C_alpha": str(corr_h_ca),
+            "C_alpha_at_ab_eq_de2": float(sp.N(1 + sp.pi**2 / 16, 15)),
+            "k_max_over_de_1_3_at_ab_eq_de2": float(sp.N(k_max_h_de2 / de_s ** sp.Rational(1, 3), 15)),
+            "subleading_coeff_de_2_3_at_ab_eq_de2": float(sp.N(corr_h_de2 / de_s ** sp.Rational(2, 3), 15)),
+            "mu_over_de_2_3_at_ab_eq_de2": float(sp.N((k_max_h_de2 / de_s ** sp.Rational(1, 3)) ** 2 / (2 / sp.pi) ** 2, 15)),
+            "intermediate_de2_ll_ab_ll_de_k_pref": float(sp.N(k_max_h_mid_pref, 15)),
+            "intermediate_de2_ll_ab_ll_de_delta_pref": float(sp.N(corr_h_mid_pref, 15)),
+            "harris_c_alpha_ab0_residual": str(res_h_ca_ab0),
         },
         "sin_emhd_exact": {
             "Lambda_max_pref": float(sp.N(Lam_max_es / (ab ** (-sp.Rational(1, 10)) * de_s ** sp.Rational(2, 5)), 15)),
@@ -834,6 +858,37 @@ def main():
             "cheb_tail": pk_ex["cheb_tail"],
         })
 
+    # Dedicated verification of Eq. (17) with mu/4 retained: alpha_beta = c * d_hat^2 (c in {0, 1, 4})
+    # where mu = alpha_beta / Lambda^2 -> 0 as d_hat^(2/3) yet C_alpha = 1 + pi^2*alpha_beta/(16*d_hat^2)
+    # shifts both k_max and the first growth correction at O(d_hat^(2/3)).
+    harris_small_mu_c_alpha = []
+    for c_val in [0.0, 1.0, 4.0]:
+        C_a = 1.0 + (np.pi**2) * c_val / 16.0
+        k_pref_th = (4.0 / (np.pi**2 * C_a)) ** (1.0 / 6.0)
+        c1_th = (3.0 / ((2.0 * np.pi**2) ** (1.0 / 3.0))) * (C_a ** (2.0 / 3.0))
+        for de in [3e-3, 1e-3, 3e-4, 1e-4]:
+            ab_v = c_val * (de**2)
+            N_u = 192 if de <= 3e-4 else 160
+            pk_ch = find_peak_cheb(de, "harris", alpha_beta=ab_v, N=N_u, Lx=20.0)
+            pk_un = find_peak_unified_asym(de, alpha_beta=ab_v, profile="harris")
+            Lam_ch = pk_ch["g_max"] / pk_ch["k_max"]
+            mu_ch = ab_v / (Lam_ch**2)
+            harris_small_mu_c_alpha.append({
+                "regime": f"ab={c_val:g}*de^2",
+                "c_ratio_ab_over_de2": c_val,
+                "de": de,
+                "alpha_beta": ab_v,
+                "C_alpha": C_a,
+                "mu_exact": float(mu_ch),
+                "k_over_de_1_3_cheb": float(pk_ch["k_max"] / (de ** (1.0 / 3.0))),
+                "k_over_de_1_3_unified_eq16": float(pk_un["k_max"] / (de ** (1.0 / 3.0))),
+                "k_over_de_1_3_eq17_C_alpha": float(k_pref_th),
+                "c1_cheb": float((1.0 - pk_ch["g_max"] / (2.0 * de / np.pi)) / (de ** (2.0 / 3.0))),
+                "c1_unified_eq16": float((1.0 - pk_un["g_max"] / (2.0 * de / np.pi)) / (de ** (2.0 / 3.0))),
+                "c1_eq17_C_alpha": float(c1_th),
+                "cheb_tail": pk_ch["cheb_tail"],
+            })
+
     results["subion_sweeps"] = {
         "harris_krehm": harris_krehm,
         "sinusoidal_krehm": sin_krehm,
@@ -841,6 +896,7 @@ def main():
         "harris_emhd": harris_emhd,
         "unified_crossover_sin_de001": crossover_sin,
         "unified_crossover_harris_de003": crossover_harris,
+        "harris_small_mu_c_alpha_check": harris_small_mu_c_alpha,
     }
     print(f"      EMHD Sin de=1e-4: g/de^(4/5)={sin_emhd[-1]['g_max_over_de_4_5']:.5f} (exact {sin_em['g_max_pref']:.5f}), k/de^(2/5)={sin_emhd[-1]['k_max_over_de_2_5']:.5f} (exact {sin_em['k_max_pref']:.5f})")
     print(f"      EMHD Har de=1e-4: g/de^(4/3)={harris_emhd[-1]['g_max_over_de_4_3']:.5f} (exact {har_em['g_max_pref']:.5f}), k/de^(2/3)={harris_emhd[-1]['k_max_over_de_2_3']:.5f} (exact {har_em['k_max_pref']:.5f})")
@@ -955,7 +1011,92 @@ def main():
             "emhd_ab1_harris_beta_e_bound_Lam": pk_he["Lambda_max"],
         })
 
-    # Cold-electron (beta_e -> 0, tau -> inf) exact critical aspect ratios inside fluid validity domain:
+    # Cold-electron (beta_e -> 0, tau -> inf) exact critical aspect ratios inside fluid validity domain,
+    # maximizing growth over modes that fit the sheet under periodic boundaries k_m * lambda = 2*pi*m / A < 1:
+    #   gamma_fit^(per)(A) = max_{m >= 1, 2*pi*m/A < 1} gamma(2*pi*m / A),  solving A * gamma_fit^(per)(A) = 1.
+    # Because Lambda(k) = gamma(k)/k is strictly decreasing on (0, 1), A*gamma(2*pi*m/A) = 2*pi*m*Lambda(2*pi*m/A)
+    # is strictly increasing in A for each m, so A*gamma_fit^(per)(A) is strictly increasing for all A > 2*pi
+    # and crosses 1 at a unique threshold A_crit^(per) >= A_crit^(cont) >= 1 / gamma_max (unconstrained lower bound).
+    def _eval_mode(k, d_hat, ab, profile, M_u):
+        if k <= 0.0 or k >= 1.0:
+            return 0.0
+        if profile == "sin":
+            return solve_sin_tridiag_general(k, de=d_hat, rhoi=1e4, alpha_beta=ab, M=M_u, subion_units=True)
+        g_h, _, _, _ = solve_subion_cheb(k, d_hat, "harris", alpha_beta=ab, N=144, Lx=18.0)
+        return g_h
+
+    def _g_fit_periodic(A, d_hat, ab, profile, k_max, M_u):
+        if A <= 2.0 * np.pi:
+            return 0.0, 0, 0.0
+        m_max = int(np.floor(A / (2.0 * np.pi) - 1e-12))
+        if m_max < 1:
+            return 0.0, 0, 0.0
+        # Since gamma(k) is strictly unimodal on (0, 1) with peak at k_max,
+        # the maximizing integer harmonic m lies among the two integers bracketing A*k_max/(2*pi).
+        m_est = A * k_max / (2.0 * np.pi)
+        cands = sorted(set([
+            max(1, min(m_max, int(np.floor(m_est)))),
+            max(1, min(m_max, int(np.ceil(m_est)))),
+        ]))
+        best_g, best_m, best_k = 0.0, 0, 0.0
+        for m in cands:
+            km = 2.0 * np.pi * m / A
+            if km >= 1.0:
+                continue
+            gm = _eval_mode(km, d_hat, ab, profile, M_u)
+            if gm > best_g:
+                best_g, best_m, best_k = gm, m, km
+        return best_g, best_m, best_k
+
+    def _solve_acrit_periodic(d_hat, ab, profile, pk, M_u):
+        A_unc = 1.0 / pk["g_max"]
+        lo = max(2.0 * np.pi + 1e-4, A_unc * 0.999)
+        if lo * _g_fit_periodic(lo, d_hat, ab, profile, pk["k_max"], M_u)[0] >= 1.0:
+            lo = 2.0 * np.pi + 1e-4
+        hi = max(lo * 1.15, (2.0 * np.pi / pk["k_max"]) * 1.05, 10.0)
+        while hi * _g_fit_periodic(hi, d_hat, ab, profile, pk["k_max"], M_u)[0] < 1.0:
+            hi *= 1.4
+        A_c = brentq(
+            lambda A: A * _g_fit_periodic(A, d_hat, ab, profile, pk["k_max"], M_u)[0] - 1.0,
+            lo, hi, xtol=1e-11, rtol=1e-11,
+        )
+        g_c, m_c, k_c = _g_fit_periodic(A_c, d_hat, ab, profile, pk["k_max"], M_u)
+        return float(A_c), int(m_c), float(k_c), float(g_c)
+
+    def _solve_acrit_cont(d_hat, ab, profile, pk, M_u):
+        A_unc = 1.0 / pk["g_max"]
+        if 2.0 * np.pi / A_unc <= pk["k_max"]:
+            return float(A_unc), float(pk["k_max"]), float(pk["g_max"])
+        lo = 2.0 * np.pi + 1e-4
+        hi = 2.0 * np.pi / pk["k_max"]
+        A_c = brentq(
+            lambda A: A * _eval_mode(2.0 * np.pi / A, d_hat, ab, profile, M_u) - 1.0,
+            lo, hi, xtol=1e-11, rtol=1e-11,
+        )
+        k_c = 2.0 * np.pi / A_c
+        return float(A_c), float(k_c), float(_eval_mode(k_c, d_hat, ab, profile, M_u))
+
+    # Explicit diagnostic check at beta_i = 0.1, m_i/m_e = 1836, sin, A = 8 (periodic k_1 = pi/4):
+    ab_diag = 0.1 / 2.1
+    d_hat_diag = 1.0 / (0.5 * np.sqrt(1836.0 * ab_diag))
+    pk_diag = find_peak_tridiag(de=d_hat_diag, rhoi=1e4, alpha_beta=ab_diag, M=16384, subion_units=True)
+    g_pi4_tr = solve_sin_tridiag_general(np.pi / 4.0, de=d_hat_diag, rhoi=1e4, alpha_beta=ab_diag, M=16384, subion_units=True)
+    g_pi4_ch, tail_pi4, _, _ = solve_subion_cheb(np.pi / 4.0, d_hat_diag, "sin", alpha_beta=ab_diag, N=144)
+    A_per_diag, m_diag, k_diag, g_diag = _solve_acrit_periodic(d_hat_diag, ab_diag, "sin", pk_diag, 16384)
+    reviewer_beta01_A8_check = {
+        "mi_me": 1836.0, "beta_i": 0.1, "alpha_beta": ab_diag, "de_over_lam": d_hat_diag,
+        "unconstrained_k_max": pk_diag["k_max"],
+        "unconstrained_g_max": pk_diag["g_max"],
+        "unconstrained_A_lb_1_over_gmax": float(1.0 / pk_diag["g_max"]),
+        "wavelength_fit_A_2pi_over_kmax": float(2.0 * np.pi / pk_diag["k_max"]),
+        "A_test": 8.0, "only_unstable_periodic_k": float(np.pi / 4.0),
+        "gamma_at_pi_over_4_tridiag": float(g_pi4_tr),
+        "gamma_at_pi_over_4_cheb": float(g_pi4_ch),
+        "cheb_tail": float(tail_pi4),
+        "A_times_gamma_at_A8": float(8.0 * g_pi4_tr),
+        "A_crit_periodic_exact": A_per_diag, "m_star": m_diag, "k_star": k_diag,
+    }
+
     cold_electron_acrit = []
     for mi_me in [1836.0, 100.0, 25.0]:
         for bi in [0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 100.0]:
@@ -968,11 +1109,16 @@ def main():
                 cold_electron_acrit.append({
                     "mi_me": mi_me, "beta_i": bi, "alpha_beta": ab,
                     "rho_eff_over_de": rho_eff_over_de,
-                    "A_crit_sin_exact_with_dbpar": None,
-                    "A_crit_sin_no_dbpar": None,
-                    "A_crit_harris_exact_with_dbpar": None,
-                    "max_valid_beta_e_sin": None,
-                    "max_valid_beta_e_harris": None,
+                    "A_crit_sin_periodic_ext": None,
+                    "A_crit_sin_cont_ext": None,
+                    "A_lb_sin_unconstrained_ext": None,
+                    "A_crit_sin_periodic_no_dbpar": None,
+                    "A_lb_sin_unconstrained_no_dbpar": None,
+                    "A_crit_harris_periodic_ext": None,
+                    "A_crit_harris_cont_ext": None,
+                    "A_lb_harris_unconstrained_ext": None,
+                    "max_valid_beta_e_sin_threshold": None,
+                    "max_valid_beta_e_harris_threshold": None,
                 })
                 continue
             d_hat = 1.0 / lam_entry_over_de
@@ -980,21 +1126,45 @@ def main():
             pk_s_ext = find_peak_tridiag(de=d_hat, rhoi=1e4, alpha_beta=ab, M=M_u, subion_units=True)
             pk_s_no = find_peak_tridiag(de=d_hat, rhoi=1e4, alpha_beta=0.0, M=M_u, subion_units=True)
             pk_h_ext = find_peak_cheb(d_hat, "harris", alpha_beta=ab, N=144, Lx=18.0)
-            Lam_s = pk_s_ext["g_max"] / pk_s_ext["k_max"]
-            Lam_h = pk_h_ext["g_max"] / pk_h_ext["k_max"]
-            be_lim_s = max(Lam_s**2, np.sqrt(ab) * Lam_s)
-            be_lim_h = max(Lam_h**2, np.sqrt(ab) * Lam_h)
+
+            As_per, ms_ext, ks_ext, gs_ext = _solve_acrit_periodic(d_hat, ab, "sin", pk_s_ext, M_u)
+            As_cnt, _, _ = _solve_acrit_cont(d_hat, ab, "sin", pk_s_ext, M_u)
+            As0_per, ms_no, ks_no, _ = _solve_acrit_periodic(d_hat, 0.0, "sin", pk_s_no, M_u)
+            Ah_per, mh_ext, kh_ext, gh_ext = _solve_acrit_periodic(d_hat, ab, "harris", pk_h_ext, M_u)
+            Ah_cnt, _, _ = _solve_acrit_cont(d_hat, ab, "harris", pk_h_ext, M_u)
+
+            # Validity limits evaluated at the threshold fitted mode k* (where Lambda* = 1/(2*pi*m*))
+            # AND at the unconstrained peak k_max:
+            Lam_s_thr = gs_ext / ks_ext
+            Lam_h_thr = gh_ext / kh_ext
+            Lam_s_pk = pk_s_ext["g_max"] / pk_s_ext["k_max"]
+            Lam_h_pk = pk_h_ext["g_max"] / pk_h_ext["k_max"]
             cold_electron_acrit.append({
                 "mi_me": mi_me, "beta_i": bi, "alpha_beta": ab,
                 "rho_eff_over_de": rho_eff_over_de, "de_over_lam_entry": d_hat,
-                "A_crit_sin_exact_with_dbpar": float(max(1.0 / pk_s_ext["g_max"], 2.0 * np.pi)),
-                "A_crit_sin_no_dbpar": float(max(1.0 / pk_s_no["g_max"], 2.0 * np.pi)),
-                "A_crit_harris_exact_with_dbpar": float(max(1.0 / pk_h_ext["g_max"], 2.0 * np.pi)),
-                "max_valid_beta_e_sin": float(be_lim_s),
-                "max_valid_beta_e_harris": float(be_lim_h),
+                "A_crit_sin_periodic_ext": As_per,
+                "m_star_sin_ext": ms_ext,
+                "k_star_sin_ext": ks_ext,
+                "A_crit_sin_cont_ext": As_cnt,
+                "A_lb_sin_unconstrained_ext": float(1.0 / pk_s_ext["g_max"]),
+                "k_max_sin_unconstrained_ext": float(pk_s_ext["k_max"]),
+                "A_crit_sin_periodic_no_dbpar": As0_per,
+                "m_star_sin_no_dbpar": ms_no,
+                "A_lb_sin_unconstrained_no_dbpar": float(1.0 / pk_s_no["g_max"]),
+                "A_crit_harris_periodic_ext": Ah_per,
+                "m_star_harris_ext": mh_ext,
+                "k_star_harris_ext": kh_ext,
+                "A_crit_harris_cont_ext": Ah_cnt,
+                "A_lb_harris_unconstrained_ext": float(1.0 / pk_h_ext["g_max"]),
+                "k_max_harris_unconstrained_ext": float(pk_h_ext["k_max"]),
+                "max_valid_beta_e_sin_threshold": float(max(Lam_s_thr**2, np.sqrt(ab) * Lam_s_thr)),
+                "max_valid_beta_e_harris_threshold": float(max(Lam_h_thr**2, np.sqrt(ab) * Lam_h_thr)),
+                "max_valid_beta_e_sin_at_kmax": float(max(Lam_s_pk**2, np.sqrt(ab) * Lam_s_pk)),
+                "max_valid_beta_e_harris_at_kmax": float(max(Lam_h_pk**2, np.sqrt(ab) * Lam_h_pk)),
             })
     results["validity_domain_and_cold_electron_acrit"] = {
         "validity_bounds_vs_de": validity_bounds,
+        "reviewer_beta01_A8_check": reviewer_beta01_A8_check,
         "cold_electron_acrit_table": cold_electron_acrit,
     }
 

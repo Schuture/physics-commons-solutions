@@ -28,9 +28,9 @@ def main():
     parser.add_argument(
         "--fast",
         action="store_true",
-        help="Fast verification mode (~5 min): full Part 1 + full V1-V3 validation + 2D 192/256 & 3D 64^2x32 nonlinear suite.",
+        help="Fast verification mode (~11-12 min): full Part 1 + full V1-V3 validation + 2D 192/256 & 3D 64^2x32 nonlinear suite.",
     )
-    parser.add_argument("--part1-only", action="store_true", help="Run Part 1 only (~60-90s).")
+    parser.add_argument("--part1-only", action="store_true", help="Run Part 1 only (~160s).")
     args = parser.parse_args()
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -59,6 +59,7 @@ def main():
     assert sv["rho_eff_identity_residual"] == "0"
     assert sv["alpha_beta_identity_residual"] == "0"
     assert sv["parabolic_cylinder_J_residual"] == "0"
+    assert sv["harris_krehm_exact"]["harris_c_alpha_ab0_residual"] == "0"
     assert sv["mehler_vs_gamma_max_rel_err"] < 1e-11
     conv = p1["convergence_and_validation"]
     cross_kr = conv["cross_method_sin_krehm_k02_de001"][-1]["rel_diff_vs_cheb"]
@@ -71,9 +72,27 @@ def main():
     he_n192 = conv["cheb_harris_emhd_de001"][-2]["gamma"]
     he_n256 = conv["cheb_harris_emhd_de001"][-1]["gamma"]
     assert abs(he_n256 - he_n192) / he_n256 < 1e-7
+    # Assert fitted-mode periodic A_crit checks & Harris C_alpha convergence
+    vac = p1["validity_domain_and_cold_electron_acrit"]
+    b01 = vac["reviewer_beta01_A8_check"]
+    assert abs(b01["A_times_gamma_at_A8"] - 0.487702) < 1e-3, f"beta_i=0.1 A=8 check mismatch: {b01}"
+    ac_valid = [r for r in vac["cold_electron_acrit_table"] if r["A_crit_sin_periodic_ext"] is not None]
+    for r in ac_valid:
+        assert r["A_crit_sin_periodic_ext"] >= r["A_crit_sin_cont_ext"] - 1e-9
+        assert r["A_crit_harris_periodic_ext"] >= r["A_crit_harris_cont_ext"] - 1e-9
+        assert r["A_crit_sin_cont_ext"] >= r["A_lb_sin_unconstrained_ext"] - 1e-9
+        assert r["A_crit_harris_cont_ext"] >= r["A_lb_harris_unconstrained_ext"] - 1e-9
+    ac_1836 = [r for r in ac_valid if r["mi_me"] == 1836.0]
+    assert all(ac_1836[i]["A_crit_sin_periodic_ext"] < ac_1836[i + 1]["A_crit_sin_periodic_ext"] for i in range(len(ac_1836) - 1))
+    assert all(ac_1836[i]["A_crit_harris_periodic_ext"] < ac_1836[i + 1]["A_crit_harris_periodic_ext"] for i in range(len(ac_1836) - 1))
+    c1_de1e4 = [r for r in p1["subion_sweeps"]["harris_small_mu_c_alpha_check"]
+                if r["c_ratio_ab_over_de2"] == 1.0 and r["de"] == 1e-4][0]
+    assert abs(c1_de1e4["k_over_de_1_3_unified_eq16"] - c1_de1e4["k_over_de_1_3_eq17_C_alpha"]) < 1e-3
+    assert abs(c1_de1e4["c1_unified_eq16"] - c1_de1e4["c1_eq17_C_alpha"]) < 1e-2
     print(
         f"[PASS] Part 1 checks: symbolic residuals=0, Cheb-vs-Fourier KREHM={cross_kr:.2e} EMHD={cross_em:.2e}, "
-        f"N192-vs-N256 KREHM={abs(h_n256-h_n192)/h_n256:.2e} EMHD={abs(he_n256-he_n192)/he_n256:.2e}"
+        f"N192-vs-N256 KREHM={abs(h_n256-h_n192)/h_n256:.2e} EMHD={abs(he_n256-he_n192)/he_n256:.2e}, "
+        f"fitted-mode A=8 check A*g={b01['A_times_gamma_at_A8']:.4f} (A_crit={b01['A_crit_periodic_exact']:.2f})"
     )
 
     if not args.part1_only:
