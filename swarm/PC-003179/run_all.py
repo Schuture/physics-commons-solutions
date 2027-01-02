@@ -4,7 +4,7 @@ Master reproducibility driver for PC-003179:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 python3 run_all.py
 
 Runs all 4 pipeline modules in order and verifies all outputs & benchmarks.
-Total runtime: ~3 minutes on 1 CPU core.
+Total runtime: ~4 minutes on 1 CPU core.
 """
 
 import time

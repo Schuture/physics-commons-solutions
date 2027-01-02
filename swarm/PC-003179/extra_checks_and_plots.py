@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Coupled Spin-Soltan-Bellman Compatibility Synthesis (Theorem 1D Exact Population
-Optimization over Mass-Dependent R(M) vs Uniform-R Restriction) + Fixed-A Ridge +
-Convergence + Summary Figure.
+Coupled Spin-Soltan-Bellman Compatibility Synthesis (Theorem 1D Population Optimization
+over Mass-Dependent R(M) on the Sampled DP Bellman Curve vs Uniform-R Restriction) +
+Fixed-A Ridge + Convergence + Summary Figure.
 """
 
 import json
@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt
 from theorem1_variational_bounds import (
     eps_isco_kerr, W_minor_analytic, solve_unconstrained_ceiling,
     solve_budget_constrained_bellman, optimize_population_soltan_ceiling, solve_chi_crit,
+    certify_dual_bellman_continuous, eval_certified_population_upper,
 )
 from bhmf_catalog_and_benchmarks import build_all_bhmfs, compute_bhmf_moments, pz_pq_moments
 from discrete_spectrum_cw_audit import (
@@ -36,7 +37,7 @@ def run():
     with open(BASE_DIR / "discrete_cw_audit_results.json") as f:
         disc_res = json.load(f)
 
-    # Dense spin grid for exact Theorem 1D spin curves, peaks, and Table 4.2
+    # Dense spin grid for Theorem 1D DP spin curves, grid peaks, and Table 4.2
     spins_dense = [-0.998, -0.5, 0.0, 0.1, 0.3, 0.39, 0.5, 0.6, 0.67, 0.7, 0.75, 0.77, 0.8, 0.85, 0.9, 0.91, 0.95]
     spins_plot_a = [-0.998, 0.0, 0.5, 0.7, 0.9]
     dp_tables, unc_tables, dp_diag = {}, {}, {}
@@ -56,7 +57,27 @@ def run():
     # Exact BHMF grids matching bhmf_catalog_and_benchmarks.py (log10_M in [6.0, 12.5], n_M=1600)
     log10_M_pop, bhmfs_pop = build_all_bhmfs(n_M=1600, log10_M_min=6.0, log10_M_max=12.5)
 
-    print("=== 1. THEOREM 1D: POPULATION-OPTIMIZED R(M) vs UNIFORM-R SOLTAN-PTA CEILINGS ===")
+    # Outward-rounded interval-arithmetic Dual Bellman continuous upper-bound certificates
+    # across all 10 Table 4.2 spins (5 benchmark columns + 5 peak spins)
+    cert_spins = [-0.998, 0.0, 0.1, 0.39, 0.5, 0.67, 0.7, 0.77, 0.9, 0.91]
+    dual_certs = {}
+    dual_cert_summary = {}
+    print("=== 1A. OUTWARD-ROUNDED INTERVAL-ARITHMETIC HYBRID DUAL BELLMAN CERTIFICATION ===")
+    for chi_c in cert_spins:
+        cert_c = certify_dual_bellman_continuous(chi_c, n_lam=1400)
+        dual_certs[chi_c] = cert_c
+        dual_cert_summary[f"chi_{chi_c}"] = {
+            "lam_c": cert_c["lam_c"], "R_opt_cert": cert_c["R_opt_cert"],
+            "C_cert": cert_c["C_cert"], "B_inf_cert": cert_c["B_inf_cert"], "Phi0": cert_c["Phi0"],
+            "max_eox_cert": cert_c["max_eox_cert"],
+            "max_small_res": cert_c["max_small_res"], "max_iv_res": cert_c["max_iv_res"],
+            "n_lam": cert_c["n_lam"], "n_x": cert_c["n_x"], "time_s": cert_c["time_s"],
+        }
+        print(f"  CERT chi={chi_c:+.3f} ({cert_c['time_s']:.2f}s): lam_c={cert_c['lam_c']:.4f}, R_opt={cert_c['R_opt_cert']:.6f}, "
+              f"B_inf={cert_c['B_inf_cert']:.6f}, Phi0={cert_c['Phi0']:.6f}, "
+              f"max_res=({cert_c['max_small_res']:+.1e}, {cert_c['max_iv_res']:+.1e})")
+
+    print("\n=== 1B. THEOREM 1D: POPULATION-OPTIMIZED R(M) vs UNIFORM-R SOLTAN-PTA CEILINGS ===")
     hdr = (
         f"{'Model':21s} | {'rho':>6s} | {'chi_c':>6s} | "
         f"{'opt(-1)':>7s} | {'opt(0)':>6s} | {'opt(.5)':>7s} | {'opt(.7)':>7s} | {'opt(.9)':>7s} | "
@@ -116,14 +137,18 @@ def run():
             row[f"A_unif_{lbl}"] = A1_ref * math.sqrt(B_unif)
             row[f"B_opt_{lbl}"] = opt["B_pop"]
             row[f"A_opt_{lbl}"] = A1_ref * math.sqrt(opt["B_pop"])
-            row[f"A_opt_upper_{lbl}"] = A1_ref * math.sqrt(opt["B_pop_upper"])
+            row[f"A_opt_sampled_tail_upper_{lbl}"] = A1_ref * math.sqrt(opt["B_pop_sampled_tail_upper"])
             row[f"duality_gap_{lbl}"] = opt["duality_gap"]
+            B_cert_v = eval_certified_population_upper(log10_M_pop, phi, R_bar, dual_certs[chi_v])
+            assert B_cert_v >= opt["B_pop"], f"Cert violated for {name} {lbl}: {B_cert_v} < {opt['B_pop']}"
+            row[f"B_cert_cont_{lbl}"] = B_cert_v
+            row[f"A_cert_cont_{lbl}"] = A1_ref * math.sqrt(B_cert_v)
             row[f"mu_{lbl}"] = opt["mu"]
             row[f"log10_M_thr_{lbl}"] = opt["log10_M_thr"]
             row[f"frac_mass_active_{lbl}"] = opt["frac_mass_active"]
             row[f"frac_gw_active_{lbl}"] = opt["frac_gw_active"]
 
-        # Dense spin curve & exact peak over spins_dense (median QLF)
+        # Dense spin curve & grid peak over spins_dense (median QLF)
         c_chi, c_a_opt, c_a_unif, c_a_opt_hi = [], [], [], []
         best_opt = (0.0, None)
         best_unif = (0.0, None)
@@ -150,6 +175,15 @@ def run():
 
         row["A_opt_peak_med"] = best_opt[0]
         row["chi_opt_peak_med"] = best_opt[1]
+        if best_opt[1] is not None and best_opt[1] in dual_certs:
+            e_pk = float(eps_isco_kerr(best_opt[1]))
+            R_pk = (u_agn_med * (1.0 - e_pk) / e_pk) / rho
+            B_pk_cert = eval_certified_population_upper(log10_M_pop, phi, R_pk, dual_certs[best_opt[1]])
+            row["B_cert_cont_peak_med"] = B_pk_cert
+            row["A_cert_cont_peak_med"] = A1_ref * math.sqrt(B_pk_cert)
+        else:
+            row["B_cert_cont_peak_med"] = 0.0
+            row["A_cert_cont_peak_med"] = 0.0
         row["A_unif_peak_med"] = best_unif[0]
         row["chi_unif_peak_med"] = best_unif[1]
         spin_curves[name] = {
@@ -176,14 +210,46 @@ def run():
     max_dp_it = max(v[0] for v in dp_diag.values())
     max_dp_df = max(v[1] for v in dp_diag.values())
     max_gap_all = max(abs(d[k]) for d in coupled_summary.values() for k in d if k.startswith("duality_gap_") and d[k] is not None)
-    max_br_med = max((d[k] - d[k.replace("A_opt_upper_", "A_opt_")]) / d[k.replace("A_opt_upper_", "A_opt_")]
+    max_br_med = max((d[k] - d[k.replace("A_opt_sampled_tail_upper_", "A_opt_")]) / d[k.replace("A_opt_sampled_tail_upper_", "A_opt_")]
                      for d in coupled_summary.values() for k in d
-                     if k.startswith("A_opt_upper_") and "_hi_" not in k and d[k.replace("A_opt_upper_", "A_opt_")] > 0)
-    max_br_all = max((d[k] - d[k.replace("A_opt_upper_", "A_opt_")]) / d[k.replace("A_opt_upper_", "A_opt_")]
+                     if k.startswith("A_opt_sampled_tail_upper_") and "_hi_" not in k and d[k.replace("A_opt_sampled_tail_upper_", "A_opt_")] > 0)
+    max_br_all = max((d[k] - d[k.replace("A_opt_sampled_tail_upper_", "A_opt_")]) / d[k.replace("A_opt_sampled_tail_upper_", "A_opt_")]
                      for d in coupled_summary.values() for k in d
-                     if k.startswith("A_opt_upper_") and d[k.replace("A_opt_upper_", "A_opt_")] > 0)
+                     if k.startswith("A_opt_sampled_tail_upper_") and d[k.replace("A_opt_sampled_tail_upper_", "A_opt_")] > 0)
+    max_cert_dB_med = max(
+        d[k] - d[k.replace("B_cert_cont_", "B_opt_")]
+        for d in coupled_summary.values() for k in d
+        if k.startswith("B_cert_cont_Solt_") and "_hi_" not in k and d[k.replace("B_cert_cont_", "B_opt_")] > 0
+    )
+    max_cert_dB_all = max(
+        d[k] - d[k.replace("B_cert_cont_", "B_opt_")]
+        for d in coupled_summary.values() for k in d
+        if k.startswith("B_cert_cont_Solt_") and d[k.replace("B_cert_cont_", "B_opt_")] > 0
+    )
+    max_cert_dArel_med = max(
+        (d[k] - d[k.replace("A_cert_cont_", "A_opt_")]) / d[k.replace("A_cert_cont_", "A_opt_")]
+        for d in coupled_summary.values() for k in d
+        if k.startswith("A_cert_cont_Solt_") and "_hi_" not in k and d[k.replace("A_cert_cont_", "A_opt_")] > 0
+    )
+    max_cert_dArel_all = max(
+        (d[k] - d[k.replace("A_cert_cont_", "A_opt_")]) / d[k.replace("A_cert_cont_", "A_opt_")]
+        for d in coupled_summary.values() for k in d
+        if k.startswith("A_cert_cont_Solt_") and d[k.replace("A_cert_cont_", "A_opt_")] > 0
+    )
+    max_cert_dAabs_all = max(
+        d[k] - d[k.replace("A_cert_cont_", "A_opt_")]
+        for d in coupled_summary.values() for k in d
+        if k.startswith("A_cert_cont_Solt_") and d[k.replace("A_cert_cont_", "A_opt_")] > 0
+    )
+    b10_d = coupled_summary["B10+MM13_sig"]
     print(f"\n  Dense-spin DP (17 spins in [-0.998, 0.95]): max_sweeps={max_dp_it}, max_diff={max_dp_df:.2e}")
-    print(f"  Theorem 1D primal-dual & inf-R brackets: max|gap|={max_gap_all:.2e}, max_rel_bracket(med/all)={max_br_med:.2e}/{max_br_all:.2e}")
+    print(f"  Sampled-curve Theorem 1D primal-dual & R>12 tail brackets (sampled Bellman curve only): "
+          f"max|gap|={max_gap_all:.2e}, max_rel_tail_bracket(med/all)={max_br_med:.2e}/{max_br_all:.2e}")
+    print(f"  Certified continuous Dual Bellman upper bounds (all models x 5 spins, 1600-pt mass grid): "
+          f"max_dB(med/all)={max_cert_dB_med:.2e}/{max_cert_dB_all:.2e}, "
+          f"max_dA_rel(med/all)={max_cert_dArel_med:.2e}/{max_cert_dArel_all:.2e}, max_dA_abs={max_cert_dAabs_all*1e15:.2e}e-15")
+    print(f"  Certified bracket B10+MM13 (chi=0.7): B_pop in [{b10_d['B_opt_Solt_chi07']:.8f}, {b10_d['B_cert_cont_Solt_chi07']:.8f}], "
+          f"A in [{b10_d['A_opt_Solt_chi07']*1e15:.6f}, {b10_d['A_cert_cont_Solt_chi07']*1e15:.6f}]e-15")
 
     # Explicit constructive minor-merger step check & convergence check for Theorem 1D
     phi_b10 = bhmfs_pop["B10+MM13_sig"]
@@ -212,26 +278,49 @@ def run():
     }
     print(f"\n  Constructive minor-merger step (B10+MM13, chi=0.7): log10 M >= {minor_step_example['log10_M_cut']:.3f} "
           f"(f_m={f_m_step:.3f}, f_gw={f_gw_step:.3f}) -> A={A_step_b10_07*1e15:.3f}e-15 "
-          f"(vs exact opt {coupled_summary['B10+MM13_sig']['A_opt_Solt_chi07']*1e15:.3f}e-15, uniform {coupled_summary['B10+MM13_sig']['A_unif_Solt_chi07']*1e15:.3f}e-15)")
+          f"(vs sampled-curve opt {coupled_summary['B10+MM13_sig']['A_opt_Solt_chi07']*1e15:.3f}e-15, uniform {coupled_summary['B10+MM13_sig']['A_unif_Solt_chi07']*1e15:.3f}e-15)")
 
-    # Population optimization convergence audit
+    # Population optimization DP-grid & continuous-W_minor convergence audit (including (1200,500,101))
     pop_conv = []
     st_sz = bhmf_res["SZ25_sig_Re"]["LM24_kernel"]
     A1_sz = st_sz["A1_1yr"] / math.sqrt((moms["LM24"]["eta_mom"] / 0.25) * moms["LM24"]["z_mom"])
     eps09 = float(eps_isco_kerr(0.9))
     R_bar_sz_09 = (u_agn_med * (1.0 - eps09) / eps09) / st_sz["rho_BH"]
-    for n_R, n_x, n_a in [(200, 150, 21), (400, 250, 41), (800, 400, 61)]:
+    Rd_low = np.linspace(1.0, 1.113, 10000)
+    Bd_low = W_minor_analytic(Rd_low, 0.7)
+    for n_R, n_x, n_a in [(200, 150, 21), (400, 250, 41), (800, 400, 61), (1200, 500, 101)]:
         Rg7, Bg7, _, _, _ = solve_budget_constrained_bellman(0.7, 0.7, R_max=12.0, n_R=n_R, n_x=n_x, n_alpha=n_a)
         Rg9, Bg9, _, _, _ = solve_budget_constrained_bellman(0.9, 0.9, R_max=12.0, n_R=n_R, n_x=n_x, n_alpha=n_a)
         o7 = optimize_population_soltan_ceiling(log10_M_pop, phi_b10, R_bar_b10_07, Rg7, Bg7, unc_tables[0.7]["B_inf"])
         o9 = optimize_population_soltan_ceiling(log10_M_pop, bhmfs_pop["SZ25_sig_Re"], R_bar_sz_09, Rg9, Bg9, unc_tables[0.9]["B_inf"])
+        o7_dense_wmin = optimize_population_soltan_ceiling(
+            log10_M_pop, phi_b10, R_bar_b10_07,
+            np.concatenate([Rd_low, Rg7[Rg7 > 1.113]]),
+            np.concatenate([Bd_low, Bg7[Rg7 > 1.113]]),
+            unc_tables[0.7]["B_inf"],
+        )
         pop_conv.append({
             "dp_grid": [n_R, n_x, n_a],
+            "B10_MM13_chi07_B_pop": o7["B_pop"],
             "B10_MM13_chi07_A_opt": A1_b10 * math.sqrt(o7["B_pop"]),
+            "B10_MM13_chi07_B_pop_dense_Wminor": o7_dense_wmin["B_pop"],
+            "B10_MM13_chi07_A_opt_dense_Wminor": A1_b10 * math.sqrt(o7_dense_wmin["B_pop"]),
+            "SZ25_chi09_B_pop": o9["B_pop"],
             "SZ25_chi09_A_opt": A1_sz * math.sqrt(o9["B_pop"]),
         })
-        print(f"  Pop-opt DP ({n_R:3d},{n_x:3d},{n_a:2d}): B10+MM13(0.7)={A1_b10*math.sqrt(o7['B_pop'])*1e15:.5f}e-15, "
-              f"SZ25(0.9)={A1_sz*math.sqrt(o9['B_pop'])*1e15:.5f}e-15")
+        print(f"  Pop-opt DP ({n_R:4d},{n_x:3d},{n_a:3d}): B10+MM13(0.7) B_pop={o7['B_pop']:.8f} (+dense Wmin {o7_dense_wmin['B_pop']:.8f}, "
+              f"A={A1_b10*math.sqrt(o7['B_pop'])*1e15:.6f}e-15), SZ25(0.9) B_pop={o9['B_pop']:.8f} (A={A1_sz*math.sqrt(o9['B_pop'])*1e15:.6f}e-15)")
+
+    # Mass-grid convergence on fixed (800, 400, 61) DP curve for B10+MM13 chi=0.7
+    mass_grid_conv = []
+    for n_M_chk in [800, 1600, 3200]:
+        lMc_g, bs_g = build_all_bhmfs(n_M=n_M_chk, log10_M_min=6.0, log10_M_max=12.5)
+        st_g = compute_bhmf_moments(lMc_g, bs_g["B10+MM13_sig"], moms["LM24"]["z_mom"], moms["LM24"]["eta_mom"])
+        Rb_g = (u_agn_med * (1.0 - eps07) / eps07) / st_g["rho_BH"]
+        A1_g = st_g["A1_1yr"] / math.sqrt((moms["LM24"]["eta_mom"] / 0.25) * moms["LM24"]["z_mom"])
+        og = optimize_population_soltan_ceiling(lMc_g, bs_g["B10+MM13_sig"], Rb_g, dp_tables[0.7][0], dp_tables[0.7][1], unc_tables[0.7]["B_inf"])
+        mass_grid_conv.append({"n_M": n_M_chk, "R_bar": Rb_g, "B_pop": og["B_pop"], "A_opt": A1_g * math.sqrt(og["B_pop"])})
+        print(f"  Mass-grid check (B10+MM13, chi=0.7) n_M={n_M_chk:4d}: B_pop={og['B_pop']:.8f}, A_opt={A1_g*math.sqrt(og['B_pop'])*1e15:.6f}e-15")
 
     # Independent HiGHS LP verification over arbitrary discrete heterogeneous p(R | M)
     def _solve_lp_check(lM_arr, phi_arr, R_bar_v, Rg_arr, Bg_arr, stride_M=8, stride_R=4):
@@ -566,10 +655,30 @@ def run():
     plt.tight_layout()
     plt.savefig(BASE_DIR / "pc003179_summary.png", dpi=160)
     out = {
+        "precision_scope": (
+            "Reported B_opt and A_opt values are numerical DP estimates of the continuous Theorem 1D "
+            "population ceilings evaluated on the sampled (800, 400, 61) cubic-clustered Bellman curve "
+            "B_DP(R_i; chi) over [1, 12] and the 1600-point log10(M/Msun) in [6.0, 12.5] mass grid. "
+            "The <= 5e-15 duality_gap and <= 2e-10 (<= 7e-8 at +1-sigma QLF) sampled_tail_upper brackets "
+            "apply strictly to that sampled Bellman curve. Continuous Bellman discretization error on "
+            "the same 1600-point mass grid is rigorously bounded above by B_cert_cont and A_cert_cont "
+            "via outward-rounded interval-arithmetic certification of the 1D Dual Bellman super-solution "
+            f"(all models x 5 benchmark spins, median & +1-sigma QLF: max_dB <= {max_cert_dB_all:.2e}, "
+            f"max_dA_rel <= {max_cert_dArel_all:.2e}, max_dA_abs <= {max_cert_dAabs_all*1e15:.2e}e-15)."
+        ),
+        "continuous_dual_certification": {
+            "spin_certificates": dual_cert_summary,
+            "max_cert_dB_med": max_cert_dB_med,
+            "max_cert_dB_all": max_cert_dB_all,
+            "max_cert_dA_rel_med": max_cert_dArel_med,
+            "max_cert_dA_rel_all": max_cert_dArel_all,
+            "max_cert_dA_abs_all": max_cert_dAabs_all,
+        },
         "coupled_summary": coupled_summary,
         "spin_curves": spin_curves,
         "minor_step_example": minor_step_example,
         "pop_opt_convergence": pop_conv,
+        "mass_grid_convergence": mass_grid_conv,
         "lp_verification": lp_checks,
         "mmin5_sensitivity": mmin5_checks,
         "pop_mc_stress_test": pop_mc_checks,
